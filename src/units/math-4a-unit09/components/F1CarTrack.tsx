@@ -84,11 +84,11 @@ export const F1CarTrack: React.FC<F1CarTrackProps> = ({
   return (
     <div
       data-testid="f1-car-track"
-      className="w-full bg-slate-800 rounded-2xl px-5 py-3 border-2 border-slate-900 text-white"
+      className="w-full bg-slate-800 rounded-2xl px-4 py-1.5 border-2 border-slate-900 text-white"
     >
-      <div className="flex items-center justify-between text-xs font-extrabold text-slate-300 mb-2">
+      <div className="flex items-center justify-between text-xs font-extrabold text-slate-300 mb-1">
         <span>起跑線</span>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {Array.from({ length: totalLaps }).map((_, idx) => {
             const lapNum = idx + 1;
             const passed =
@@ -115,7 +115,7 @@ export const F1CarTrack: React.FC<F1CarTrackProps> = ({
       </div>
 
       {/* 賽道直線與車輛位置 */}
-      <div className="relative h-14 bg-slate-700 rounded-xl border border-slate-600 overflow-hidden px-3 flex items-center">
+      <div className="relative h-11 bg-slate-700 rounded-xl border border-slate-600 overflow-hidden px-3 flex items-center">
         <div className="absolute inset-x-4 top-1/2 border-t-2 border-dashed border-slate-400/50" />
         <div className="absolute right-0 inset-y-0 w-4 checkered-strip" />
 
@@ -123,7 +123,7 @@ export const F1CarTrack: React.FC<F1CarTrackProps> = ({
           className="relative z-10 transition-all duration-500 ease-out flex items-center"
           style={{ marginLeft: `${progressPercent}%` }}
         >
-          <F1CarGraphic bodyColor={bodyColor} className="w-24 h-10" />
+          <F1CarGraphic bodyColor={bodyColor} className="w-22 h-9" />
           {status === 'sputter_lap1' && (
             <span
               data-testid="car-sputter-badge"

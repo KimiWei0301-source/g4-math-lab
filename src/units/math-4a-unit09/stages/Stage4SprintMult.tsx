@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, Plus } from 'lucide-react';
+import { ArrowRight, Check, RotateCcw } from 'lucide-react';
 import { Fraction } from '../../../components/Fraction';
 import { FractionStepper } from '../../../components/FractionStepper';
 import { MissionCard } from '../../../components/MissionCard';
@@ -10,11 +10,14 @@ import type { FractionValue } from '../../../types/fraction';
 import {
   isEquivalentSameDenominator,
   multiplyFractionByInt,
-  packToMixed,
   toTotalCells,
 } from '../../../utils/fractionMath';
 import { F1CarTrack } from '../components/F1CarTrack';
-import { FuelBankDisplay, GraduatedTank } from '../components/FuelTank';
+import {
+  FineSliceComparison,
+  InteractiveFuelWorkbench,
+  type InteractiveBarrelState,
+} from '../components/FuelTank';
 import { UNIT09_STAGES } from '../data/stages';
 import type { StageProps } from './Stage1TankFiller';
 
@@ -24,6 +27,7 @@ interface AccumulateTask {
   title: string;
   perLap: FractionValue;
   totalLaps: number;
+  barrelCount: number;
   compactPrompt: React.ReactNode;
   missionBody: React.ReactNode;
 }
@@ -34,6 +38,7 @@ interface TrapChoiceTask {
   title: string;
   perLap: FractionValue;
   totalLaps: number;
+  barrelCount: number;
   options: { id: string; value: FractionValue; reasonKey?: string }[];
   compactPrompt: React.ReactNode;
   missionBody: React.ReactNode;
@@ -45,13 +50,14 @@ const TASKS: Stage4Task[] = [
   {
     kind: 'accumulate',
     id: 's4-q1',
-    title: '衝刺賽連加精算（真分數的整數倍）',
+    title: '衝刺賽油量精算（真分數的整數倍）',
     perLap: { whole: 0, numerator: 3, denominator: 5 },
     totalLaps: 4,
+    barrelCount: 3,
     compactPrompt: (
       <span>
-        1 圈需要 <Fraction numerator={3} denominator={5} size="sm" tone="light" /> 桶，點擊「＋累加 1 圈」跑滿{' '}
-        <strong>4 圈</strong>，再填入總油量！
+        每跑 1 圈需要 <Fraction numerator={3} denominator={5} size="sm" tone="light" /> 桶油，衝刺賽共跑{' '}
+        <strong>4 圈</strong>，請點油桶格子裝好油並填入總油量！
       </span>
     ),
     missionBody: (
@@ -61,7 +67,7 @@ const TASKS: Stage4Task[] = [
           <Fraction numerator={3} denominator={5} size="sm" />
           桶油，衝刺賽共要跑 <strong>4 圈</strong>。
         </p>
-        <p>點擊「＋累加 1 圈」4 次觀察油桶變化，算算總共要準備幾桶油？</p>
+        <p>請自己點油桶格子加進 4 圈的油量，再數清楚並填入總共需要幾桶油！</p>
       </>
     ),
   },
@@ -71,10 +77,11 @@ const TASKS: Stage4Task[] = [
     title: '長距離耐久精算（帶分數的整數倍）',
     perLap: { whole: 1, numerator: 1, denominator: 4 },
     totalLaps: 3,
+    barrelCount: 4,
     compactPrompt: (
       <span>
-        1 圈需要 <Fraction whole={1} numerator={1} denominator={4} size="sm" tone="light" /> 桶，累加{' '}
-        <strong>3 圈</strong>看看共需幾整桶又幾格！
+        每跑 1 圈需要 <Fraction whole={1} numerator={1} denominator={4} size="sm" tone="light" /> 桶油，共跑{' '}
+        <strong>3 圈</strong>，請點油桶格子裝好油並填入總油量！
       </span>
     ),
     missionBody: (
@@ -84,16 +91,17 @@ const TASKS: Stage4Task[] = [
           <Fraction whole={1} numerator={1} denominator={4} size="sm" />
           桶油，總共要跑 <strong>3 圈</strong>。
         </p>
-        <p>累加 3 圈看看「整桶」有幾個、「散格」有幾格，合起來共幾桶油？</p>
+        <p>請自己點油桶格子加進 3 圈的油量，再數清楚並填入總共需要幾桶油！</p>
       </>
     ),
   },
   {
     kind: 'trap_choice',
     id: 's4-q3',
-    title: '總決賽迷思大對決（分母會變嗎？）',
+    title: '總決賽油單確認（分數的整數倍）',
     perLap: { whole: 0, numerator: 2, denominator: 7 },
     totalLaps: 3,
+    barrelCount: 1,
     options: [
       {
         id: 'opt-trap-21',
@@ -112,8 +120,8 @@ const TASKS: Stage4Task[] = [
     ],
     compactPrompt: (
       <span>
-        每圈需要 <Fraction numerator={2} denominator={7} size="sm" tone="light" /> 桶，跑{' '}
-        <strong>3 圈</strong>共需幾桶油？點選油量卡讓賽車出發驗證！
+        決賽每圈需要 <Fraction numerator={2} denominator={7} size="sm" tone="light" /> 桶油，跑{' '}
+        <strong>3 圈</strong>，請點油桶裝好油並選出正確油單出發！
       </span>
     ),
     missionBody: (
@@ -121,13 +129,21 @@ const TASKS: Stage4Task[] = [
         <p>
           決賽每跑 1 圈需要
           <Fraction numerator={2} denominator={7} size="sm" />
-          桶油，跑 <strong>3 圈</strong>是幾桶油呢？
+          桶油，總共要跑 <strong>3 圈</strong>。
         </p>
-        <p>從下方三張油單選出正確油量，看賽車能不能順利跑完 3 圈！</p>
+        <p>請先自己點擊油桶格子加進 3 圈油量，再選出正確的總油單讓賽車出發！</p>
       </>
     ),
   },
 ];
+
+function createEmptyBarrels(task: Stage4Task): InteractiveBarrelState[] {
+  return Array.from({ length: task.barrelCount }).map((_, idx) => ({
+    id: `${task.id}-b-${idx}`,
+    filledCells: 0,
+    sealed: false,
+  }));
+}
 
 export const Stage4SprintMult: React.FC<StageProps> = ({
   unit,
@@ -142,9 +158,19 @@ export const Stage4SprintMult: React.FC<StageProps> = ({
   const [showRule, setShowRule] = useState(false);
   const [stepSolved, setStepSolved] = useState(false);
 
-  const [lapsAdded, setLapsAdded] = useState(0);
+  const [barrels, setBarrels] = useState<InteractiveBarrelState[]>(() =>
+    createEmptyBarrels(TASKS[0])
+  );
+  const [wiggleWorkbench, setWiggleWorkbench] = useState(false);
   const [trackStatus, setTrackStatus] = useState<'idle' | 'sputter_lap1' | 'finish'>('idle');
-  const [showFineSlice21, setShowFineSlice21] = useState(false);
+
+  // 僅當答錯「分母跟著乘」時才顯示切超細油桶對照圖
+  const [fineSliceMistake, setFineSliceMistake] = useState<{
+    baseNum: number;
+    baseDen: number;
+    wrongNum: number;
+    wrongDen: number;
+  } | null>(null);
 
   const [answerInput, setAnswerInput] = useState<FractionValue>({
     whole: 0,
@@ -152,6 +178,9 @@ export const Stage4SprintMult: React.FC<StageProps> = ({
     denominator: TASKS[0].perLap.denominator,
   });
 
+  const [selectedTrapId, setSelectedTrapId] = useState<string | null>(null);
+
+  // 預設 null：不預先顯示「分母不變！」提示，答錯才依原因出現溫和引導
   const [feedback, setFeedback] = useState<{
     tone: 'info' | 'hint' | 'success';
     text: React.ReactNode;
@@ -163,14 +192,17 @@ export const Stage4SprintMult: React.FC<StageProps> = ({
 
   const currentTask = TASKS[stepIdx];
   const den = currentTask.perLap.denominator;
+  const expectedTotalCells = toTotalCells(currentTask.perLap) * currentTask.totalLaps;
 
   const initStep = (idx: number) => {
     const t = TASKS[idx];
     setStepIdx(idx);
     setStepSolved(false);
-    setLapsAdded(0);
+    setBarrels(createEmptyBarrels(t));
+    setWiggleWorkbench(false);
     setTrackStatus('idle');
-    setShowFineSlice21(false);
+    setFineSliceMistake(null);
+    setSelectedTrapId(null);
     setAnswerInput({
       whole: 0,
       numerator: 0,
@@ -180,43 +212,61 @@ export const Stage4SprintMult: React.FC<StageProps> = ({
     setShowMission(true);
   };
 
-  const handleAddLap = () => {
-    if (currentTask.kind !== 'accumulate' || lapsAdded >= currentTask.totalLaps) return;
-    const nextLaps = lapsAdded + 1;
-    setLapsAdded(nextLaps);
-    setFeedback({
-      tone: 'info',
-      text:
-        nextLaps < currentTask.totalLaps ? (
-          <span>
-            已累加 <strong>{nextLaps} 圈</strong>！注意看：油桶每桶還是固定分成{' '}
-            <strong>{den} 格</strong>喔！
-          </span>
-        ) : (
-          <span>
-            已跑滿 <strong>{currentTask.totalLaps} 圈</strong>！看著油箱結果在下方填入總油量吧！
-          </span>
-        ),
-    });
+  const triggerWiggle = () => {
+    setWiggleWorkbench(false);
+    window.setTimeout(() => setWiggleWorkbench(true), 10);
+    window.setTimeout(() => setWiggleWorkbench(false), 520);
+  };
+
+  const handleResetBarrels = () => {
+    if (stepSolved) return;
+    setBarrels(createEmptyBarrels(currentTask));
+    setFineSliceMistake(null);
+    setTrackStatus('idle');
+    setFeedback(null);
+  };
+
+  const handleCellAction = (barrelIdx: number, action: 'fill' | 'drain') => {
+    if (stepSolved) return;
+    setFineSliceMistake(null);
+    setBarrels((prev) =>
+      prev.map((b, idx) => {
+        if (idx !== barrelIdx || b.sealed) return b;
+        const nextCells =
+          action === 'fill'
+            ? Math.min(den, b.filledCells + 1)
+            : Math.max(0, b.filledCells - 1);
+        return { ...b, filledCells: nextCells };
+      })
+    );
+  };
+
+  const handleOpenBarrel = (barrelIdx: number) => {
+    if (stepSolved) return;
+    setBarrels((prev) =>
+      prev.map((b, idx) => (idx === barrelIdx ? { ...b, sealed: false, filledCells: den } : b))
+    );
+  };
+
+  const handleSealBarrel = (barrelIdx: number) => {
+    if (stepSolved) return;
+    setBarrels((prev) =>
+      prev.map((b, idx) =>
+        idx === barrelIdx && b.filledCells === den ? { ...b, sealed: true } : b
+      )
+    );
   };
 
   const handleCheckAccumulate = () => {
     if (currentTask.kind !== 'accumulate' || stepSolved) return;
-    if (lapsAdded < currentTask.totalLaps) {
-      setFeedback({
-        tone: 'hint',
-        text: (
-          <span>
-            請先按左邊的「＋累加 1 圈」按鈕加滿 <strong>{currentTask.totalLaps} 圈</strong>，親眼確認油量變化喔！
-          </span>
-        ),
-      });
-      return;
-    }
 
+    const currentTotalCells = barrels.reduce((sum, b) => sum + b.filledCells, 0);
+    const tankMatches = currentTotalCells === expectedTotalCells;
     const { improper, mixed } = multiplyFractionByInt(currentTask.perLap, currentTask.totalLaps);
+    const answerMatches = isEquivalentSameDenominator(answerInput, mixed);
 
-    if (isEquivalentSameDenominator(answerInput, mixed)) {
+    if (tankMatches && answerMatches) {
+      setFineSliceMistake(null);
       setTrackStatus('finish');
       setStepSolved(true);
       setFeedback({
@@ -244,83 +294,159 @@ export const Stage4SprintMult: React.FC<StageProps> = ({
       return;
     }
 
+    // 1. 經典迷思：把分母也跟著乘上圈數（如 5×4=20 或 4×3=12）
     if (answerInput.denominator === den * currentTask.totalLaps) {
       markMistake(unit.id, stageMeta.id, 'multiply_denominator');
+      setTrackStatus('sputter_lap1');
+      const baseNum = currentTask.perLap.numerator > 0 ? currentTask.perLap.numerator : 1;
+      setFineSliceMistake({
+        baseNum,
+        baseDen: den,
+        wrongNum: Math.min(answerInput.denominator, baseNum * currentTask.totalLaps),
+        wrongDen: answerInput.denominator,
+      });
       setFeedback({
         tone: 'hint',
         text: (
           <span>
-            小心迷思陷阱！跑 {currentTask.totalLaps} 圈時，油桶規格還是每桶{' '}
-            <strong>{den} 格</strong>，分母不會跟著乘以 {currentTask.totalLaps} 喔！
+            看賽道和油桶！分母代表 1 整桶分成幾格（這台車每桶 <strong>{den} 格</strong>），如果分母也跟著乘以 {currentTask.totalLaps}，桶子會被切得超細，油量只夠跑第 1 圈就沒油停下喔！
           </span>
         ),
       });
       return;
     }
 
+    // 2. 其他分母填錯
+    if (answerInput.denominator !== den) {
+      markMistake(unit.id, stageMeta.id, 'wrong_denominator');
+      setFineSliceMistake(null);
+      setFeedback({
+        tone: 'hint',
+        text: (
+          <span>
+            注意看看透明油桶 1 整桶平分成幾格喔！跑很多圈時，油桶規格（分母 {den}）是不會改變的！
+          </span>
+        ),
+      });
+      return;
+    }
+
+    // 3. 油桶上的油量還沒點對
+    if (!tankMatches) {
+      markMistake(unit.id, stageMeta.id, 'tank_mismatch');
+      setFineSliceMistake(null);
+      triggerWiggle();
+      setFeedback({
+        tone: 'hint',
+        text: (
+          <span>
+            油桶裡的油量還不太對喔！點<strong>空格</strong>加滿油（點多了可點有油的格子抽掉），把{' '}
+            <strong>{currentTask.totalLaps} 圈</strong>的油量一格一格點出來再數清楚！
+          </span>
+        ),
+      });
+      return;
+    }
+
+    // 4. 油桶油量對了，但填入的數字還不太對
     markMistake(unit.id, stageMeta.id, 'accumulate_calc_error');
+    setFineSliceMistake(null);
     setFeedback({
       tone: 'hint',
       text: (
         <span>
-          對照上方油箱數數看：共有 <strong>{mixed.whole} 個整桶</strong>、
-          <strong>{mixed.numerator} 格散油</strong>（每桶 {den} 格），再調整看看！
+          油桶裡的油量已經調對囉！可以把滿油的桶子按「封箱整桶」，再自己數數看共有幾整桶又幾格（或總共幾格）！
         </span>
       ),
     });
   };
 
-  const handleSelectTrapOption = (opt: {
-    id: string;
-    value: FractionValue;
-    reasonKey?: string;
-  }) => {
+  const handleConfirmTrapChoice = () => {
     if (currentTask.kind !== 'trap_choice' || stepSolved) return;
-    const expected = multiplyFractionByInt(currentTask.perLap, currentTask.totalLaps).improper;
 
-    if (isEquivalentSameDenominator(opt.value, expected)) {
-      setShowFineSlice21(false);
-      setLapsAdded(currentTask.totalLaps);
-      setTrackStatus('finish');
-      setStepSolved(true);
+    if (!selectedTrapId) {
+      markMistake(unit.id, stageMeta.id, 'no_option_selected');
       setFeedback({
-        tone: 'success',
+        tone: 'hint',
+        text: <span>請先從下方選一張你算出的總油單，再按下「確認出發」喔！</span>,
+      });
+      return;
+    }
+
+    const opt = currentTask.options.find((o) => o.id === selectedTrapId);
+    if (!opt) return;
+
+    const expected = multiplyFractionByInt(currentTask.perLap, currentTask.totalLaps).improper;
+    const currentTotalCells = barrels.reduce((sum, b) => sum + b.filledCells, 0);
+    const tankMatches = currentTotalCells === expectedTotalCells;
+
+    // 迷思陷阱：選了 6/21（不論油桶是否已調好，立刻演出切 21 格第 1 圈沒油停下動畫！）
+    if (opt.value.denominator === 21) {
+      markMistake(unit.id, stageMeta.id, 'multiply_denominator');
+      setFineSliceMistake({
+        baseNum: 2,
+        baseDen: 7,
+        wrongNum: 6,
+        wrongDen: 21,
+      });
+      setTrackStatus('sputter_lap1');
+      setFeedback({
+        tone: 'hint',
         text: (
           <span>
-            賽車順利衝過 3 圈終點線！桶子規格維持 <strong>7 格</strong>不變，2 格 × 3 圈 ＝{' '}
-            <Fraction numerator={6} denominator={7} size="sm" tone="emerald" /> 桶！
+            看對照動畫！把桶子切得超細變 <strong>21 小格</strong>只裝 <strong>6 小格</strong>，油量其實跟 1 圈的{' '}
+            <Fraction numerator={2} denominator={7} size="sm" /> 一樣少，賽車跑完第 1 圈就沒油停下啦！桶子規格（分母 7）不能乘喔！
           </span>
         ),
       });
       return;
     }
 
-    markMistake(unit.id, stageMeta.id, opt.reasonKey ?? 'trap_wrong_choice');
-
-    if (opt.value.denominator === 21) {
-      setShowFineSlice21(true);
-      setTrackStatus('sputter_lap1');
-      setFeedback({
-        tone: 'hint',
-        text: (
-          <span>
-            看油槽動畫！把桶子切得超細變 <strong>21 小格</strong>只裝 <strong>6 小格</strong>，油量其實跟 1 圈的{' '}
-            <Fraction numerator={2} denominator={7} size="sm" /> 一樣少，賽車跑完第 1 圈就沒油停下啦！桶子規格（分母 7）不能乘喔！
-          </span>
-        ),
-      });
-    } else {
-      setShowFineSlice21(false);
+    // 迷思錯項：選了 3 又 2/7
+    if (!isEquivalentSameDenominator(opt.value, expected)) {
+      markMistake(unit.id, stageMeta.id, opt.reasonKey ?? 'trap_wrong_choice');
+      setFineSliceMistake(null);
       setTrackStatus('idle');
       setFeedback({
         tone: 'hint',
         text: (
           <span>
-            1 圈只需要 <Fraction numerator={2} denominator={7} size="sm" /> 桶（不到 1 整桶），跑 3 圈是倒 3 次 2 格，不會變出 3 個整桶喔！
+            1 圈只需要 <Fraction numerator={2} denominator={7} size="sm" /> 桶（不到 1 整桶），跑 3 圈是加 3 次 2 格，不會變出 3 個整桶喔！點點看油桶格子數一數！
           </span>
         ),
       });
+      return;
     }
+
+    // 選對 6/7 了，檢查油桶格子有沒有一起裝好 6 格
+    if (!tankMatches) {
+      markMistake(unit.id, stageMeta.id, 'tank_mismatch');
+      setFineSliceMistake(null);
+      triggerWiggle();
+      setFeedback({
+        tone: 'hint',
+        text: (
+          <span>
+            油單選對囉！別忘了也點選上方油桶的<strong>空格</strong>，幫賽車實際裝滿 3 圈的油量再出發！
+          </span>
+        ),
+      });
+      return;
+    }
+
+    // 油桶與油單皆正確 -> 賽車衝線過關！
+    setFineSliceMistake(null);
+    setTrackStatus('finish');
+    setStepSolved(true);
+    setFeedback({
+      tone: 'success',
+      text: (
+        <span>
+          賽車順利衝過 3 圈終點線！桶子規格維持 <strong>7 格</strong>不變，2 格 × 3 圈 ＝{' '}
+          <Fraction numerator={6} denominator={7} size="sm" tone="emerald" /> 桶！
+        </span>
+      ),
+    });
   };
 
   const handleAdvance = () => {
@@ -331,9 +457,6 @@ export const Stage4SprintMult: React.FC<StageProps> = ({
       setShowRule(true);
     }
   };
-
-  const accumulatedCells = toTotalCells(currentTask.perLap) * lapsAdded;
-  const packedCurrent = packToMixed(accumulatedCells, den);
 
   return (
     <StageLayout
@@ -372,26 +495,28 @@ export const Stage4SprintMult: React.FC<StageProps> = ({
         currentTask.kind === 'accumulate' ? (
           <>
             <button
-              id="btn-s4-add-lap"
+              id="btn-s4-reset-tank"
               type="button"
-              disabled={lapsAdded >= currentTask.totalLaps || stepSolved}
-              onClick={handleAddLap}
-              className="pit-btn px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-slate-950 font-black text-base shadow-[0_4px_0_#b45309] flex items-center gap-2 cursor-pointer"
+              disabled={stepSolved}
+              onClick={handleResetBarrels}
+              className="pit-btn px-4 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 disabled:opacity-35 text-slate-800 border-2 border-slate-300 font-extrabold text-sm lg:text-base flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-5 h-5 stroke-[3]" />
-              <span>
-                累加 1 圈（{lapsAdded} ∕ {currentTask.totalLaps} 圈）
-              </span>
+              <RotateCcw className="w-4 h-4" />
+              <span>重設油桶</span>
             </button>
 
             <div className="flex items-center gap-3">
               <FractionStepper
                 idPrefix="s4-ans"
                 value={answerInput}
-                onChange={setAnswerInput}
+                onChange={(next) => {
+                  setAnswerInput(next);
+                  if (fineSliceMistake) setFineSliceMistake(null);
+                }}
                 showWhole={true}
                 maxWhole={6}
                 maxNumerator={25}
+                maxDenominator={24}
               />
 
               {!stepSolved ? (
@@ -399,17 +524,17 @@ export const Stage4SprintMult: React.FC<StageProps> = ({
                   id="btn-submit-stage4"
                   type="button"
                   onClick={handleCheckAccumulate}
-                  className="pit-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base shadow-[0_4px_0_#065f46] flex items-center gap-1.5 cursor-pointer"
+                  className="pit-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#065f46] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Check className="w-5 h-5 stroke-[3]" />
-                  <span>確認總油量</span>
+                  <span>確認答案</span>
                 </button>
               ) : (
                 <button
                   id="btn-next-step-stage4"
                   type="button"
                   onClick={handleAdvance}
-                  className="pit-btn px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-base shadow-[0_4px_0_#991b1b] flex items-center gap-1.5 cursor-pointer animate-pack-pop"
+                  className="pit-btn px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#991b1b] flex items-center gap-1.5 cursor-pointer animate-pack-pop whitespace-nowrap"
                 >
                   <span>下一題</span>
                   <ArrowRight className="w-5 h-5" />
@@ -418,25 +543,58 @@ export const Stage4SprintMult: React.FC<StageProps> = ({
             </div>
           </>
         ) : (
-          <div className="w-full flex items-center justify-center gap-4 flex-wrap">
+          <>
+            <button
+              id="btn-s4-reset-tank"
+              type="button"
+              disabled={stepSolved}
+              onClick={handleResetBarrels}
+              className="pit-btn px-4 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 disabled:opacity-35 text-slate-800 border-2 border-slate-300 font-extrabold text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>重設油桶</span>
+            </button>
+
             {!stepSolved ? (
-              currentTask.options.map((opt) => (
+              <div className="flex items-center gap-3 flex-wrap justify-end">
+                {currentTask.options.map((opt) => {
+                  const selected = selectedTrapId === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      id={`btn-${opt.id}`}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTrapId(opt.id);
+                        if (fineSliceMistake) setFineSliceMistake(null);
+                      }}
+                      className={`pit-btn min-w-[128px] px-4 py-1.5 rounded-2xl border-2 font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                        selected
+                          ? 'bg-amber-100 border-amber-500 ring-2 ring-amber-300 text-slate-950'
+                          : 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-900'
+                      }`}
+                    >
+                      <Fraction
+                        whole={opt.value.whole}
+                        numerator={opt.value.numerator}
+                        denominator={opt.value.denominator}
+                        size="md"
+                      />
+                      <span className="text-sm font-extrabold">桶</span>
+                    </button>
+                  );
+                })}
+
                 <button
-                  key={opt.id}
-                  id={`btn-${opt.id}`}
+                  id="btn-submit-stage4-trap"
                   type="button"
-                  onClick={() => handleSelectTrapOption(opt)}
-                  className="pit-btn min-w-[160px] px-6 py-2 rounded-2xl bg-slate-100 hover:bg-amber-100 border-2 border-slate-400 hover:border-amber-500 text-slate-900 font-black flex items-center justify-center gap-2 cursor-pointer"
+                  onClick={handleConfirmTrapChoice}
+                  className="pit-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#065f46] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Fraction
-                    whole={opt.value.whole}
-                    numerator={opt.value.numerator}
-                    denominator={opt.value.denominator}
-                    size="md"
-                  />
-                  <span className="text-base font-extrabold">桶</span>
+                  <Check className="w-5 h-5 stroke-[3]" />
+                  <span>確認出發</span>
                 </button>
-              ))
+              </div>
             ) : (
               <button
                 id="btn-finish-stage4"
@@ -448,97 +606,58 @@ export const Stage4SprintMult: React.FC<StageProps> = ({
                 <ArrowRight className="w-5 h-5" />
               </button>
             )}
-          </div>
+          </>
         )
       }
     >
-      <div className="w-full flex flex-col gap-3">
+      <div className="w-full flex flex-col gap-1.5">
         {/* 上半：迷你衝刺賽道驗證條 */}
         <F1CarTrack
           totalLaps={currentTask.totalLaps}
-          currentLaps={lapsAdded}
+          currentLaps={stepSolved ? currentTask.totalLaps : 0}
           status={trackStatus}
           bodyColor="#059669"
         />
 
-        {/* 下半：固定規格累加槽或 21 細格拋錨對照舞台 */}
-        <div className="w-full bg-white rounded-3xl border-2 border-slate-300 px-6 py-4 flex flex-col lg:flex-row items-center justify-around gap-5">
-          <div className="space-y-2 text-center">
-            <div className="bg-slate-900 text-white rounded-2xl px-5 py-2.5 inline-flex items-center gap-2 text-xl font-black">
+        {/* 下半：逐格可點擊互動油桶（不自動累加、不提前提示分母不變）或答錯 21 細格對照 */}
+        <div className="w-full bg-white rounded-3xl border-2 border-slate-300 px-5 py-2 flex flex-col lg:flex-row items-center justify-around gap-4">
+          <div className="space-y-2 text-center max-w-xs">
+            <div className="bg-slate-900 text-white rounded-2xl px-5 py-3 inline-flex items-center gap-2 text-xl font-black">
               <Fraction
                 whole={currentTask.perLap.whole}
                 numerator={currentTask.perLap.numerator}
                 denominator={den}
                 size="lg"
                 tone="light"
-                highlightPart="denominator"
               />
-              <span className="text-amber-300">× {currentTask.totalLaps} 圈</span>
+              <span className="text-amber-300">× {currentTask.totalLaps} 圈 ＝ ？</span>
             </div>
 
-            {currentTask.kind === 'accumulate' && lapsAdded > 0 && (
-              <div className="text-sm font-extrabold text-slate-700 flex items-center justify-center gap-1 flex-wrap">
-                <span>已倒 {lapsAdded} 圈 ＝</span>
-                <Fraction numerator={accumulatedCells} denominator={den} size="sm" tone="blue" />
-                {packedCurrent.whole > 0 && (
-                  <>
-                    <span>＝</span>
-                    <Fraction
-                      whole={packedCurrent.whole}
-                      numerator={packedCurrent.numerator}
-                      denominator={den}
-                      size="sm"
-                      tone="emerald"
-                    />
-                  </>
-                )}
-                <span>桶</span>
-              </div>
-            )}
+            <p className="text-sm font-bold text-slate-600 leading-relaxed">
+              點<strong>空格</strong>可加 1 格油，點<strong>有油的格子</strong>可抽掉 1 格油。
+            </p>
           </div>
 
-          {showFineSlice21 ? (
-            <div
-              data-testid="fine-slice-21-comparison"
-              className="flex items-end gap-6 bg-red-50 border-2 border-red-300 rounded-2xl px-6 py-3"
-            >
-              <div className="flex flex-col items-center gap-1">
-                <span className="text-xs font-black text-slate-700">原本 1 圈油量</span>
-                <GraduatedTank
-                  denominator={7}
-                  filledCells={2}
-                  color="emerald"
-                  compact={true}
-                  label="7 格裝 2 格"
-                />
-              </div>
-              <div className="text-2xl font-black text-red-700 self-center">＝一樣少！＝</div>
-              <div className="flex flex-col items-center gap-1">
-                <span className="text-xs font-black text-red-800">切 21 格只裝 6 格</span>
-                <GraduatedTank
-                  denominator={21}
-                  filledCells={6}
-                  color="crimson"
-                  compact={true}
-                  fineSliceHighlight={true}
-                  label="21 細格裝 6 格"
-                />
-              </div>
-            </div>
+          {fineSliceMistake ? (
+            <FineSliceComparison
+              baseNumerator={fineSliceMistake.baseNum}
+              baseDenominator={fineSliceMistake.baseDen}
+              wrongNumerator={fineSliceMistake.wrongNum}
+              wrongDenominator={fineSliceMistake.wrongDen}
+            />
           ) : (
-            <div className="bg-slate-50 rounded-2xl border-2 border-slate-200 px-6 py-3 flex flex-col items-center gap-1">
-              <span className="text-xs font-extrabold text-slate-600">
-                油桶規格固定：每 1 整桶 ＝ <strong>{den} 格</strong>（分母不變！）
-              </span>
-              <FuelBankDisplay
-                wholeBarrels={stepSolved && currentTask.kind === 'trap_choice' ? 0 : packedCurrent.whole}
-                scatterCells={
-                  stepSolved && currentTask.kind === 'trap_choice' ? 6 : packedCurrent.numerator
-                }
+            <div className="bg-slate-50 rounded-2xl border-2 border-slate-200 px-5 py-1.5">
+              <InteractiveFuelWorkbench
+                idPrefix="s4-barrel"
+                barrels={barrels}
                 denominator={den}
                 color="emerald"
                 compact={true}
-                alwaysShowOneScatterTank={true}
+                disabled={stepSolved}
+                wiggle={wiggleWorkbench}
+                onCellAction={handleCellAction}
+                onOpenBarrel={handleOpenBarrel}
+                onSealBarrel={handleSealBarrel}
               />
             </div>
           )}
