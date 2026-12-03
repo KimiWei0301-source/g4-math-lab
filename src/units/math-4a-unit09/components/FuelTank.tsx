@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, PackageOpen } from 'lucide-react';
+import { Lock, Minus, Package, PackageOpen, Plus } from 'lucide-react';
 
 export type FuelColor = 'amber' | 'crimson' | 'blue' | 'emerald';
 
@@ -51,7 +51,7 @@ export interface SealedBarrelProps {
 }
 
 /**
- * 已封箱鎖定的金屬 1 整桶（清楚標示「1 整桶 ＝ 分母格」）
+ * 已封箱鎖定的金屬 1 整桶（用於關卡 1、2、4 視覺展示）
  */
 export const SealedBarrel: React.FC<SealedBarrelProps> = ({
   denominator,
@@ -137,7 +137,7 @@ export interface GraduatedTankProps {
 }
 
 /**
- * 單支透明刻度油槽（固定切為 denominator 等格，由下往上填滿 filledCells 格）
+ * 單支透明刻度油槽（用於關卡 1、2、4 展示）
  */
 export const GraduatedTank: React.FC<GraduatedTankProps> = ({
   denominator,
@@ -161,10 +161,8 @@ export const GraduatedTank: React.FC<GraduatedTankProps> = ({
       <div
         className={`relative ${heightClass} rounded-2xl border-3 border-slate-800 bg-white/95 shadow-inner overflow-hidden`}
       >
-        {/* 頂部滿 1 桶基準線標示 */}
         <div className="absolute top-0 inset-x-0 h-1 bg-slate-900 z-20" />
 
-        {/* 油液高度層 */}
         <div
           data-testid="tank-liquid-fill"
           className={`absolute bottom-0 inset-x-0 ${pal.fill} transition-all duration-300 ease-out`}
@@ -175,7 +173,6 @@ export const GraduatedTank: React.FC<GraduatedTankProps> = ({
           )}
         </div>
 
-        {/* 等分刻度格線（由上而下共 denominator 格） */}
         <div className="absolute inset-0 flex flex-col z-10 pointer-events-none">
           {Array.from({ length: denominator }).map((_, idx) => {
             const cellNumberFromBottom = denominator - idx;
@@ -223,9 +220,6 @@ export interface FuelBankDisplayProps {
   alwaysShowOneScatterTank?: boolean;
 }
 
-/**
- * 組合油箱展示台：左側擺放已封箱整桶，右側擺放散格透明刻度油槽（若散格超過 1 桶自動並排延伸透明槽）
- */
 export const FuelBankDisplay: React.FC<FuelBankDisplayProps> = ({
   wholeBarrels,
   scatterCells,
@@ -251,7 +245,6 @@ export const FuelBankDisplay: React.FC<FuelBankDisplayProps> = ({
 
   return (
     <div className="flex items-end justify-center gap-3 flex-wrap">
-      {/* 整桶區 */}
       {Array.from({ length: wholeBarrels }).map((_, idx) => {
         const isLastAndOpenable = canOpenBarrel && idx === wholeBarrels - 1;
         return (
@@ -267,7 +260,6 @@ export const FuelBankDisplay: React.FC<FuelBankDisplayProps> = ({
         );
       })}
 
-      {/* 散格透明槽區 */}
       {tankFills.map((filled, idx) => (
         <GraduatedTank
           key={`scatter-${idx}`}
@@ -279,6 +271,192 @@ export const FuelBankDisplay: React.FC<FuelBankDisplayProps> = ({
           label={`${filled} 格`}
         />
       ))}
+    </div>
+  );
+};
+
+/* ============================================================================
+ * 關卡 3 專用：無預設提示、支援每一小格直接點擊增減油量的互動油桶工作台
+ * ========================================================================== */
+
+export interface InteractiveBarrelState {
+  id: string;
+  filledCells: number;
+  sealed: boolean;
+}
+
+export interface InteractiveFuelWorkbenchProps {
+  barrels: InteractiveBarrelState[];
+  denominator: number;
+  color?: FuelColor;
+  disabled?: boolean;
+  wiggle?: boolean;
+  onCellAction: (barrelIdx: number, action: 'fill' | 'drain') => void;
+  onOpenBarrel: (barrelIdx: number) => void;
+  onSealBarrel: (barrelIdx: number) => void;
+}
+
+/**
+ * 支援每一小格直接觸控／點擊增減油量的油桶群：
+ * - 點擊「空格」加滿 1 格油（油面上升）
+ * - 點擊「已有油的格子」抽掉 1 格油（油面下降）
+ * - 點擊「1 整桶」可打開桶蓋露出內部格子；滿桶時可點擊上方「封箱」蓋回整桶
+ * - 不預先顯示總格數或閃爍解題提示，讓孩子自主觀察與計數
+ */
+export const InteractiveFuelWorkbench: React.FC<InteractiveFuelWorkbenchProps> = ({
+  barrels,
+  denominator,
+  color = 'amber',
+  disabled = false,
+  wiggle = false,
+  onCellAction,
+  onOpenBarrel,
+  onSealBarrel,
+}) => {
+  const pal = FUEL_PALETTE[color];
+  // 確保每一小格點擊區皆 >= 48x48px，且總高度完美收進 1024x768 單屏
+  const cellHeightClass = denominator <= 5 ? 'h-[54px]' : 'h-[49px]';
+  const sealedBodyHeightClass = denominator <= 5 ? 'h-[276px]' : 'h-[300px]';
+
+  return (
+    <div
+      data-testid="interactive-fuel-workbench"
+      className={`flex items-end justify-center gap-3 flex-nowrap ${
+        wiggle ? 'animate-gentle-wiggle' : ''
+      }`}
+    >
+      {barrels.map((barrel, bIdx) => {
+        const fillPercent = (barrel.filledCells / denominator) * 100;
+        const canPack = !barrel.sealed && barrel.filledCells === denominator && !disabled;
+
+        return (
+          <div key={barrel.id} className="flex flex-col items-center gap-1.5">
+            {/* 頂部桶蓋操作列（固定 48px 高度，避免版面跳動） */}
+            {canPack ? (
+              <button
+                id={`btn-seal-barrel-${bIdx}`}
+                data-testid={`btn-seal-barrel-${bIdx}`}
+                type="button"
+                onClick={() => onSealBarrel(bIdx)}
+                aria-label={`將油桶 ${bIdx + 1} 封箱成 1 整桶`}
+                className="touch-target w-[98px] h-12 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-[0_3px_0_#1e3a8a] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <Package className="w-3.5 h-3.5 shrink-0" />
+                <span>封箱整桶</span>
+              </button>
+            ) : (
+              <div className="w-[98px] h-12 rounded-xl bg-slate-200/75 text-slate-700 text-xs font-extrabold flex items-center justify-center whitespace-nowrap">
+                油桶 {bIdx + 1}
+              </div>
+            )}
+
+            {/* 油桶本體：封箱整桶 vs 開放逐格點擊透明槽 */}
+            {barrel.sealed ? (
+              <button
+                id={`btn-open-barrel-${bIdx}`}
+                data-testid={`interactive-sealed-barrel-${bIdx}`}
+                type="button"
+                disabled={disabled}
+                onClick={() => onOpenBarrel(bIdx)}
+                aria-label={`油桶 ${bIdx + 1}（1 整桶，點擊可打開桶蓋調整油格）`}
+                className={`touch-target relative w-[98px] ${sealedBodyHeightClass} rounded-2xl border-3 ${pal.drumBorder} ${pal.drumBg} text-white shadow-md flex flex-col justify-between p-2.5 overflow-hidden cursor-pointer hover:brightness-105 active:translate-y-0.5 disabled:cursor-default transition-all`}
+              >
+                <div className="w-full bg-slate-900/85 rounded-lg px-2 py-1.5 flex items-center justify-between text-xs font-black whitespace-nowrap">
+                  <span>1 整桶</span>
+                  <Lock className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                </div>
+
+                <div className="bg-white/95 text-slate-900 rounded-xl px-1.5 py-2.5 text-center shadow-xs z-10 w-full whitespace-nowrap">
+                  <div className="text-base font-black leading-tight">1 整桶</div>
+                  <div className="text-[11px] font-bold text-slate-500 mt-0.5">已封蓋</div>
+                </div>
+
+                <div className="w-full text-center text-[11px] font-bold bg-slate-900/60 rounded-lg py-1 z-10">
+                  第 {bIdx + 1} 桶
+                </div>
+
+                {/* 半透明內部等分肋條 */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-1.5 inset-y-10 flex flex-col justify-between pointer-events-none opacity-25"
+                >
+                  {Array.from({ length: Math.max(0, denominator - 1) }).map((_, i) => (
+                    <div key={i} className="border-t border-dashed border-white w-full" />
+                  ))}
+                </div>
+              </button>
+            ) : (
+              <div
+                data-testid={`interactive-open-tank-${bIdx}`}
+                className="relative w-[98px] rounded-2xl border-3 border-slate-800 bg-white/95 shadow-inner overflow-hidden"
+              >
+                {/* 頂部滿桶刻度基準線 */}
+                <div className="absolute top-0 inset-x-0 h-1 bg-slate-900 z-20 pointer-events-none" />
+
+                {/* 連續油面高度動畫層 */}
+                <div
+                  data-testid={`interactive-liquid-fill-${bIdx}`}
+                  className={`absolute bottom-0 inset-x-0 ${pal.fill} transition-all duration-200 ease-out pointer-events-none`}
+                  style={{ height: `${fillPercent}%` }}
+                >
+                  {barrel.filledCells > 0 && (
+                    <div className={`w-full h-1.5 ${pal.surface} opacity-95`} />
+                  )}
+                </div>
+
+                {/* 由上而下排列之個別可點擊油格按鈕（每格 >= 92x49px） */}
+                <div className="relative z-10 flex flex-col">
+                  {Array.from({ length: denominator }).map((_, idxFromTop) => {
+                    const cellLevel = denominator - idxFromTop;
+                    const isFilled = cellLevel <= barrel.filledCells;
+
+                    return (
+                      <button
+                        key={cellLevel}
+                        id={`btn-barrel-${bIdx}-cell-${cellLevel}`}
+                        data-testid={`barrel-${bIdx}-cell-${cellLevel}`}
+                        data-filled={isFilled ? 'true' : 'false'}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => onCellAction(bIdx, isFilled ? 'drain' : 'fill')}
+                        aria-label={
+                          isFilled
+                            ? `油桶 ${bIdx + 1} 第 ${cellLevel} 格（已有油，點擊抽掉 1 格油）`
+                            : `油桶 ${bIdx + 1} 第 ${cellLevel} 格（空格，點擊加滿 1 格油）`
+                        }
+                        className={`touch-target w-full ${cellHeightClass} flex items-center justify-center cursor-pointer transition-colors group focus:outline-none ${
+                          idxFromTop > 0 ? 'border-t-2 border-dashed border-slate-700/40' : ''
+                        } ${
+                          isFilled
+                            ? 'hover:bg-amber-600/20 active:bg-amber-700/30'
+                            : 'hover:bg-amber-200/35 active:bg-amber-300/55'
+                        }`}
+                      >
+                        {!disabled && (
+                          <span
+                            aria-hidden="true"
+                            className={`w-6 h-6 rounded-full flex items-center justify-center transition-opacity ${
+                              isFilled
+                                ? 'bg-slate-900/15 text-slate-900 opacity-35 group-hover:opacity-85'
+                                : 'bg-slate-200/70 text-slate-600 opacity-40 group-hover:opacity-90'
+                            }`}
+                          >
+                            {isFilled ? (
+                              <Minus className="w-3.5 h-3.5 stroke-[2.75]" />
+                            ) : (
+                              <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
+                            )}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 };
