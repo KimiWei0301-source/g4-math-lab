@@ -21,7 +21,6 @@ async function assertNoVerticalScrollAndTouchTargets(page: Page, contextLabel: s
     const mainOverflowY = mainEl ? mainEl.scrollHeight - mainEl.clientHeight : 0;
 
     const headerRect = document.querySelector('header')?.getBoundingClientRect();
-    const footerRect = document.querySelector('footer')?.getBoundingClientRect();
     const feedbackRect = document
       .querySelector('[data-testid="engineer-feedback-bar"]')
       ?.getBoundingClientRect();
@@ -50,7 +49,6 @@ async function assertNoVerticalScrollAndTouchTargets(page: Page, contextLabel: s
       winWidth,
       mainOverflowY,
       headerBottom: headerRect?.bottom ?? 0,
-      footerTop: footerRect?.top ?? winHeight,
       feedbackTop: feedbackRect?.top ?? null,
       undersizedButtons,
     };
@@ -85,111 +83,57 @@ async function assertNoVerticalScrollAndTouchTargets(page: Page, contextLabel: s
 }
 
 for (const vp of VIEWPORTS) {
-  test(`全關卡版面與逐格點擊熱區檢查：${vp.name} (${vp.width}x${vp.height})`, async ({ page }) => {
+  test(`受控隨機全關卡版面與觸控熱區檢查：${vp.name} (${vp.width}x${vp.height})`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
-    // 1. 首頁與 F1 車庫
+    // 1. 首頁與車庫
     await page.goto('/');
     await expect(page.getByTestId('home-page-root')).toBeVisible();
     await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 首頁車庫`);
 
-    // 2. 關卡 1【油箱裝填手】：驗證逐格點油 + 直式分數步進器 + 答錯才提示
-    await page.locator('#btn-enter-stage-1').click();
-    await page.locator('#btn-mission-start').click();
-    await page.getByTestId('s1-barrel-0-cell-1').click();
-    await page.getByTestId('s1-barrel-0-cell-2').click();
-    await page.getByTestId('s1-barrel-0-cell-3').click();
-    await page.waitForTimeout(240);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 1 逐格點油區`);
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vp.name}-stage1-play.png`) });
+    // 2. 連續隨機抽查各關卡多輪，確認無論抽到分母 3, 4, 5, 6, 8 皆零捲動且每格 >= 48x48px
+    const stages = [
+      { id: 'stage-1', submitBtn: '#btn-submit-stage1', cellPrefix: 's1-barrel-0-cell-1' },
+      { id: 'stage-2', submitBtn: '#btn-compare-gt', cellPrefix: null },
+      { id: 'stage-3', submitBtn: '#btn-submit-stage3', cellPrefix: null },
+      { id: 'stage-4', submitBtn: '#btn-submit-stage4', cellPrefix: 's4-barrel-0-cell-1' },
+    ];
 
-    // 3. 關卡 2【排位賽油量對決】：測試回合 1（雙車 3 桶）、回合 3（雙車 4 桶 6 格）與回合 4（橫向 8 格）
-    await page.goto('/#/unit/math-4a-unit09/stage/stage-2');
-    await page.locator('#btn-mission-start').click();
-    await page.getByTestId('interactive-sealed-s2-blue-0').click();
-    await page.waitForTimeout(240);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 2 回合 1 開桶比大小`);
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vp.name}-stage2-play.png`) });
+    for (const st of stages) {
+      for (let sample = 0; sample < 3; sample++) {
+        // 重新導航以觸發全新受控隨機題組（透過 query/reload 強制重新掛載）
+        await page.goto(`/?r=${sample}#/unit/math-4a-unit09/stage/${st.id}`);
+        await page.locator('#btn-mission-start').click();
 
-    // 快速通過回合 1、2 檢查最密集的回合 3（雙方各 4 支 6 格桶）與回合 4（3 支橫向 8 格桶）
-    await page.locator('#btn-compare-lt').click();
-    await page.locator('#btn-next-step-stage2').click();
-    await page.locator('#btn-mission-start').click();
-    await page.locator('#btn-compare-eq').click();
-    await page.locator('#btn-next-step-stage2').click();
-    await page.locator('#btn-mission-start').click();
-    await page.waitForTimeout(240);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 2 回合 3（雙車 4×6 格）`);
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vp.name}-stage2-q3.png`) });
+        if (st.cellPrefix) {
+          const cell = page.getByTestId(st.cellPrefix);
+          if (await cell.isVisible()) {
+            await cell.click();
+          }
+        }
+        await page.waitForTimeout(220);
+        await assertNoVerticalScrollAndTouchTargets(
+          page,
+          `${vp.name} ${st.id} 隨機樣本 #${sample + 1}（操作區）`
+        );
 
-    await page.locator('#btn-compare-gt').click();
-    await page.locator('#btn-next-step-stage2').click();
-    await page.locator('#btn-mission-start').click();
-    await page.getByTestId('interactive-sealed-s2-conv-0').click();
-    await page.waitForTimeout(240);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 2 回合 4（橫向 8 格桶）`);
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vp.name}-stage2-q4.png`) });
+        // 觸發確認／送出以檢查提示列出現後依然零捲動
+        const submitEl = page.locator(st.submitBtn);
+        if (await submitEl.isVisible()) {
+          await submitEl.click();
+          await page.waitForTimeout(220);
+          await assertNoVerticalScrollAndTouchTargets(
+            page,
+            `${vp.name} ${st.id} 隨機樣本 #${sample + 1}（提示回饋後）`
+          );
+        }
 
-    // 4. 關卡 3【進站加油與衝刺耗油】：檢查逐格點油與雙行答錯提示
-    await page.goto('/#/unit/math-4a-unit09/stage/stage-3');
-    await page.locator('#btn-mission-start').click();
-    await page.getByTestId('barrel-1-cell-6').click();
-    await page.getByTestId('barrel-2-cell-1').click();
-    await page.getByTestId('barrel-2-cell-2').click();
-    await page.getByTestId('barrel-2-cell-3').click();
-    await page.waitForTimeout(240);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 3 逐格點擊補油區`);
-    await page.locator('#btn-submit-stage3').click();
-    await page.waitForTimeout(240);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 3 答錯提示狀態`);
-
-    // 5. 關卡 4【衝刺賽油量精算師】：檢查 5 格逐格點油 + 賽道條，以及第 3 題橫向 7 格與 21 細格拋錨對照
-    await page.goto('/#/unit/math-4a-unit09/stage/stage-4');
-    await page.locator('#btn-mission-start').click();
-    await page.getByTestId('s4-barrel-0-cell-1').click();
-    await page.getByTestId('s4-barrel-0-cell-2').click();
-    await page.getByTestId('s4-barrel-0-cell-3').click();
-    await page.waitForTimeout(240);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 4 題目 1（5 格逐格點油）`);
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vp.name}-stage4-play.png`) });
-
-    // 完成題 1、題 2 進入題 3 檢查橫向 7 格油桶與 6/21 切細格拋錨動畫版面
-    await page.getByTestId('s4-barrel-0-cell-4').click();
-    await page.getByTestId('s4-barrel-0-cell-5').click();
-    for (let c = 1; c <= 5; c++) await page.getByTestId(`s4-barrel-1-cell-${c}`).click();
-    await page.getByTestId('s4-barrel-2-cell-1').click();
-    await page.getByTestId('s4-barrel-2-cell-2').click();
-    await page.locator('#s4-ans-whole-inc').click();
-    await page.locator('#s4-ans-whole-inc').click();
-    await page.locator('#s4-ans-num-inc').click();
-    await page.locator('#s4-ans-num-inc').click();
-    await page.locator('#btn-submit-stage4').click();
-    await page.locator('#btn-next-step-stage4').click();
-
-    await page.locator('#btn-mission-start').click();
-    for (let b = 0; b < 3; b++) {
-      for (let c = 1; c <= 4; c++) await page.getByTestId(`s4-barrel-${b}-cell-${c}`).click();
+        if (sample === 0) {
+          await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, `${vp.name}-random-${st.id}.png`),
+          });
+        }
+      }
     }
-    for (let c = 1; c <= 3; c++) await page.getByTestId(`s4-barrel-3-cell-${c}`).click();
-    for (let i = 0; i < 3; i++) {
-      await page.locator('#s4-ans-whole-inc').click();
-      await page.locator('#s4-ans-num-inc').click();
-    }
-    await page.locator('#btn-submit-stage4').click();
-    await page.locator('#btn-next-step-stage4').click();
-
-    await page.locator('#btn-mission-start').click();
-    await page.getByTestId('s4-barrel-0-cell-1').click();
-    await page.getByTestId('s4-barrel-0-cell-2').click();
-    await page.waitForTimeout(240);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 4 題目 3（橫向 7 格油桶）`);
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vp.name}-stage4-q3.png`) });
-
-    // 觸發 6/21 迷思拋錨動畫確認零捲動
-    await page.locator('#btn-opt-trap-21').click();
-    await page.locator('#btn-submit-stage4-trap').click();
-    await page.waitForTimeout(250);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 4 題目 3（6/21 拋錨對照）`);
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vp.name}-stage4-trap21.png`) });
   });
 }

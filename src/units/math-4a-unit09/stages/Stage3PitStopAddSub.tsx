@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, RotateCcw } from 'lucide-react';
 import { Fraction } from '../../../components/Fraction';
 import { FractionStepper } from '../../../components/FractionStepper';
@@ -17,118 +17,14 @@ import {
   type InteractiveBarrelState,
 } from '../components/FuelTank';
 import { UNIT09_STAGES } from '../data/stages';
+import {
+  generateStage3Round,
+  type Stage3QuestionData,
+} from '../utils/questionGenerator';
 import type { StageProps } from './Stage1TankFiller';
 
-interface AddTask {
-  mode: 'add';
-  id: string;
-  title: string;
-  initial: FractionValue;
-  addend: FractionValue;
-  expected: FractionValue;
-  barrelCount: number;
-  compactPrompt: React.ReactNode;
-  missionBody: React.ReactNode;
-}
-
-interface SubtractTask {
-  mode: 'subtract';
-  id: string;
-  title: string;
-  initial: FractionValue;
-  subtrahend: FractionValue;
-  expected: FractionValue;
-  barrelCount: number;
-  compactPrompt: React.ReactNode;
-  missionBody: React.ReactNode;
-}
-
-type Stage3Task = AddTask | SubtractTask;
-
-const TASKS: Stage3Task[] = [
-  {
-    mode: 'add',
-    id: 's3-q1',
-    title: '進站補油（同分母分數加法）',
-    initial: { whole: 1, numerator: 5, denominator: 6 },
-    addend: { whole: 0, numerator: 4, denominator: 6 },
-    expected: { whole: 2, numerator: 3, denominator: 6 },
-    barrelCount: 3,
-    compactPrompt: (
-      <span>
-        賽車剩 <Fraction whole={1} numerator={5} denominator={6} size="sm" tone="light" /> 桶油，再補進{' '}
-        <Fraction numerator={4} denominator={6} size="sm" tone="light" /> 桶，請點油桶格子調好油量並填答！
-      </span>
-    ),
-    missionBody: (
-      <>
-        <p>
-          賽車進站時還剩
-          <Fraction whole={1} numerator={5} denominator={6} size="sm" />
-          桶油，這次要再補進
-          <Fraction numerator={4} denominator={6} size="sm" />
-          桶油。
-        </p>
-        <p>請直接點擊油桶格子調出正確油量，再填入最後共有幾桶油！</p>
-      </>
-    ),
-  },
-  {
-    mode: 'subtract',
-    id: 's3-q2',
-    title: '衝刺耗油（同分母帶分數減法）',
-    initial: { whole: 3, numerator: 1, denominator: 6 },
-    subtrahend: { whole: 1, numerator: 4, denominator: 6 },
-    expected: { whole: 1, numerator: 3, denominator: 6 },
-    barrelCount: 4,
-    compactPrompt: (
-      <span>
-        賽車原有 <Fraction whole={3} numerator={1} denominator={6} size="sm" tone="light" /> 桶油，耗掉{' '}
-        <Fraction whole={1} numerator={4} denominator={6} size="sm" tone="light" /> 桶，請調整油桶並算出剩幾桶！
-      </span>
-    ),
-    missionBody: (
-      <>
-        <p>
-          賽車載有
-          <Fraction whole={3} numerator={1} denominator={6} size="sm" />
-          桶油，衝刺圈總共要耗掉
-          <Fraction whole={1} numerator={4} denominator={6} size="sm" />
-          桶油。
-        </p>
-        <p>請自己點擊調整油桶油量，算算看最後剩下幾桶油！</p>
-      </>
-    ),
-  },
-  {
-    mode: 'subtract',
-    id: 's3-q3',
-    title: '滿桶出發（整數減分數）',
-    initial: { whole: 2, numerator: 0, denominator: 5 },
-    subtrahend: { whole: 0, numerator: 3, denominator: 5 },
-    expected: { whole: 1, numerator: 2, denominator: 5 },
-    barrelCount: 3,
-    compactPrompt: (
-      <span>
-        賽車滿載 <strong>2 整桶</strong>油出發，測試賽耗掉{' '}
-        <Fraction numerator={3} denominator={5} size="sm" tone="light" /> 桶，請調整油桶並算出剩幾桶！
-      </span>
-    ),
-    missionBody: (
-      <>
-        <p>
-          賽車滿載 <strong>2 整桶</strong>油出發，跑完測試賽耗掉
-          <Fraction numerator={3} denominator={5} size="sm" />
-          桶油。
-        </p>
-        <p>請自己點擊調整油桶油量，算算看最後剩下幾桶油！</p>
-      </>
-    ),
-  },
-];
-
-function createInitialBarrels(task: Stage3Task): InteractiveBarrelState[] {
-  const den = task.initial.denominator;
+function createInitialBarrels(task: Stage3QuestionData): InteractiveBarrelState[] {
+  const den = task.denominator;
   const list: InteractiveBarrelState[] = [];
 
   for (let i = 0; i < task.barrelCount; i++) {
@@ -155,7 +51,7 @@ function createInitialBarrels(task: Stage3Task): InteractiveBarrelState[] {
   return list;
 }
 
-function buildNormalizedSolvedBarrels(task: Stage3Task): InteractiveBarrelState[] {
+function buildNormalizedSolvedBarrels(task: Stage3QuestionData): InteractiveBarrelState[] {
   const den = task.expected.denominator;
   return Array.from({ length: task.barrelCount }).map((_, idx) => {
     if (idx < task.expected.whole) {
@@ -172,28 +68,30 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
   unit,
   onBackToHub,
   onNextStage,
+  rng = Math.random,
 }) => {
   const stageMeta = UNIT09_STAGES[2];
   const { markStageEnter, markMistake, markComplete } = useProgress();
+  const prevSignaturesRef = useRef<Set<string>>(new Set());
 
+  const [tasks, setTasks] = useState<Stage3QuestionData[]>(() => generateStage3Round(rng));
   const [stepIdx, setStepIdx] = useState(0);
   const [showMission, setShowMission] = useState(true);
   const [showRule, setShowRule] = useState(false);
   const [stepSolved, setStepSolved] = useState(false);
 
   const [barrels, setBarrels] = useState<InteractiveBarrelState[]>(() =>
-    createInitialBarrels(TASKS[0])
+    createInitialBarrels(tasks[0])
   );
   const [wiggleWorkbench, setWiggleWorkbench] = useState(false);
 
-  // 學生直式分數填答器（初始不預設填好整數與分子，由孩子自行判斷輸入）
-  const [answerInput, setAnswerInput] = useState<FractionValue>({
+  const [answerInput, setAnswerInput] = useState<FractionValue>(() => ({
     whole: 0,
     numerator: 0,
-    denominator: TASKS[0].initial.denominator,
-  });
+    denominator: tasks[0].denominator,
+  }));
 
-  // 預設為 null：題目一開始不顯示任何解題提示，只有按下確認答錯時才依原因提示
+  // 預設 null：題目一開始不顯示任何解題提示，只有按下確認答錯時才依原因提示
   const [feedback, setFeedback] = useState<{
     tone: 'info' | 'hint' | 'success';
     text: React.ReactNode;
@@ -203,11 +101,10 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
     markStageEnter(unit.id, stageMeta.id);
   }, [markStageEnter, stageMeta.id, unit.id]);
 
-  const currentTask = TASKS[stepIdx];
-  const den = currentTask.initial.denominator;
+  const currentTask = tasks[stepIdx];
+  const den = currentTask.denominator;
 
-  const initStep = (idx: number) => {
-    const t = TASKS[idx];
+  const setupStep = (t: Stage3QuestionData, idx: number) => {
     setStepIdx(idx);
     setStepSolved(false);
     setBarrels(createInitialBarrels(t));
@@ -215,10 +112,19 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
     setAnswerInput({
       whole: 0,
       numerator: 0,
-      denominator: t.initial.denominator,
+      denominator: t.denominator,
     });
     setFeedback(null);
     setShowMission(true);
+  };
+
+  const handleReplayNewRound = () => {
+    prevSignaturesRef.current = new Set(tasks.map((t) => t.signature));
+    const nextRound = generateStage3Round(rng, prevSignaturesRef.current);
+    setTasks(nextRound);
+    setShowRule(false);
+    markStageEnter(unit.id, stageMeta.id);
+    setupStep(nextRound[0], 0);
   };
 
   const triggerWiggle = () => {
@@ -272,7 +178,6 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
     const tankMatches = currentTotalCells === expectedTotalCells;
     const answerMatches = isExactNotationMatch(answerInput, currentTask.expected);
 
-    // 油桶實際油量與填入的帶分數答案皆正確 -> 過關！
     if (tankMatches && answerMatches) {
       setBarrels(buildNormalizedSolvedBarrels(currentTask));
       setStepSolved(true);
@@ -295,8 +200,6 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
       return;
     }
 
-    // 以下皆為「按下確認且答案或油桶不正確」：依錯誤原因給溫和提示並計入家長小筆記試錯次數
-
     // 1. 經典迷思：借 1 當 10
     if (
       currentTask.mode === 'subtract' &&
@@ -315,7 +218,7 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
       return;
     }
 
-    // 2. 經典迷思：減法散格不夠減時，直接把分子倒過來大減小（如 3 又 1/6 - 1 又 4/6 算成 2 又 3/6）
+    // 2. 經典迷思：減法散格不夠減時，直接把分子倒過來大減小
     if (
       currentTask.mode === 'subtract' &&
       currentTask.initial.numerator < currentTask.subtrahend.numerator &&
@@ -336,7 +239,7 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
       return;
     }
 
-    // 3. 進位加法忘記滿桶打包進位（如填出 1 又 9/6 或 15/6）
+    // 3. 進位加法忘記滿桶打包進位
     if (
       currentTask.mode === 'add' &&
       answerInput.denominator === den &&
@@ -421,13 +324,132 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
   };
 
   const handleAdvance = () => {
-    if (stepIdx < TASKS.length - 1) {
-      initStep(stepIdx + 1);
+    if (stepIdx < tasks.length - 1) {
+      setupStep(tasks[stepIdx + 1], stepIdx + 1);
     } else {
       markComplete(unit.id, stageMeta.id);
       setShowRule(true);
     }
   };
+
+  const taskTitle =
+    currentTask.subType === 'carry_add'
+      ? '進站補油（同分母分數加法）'
+      : currentTask.subType === 'borrow_sub'
+        ? '衝刺耗油（同分母帶分數減法）'
+        : '滿桶出發（整數減分數）';
+
+  const compactPrompt =
+    currentTask.mode === 'add' ? (
+      <span>
+        賽車剩{' '}
+        <Fraction
+          whole={currentTask.initial.whole}
+          numerator={currentTask.initial.numerator}
+          denominator={den}
+          size="sm"
+          tone="light"
+        />{' '}
+        桶油，再補進{' '}
+        <Fraction
+          whole={currentTask.addend.whole}
+          numerator={currentTask.addend.numerator}
+          denominator={den}
+          size="sm"
+          tone="light"
+        />{' '}
+        桶，請點油桶格子調好油量並填答！
+      </span>
+    ) : currentTask.subType === 'borrow_sub' ? (
+      <span>
+        賽車原有{' '}
+        <Fraction
+          whole={currentTask.initial.whole}
+          numerator={currentTask.initial.numerator}
+          denominator={den}
+          size="sm"
+          tone="light"
+        />{' '}
+        桶油，耗掉{' '}
+        <Fraction
+          whole={currentTask.subtrahend.whole}
+          numerator={currentTask.subtrahend.numerator}
+          denominator={den}
+          size="sm"
+          tone="light"
+        />{' '}
+        桶，請調整油桶並算出剩幾桶！
+      </span>
+    ) : (
+      <span>
+        賽車滿載 <strong>{currentTask.initial.whole} 整桶</strong>油出發，測試賽耗掉{' '}
+        <Fraction
+          numerator={currentTask.subtrahend.numerator}
+          denominator={den}
+          size="sm"
+          tone="light"
+        />{' '}
+        桶，請調整油桶並算出剩幾桶！
+      </span>
+    );
+
+  const missionBody =
+    currentTask.mode === 'add' ? (
+      <>
+        <p>
+          賽車進站時還剩
+          <Fraction
+            whole={currentTask.initial.whole}
+            numerator={currentTask.initial.numerator}
+            denominator={den}
+            size="sm"
+          />
+          桶油，這次要再補進
+          <Fraction
+            whole={currentTask.addend.whole}
+            numerator={currentTask.addend.numerator}
+            denominator={den}
+            size="sm"
+          />
+          桶油。
+        </p>
+        <p>請直接點擊油桶格子調出正確油量，再填入最後共有幾桶油！</p>
+      </>
+    ) : currentTask.subType === 'borrow_sub' ? (
+      <>
+        <p>
+          賽車載有
+          <Fraction
+            whole={currentTask.initial.whole}
+            numerator={currentTask.initial.numerator}
+            denominator={den}
+            size="sm"
+          />
+          桶油，衝刺圈總共要耗掉
+          <Fraction
+            whole={currentTask.subtrahend.whole}
+            numerator={currentTask.subtrahend.numerator}
+            denominator={den}
+            size="sm"
+          />
+          桶油。
+        </p>
+        <p>請自己點擊調整油桶油量，算算看最後剩下幾桶油！</p>
+      </>
+    ) : (
+      <>
+        <p>
+          賽車滿載 <strong>{currentTask.initial.whole} 整桶</strong>油出發，跑完測試賽耗掉
+          <Fraction
+            numerator={currentTask.subtrahend.numerator}
+            denominator={den}
+            size="sm"
+          />
+          桶油。
+        </p>
+        <p>請自己點擊調整油桶油量，算算看最後剩下幾桶油！</p>
+      </>
+    );
 
   return (
     <StageLayout
@@ -435,8 +457,8 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
       stageNumber={stageMeta.stageNumber}
       stageTitle={stageMeta.title}
       stepIndex={stepIdx}
-      totalSteps={TASKS.length}
-      compactPrompt={currentTask.compactPrompt}
+      totalSteps={tasks.length}
+      compactPrompt={compactPrompt}
       feedbackMessage={feedback?.text ?? null}
       feedbackTone={feedback?.tone ?? 'info'}
       onBackToHub={onBackToHub}
@@ -446,11 +468,11 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
           <MissionCard
             stageLabel={`關卡 3｜${stageMeta.title}`}
             stepCurrent={stepIdx + 1}
-            stepTotal={TASKS.length}
-            title={currentTask.title}
+            stepTotal={tasks.length}
+            title={taskTitle}
             onStart={() => setShowMission(false)}
           >
-            {currentTask.missionBody}
+            {missionBody}
           </MissionCard>
         ) : showRule ? (
           <RuleBanner
@@ -458,13 +480,13 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
             ruleSummary={stageMeta.ruleSummary}
             badge={stageMeta.badge}
             onBackToHub={onBackToHub}
+            onReplayNewRound={handleReplayNewRound}
             onNextStage={onNextStage}
           />
         ) : null
       }
       bottomControls={
         <>
-          {/* 左側：僅提供中立的「重設油桶」按鈕，不提供一鍵自動加減動畫 */}
           <button
             id="btn-s3-reset-tank"
             type="button"
@@ -476,7 +498,6 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
             <span>重設油桶</span>
           </button>
 
-          {/* 右側：學生自行填入最終整數與分子／分母並確認送出 */}
           <div className="flex items-center gap-3">
             <FractionStepper
               idPrefix="s3-ans"
@@ -484,7 +505,7 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
               onChange={setAnswerInput}
               showWhole={true}
               maxWhole={6}
-              maxNumerator={18}
+              maxNumerator={24}
             />
 
             {!stepSolved ? (
@@ -504,7 +525,7 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
                 onClick={handleAdvance}
                 className="pit-btn px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#991b1b] flex items-center gap-1.5 cursor-pointer animate-pack-pop whitespace-nowrap"
               >
-                <span>{stepIdx < TASKS.length - 1 ? '下一題' : '領取過關祕訣'}</span>
+                <span>{stepIdx < tasks.length - 1 ? '下一題' : '領取過關祕訣'}</span>
                 <ArrowRight className="w-5 h-5" />
               </button>
             )}
@@ -512,8 +533,10 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
         </>
       }
     >
-      <div className="w-full bg-white rounded-3xl border-2 border-slate-300 px-5 py-3.5 flex flex-col lg:flex-row items-center justify-around gap-5">
-        {/* 左側：純粹顯示題目算式與中立操作說明（不預先幫孩子算格數、不提前劇透解題步驟） */}
+      <div
+        data-question-signature={currentTask.signature}
+        className="w-full bg-white rounded-3xl border-2 border-slate-300 px-5 py-3.5 flex flex-col lg:flex-row items-center justify-around gap-5"
+      >
         <div className="flex flex-col items-center gap-3 text-center max-w-xs">
           <div
             data-testid="s3-equation-board"
@@ -558,7 +581,6 @@ export const Stage3PitStopAddSub: React.FC<StageProps> = ({
           </p>
         </div>
 
-        {/* 右側：逐格可點擊增減油量的互動油桶工作台 */}
         <div className="bg-slate-50 rounded-2xl border-2 border-slate-200 px-5 py-3">
           <InteractiveFuelWorkbench
             barrels={barrels}

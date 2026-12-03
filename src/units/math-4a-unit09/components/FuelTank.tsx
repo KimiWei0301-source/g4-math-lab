@@ -75,9 +75,17 @@ export interface InteractiveFuelWorkbenchProps {
 
 function getVerticalDimensions(denominator: number, compact: boolean) {
   if (compact) {
-    const cellHeight = denominator <= 4 ? 'h-[50px]' : 'h-[48px]';
+    if (denominator <= 3) {
+      return {
+        widthClass: 'w-[84px]',
+        cellHeightClass: 'h-[56px]',
+        sealedBodyHeightClass: 'h-[174px]',
+        gapClass: 'gap-2',
+      };
+    }
+    const cellHeight = denominator === 4 ? 'h-[50px]' : 'h-[48px]';
     const sealedHeight =
-      denominator <= 4 ? 'h-[206px]' : denominator === 5 ? 'h-[246px]' : 'h-[294px]';
+      denominator === 4 ? 'h-[206px]' : denominator === 5 ? 'h-[246px]' : 'h-[294px]';
     return {
       widthClass: 'w-[84px]',
       cellHeightClass: cellHeight,
@@ -85,10 +93,18 @@ function getVerticalDimensions(denominator: number, compact: boolean) {
       gapClass: 'gap-2',
     };
   }
+  if (denominator <= 3) {
+    return {
+      widthClass: 'w-[98px]',
+      cellHeightClass: 'h-[60px]',
+      sealedBodyHeightClass: 'h-[186px]',
+      gapClass: 'gap-3',
+    };
+  }
   const cellHeight =
-    denominator <= 4 ? 'h-[56px]' : denominator === 5 ? 'h-[54px]' : 'h-[49px]';
+    denominator === 4 ? 'h-[56px]' : denominator === 5 ? 'h-[54px]' : 'h-[49px]';
   const sealedHeight =
-    denominator <= 4 ? 'h-[230px]' : denominator === 5 ? 'h-[276px]' : 'h-[300px]';
+    denominator === 4 ? 'h-[230px]' : denominator === 5 ? 'h-[276px]' : 'h-[300px]';
   return {
     widthClass: 'w-[98px]',
     cellHeightClass: cellHeight,
@@ -102,7 +118,7 @@ function getVerticalDimensions(denominator: number, compact: boolean) {
  * - 點「空格」加滿 1 格油（油面平滑上升）、點「已有油的格子」抽掉 1 格油（油面平滑下降）
  * - 點「1 整桶」可主動打開桶蓋露出內部格子；滿桶時可主動點「封箱整桶」打包
  * - 不預先幫孩子計算總格數、不提前劇透「點擊開蓋／滿桶打包」文字提示
- * - 分母 <= 6 採並排直立刻度油槽；分母 >= 7 自動採橫向 F1 油箱槽，確保每格皆 >= 48x48px 且 1024x768 單屏免捲動
+ * - 分母 <= 6 預設並排直立槽；分母 >= 7（或傳入 horizontal）自動採橫向油槽，確保每格 >= 48x48px 且 1024x768 單屏零捲動
  */
 export const InteractiveFuelWorkbench: React.FC<InteractiveFuelWorkbenchProps> = ({
   barrels,
@@ -121,14 +137,25 @@ export const InteractiveFuelWorkbench: React.FC<InteractiveFuelWorkbenchProps> =
   const resolvedOrientation =
     orientation === 'auto' ? (denominator >= 7 ? 'horizontal' : 'vertical') : orientation;
 
-  /* -------------------- 橫向模式（分母 7、8 專用，每格 >= 50x54px） -------------------- */
+  /* -------------------- 橫向模式（分母 6、7、8 適用，每格嚴格 >= 48x48px） -------------------- */
   if (resolvedOrientation === 'horizontal') {
-    const tankWidthClass = denominator === 7 ? 'w-[392px]' : 'w-[400px]';
+    const tankWidthClass = compact
+      ? denominator <= 6
+        ? 'w-[316px]'
+        : 'w-[392px]'
+      : denominator <= 6
+        ? 'w-[340px]'
+        : 'w-[412px]';
+    const tankHeightClass = compact ? 'h-[52px]' : 'h-[56px]';
+    const sideBtnWidthClass = compact ? 'w-[60px]' : 'w-[96px]';
+    const sideBtnHeightClass = compact ? 'h-[52px]' : 'h-[54px]';
+    const rowGapClass = compact ? 'gap-1.5' : 'gap-2.5';
+    const stackGapClass = barrels.length >= 4 ? 'gap-2' : 'gap-2.5';
 
     return (
       <div
         data-testid={`interactive-fuel-workbench-${idPrefix}`}
-        className={`flex flex-col items-center justify-center gap-2.5 ${
+        className={`flex flex-col items-center justify-center ${stackGapClass} ${
           wiggle ? 'animate-gentle-wiggle' : ''
         }`}
       >
@@ -137,7 +164,7 @@ export const InteractiveFuelWorkbench: React.FC<InteractiveFuelWorkbenchProps> =
           const canPack = !barrel.sealed && barrel.filledCells === denominator && !disabled;
 
           return (
-            <div key={barrel.id} className="flex items-center gap-2.5">
+            <div key={barrel.id} className={`flex items-center ${rowGapClass}`}>
               {/* 左側桶蓋狀態／封箱整桶鈕 */}
               {canPack ? (
                 <button
@@ -146,18 +173,20 @@ export const InteractiveFuelWorkbench: React.FC<InteractiveFuelWorkbenchProps> =
                   type="button"
                   onClick={() => onSealBarrel(bIdx)}
                   aria-label={`將油桶 ${bIdx + 1} 封箱成 1 整桶`}
-                  className={`touch-target w-[96px] h-[54px] rounded-xl text-white text-xs font-black flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${pal.sealBtn}`}
+                  className={`touch-target ${sideBtnWidthClass} ${sideBtnHeightClass} rounded-xl text-white text-xs font-black flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${pal.sealBtn}`}
                 >
                   <Package className="w-3.5 h-3.5 shrink-0" />
-                  <span>封箱整桶</span>
+                  <span>{compact ? '封箱' : '封箱整桶'}</span>
                 </button>
               ) : (
-                <div className="w-[96px] h-[54px] rounded-xl bg-slate-200/80 text-slate-700 text-xs font-extrabold flex items-center justify-center whitespace-nowrap">
-                  油桶 {bIdx + 1}
+                <div
+                  className={`${sideBtnWidthClass} ${sideBtnHeightClass} rounded-xl bg-slate-200/80 text-slate-700 text-xs font-extrabold flex items-center justify-center whitespace-nowrap`}
+                >
+                  {compact ? `桶 ${bIdx + 1}` : `油桶 ${bIdx + 1}`}
                 </div>
               )}
 
-              {/* 右側橫向油桶本體 */}
+              {/* 右側橫向油桶本體（border-2 確保內部 8 等分每格 >= 48.5px） */}
               {barrel.sealed ? (
                 <button
                   id={`btn-open-${idPrefix}-${bIdx}`}
@@ -166,18 +195,18 @@ export const InteractiveFuelWorkbench: React.FC<InteractiveFuelWorkbenchProps> =
                   disabled={disabled}
                   onClick={() => onOpenBarrel(bIdx)}
                   aria-label={`油桶 ${bIdx + 1}（1 整桶，點擊可打開桶蓋調整油格）`}
-                  className={`touch-target relative ${tankWidthClass} h-[56px] rounded-2xl border-3 ${pal.drumBorder} ${pal.drumBg} text-white shadow-md px-3 flex items-center justify-between overflow-hidden cursor-pointer hover:brightness-105 active:translate-y-0.5 disabled:cursor-default transition-all`}
+                  className={`touch-target relative ${tankWidthClass} ${tankHeightClass} rounded-2xl border-2 ${pal.drumBorder} ${pal.drumBg} text-white shadow-md px-3 flex items-center justify-between overflow-hidden cursor-pointer hover:brightness-105 active:translate-y-0.5 disabled:cursor-default transition-all`}
                 >
-                  <span className="bg-slate-900/85 rounded-lg px-2.5 py-1 flex items-center gap-1.5 text-xs font-black z-10 whitespace-nowrap">
+                  <span className="bg-slate-900/85 rounded-lg px-2 py-1 flex items-center gap-1 text-xs font-black z-10 whitespace-nowrap">
                     <Lock className="w-3.5 h-3.5 text-slate-300" />
                     <span>1 整桶</span>
                   </span>
 
-                  <span className="bg-white/95 text-slate-900 rounded-xl px-4 py-1 text-sm font-black shadow-xs z-10 whitespace-nowrap">
+                  <span className="bg-white/95 text-slate-900 rounded-xl px-3.5 py-1 text-sm font-black shadow-xs z-10 whitespace-nowrap">
                     1 整桶・已封蓋
                   </span>
 
-                  <span className="text-xs font-bold bg-slate-900/60 rounded-lg px-2.5 py-1 z-10 whitespace-nowrap">
+                  <span className="text-xs font-bold bg-slate-900/60 rounded-lg px-2 py-1 z-10 whitespace-nowrap">
                     第 {bIdx + 1} 桶
                   </span>
 
@@ -194,7 +223,7 @@ export const InteractiveFuelWorkbench: React.FC<InteractiveFuelWorkbenchProps> =
               ) : (
                 <div
                   data-testid={`interactive-open-${idPrefix}-${bIdx}`}
-                  className={`relative ${tankWidthClass} h-[56px] rounded-2xl border-3 border-slate-800 bg-white/95 shadow-inner overflow-hidden`}
+                  className={`relative ${tankWidthClass} ${tankHeightClass} rounded-2xl border-2 border-slate-800 bg-white/95 shadow-inner overflow-hidden`}
                 >
                   {/* 連續左至右油面層 */}
                   <div
@@ -207,7 +236,7 @@ export const InteractiveFuelWorkbench: React.FC<InteractiveFuelWorkbenchProps> =
                     )}
                   </div>
 
-                  {/* 左至右可點擊油格（每格 50×56px 或 56×56px） */}
+                  {/* 左至右可點擊油格（每格 >= 48.5×48px） */}
                   <div className="relative z-10 flex h-full w-full">
                     {Array.from({ length: denominator }).map((_, idxFromLeft) => {
                       const cellLevel = idxFromLeft + 1;

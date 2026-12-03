@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Home, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, Home, RefreshCw, Sparkles, Trophy } from 'lucide-react';
 import type { BadgeMeta } from '../types/unit';
 
 export interface RuleBannerProps {
@@ -7,17 +7,19 @@ export interface RuleBannerProps {
   ruleSummary: string;
   badge: BadgeMeta;
   onBackToHub: () => void;
+  onReplayNewRound?: () => void;
   onNextStage?: () => void;
 }
 
 /**
- * 單一關卡第 4 步循環：「一句話發現規律」與車庫徽章解鎖畫面
+ * 單一關卡第 4 步循環：「一句話發現規律」、車庫徽章解鎖與「再挑戰一輪新題目」畫面
  */
 export const RuleBanner: React.FC<RuleBannerProps> = ({
   stageTitle,
   ruleSummary,
   badge,
   onBackToHub,
+  onReplayNewRound,
   onNextStage,
 }) => {
   return (
@@ -64,25 +66,38 @@ export const RuleBanner: React.FC<RuleBannerProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-1">
+          <div className="flex items-center justify-end gap-2.5 pt-1 flex-wrap">
             <button
               id="btn-rule-back-hub"
               type="button"
               onClick={onBackToHub}
-              className="pit-btn px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 font-extrabold text-lg cursor-pointer flex items-center gap-2"
+              className="pit-btn px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 font-extrabold text-base cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Home className="w-5 h-5" />
-              <span>回維修站車庫</span>
+              <Home className="w-4 h-4" />
+              <span>回車庫</span>
             </button>
+
+            {onReplayNewRound && (
+              <button
+                id="btn-rule-replay-new"
+                type="button"
+                onClick={onReplayNewRound}
+                className="pit-btn px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-[0_4px_0_#b45309] cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <RefreshCw className="w-4 h-4 stroke-[2.75]" />
+                <span>再挑戰一輪新題目</span>
+              </button>
+            )}
+
             {onNextStage && (
               <button
                 id="btn-rule-next-stage"
                 type="button"
                 onClick={onNextStage}
-                className="pit-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-lg shadow-[0_4px_0_#065f46] cursor-pointer flex items-center gap-2"
+                className="pit-btn px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base shadow-[0_4px_0_#065f46] cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
               >
                 <span>挑戰下一關</span>
-                <ArrowRight className="w-5 h-5" />
+                <ArrowRight className="w-4 h-4" />
               </button>
             )}
           </div>
