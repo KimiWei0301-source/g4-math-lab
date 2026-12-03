@@ -1,0 +1,103 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ParentNotesDrawer } from '../../src/components/ParentNotesDrawer';
+import { ProgressProvider } from '../../src/storage/ProgressContext';
+import {
+  createEmptyStore,
+  getHotspotStageIds,
+  loadProgressStore,
+  PROGRESS_STORAGE_KEY,
+  recordStageComplete,
+  recordStageEnter,
+  recordStageMistake,
+  resetProgressStore,
+  saveProgressStore,
+} from '../../src/storage/progressStorage';
+import { unit09Manifest } from '../../src/units/math-4a-unit09';
+
+describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('正確讀寫 localStorage、統計試錯次數、找出卡關熱點並支援重設', () => {
+    let store = createEmptyStore();
+    store = recordStageEnter(store, 'math-4a-unit09', 'stage-1');
+    store = recordStageComplete(store, 'math-4a-unit09', 'stage-1');
+    store = recordStageEnter(store, 'math-4a-unit09', 'stage-3');
+    store = recordStageMistake(store, 'math-4a-unit09', 'stage-3', 'borrow_as_10');
+    store = recordStageMistake(store, 'math-4a-unit09', 'stage-3', 'borrow_as_10');
+    store = recordStageMistake(store, 'math-4a-unit09', 'stage-2', 'compare_mismatch');
+
+    saveProgressStore(store);
+    const loaded = loadProgressStore();
+    expect(loaded.units['math-4a-unit09'].stages['stage-1'].status).toBe('completed');
+    expect(loaded.units['math-4a-unit09'].stages['stage-1'].badgeUnlocked).toBe(true);
+    expect(loaded.units['math-4a-unit09'].stages['stage-3'].totalMistakes).toBe(2);
+
+    const hotspots = getHotspotStageIds(loaded, 'math-4a-unit09', [
+      'stage-1',
+      'stage-2',
+      'stage-3',
+      'stage-4',
+    ]);
+    expect(hotspots).toEqual(['stage-3']);
+
+    resetProgressStore();
+    expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBeNull();
+  });
+
+  it('家長小筆記支援「長按 1 秒防誤觸開啟」、自動置頂卡關熱點與二次確認清除紀錄', () => {
+    vi.useFakeTimers();
+
+    // 預先寫入關卡 3 試錯 3 次作為卡關熱點
+    let initial = createEmptyStore();
+    initial = recordStageEnter(initial, unit09Manifest.id, 'stage-3');
+    initial = recordStageMistake(initial, unit09Manifest.id, 'stage-3', 'borrow_as_10');
+    initial = recordStageMistake(initial, unit09Manifest.id, 'stage-3', 'borrow_as_10');
+    initial = recordStageMistake(initial, unit09Manifest.id, 'stage-3', 'borrow_as_10');
+    saveProgressStore(initial);
+
+    render(
+      <ProgressProvider>
+        <ParentNotesDrawer unit={unit09Manifest} />
+      </ProgressProvider>
+    );
+
+    const triggerBtn = screen.getByRole('button', { name: /家長小筆記/ });
+
+    // 1. 輕點一下（200ms 放開）：不開啟抽屜，顯示大人防誤觸提示
+    fireEvent.pointerDown(triggerBtn);
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    fireEvent.pointerUp(triggerBtn);
+    expect(screen.queryByTestId('parent-notes-drawer')).not.toBeInTheDocument();
+    expect(screen.getByTestId('parent-notes-tap-hint')).toBeInTheDocument();
+
+    // 2. 長按滿 1 秒（1000ms）：開啟抽屜
+    fireEvent.pointerDown(triggerBtn);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    fireEvent.pointerUp(triggerBtn);
+
+    expect(screen.getByTestId('parent-notes-drawer')).toBeInTheDocument();
+
+    // 3. 驗證關卡 3 被標示為卡關熱點且顯示「借 1 當 10」迷思與陪聊句
+    const stage3Card = screen.getByTestId('misconception-card-stage-3');
+    expect(stage3Card).toHaveAttribute('data-hotspot', 'true');
+    expect(stage3Card).toHaveTextContent('借 1 當 10');
+
+    // 4. 驗證重設紀錄需二次確認
+    fireEvent.click(screen.getByRole('button', { name: '重設全部紀錄' }));
+    expect(screen.getByTestId('reset-confirm-box')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '確定清除重設' }));
+
+    expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute(
+      'data-hotspot',
+      'false'
+    );
+    expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBeNull();
+  });
+});
