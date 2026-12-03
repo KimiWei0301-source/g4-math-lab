@@ -92,7 +92,7 @@ describe('四大關卡互動循環、審題緩衝與迷思回饋測試', () => {
     );
   });
 
-  it('關卡 3：驗證進位加法不強制約分（2 又 3/6）與借位減法「借 1 當 10」迷思提示', () => {
+  it('關卡 3：驗證初始無解題提示、答錯才提示並計入家長小筆記、油桶逐格點擊增減油量與完整過關', () => {
     render(
       <ProgressProvider>
         <Stage3PitStopAddSub unit={unit09Manifest} onBackToHub={() => {}} />
@@ -101,40 +101,93 @@ describe('四大關卡互動循環、審題緩衝與迷思回饋測試', () => {
 
     // 題目 1：1 又 5/6 + 4/6 = 2 又 3/6
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-    fireEvent.click(document.getElementById('btn-s3-pour')!);
-    fireEvent.click(document.getElementById('btn-s3-pack')!);
+    // 初始畫面不提前顯示「打包」或「開蓋」解題提示
+    expect(screen.getByTestId('engineer-feedback-bar').textContent).not.toMatch(/打包|開蓋/);
 
-    // 填入整桶 2、分子 3（分母預設 6）
+    // 學生直接點擊空格補進 4 格油：油桶 2 補滿第 6 格，油桶 3 點擊 3 個空格（並測試多點 1 格再點有油格抽回）
+    fireEvent.click(screen.getByTestId('barrel-1-cell-6'));
+    expect(screen.getByTestId('barrel-1-cell-6')).toHaveAttribute('data-filled', 'true');
+    fireEvent.click(screen.getByTestId('barrel-2-cell-1'));
+    fireEvent.click(screen.getByTestId('barrel-2-cell-2'));
+    fireEvent.click(screen.getByTestId('barrel-2-cell-3'));
+    fireEvent.click(screen.getByTestId('barrel-2-cell-4')); // 多點 1 格變成 4 格
+    expect(screen.getByTestId('barrel-2-cell-4')).toHaveAttribute('data-filled', 'true');
+    fireEvent.click(screen.getByTestId('barrel-2-cell-4')); // 點已有油的格子抽掉 1 格回 3 格
+    expect(screen.getByTestId('barrel-2-cell-4')).toHaveAttribute('data-filled', 'false');
+
+    // 先刻意填入未進位答案 1 又 9/6 按確認 -> 答錯才出現滿桶打包提示
     fireEvent.click(document.getElementById('s3-ans-whole-inc')!);
-    fireEvent.click(document.getElementById('s3-ans-whole-inc')!);
-    fireEvent.click(document.getElementById('s3-ans-num-inc')!);
-    fireEvent.click(document.getElementById('s3-ans-num-inc')!);
-    fireEvent.click(document.getElementById('s3-ans-num-inc')!);
+    for (let i = 0; i < 9; i++) {
+      fireEvent.click(document.getElementById('s3-ans-num-inc')!);
+    }
+    fireEvent.click(document.getElementById('btn-submit-stage3')!);
+    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('滿 1 整桶');
+
+    // 將油桶 2 封箱整桶，修正答案為 2 又 3/6（不強制約分）送出過關
+    fireEvent.click(screen.getByTestId('btn-seal-barrel-1'));
+    fireEvent.click(document.getElementById('s3-ans-whole-inc')!); // whole: 1 -> 2
+    for (let i = 0; i < 6; i++) {
+      fireEvent.click(document.getElementById('s3-ans-num-dec')!); // num: 9 -> 3
+    }
     fireEvent.click(document.getElementById('btn-submit-stage3')!);
     fireEvent.click(document.getElementById('btn-next-step-stage3')!);
 
-    // 題目 2：3 又 1/6 - 1 又 4/6 借位減法
+    // 題目 2：3 又 1/6 - 1 又 4/6 = 1 又 3/6
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-    // 步驟 A：抽掉 1 整桶
-    fireEvent.click(document.getElementById('btn-s3-sub-whole')!);
-    // 步驟 B：散格只有 1 格不夠抽 4 格 -> 提示開蓋倒油
-    fireEvent.click(document.getElementById('btn-s3-sub-scatter')!);
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('不夠抽 4 格');
+    // 初始畫面絕不提前劇透「開蓋」
+    expect(screen.getByTestId('engineer-feedback-bar').textContent).not.toMatch(/開蓋/);
 
-    // 步驟 C：點擊整桶開蓋倒出 6 格變成 1 又 7/6
-    fireEvent.click(screen.getByTestId('sealed-barrel-open-btn'));
-    expect(screen.getByTestId('s3-live-tank-readout')).toHaveTextContent('7');
+    // 尚未開桶直接送出錯誤答案 -> 答錯才提示「1 整桶開蓋」
+    fireEvent.click(document.getElementById('btn-submit-stage3')!);
+    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('開蓋');
 
-    // 步驟 D：抽掉 4 格散油
-    fireEvent.click(document.getElementById('btn-s3-sub-scatter')!);
-
-    // 刻意測試輸入「借 1 當 10」錯誤答案 1 又 7/6
+    // 刻意測試「借 1 當 10」迷思答案 1 又 7/6 -> 答錯提示「不是 10 格」
     fireEvent.click(document.getElementById('s3-ans-whole-inc')!);
     for (let i = 0; i < 7; i++) {
       fireEvent.click(document.getElementById('s3-ans-num-inc')!);
     }
     fireEvent.click(document.getElementById('btn-submit-stage3')!);
     expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('不是 10 格');
+
+    // 孩子自行點開兩個整桶，逐格點擊抽掉 1 整桶（6 格）＋ 4 格 ＝ 共抽掉 10 格（剩 9 格）
+    fireEvent.click(screen.getByTestId('interactive-sealed-barrel-2'));
+    for (let level = 6; level >= 1; level--) {
+      fireEvent.click(screen.getByTestId(`barrel-2-cell-${level}`));
+    }
+    fireEvent.click(screen.getByTestId('barrel-3-cell-1')); // 抽掉原本那 1 格散油
+    fireEvent.click(screen.getByTestId('interactive-sealed-barrel-1'));
+    fireEvent.click(screen.getByTestId('barrel-1-cell-6'));
+    fireEvent.click(screen.getByTestId('barrel-1-cell-5'));
+    fireEvent.click(screen.getByTestId('barrel-1-cell-4')); // 再抽 3 格，油桶 2 剩 3 格
+
+    // 將分子由 7 調為 3（答案 1 又 3/6）確認過關
+    for (let i = 0; i < 4; i++) {
+      fireEvent.click(document.getElementById('s3-ans-num-dec')!);
+    }
+    fireEvent.click(document.getElementById('btn-submit-stage3')!);
+    fireEvent.click(document.getElementById('btn-next-step-stage3')!);
+
+    // 題目 3：2 - 3/5 = 1 又 2/5
+    fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
+    fireEvent.click(screen.getByTestId('interactive-sealed-barrel-1'));
+    fireEvent.click(screen.getByTestId('barrel-1-cell-5'));
+    fireEvent.click(screen.getByTestId('barrel-1-cell-4'));
+    fireEvent.click(screen.getByTestId('barrel-1-cell-3'));
+
+    fireEvent.click(document.getElementById('s3-ans-whole-inc')!);
+    fireEvent.click(document.getElementById('s3-ans-num-inc')!);
+    fireEvent.click(document.getElementById('s3-ans-num-inc')!);
+    fireEvent.click(document.getElementById('btn-submit-stage3')!);
+    fireEvent.click(document.getElementById('btn-next-step-stage3')!);
+
+    // 確認過關規律出現，且先前的試錯次數已寫入 localStorage 家長小筆記
+    expect(screen.getByTestId('rule-banner-overlay')).toHaveTextContent(
+      '這台車 1 桶是幾格（分母），倒出來就是幾格'
+    );
+    const savedRaw = window.localStorage.getItem('g4_math_lab_progress_v1');
+    expect(savedRaw).not.toBeNull();
+    const saved = JSON.parse(savedRaw!);
+    expect(saved.units['math-4a-unit09'].stages['stage-3'].totalMistakes).toBe(3);
   });
 
   it('關卡 4：驗證連加整數倍與第 3 題誤選 6/21 時觸發切 21 格賽車沒油停下動畫', () => {

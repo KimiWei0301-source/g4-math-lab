@@ -111,12 +111,21 @@ for (const vp of VIEWPORTS) {
     await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 2 比大小區`);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vp.name}-stage2-play.png`) });
 
-    // 4. 關卡 3【進站加油與衝刺耗油】（含最複雜的直式分數步進器 + 油桶並排）
+    // 4. 關卡 3【進站加油與衝刺耗油】（檢查逐格可點擊油桶每一小格 >=48x48px 與答錯提示時單屏不捲動）
     await page.goto('/#/unit/math-4a-unit09/stage/stage-3');
     await page.locator('#btn-mission-start').click();
-    await page.locator('#btn-s3-pour').click();
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 3 補油進位區`);
+    await page.getByTestId('barrel-1-cell-6').click();
+    await page.getByTestId('barrel-2-cell-1').click();
+    await page.getByTestId('barrel-2-cell-2').click();
+    await page.getByTestId('barrel-2-cell-3').click();
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 3 逐格點擊補油區`);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vp.name}-stage3-play.png`) });
+
+    // 觸發一次答錯提示，確認雙行工程師提示下仍維持單屏不捲動
+    await page.locator('#btn-submit-stage3').click();
+    await page.waitForTimeout(220);
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 關卡 3 答錯提示狀態`);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vp.name}-stage3-hint.png`) });
 
     // 5. 關卡 4【衝刺賽油量精算師】（含賽道條 + 油桶 + 直式分數步進器）
     await page.goto('/#/unit/math-4a-unit09/stage/stage-4');
