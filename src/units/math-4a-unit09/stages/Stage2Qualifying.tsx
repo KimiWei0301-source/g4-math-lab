@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, RotateCcw } from 'lucide-react';
 import { Fraction } from '../../../components/Fraction';
 import { FractionStepper } from '../../../components/FractionStepper';
@@ -7,146 +7,18 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { ComparisonResult, FractionValue } from '../../../types/fraction';
-import {
-  compareSameDenominator,
-  isExactNotationMatch,
-  toTotalCells,
-} from '../../../utils/fractionMath';
+import { isExactNotationMatch, toTotalCells } from '../../../utils/fractionMath';
 import { F1CarGraphic } from '../components/F1CarTrack';
 import {
   InteractiveFuelWorkbench,
   type InteractiveBarrelState,
 } from '../components/FuelTank';
 import { UNIT09_STAGES } from '../data/stages';
+import {
+  generateStage2Round,
+  type Stage2QuestionData,
+} from '../utils/questionGenerator';
 import type { StageProps } from './Stage1TankFiller';
-
-interface CompareTask {
-  kind: 'compare';
-  id: string;
-  title: string;
-  barrelCount: number;
-  redInitial: FractionValue;
-  blueInitial: FractionValue;
-  compactPrompt: React.ReactNode;
-  missionBody: React.ReactNode;
-}
-
-interface ConvertTask {
-  kind: 'convert_to_improper';
-  id: string;
-  title: string;
-  barrelCount: number;
-  sourceMixed: FractionValue;
-  expectedImproper: FractionValue;
-  compactPrompt: React.ReactNode;
-  missionBody: React.ReactNode;
-}
-
-type Stage2Task = CompareTask | ConvertTask;
-
-const TASKS: Stage2Task[] = [
-  {
-    kind: 'compare',
-    id: 's2-q1',
-    title: '排位賽油量對決（回合 1）',
-    barrelCount: 3,
-    redInitial: { whole: 0, numerator: 9, denominator: 4 },
-    blueInitial: { whole: 2, numerator: 3, denominator: 4 },
-    compactPrompt: (
-      <span>
-        閃電紅隊 <Fraction numerator={9} denominator={4} size="sm" tone="light" /> 桶 vs 極速藍隊{' '}
-        <Fraction whole={2} numerator={3} denominator={4} size="sm" tone="light" /> 桶，哪一隊油比較多？
-      </span>
-    ),
-    missionBody: (
-      <>
-        <p>
-          閃電紅隊有
-          <Fraction numerator={9} denominator={4} size="sm" tone="crimson" />
-          桶油，極速藍隊有
-          <Fraction whole={2} numerator={3} denominator={4} size="sm" tone="blue" />
-          桶油。
-        </p>
-        <p>觀察兩隊的油桶並自己數數看，選出哪一隊的油比較多（或一樣多）！</p>
-      </>
-    ),
-  },
-  {
-    kind: 'compare',
-    id: 's2-q2',
-    title: '排位賽油量對決（回合 2）',
-    barrelCount: 3,
-    redInitial: { whole: 0, numerator: 11, denominator: 5 },
-    blueInitial: { whole: 2, numerator: 1, denominator: 5 },
-    compactPrompt: (
-      <span>
-        閃電紅隊 <Fraction numerator={11} denominator={5} size="sm" tone="light" /> 桶 vs 極速藍隊{' '}
-        <Fraction whole={2} numerator={1} denominator={5} size="sm" tone="light" /> 桶，哪一隊油比較多？
-      </span>
-    ),
-    missionBody: (
-      <>
-        <p>
-          這回合紅隊有
-          <Fraction numerator={11} denominator={5} size="sm" tone="crimson" />
-          桶油，藍隊有
-          <Fraction whole={2} numerator={1} denominator={5} size="sm" tone="blue" />
-          桶油。
-        </p>
-        <p>自己比較看看，是紅隊多、藍隊多，還是兩隊一樣多？</p>
-      </>
-    ),
-  },
-  {
-    kind: 'compare',
-    id: 's2-q3',
-    title: '排位賽油量對決（回合 3）',
-    barrelCount: 4,
-    redInitial: { whole: 3, numerator: 1, denominator: 6 },
-    blueInitial: { whole: 0, numerator: 17, denominator: 6 },
-    compactPrompt: (
-      <span>
-        閃電紅隊 <Fraction whole={3} numerator={1} denominator={6} size="sm" tone="light" /> 桶 vs 極速藍隊{' '}
-        <Fraction numerator={17} denominator={6} size="sm" tone="light" /> 桶，哪一隊油比較多？
-      </span>
-    ),
-    missionBody: (
-      <>
-        <p>
-          最終排位對決！紅隊有
-          <Fraction whole={3} numerator={1} denominator={6} size="sm" tone="crimson" />
-          桶油，藍隊有
-          <Fraction numerator={17} denominator={6} size="sm" tone="blue" />
-          桶油。
-        </p>
-        <p>自己算算看、比比看，選出油量比較多的車隊！</p>
-      </>
-    ),
-  },
-  {
-    kind: 'convert_to_improper',
-    id: 's2-q4',
-    title: '賽車電腦登錄（帶分數換假分數）',
-    barrelCount: 3,
-    sourceMixed: { whole: 2, numerator: 3, denominator: 8 },
-    expectedImproper: { whole: 0, numerator: 19, denominator: 8 },
-    compactPrompt: (
-      <span>
-        賽車電腦需要把 <Fraction whole={2} numerator={3} denominator={8} size="sm" tone="light" /> 桶換成「假分數」，請算出答案並送出！
-      </span>
-    ),
-    missionBody: (
-      <>
-        <p>
-          賽車電腦需要統一輸入「假分數」！場上有
-          <Fraction whole={2} numerator={3} denominator={8} size="sm" />
-          桶油。
-        </p>
-        <p>請自己數清楚總共有幾格，並在下方調出對應的假分數送出！</p>
-      </>
-    ),
-  },
-];
 
 function buildBarrelsFromFraction(
   value: FractionValue,
@@ -169,7 +41,6 @@ function buildBarrelsFromFraction(
     return list;
   }
 
-  // 純假分數：全部以未封箱散格槽呈現，讓孩子自行數格或主動點擊封箱
   let remaining = value.numerator;
   for (let i = 0; i < barrelCount; i++) {
     const fill = Math.min(den, remaining);
@@ -183,30 +54,37 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
   unit,
   onBackToHub,
   onNextStage,
+  rng = Math.random,
 }) => {
   const stageMeta = UNIT09_STAGES[1];
   const { markStageEnter, markMistake, markComplete } = useProgress();
+  const prevSignaturesRef = useRef<Set<string>>(new Set());
 
+  const [tasks, setTasks] = useState<Stage2QuestionData[]>(() => generateStage2Round(rng));
   const [stepIdx, setStepIdx] = useState(0);
   const [showMission, setShowMission] = useState(true);
   const [showRule, setShowRule] = useState(false);
   const [stepSolved, setStepSolved] = useState(false);
 
   const [redBarrels, setRedBarrels] = useState<InteractiveBarrelState[]>(() => {
-    const first = TASKS[0] as CompareTask;
-    return buildBarrelsFromFraction(first.redInitial, first.barrelCount, 's2-q1-r');
+    const first = tasks[0];
+    return first.kind === 'compare'
+      ? buildBarrelsFromFraction(first.redInitial, first.barrelCount, `${first.id}-r`)
+      : [];
   });
   const [blueBarrels, setBlueBarrels] = useState<InteractiveBarrelState[]>(() => {
-    const first = TASKS[0] as CompareTask;
-    return buildBarrelsFromFraction(first.blueInitial, first.barrelCount, 's2-q1-b');
+    const first = tasks[0];
+    return first.kind === 'compare'
+      ? buildBarrelsFromFraction(first.blueInitial, first.barrelCount, `${first.id}-b`)
+      : [];
   });
   const [convertBarrels, setConvertBarrels] = useState<InteractiveBarrelState[]>([]);
 
-  const [convertInput, setConvertInput] = useState<FractionValue>({
+  const [convertInput, setConvertInput] = useState<FractionValue>(() => ({
     whole: 0,
     numerator: 0,
-    denominator: 8,
-  });
+    denominator: tasks[0].denominator,
+  }));
 
   // 預設 null：不預先給解題提示，答錯才依錯誤原因提示
   const [feedback, setFeedback] = useState<{
@@ -218,31 +96,39 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
     markStageEnter(unit.id, stageMeta.id);
   }, [markStageEnter, stageMeta.id, unit.id]);
 
-  const currentTask = TASKS[stepIdx];
+  const currentTask = tasks[stepIdx];
 
-  const resetBarrelsForTask = (t: Stage2Task) => {
+  const resetBarrelsForTask = (t: Stage2QuestionData) => {
     if (t.kind === 'compare') {
       setRedBarrels(buildBarrelsFromFraction(t.redInitial, t.barrelCount, `${t.id}-r`));
       setBlueBarrels(buildBarrelsFromFraction(t.blueInitial, t.barrelCount, `${t.id}-b`));
     } else {
-      setConvertBarrels(buildBarrelsFromFraction(t.sourceMixed, t.barrelCount, `${t.id}-c`));
+      setConvertBarrels(buildBarrelsFromFraction(t.source, t.barrelCount, `${t.id}-c`));
     }
   };
 
-  const initStep = (idx: number) => {
-    const t = TASKS[idx];
+  const setupStep = (t: Stage2QuestionData, idx: number) => {
     setStepIdx(idx);
     setStepSolved(false);
     setFeedback(null);
     resetBarrelsForTask(t);
-    if (t.kind === 'convert_to_improper') {
+    if (t.kind === 'convert') {
       setConvertInput({
         whole: 0,
         numerator: 0,
-        denominator: t.sourceMixed.denominator,
+        denominator: t.denominator,
       });
     }
     setShowMission(true);
+  };
+
+  const handleReplayNewRound = () => {
+    prevSignaturesRef.current = new Set(tasks.map((t) => t.signature));
+    const nextRound = generateStage2Round(rng, prevSignaturesRef.current);
+    setTasks(nextRound);
+    setShowRule(false);
+    markStageEnter(unit.id, stageMeta.id);
+    setupStep(nextRound[0], 0);
   };
 
   const makeBarrelHandlers = (
@@ -280,12 +166,11 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
 
   const handleChooseComparison = (choice: ComparisonResult) => {
     if (currentTask.kind !== 'compare' || stepSolved) return;
-    const expected = compareSameDenominator(currentTask.redInitial, currentTask.blueInitial);
     const redTotal = toTotalCells(currentTask.redInitial);
     const blueTotal = toTotalCells(currentTask.blueInitial);
-    const den = currentTask.redInitial.denominator;
+    const den = currentTask.denominator;
 
-    if (choice === expected) {
+    if (choice === currentTask.expectedComparison) {
       setStepSolved(true);
       setFeedback({
         tone: 'success',
@@ -301,7 +186,6 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
       });
     } else {
       markMistake(unit.id, stageMeta.id, 'compare_mismatch');
-      // 答錯不直接報出答案數字，溫和引導孩子主動點整桶開蓋或封箱來自己數清楚
       setFeedback({
         tone: 'hint',
         text: (
@@ -314,17 +198,32 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
   };
 
   const handleCheckConvert = () => {
-    if (currentTask.kind !== 'convert_to_improper' || stepSolved) return;
-    const den = currentTask.sourceMixed.denominator;
+    if (currentTask.kind !== 'convert' || stepSolved) return;
+    const den = currentTask.denominator;
 
-    if (isExactNotationMatch(convertInput, currentTask.expectedImproper)) {
+    if (isExactNotationMatch(convertInput, currentTask.expected)) {
       setStepSolved(true);
       setFeedback({
         tone: 'success',
         text: (
           <span>
-            太棒了！2 個 8 格整桶加上 3 格散油，合起來就是{' '}
-            <Fraction numerator={19} denominator={8} size="sm" tone="emerald" /> 桶！
+            換算完全正確！
+            <Fraction
+              whole={currentTask.source.whole}
+              numerator={currentTask.source.numerator}
+              denominator={den}
+              size="sm"
+              tone="emerald"
+            />
+            ＝
+            <Fraction
+              whole={currentTask.expected.whole}
+              numerator={currentTask.expected.numerator}
+              denominator={den}
+              size="sm"
+              tone="emerald"
+            />
+            桶！
           </span>
         ),
       });
@@ -337,11 +236,11 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
         tone: 'hint',
         text: (
           <span>
-            看看油桶 1 整桶平分成幾格喔！換成假分數時，油桶規格沒變，分母應該維持 {den}！
+            看看油桶 1 整桶平分成幾格喔！互換記法時油桶規格沒變，分母應該維持 {den}！
           </span>
         ),
       });
-    } else {
+    } else if (currentTask.direction === 'mixed_to_improper') {
       setFeedback({
         tone: 'hint',
         text: (
@@ -350,17 +249,134 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
           </span>
         ),
       });
+    } else {
+      setFeedback({
+        tone: 'hint',
+        text: (
+          <span>
+            還差一點點喔！可以把滿油的油桶按<strong>「封箱整桶」</strong>，再自己數數看共有幾整桶又幾格散油！
+          </span>
+        ),
+      });
     }
   };
 
   const handleAdvance = () => {
-    if (stepIdx < TASKS.length - 1) {
-      initStep(stepIdx + 1);
+    if (stepIdx < tasks.length - 1) {
+      setupStep(tasks[stepIdx + 1], stepIdx + 1);
     } else {
       markComplete(unit.id, stageMeta.id);
       setShowRule(true);
     }
   };
+
+  const taskTitle =
+    currentTask.kind === 'compare'
+      ? `排位賽油量對決（回合 ${stepIdx + 1}）`
+      : currentTask.direction === 'mixed_to_improper'
+        ? '賽車電腦登錄（帶分數換假分數）'
+        : '賽車電腦登錄（假分數換帶分數）';
+
+  const compactPrompt =
+    currentTask.kind === 'compare' ? (
+      <span>
+        閃電紅隊{' '}
+        <Fraction
+          whole={currentTask.redInitial.whole}
+          numerator={currentTask.redInitial.numerator}
+          denominator={currentTask.denominator}
+          size="sm"
+          tone="light"
+        />{' '}
+        桶 vs 極速藍隊{' '}
+        <Fraction
+          whole={currentTask.blueInitial.whole}
+          numerator={currentTask.blueInitial.numerator}
+          denominator={currentTask.denominator}
+          size="sm"
+          tone="light"
+        />{' '}
+        桶，哪一隊油比較多？
+      </span>
+    ) : currentTask.direction === 'mixed_to_improper' ? (
+      <span>
+        賽車電腦需要把{' '}
+        <Fraction
+          whole={currentTask.source.whole}
+          numerator={currentTask.source.numerator}
+          denominator={currentTask.denominator}
+          size="sm"
+          tone="light"
+        />{' '}
+        桶換成「假分數」，請算出答案並送出！
+      </span>
+    ) : (
+      <span>
+        賽車電腦需要把{' '}
+        <Fraction
+          whole={currentTask.source.whole}
+          numerator={currentTask.source.numerator}
+          denominator={currentTask.denominator}
+          size="sm"
+          tone="light"
+        />{' '}
+        桶換成「帶分數」，請算出答案並送出！
+      </span>
+    );
+
+  const missionBody =
+    currentTask.kind === 'compare' ? (
+      <>
+        <p>
+          閃電紅隊有
+          <Fraction
+            whole={currentTask.redInitial.whole}
+            numerator={currentTask.redInitial.numerator}
+            denominator={currentTask.denominator}
+            size="sm"
+            tone="crimson"
+          />
+          桶油，極速藍隊有
+          <Fraction
+            whole={currentTask.blueInitial.whole}
+            numerator={currentTask.blueInitial.numerator}
+            denominator={currentTask.denominator}
+            size="sm"
+            tone="blue"
+          />
+          桶油。
+        </p>
+        <p>觀察兩隊的油桶並自己數數看，選出哪一隊的油比較多（或一樣多）！</p>
+      </>
+    ) : currentTask.direction === 'mixed_to_improper' ? (
+      <>
+        <p>
+          賽車電腦需要統一輸入「假分數」！場上有
+          <Fraction
+            whole={currentTask.source.whole}
+            numerator={currentTask.source.numerator}
+            denominator={currentTask.denominator}
+            size="sm"
+          />
+          桶油。
+        </p>
+        <p>請自己數清楚總共有幾格，並在下方調出對應的假分數送出！</p>
+      </>
+    ) : (
+      <>
+        <p>
+          賽車電腦需要改用「帶分數」登記！場上有
+          <Fraction
+            whole={currentTask.source.whole}
+            numerator={currentTask.source.numerator}
+            denominator={currentTask.denominator}
+            size="sm"
+          />
+          桶油。
+        </p>
+        <p>請自己數清楚共有幾整桶又幾格散油，並在下方調出對應的帶分數送出！</p>
+      </>
+    );
 
   const renderTeamCard = (
     teamName: string,
@@ -375,7 +391,7 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
 
     return (
       <div
-        className={`flex-1 rounded-3xl border-2 px-3 py-3 flex flex-col items-center justify-between gap-2 ${
+        className={`flex-1 rounded-3xl border-2 px-2.5 py-2.5 flex flex-col items-center justify-between gap-2 ${
           color === 'crimson'
             ? 'bg-red-50/50 border-red-200'
             : 'bg-blue-50/50 border-blue-200'
@@ -422,8 +438,8 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
       stageNumber={stageMeta.stageNumber}
       stageTitle={stageMeta.title}
       stepIndex={stepIdx}
-      totalSteps={TASKS.length}
-      compactPrompt={currentTask.compactPrompt}
+      totalSteps={tasks.length}
+      compactPrompt={compactPrompt}
       feedbackMessage={feedback?.text ?? null}
       feedbackTone={feedback?.tone ?? 'info'}
       onBackToHub={onBackToHub}
@@ -433,11 +449,11 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
           <MissionCard
             stageLabel={`關卡 2｜${stageMeta.title}`}
             stepCurrent={stepIdx + 1}
-            stepTotal={TASKS.length}
-            title={currentTask.title}
+            stepTotal={tasks.length}
+            title={taskTitle}
             onStart={() => setShowMission(false)}
           >
-            {currentTask.missionBody}
+            {missionBody}
           </MissionCard>
         ) : showRule ? (
           <RuleBanner
@@ -445,6 +461,7 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
             ruleSummary={stageMeta.ruleSummary}
             badge={stageMeta.badge}
             onBackToHub={onBackToHub}
+            onReplayNewRound={handleReplayNewRound}
             onNextStage={onNextStage}
           />
         ) : null
@@ -525,15 +542,21 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
 
             <div className="flex items-center gap-3">
               <span className="text-base font-black text-slate-800 whitespace-nowrap">
-                <Fraction whole={2} numerator={3} denominator={8} size="md" />
+                <Fraction
+                  whole={currentTask.source.whole}
+                  numerator={currentTask.source.numerator}
+                  denominator={currentTask.denominator}
+                  size="md"
+                />
                 桶 ＝
               </span>
               <FractionStepper
                 idPrefix="s2-convert"
                 value={convertInput}
                 onChange={setConvertInput}
-                showWhole={false}
-                maxNumerator={30}
+                showWhole={currentTask.direction === 'improper_to_mixed'}
+                maxWhole={4}
+                maxNumerator={35}
               />
 
               {!stepSolved ? (
@@ -563,7 +586,10 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
       }
     >
       {currentTask.kind === 'compare' ? (
-        <div className="w-full flex flex-col md:flex-row items-stretch justify-center gap-3">
+        <div
+          data-question-signature={currentTask.signature}
+          className="w-full flex flex-col md:flex-row items-stretch justify-center gap-3"
+        >
           {renderTeamCard(
             '閃電紅隊',
             'crimson',
@@ -582,10 +608,19 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
           )}
         </div>
       ) : (
-        <div className="w-full bg-white rounded-3xl border-2 border-slate-300 px-6 py-5 flex flex-col lg:flex-row items-center justify-around gap-6">
+        <div
+          data-question-signature={currentTask.signature}
+          className="w-full bg-white rounded-3xl border-2 border-slate-300 px-6 py-4 flex flex-col lg:flex-row items-center justify-around gap-6"
+        >
           <div className="space-y-3 text-center max-w-xs">
             <div className="bg-slate-900 text-white rounded-2xl px-6 py-4 inline-flex items-center gap-2 text-xl font-black">
-              <Fraction whole={2} numerator={3} denominator={8} size="xl" tone="light" />
+              <Fraction
+                whole={currentTask.source.whole}
+                numerator={currentTask.source.numerator}
+                denominator={currentTask.denominator}
+                size="xl"
+                tone="light"
+              />
               <span className="text-amber-300 text-2xl">＝ ？</span>
             </div>
             <p className="text-sm text-slate-600 font-bold leading-relaxed">
@@ -593,15 +628,14 @@ export const Stage2Qualifying: React.FC<StageProps> = ({
             </p>
           </div>
 
-          <div className="bg-slate-50 rounded-2xl border-2 border-slate-200 px-5 py-4">
+          <div className="bg-slate-50 rounded-2xl border-2 border-slate-200 px-5 py-3.5">
             <InteractiveFuelWorkbench
               idPrefix="s2-conv"
               barrels={convertBarrels}
-              denominator={currentTask.sourceMixed.denominator}
+              denominator={currentTask.denominator}
               color="amber"
-              orientation="horizontal"
               disabled={stepSolved}
-              {...makeBarrelHandlers(setConvertBarrels, currentTask.sourceMixed.denominator)}
+              {...makeBarrelHandlers(setConvertBarrels, currentTask.denominator)}
             />
           </div>
         </div>
