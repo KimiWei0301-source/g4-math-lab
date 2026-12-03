@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Noto Sans TC', monospace;
+    --touch-min: 48px;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    font-size: 18px;
+    line-height: 1.72;
+    color: #0f172a;
+    background-color: #f1f5f9;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 平板橫向與觸控裝置確保正文 >= 20px、行高 >= 1.7 */
+  @media (min-width: 1024px) and (max-width: 1366px), (pointer: coarse) {
+    .reading-copy {
+      font-size: 20px;
+      line-height: 1.75;
+    }
+  }
+
+  @media (min-width: 1367px) {
+    .reading-copy {
+      font-size: 19px;
+      line-height: 1.75;
+    }
+  }
+}
+
+/* 觸控優先、最小點擊區域 >= 48x48px */
+.touch-target {
+  min-width: 48px;
+  min-height: 48px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tabular-nums-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 實體維修站按鈕立體按壓手感 */
+.pit-btn {
+  min-width: 48px;
+  min-height: 52px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 120ms ease, background-color 150ms ease, box-shadow 120ms ease;
+}
+
+.pit-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+/* 賽道方格旗微紋理（僅作局部飾條，非整頁網格背景） */
+.checkered-strip {
+  background-image: conic-gradient(
+    #0f172a 90deg,
+    #f8fafc 90deg 180deg,
+    #0f172a 180deg 270deg,
+    #f8fafc 270deg
+  );
+  background-size: 16px 16px;
+}
+
+/* 關卡 3 散格不夠減時的溫和輕微搖晃提示（非錯誤懲罰） */
+@keyframes gentle-wiggle {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-1deg); }
+  40% { transform: translateX(6px) rotate(1deg); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-gentle-wiggle {
+  animation: gentle-wiggle 480ms ease-in-out;
+}
+
+/* 封箱喀嚓彈跳回饋 */
+@keyframes pack-pop {
+  0% { transform: scale(0.88); }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.animate-pack-pop {
+  animation: pack-pop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
