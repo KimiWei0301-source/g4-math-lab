@@ -193,14 +193,15 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
               </button>
             </div>
 
-            {/* 分單元切換分頁列（2×2 雙排網格支援第 6、7、8、9 四單元完整呈現不截字） */}
+            {/* 分單元切換分頁列（2 欄網格支援第 6～10 五單元完整呈現，奇數末項自動滿寬對齊） */}
             {unitList.length > 1 && (
               <div
                 data-testid="parent-unit-tabs"
                 className="px-5 py-2.5 bg-slate-100 border-b-2 border-slate-200 grid grid-cols-2 gap-2 shrink-0"
               >
-                {unitList.map((u) => {
+                {unitList.map((u, idx) => {
                   const isActive = u.id === activeUnit.id;
+                  const isOddLast = unitList.length % 2 === 1 && idx === unitList.length - 1;
                   const unitHotspots = getHotspots(
                     u.id,
                     u.stages.map((s) => s.id)
@@ -213,6 +214,8 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                       type="button"
                       onClick={() => setSelectedUnitId(u.id)}
                       className={`touch-target px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                        isOddLast ? 'col-span-2' : ''
+                      } ${
                         isActive
                           ? 'bg-slate-900 text-amber-300 border-slate-900 shadow-xs'
                           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'

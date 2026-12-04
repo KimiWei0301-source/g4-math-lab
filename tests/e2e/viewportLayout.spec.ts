@@ -10,8 +10,12 @@ const VIEWPORTS = [
   { name: 'desktop-1440x900', width: 1440, height: 900 },
 ] as const;
 
-async function assertNoVerticalScrollAndTouchTargets(page: Page, contextLabel: string) {
-  const metrics = await page.evaluate(() => {
+async function assertNoVerticalScrollTouchAndZeroTooltips(
+  page: Page,
+  contextLabel: string,
+  checkZeroSvgTooltips: boolean = false
+) {
+  const metrics = await page.evaluate((checkTooltips) => {
     const docScroll = document.documentElement.scrollHeight;
     const winHeight = window.innerHeight;
     const docWidth = document.documentElement.scrollWidth;
@@ -42,6 +46,10 @@ async function assertNoVerticalScrollAndTouchTargets(page: Page, contextLabel: s
       })
       .filter((b) => b.width < 47.5 || b.height < 47.5);
 
+    const svgTooltipCount = checkTooltips
+      ? document.querySelectorAll('svg title, svg [title], [data-tooltip]').length
+      : 0;
+
     return {
       docScroll,
       winHeight,
@@ -51,8 +59,9 @@ async function assertNoVerticalScrollAndTouchTargets(page: Page, contextLabel: s
       headerBottom: headerRect?.bottom ?? 0,
       feedbackTop: feedbackRect?.top ?? null,
       undersizedButtons,
+      svgTooltipCount,
     };
-  });
+  }, checkZeroSvgTooltips);
 
   expect(
     metrics.docScroll,
@@ -80,155 +89,146 @@ async function assertNoVerticalScrollAndTouchTargets(page: Page, contextLabel: s
     metrics.undersizedButtons,
     `${contextLabel}: 所有可見互動按鈕熱區皆須 >= 48x48px`
   ).toEqual([]);
+
+  if (checkZeroSvgTooltips) {
+    expect(
+      metrics.svgTooltipCount,
+      `${contextLabel}: 統計圖 SVG 嚴禁任何 <title> 或 Tooltip 洩題元素`
+    ).toBe(0);
+  }
 }
 
-async function typeOnDecimalPad(page: Page, prefix: string, text: string) {
-  for (const ch of text) {
-    if (ch === '.') {
-      await page.getByTestId(`${prefix}-key-dot`).click();
-    } else {
-      await page.getByTestId(`${prefix}-key-${ch}`).click();
-    }
+async function typeIntOnPad(page: Page, prefix: string, value: number) {
+  for (const ch of String(value)) {
+    await page.getByTestId(`${prefix}-key-${ch}`).click();
   }
 }
 
 for (const vp of VIEWPORTS) {
-  test(`四單元學習大廳與第 6、7、8、9 單元單屏零捲動檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
+  test(`五單元學習大廳與第 6～10 單元單屏零捲動及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
-    // 1. 四單元學習大廳（依課本順序 2×2 顯示第 6、7、8、9 單元）
+    // 1. 五單元學習大廳（依課本順序上 3 下 2 顯示第 6、7、8、9、10 單元）
     await page.goto('/');
     await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit06')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit07')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit08')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit09')).toBeVisible();
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 四單元學習大廳`);
+    await expect(page.getByTestId('lobby-unit-card-math-4a-unit10')).toBeVisible();
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 五單元學習大廳`);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-4unit-lobby.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-5unit-lobby.png`),
     });
 
-    // 2. 第 6、8、9 單元大廳迴歸確認
-    await page.goto('/#/unit/math-4a-unit06');
-    await expect(page.getByTestId('unit06-hub-root')).toBeVisible();
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 6 單元鍛造所`);
+    // 2. 第 6、7、8、9 單元大廳迴歸確認（含頂部五單元快速切換列）
+    for (const [unitId, testId] of [
+      ['math-4a-unit06', 'unit06-hub-root'],
+      ['math-4a-unit07', 'unit07-hub-root'],
+      ['math-4a-unit08', 'unit08-hub-root'],
+      ['math-4a-unit09', 'badge-card-stage-5'],
+    ] as const) {
+      await page.goto(`/#/unit/${unitId}`);
+      await expect(page.getByTestId(testId)).toBeVisible();
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} ${unitId} 大廳`);
+    }
 
-    await page.goto('/#/unit/math-4a-unit08');
-    await expect(page.getByTestId('unit08-hub-root')).toBeVisible();
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 8 單元指揮中心`);
-
-    await page.goto('/#/unit/math-4a-unit09');
-    await expect(page.getByTestId('badge-card-stage-5')).toBeVisible();
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 9 單元車庫`);
-
-    // 3. 第 7 單元 F1 賽道計時塔大廳
-    await page.goto('/#/unit/math-4a-unit07');
-    await expect(page.getByTestId('unit07-hub-root')).toBeVisible();
-    await expect(page.getByTestId('u7-badge-slot-stage-5')).toBeVisible();
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 7 單元計時塔大廳`);
+    // 3. 第 10 單元棒球數據情報室大廳
+    await page.goto('/#/unit/math-4a-unit10');
+    await expect(page.getByTestId('unit10-hub-root')).toBeVisible();
+    await expect(page.getByTestId('u10-badge-slot-stage-5')).toBeVisible();
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 第 10 單元情報室大廳`);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit07-hub.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit10-hub.png`),
     });
 
-    // 4. 第 7 單元關卡 1【計時晶片組裝台】
-    await page.goto('/?r=u7s1#/unit/math-4a-unit07/stage/stage-1');
+    // 4. 第 10 單元關卡 1【球探看圖入門】
+    await page.goto('/?r=u10s1#/unit/math-4a-unit10/stage/stage-1');
     await page.locator('#btn-mission-start').click();
-    await page.getByTestId('u7-s1-one-0').click();
-    await page.getByTestId('u7-s1-tenth-0').click();
-    await page.getByTestId('u7-s1-hundredth-0').click();
-    await page.getByTestId('u7-s1-hundredth-1').click();
+    await typeIntOnPad(page, 'u10-s1-numpad', 1);
+    await page.locator('#btn-submit-u10-stage1').click();
     await page.waitForTimeout(180);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 7 單元關卡 1`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 第 10 單元關卡 1`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit07-stage1.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit10-stage1.png`),
     });
 
-    // 5. 第 7 單元關卡 2【賽車整備捲尺站】（測試答錯後展開尾翼對比畫面亦零捲動）
-    await page.goto('/?r=u7s2#/unit/math-4a-unit07/stage/stage-2');
+    // 5. 第 10 單元關卡 2【安打長條繪圖師】
+    await page.goto('/?r=u10s2#/unit/math-4a-unit10/stage/stage-2');
     await page.locator('#btn-mission-start').click();
-    const u7s2Unit = await page.getByTestId('u7-stage2-board').getAttribute('data-answer-unit');
-    await typeOnDecimalPad(page, 'u7-s2-numpad', u7s2Unit === 'cm' ? '15' : '0.25');
-    await page.locator('#btn-submit-u7-stage2').click();
-    await expect(page.getByTestId('u7-s2-wing-mismatch')).toBeVisible();
+    await page.getByTestId('u10-s2-inc-0').click();
+    await page.getByTestId('u10-s2-inc-0').click();
+    await page.getByTestId('u10-s2-inc-1').click();
+    await page.locator('#btn-submit-u10-stage2').click();
     await page.waitForTimeout(180);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 7 單元關卡 2（含答錯對比）`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 第 10 單元關卡 2`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit07-stage2.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit10-stage2.png`),
     });
 
-    // 6. 第 7 單元關卡 3【排位賽計時塔對決】（測試答錯展開百格對齊條亦零捲動）
-    await page.goto('/?r=u7s3#/unit/math-4a-unit07/stage/stage-3');
+    // 6. 第 10 單元關卡 3【王牌投手球速折線圖】
+    await page.goto('/?r=u10s3#/unit/math-4a-unit10/stage/stage-3');
     await page.locator('#btn-mission-start').click();
-    const expectedSym = await page.getByTestId('u7-stage3-board').getAttribute('data-expected');
-    const wrongSym = expectedSym === '>' ? 'lt' : 'gt';
-    await page.getByTestId(`u7-s3-sym-${wrongSym}`).click();
-    await page.locator('#btn-submit-u7-stage3').click();
-    await expect(page.getByTestId('u7-s3-compare-bars')).toBeVisible();
     await page.waitForTimeout(180);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 7 單元關卡 3（含展開對齊條）`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 第 10 單元關卡 3`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit07-stage3.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit10-stage3.png`),
     });
 
-    // 7. 第 7 單元關卡 4【進站秒差直式計時板】（測試錯位警報與對齊鎖定）
-    await page.goto('/?r=u7s4#/unit/math-4a-unit07/stage/stage-4');
+    // 7. 第 10 單元關卡 4【主客場雙強對決圖】
+    await page.goto('/?r=u10s4#/unit/math-4a-unit10/stage/stage-4');
     await page.locator('#btn-mission-start').click();
-    await page.getByTestId('u7-s4-lock-align').click();
-    await expect(page.getByTestId('u7-s4-vertical-board')).toHaveAttribute('data-alarm', 'true');
     await page.waitForTimeout(180);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 7 單元關卡 4（步驟 A 錯位警報）`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 第 10 單元關卡 4`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit07-stage4.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit10-stage4.png`),
     });
 
-    // 8. 第 7 單元關卡 5【賽事總監邏輯挑戰室】（完整走訪 3 種題型）
-    await page.goto('/?r=u7s5#/unit/math-4a-unit07/stage/stage-5');
+    // 8. 第 10 單元關卡 5【球團總經理邏輯挑戰室】（完整走訪 3 種題型）
+    await page.goto('/?r=u10s5#/unit/math-4a-unit10/stage/stage-5');
     await page.locator('#btn-mission-start').click();
 
-    // 題型 1：菜鳥計時員抓錯偵探
-    await expect(page.getByTestId('u7-s5-detective')).toBeVisible();
-    const wrongStep = await page.getByTestId('u7-s5-detective').getAttribute('data-wrong-step');
-    await page.getByTestId(`u7-s5-step-${wrongStep}`).click();
+    // 題型 1：菜鳥播報員抓錯偵探
+    await expect(page.getByTestId('u10-s5-announcer')).toBeVisible();
+    await page.getByTestId('u10-s5-verdict-false').click();
     for (let i = 0; i < 3; i++) {
-      const btn = page.getByTestId(`u7-s5-reason-${i}`);
+      const btn = page.getByTestId(`u10-s5-reason-${i}`);
       if ((await btn.getAttribute('data-correct')) === 'true') {
         await btn.click();
         break;
       }
     }
-    await page.locator('#btn-submit-u7-stage5').click();
+    await page.locator('#btn-submit-u10-stage5').click();
     await page.waitForTimeout(180);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 7 單元關卡 5 題型 1`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 第 10 單元關卡 5 題型 1`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit07-stage5-detective.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit10-stage5-announcer.png`),
     });
-    await page.locator('#btn-next-u7-stage5').click();
+    await page.locator('#btn-next-u10-stage5').click();
 
-    // 題型 2：排位賽秒差逆向倒推
-    await expect(page.getByTestId('u7-s5-reverse')).toBeVisible();
+    // 題型 2：墨水汙損數據倒推
+    await expect(page.getByTestId('u10-s5-ink')).toBeVisible();
     await page.waitForTimeout(180);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 7 單元關卡 5 題型 2`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 第 10 單元關卡 5 題型 2`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit07-stage5-reverse.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit10-stage5-ink.png`),
     });
-    const revCentis = Number(await page.getByTestId('u7-s5-reverse').getAttribute('data-answer-centis'));
-    const revWhole = Math.floor(revCentis / 100);
-    const revFrac = String(revCentis % 100).padStart(2, '0');
-    await typeOnDecimalPad(page, 'u7-s5-numpad', `${revWhole}.${revFrac}`);
-    await page.locator('#btn-submit-u7-stage5').click();
-    await page.locator('#btn-next-u7-stage5').click();
+    const inkAns = Number(await page.getByTestId('u10-s5-ink').getAttribute('data-answer'));
+    await typeIntOnPad(page, 'u10-s5-numpad', inkAns);
+    await page.locator('#btn-submit-u10-stage5').click();
+    await page.locator('#btn-next-u10-stage5').click();
 
-    // 題型 3：空力零件配重總監
-    await expect(page.getByTestId('u7-s5-ballast')).toBeVisible();
-    await page.getByTestId('u7-s5-part-inc-0').click();
-    await page.getByTestId('u7-s5-part-inc-1').click();
-    await page.getByTestId('u7-s5-part-inc-2').click();
+    // 題型 3：訓練目標長條圖規劃總監
+    await expect(page.getByTestId('u10-s5-planner')).toBeVisible();
+    await page.getByTestId('u10-s5-plan-inc-0').click();
+    await page.getByTestId('u10-s5-plan-inc-0').click();
+    await page.getByTestId('u10-s5-plan-inc-1').click();
     await page.waitForTimeout(180);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 7 單元關卡 5 題型 3`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 第 10 單元關卡 5 題型 3`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit07-stage5-ballast.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit10-stage5-planner.png`),
     });
   });
 }

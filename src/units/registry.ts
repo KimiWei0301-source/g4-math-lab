@@ -29,6 +29,13 @@ import { Stage3PitStopAddSub } from './math-4a-unit09/stages/Stage3PitStopAddSub
 import { Stage4SprintMult } from './math-4a-unit09/stages/Stage4SprintMult';
 import { Stage5LogicChallenge } from './math-4a-unit09/stages/Stage5LogicChallenge';
 import { Unit09Hub } from './math-4a-unit09/Unit09Hub';
+import { unit10Manifest } from './math-4a-unit10';
+import { Stage1ScoutReader } from './math-4a-unit10/stages/Stage1ScoutReader';
+import { Stage2BarDrawer } from './math-4a-unit10/stages/Stage2BarDrawer';
+import { Stage3PitchLineChart } from './math-4a-unit10/stages/Stage3PitchLineChart';
+import { Stage4GroupedRivalry } from './math-4a-unit10/stages/Stage4GroupedRivalry';
+import { Stage5GmLogicLab } from './math-4a-unit10/stages/Stage5GmLogicLab';
+import { Unit10Hub } from './math-4a-unit10/Unit10Hub';
 
 export interface UnitHubProps {
   unit: UnitManifest;
@@ -42,8 +49,8 @@ export interface RegisteredUnitEntry {
 }
 
 /**
- * 全站模組化單元註冊中心（依康軒四上課本順序排列：第 6、7、8、9 單元）：
- * 後續新增單元（如公里複名數、統計圖、自然、社會）僅需在此新增註冊即可自動掛載。
+ * 全站模組化單元註冊中心（依康軒四上課本順序排列：第 6、7、8、9、10 五大單元）：
+ * 後續新增跨科目單元（如四下數學、自然、社會）僅需在此新增註冊即可自動掛載。
  */
 export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
   {
@@ -90,6 +97,17 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-5': Stage5LogicChallenge,
     },
   },
+  {
+    manifest: unit10Manifest,
+    HubComponent: Unit10Hub,
+    stageComponents: {
+      'stage-1': Stage1ScoutReader,
+      'stage-2': Stage2BarDrawer,
+      'stage-3': Stage3PitchLineChart,
+      'stage-4': Stage4GroupedRivalry,
+      'stage-5': Stage5GmLogicLab,
+    },
+  },
 ];
 
 export interface UpcomingUnitSlot {
@@ -100,8 +118,8 @@ export interface UpcomingUnitSlot {
 
 export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
   { id: 'math-4a-km', subjectLabel: '數學擴充預留', title: '公里與複名數' },
-  { id: 'math-4a-charts', subjectLabel: '數學擴充預留', title: '長條圖與折線圖' },
   { id: 'science-4a', subjectLabel: '自然擴充預留', title: '光與電路實驗' },
+  { id: 'social-4a', subjectLabel: '社會擴充預留', title: '家鄉地形與地圖' },
 ];
 
 export function getRegisteredUnit(unitId: string): RegisteredUnitEntry | undefined {
