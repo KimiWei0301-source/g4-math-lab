@@ -1,5 +1,12 @@
 import type { ComponentType } from 'react';
 import type { UnitManifest } from '../types/unit';
+import { unit06Manifest } from './math-4a-unit06';
+import { Stage1SideForge } from './math-4a-unit06/stages/Stage1SideForge';
+import { Stage2AngleRadar } from './math-4a-unit06/stages/Stage2AngleRadar';
+import { Stage3EvolutionPegboard } from './math-4a-unit06/stages/Stage3EvolutionPegboard';
+import { Stage4CongruentAltar } from './math-4a-unit06/stages/Stage4CongruentAltar';
+import { Stage5MasterLogicLab } from './math-4a-unit06/stages/Stage5MasterLogicLab';
+import { Unit06Hub } from './math-4a-unit06/Unit06Hub';
 import { unit08Manifest } from './math-4a-unit08';
 import { Stage1BallBag } from './math-4a-unit08/stages/Stage1BallBag';
 import { Stage2SnackCashier } from './math-4a-unit08/stages/Stage2SnackCashier';
@@ -28,10 +35,21 @@ export interface RegisteredUnitEntry {
 }
 
 /**
- * 全站模組化單元註冊中心：
- * 後續新增單元（如三角形、小數、統計圖、自然、社會）僅需在此新增一筆註冊即可自動掛載至多單元學習大廳與家長小筆記。
+ * 全站模組化單元註冊中心（依康軒四上課本順序排列：第 6、8、9 單元）：
+ * 後續新增單元（如二位小數、統計圖、自然、社會）僅需在此新增註冊即可自動掛載。
  */
 export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
+  {
+    manifest: unit06Manifest,
+    HubComponent: Unit06Hub,
+    stageComponents: {
+      'stage-1': Stage1SideForge,
+      'stage-2': Stage2AngleRadar,
+      'stage-3': Stage3EvolutionPegboard,
+      'stage-4': Stage4CongruentAltar,
+      'stage-5': Stage5MasterLogicLab,
+    },
+  },
   {
     manifest: unit08Manifest,
     HubComponent: Unit08Hub,
@@ -63,8 +81,8 @@ export interface UpcomingUnitSlot {
 }
 
 export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
-  { id: 'math-4a-triangles', subjectLabel: '數學擴充預留', title: '三角形與全等' },
   { id: 'math-4a-decimals', subjectLabel: '數學擴充預留', title: '二位小數' },
+  { id: 'math-4a-charts', subjectLabel: '數學擴充預留', title: '長條圖與折線圖' },
   { id: 'science-4a', subjectLabel: '自然擴充預留', title: '光與電路實驗' },
 ];
 

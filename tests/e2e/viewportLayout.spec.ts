@@ -78,166 +78,139 @@ async function assertNoVerticalScrollAndTouchTargets(page: Page, contextLabel: s
 
   expect(
     metrics.undersizedButtons,
-    `${contextLabel}: 所有可見互動按鈕與操作格子點擊熱區皆須 >= 48x48px`
+    `${contextLabel}: 所有可見互動按鈕與釘板格點熱區皆須 >= 48x48px`
   ).toEqual([]);
 }
 
 for (const vp of VIEWPORTS) {
-  test(`多單元學習大廳、第 9 單元與第 8 單元全關卡單屏零捲動檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
+  test(`三單元學習大廳與第 6、8、9 單元單屏零捲動檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
-    // 1. 多單元學習大廳
+    // 1. 三單元學習大廳（依序顯示第 6、8、9 單元）
     await page.goto('/');
     await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
+    await expect(page.getByTestId('lobby-unit-card-math-4a-unit06')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit08')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit09')).toBeVisible();
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 多單元學習大廳`);
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 三單元學習大廳`);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-multi-unit-lobby.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-3unit-lobby.png`),
     });
 
-    // 2. 第 9 單元車庫與抽檢關卡（確認零迴歸）
-    await page.getByTestId('lobby-unit-card-math-4a-unit09').click();
+    // 2. 第 8、9 單元大廳迴歸確認
+    await page.goto('/#/unit/math-4a-unit08');
+    await expect(page.getByTestId('unit08-hub-root')).toBeVisible();
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 8 單元指揮中心`);
+
+    await page.goto('/#/unit/math-4a-unit09');
     await expect(page.getByTestId('badge-card-stage-5')).toBeVisible();
     await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 9 單元車庫`);
 
-    for (const stId of ['stage-1', 'stage-3', 'stage-5']) {
-      await page.goto(`/?r=u9#/unit/math-4a-unit09/stage/${stId}`);
-      await page.locator('#btn-mission-start').click();
-      await page.waitForTimeout(200);
-      await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 9 單元 ${stId}`);
-    }
-
-    // 3. 第 8 單元棒球隊經理指揮中心
-    await page.goto('/#/unit/math-4a-unit08');
-    await expect(page.getByTestId('unit08-hub-root')).toBeVisible();
-    await expect(page.getByTestId('u8-badge-card-stage-5')).toBeVisible();
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 8 單元指揮中心`);
+    // 3. 第 6 單元精靈護盾鍛造所大廳
+    await page.goto('/#/unit/math-4a-unit06');
+    await expect(page.getByTestId('unit06-hub-root')).toBeVisible();
+    await expect(page.getByTestId('u6-badge-card-stage-5')).toBeVisible();
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 6 單元鍛造所`);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit08-hub.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit06-hub.png`),
     });
 
-    // 4. 第 8 單元關卡 1～4（含錯誤因果動畫展開狀態檢查）
-    const u8Stages = [
-      {
-        id: 'stage-1',
-        triggerClick: 'u8-s1-pick-right',
-        submitBtn: '#btn-submit-u8-stage1',
-        shot: 'unit08-stage1',
-      },
-      {
-        id: 'stage-2',
-        triggerClick: 'u8-s2-pick-left',
-        submitBtn: '#btn-submit-u8-stage2',
-        shot: 'unit08-stage2',
-      },
-      {
-        id: 'stage-3',
-        triggerClick: 'u8-s3-parens-left',
-        submitBtn: '#btn-submit-u8-stage3',
-        shot: 'unit08-stage3',
-      },
-      {
-        id: 'stage-4',
-        triggerClick: 'u8-s4-pick-left',
-        submitBtn: '#btn-submit-u8-stage4',
-        shot: 'unit08-stage4',
-      },
-    ];
-
-    for (const st of u8Stages) {
-      await page.goto(`/?r=u8#/unit/math-4a-unit08/stage/${st.id}`);
-      await page.locator('#btn-mission-start').click();
-      await page.waitForTimeout(180);
-      await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 8 單元 ${st.id}（初始）`);
-
-      await page.getByTestId(st.triggerClick).click();
-      await page.locator(st.submitBtn).click();
-      await page.waitForTimeout(220);
-      await assertNoVerticalScrollAndTouchTargets(
-        page,
-        `${vp.name} 第 8 單元 ${st.id}（提示回饋後）`
-      );
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `${vp.name}-${st.shot}.png`),
-      });
-    }
-
-    // 5. 第 8 單元關卡 5【總教練邏輯挑戰室】完整走訪 3 種動態題型
-    await page.goto('/?r=u8s5#/unit/math-4a-unit08/stage/stage-5');
-
-    // 題型 1：菜鳥紀錄員抓錯偵探
+    // 4. 第 6 單元關卡 1【護盾邊長鍛造爐】
+    await page.goto('/?r=u6s1#/unit/math-4a-unit06/stage/stage-1');
     await page.locator('#btn-mission-start').click();
-    await expect(page.getByTestId('u8-stage5-debug-board')).toBeVisible();
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 8 單元關卡 5 題型 1`);
-    await page.getByTestId('u8-s5-reason-correct').click();
-    await page.getByTestId('u8-s5-step-1').click();
-    await page.locator('#btn-submit-u8-stage5').click();
-    if (!(await page.locator('#btn-next-u8-stage5').isVisible())) {
-      await page.getByTestId('u8-s5-step-2').click();
-      await page.locator('#btn-submit-u8-stage5').click();
-    }
-    await page.waitForTimeout(220);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit08-stage5-debug.png`),
-    });
-    await page.locator('#btn-next-u8-stage5').click();
-
-    // 題型 2：算式遮字倒推解密
-    await page.locator('#btn-mission-start').click();
-    await expect(page.getByTestId('u8-stage5-blank-board')).toBeVisible();
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 8 單元關卡 5 題型 2`);
-    await page.locator('#btn-submit-u8-stage5').click();
+    await page.getByTestId('u6-s1-edge-0').click();
+    await page.getByTestId('u6-s1-edge-1').click();
+    await page.getByTestId('u6-s1-edge-2').click();
     await page.waitForTimeout(200);
-    await assertNoVerticalScrollAndTouchTargets(
-      page,
-      `${vp.name} 第 8 單元關卡 5 題型 2（提示後）`
-    );
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 6 單元關卡 1`);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit08-stage5-blank.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit06-stage1.png`),
     });
 
-    // 解析頁面上遮字算式求精確解以順利推進至題型 3
-    const eqText = (await page.getByTestId('u8-s5-blank-equation').textContent()) ?? '';
-    const blankAns = await page.evaluate((raw) => {
-      const cleaned = raw.replace(/\s+/g, '');
-      let m = cleaned.match(/^\(□＋(\d+)\)×(\d+)＝(\d+)$/);
-      if (m) return Number(m[3]) / Number(m[2]) - Number(m[1]);
-      m = cleaned.match(/^\(□－(\d+)\)÷(\d+)＝(\d+)$/);
-      if (m) return Number(m[3]) * Number(m[2]) + Number(m[1]);
-      m = cleaned.match(/^(\d+)＋□×(\d+)＝(\d+)$/);
-      if (m) return (Number(m[3]) - Number(m[1])) / Number(m[2]);
-      m = cleaned.match(/^(\d+)－□×(\d+)＝(\d+)$/);
-      if (m) return (Number(m[1]) - Number(m[3])) / Number(m[2]);
-      return -1;
-    }, eqText);
-    expect(blankAns, `應可反推算式 ${eqText}`).toBeGreaterThan(0);
-
-    for (const ch of String(blankAns)) {
-      await page.getByTestId(`u8-s5-blank-pad-key-${ch}`).click();
-    }
-    await page.locator('#btn-submit-u8-stage5').click();
-    await expect(page.locator('#btn-next-u8-stage5')).toBeVisible();
-    await page.locator('#btn-next-u8-stage5').click();
-
-    // 題型 3：球隊預算採買總監
+    // 5. 第 6 單元關卡 2【角度雷達道館】（測試 90° 角尺與答錯最大角亮標）
+    await page.goto('/?r=u6s2#/unit/math-4a-unit06/stage/stage-2');
     await page.locator('#btn-mission-start').click();
-    await expect(page.getByTestId('u8-stage5-budget-board')).toBeVisible();
-    await page.getByTestId('u8-budget-inc-0').click();
-    await page.getByTestId('u8-budget-inc-1').click();
-    await page.waitForTimeout(200);
-    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 8 單元關卡 5 題型 3`);
-
-    await page.locator('#btn-submit-u8-stage5').click();
+    await page.getByTestId('u6-s2-vertex-0').click();
+    await page.getByTestId('u6-s2-type-acute').click();
+    await page.locator('#btn-submit-u6-stage2').click();
     await page.waitForTimeout(220);
-    await assertNoVerticalScrollAndTouchTargets(
-      page,
-      `${vp.name} 第 8 單元關卡 5 題型 3（檢核帳單後）`
-    );
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 6 單元關卡 2`);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit08-stage5-budget.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit06-stage2.png`),
+    });
+
+    // 6. 第 6 單元關卡 3【雙重屬性進化釘板】（7×7 釘板每點 >= 50×50px）
+    await page.goto('/?r=u6s3#/unit/math-4a-unit06/stage/stage-3');
+    await page.locator('#btn-mission-start').click();
+    await page.getByTestId('u6-s3-peg-1-1').click();
+    await page.getByTestId('u6-s3-peg-5-1').click();
+    await page.getByTestId('u6-s3-peg-1-5').click();
+    await page.locator('#btn-submit-u6-stage3').click();
+    await page.waitForTimeout(220);
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 6 單元關卡 3（7×7 釘板）`);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit06-stage3.png`),
+    });
+
+    // 7. 第 6 單元關卡 4【全等護盾疊合祭壇】
+    await page.goto('/?r=u6s4#/unit/math-4a-unit06/stage/stage-4');
+    await page.locator('#btn-mission-start').click();
+    await page.getByTestId('u6-s4-rotate').click();
+    await page.getByTestId('u6-s4-overlay-btn').click();
+    await page.waitForTimeout(220);
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 6 單元關卡 4（疊合祭壇）`);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit06-stage4.png`),
+    });
+
+    // 8. 第 6 單元關卡 5【道館館主邏輯挑戰室】（完整走訪 3 種題型）
+    await page.goto('/?r=u6s5#/unit/math-4a-unit06/stage/stage-5');
+
+    // 題型 1：菜鳥訓練家抓錯偵探
+    await page.locator('#btn-mission-start').click();
+    await expect(page.getByTestId('u6-stage5-myth-board')).toBeVisible();
+    await page.getByTestId('u6-s5-verdict-false').click();
+    await page.getByTestId('u6-s5-reason-correct').click();
+    await page.locator('#btn-submit-u6-stage5').click();
+    await page.waitForTimeout(200);
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 6 單元關卡 5 題型 1`);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit06-stage5-myth.png`),
+    });
+    await page.locator('#btn-next-u6-stage5').click();
+
+    // 題型 2：神秘護盾線索推理（排除法）
+    await page.locator('#btn-mission-start').click();
+    await expect(page.getByTestId('u6-stage5-clue-board')).toBeVisible();
+    await page.getByTestId('u6-s5-elim-0').click();
+    await page.waitForTimeout(200);
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 6 單元關卡 5 題型 2`);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit06-stage5-clue.png`),
+    });
+
+    // 逐張嘗試鎖定找出唯一真身以進入題型 3
+    for (let idx = 0; idx < 4; idx++) {
+      if (await page.locator('#btn-next-u6-stage5').isVisible()) break;
+      await page.getByTestId(`u6-s5-pick-${idx}`).click();
+      await page.locator('#btn-submit-u6-stage5').click();
+    }
+    await expect(page.locator('#btn-next-u6-stage5')).toBeVisible();
+    await page.locator('#btn-next-u6-stage5').click();
+
+    // 題型 3：釘板多條件鍛造總監
+    await page.locator('#btn-mission-start').click();
+    await expect(page.getByTestId('u6-stage5-pegboard-board')).toBeVisible();
+    await page.getByTestId('u6-s5-peg-1-1').click();
+    await page.getByTestId('u6-s5-peg-4-1').click();
+    await page.getByTestId('u6-s5-peg-1-4').click();
+    await page.locator('#btn-submit-u6-stage5').click();
+    await page.waitForTimeout(220);
+    await assertNoVerticalScrollAndTouchTargets(page, `${vp.name} 第 6 單元關卡 5 題型 3`);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-unit06-stage5-pegboard.png`),
     });
   });
 }

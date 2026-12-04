@@ -105,10 +105,12 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBeNull();
   });
 
-  it('家長小筆記支援分單元切換檢視「第 8 單元」與「第 9 單元」各自進度、卡關熱點與陪聊句', () => {
+  it('家長小筆記支援三單元分頁切換檢視「第 6、8、9 單元」各自進度、卡關熱點與陪聊句', () => {
     vi.useFakeTimers();
 
     let initial = createEmptyStore();
+    initial = recordStageEnter(initial, 'math-4a-unit06', 'stage-2');
+    initial = recordStageMistake(initial, 'math-4a-unit06', 'stage-2', 'wrong_angle_obtuse');
     initial = recordStageEnter(initial, 'math-4a-unit08', 'stage-2');
     initial = recordStageMistake(initial, 'math-4a-unit08', 'stage-2', 'addsub_before_muldiv');
     initial = recordStageMistake(initial, 'math-4a-unit08', 'stage-2', 'addsub_before_muldiv');
@@ -129,9 +131,21 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     });
     fireEvent.pointerUp(triggerBtn);
 
-    // 預設位於第 9 單元，確認關卡 4 已過關
+    // 預設位於第 9 單元，確認三單元分頁皆存在且關卡 4 已過關
     expect(screen.getByTestId('parent-unit-tabs')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-math-4a-unit06')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-math-4a-unit08')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-math-4a-unit09')).toBeInTheDocument();
     expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('已過關');
+
+    // 切換至第 6 單元《三角形》分頁，確認關卡 2 顯示為卡關熱點與角度陪聊句
+    fireEvent.click(screen.getByTestId('parent-tab-math-4a-unit06'));
+    expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('角度雷達道館');
+    expect(screen.getByTestId('misconception-card-stage-2')).toHaveAttribute(
+      'data-hotspot',
+      'true'
+    );
+    expect(screen.getByTestId('misconception-card-stage-2')).toHaveTextContent('兩個銳角');
 
     // 切換至第 8 單元分頁，確認關卡 2 顯示為卡關熱點與對應棒球販賣部陪聊句
     fireEvent.click(screen.getByTestId('parent-tab-math-4a-unit08'));
