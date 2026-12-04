@@ -12,6 +12,9 @@ export const unit09Manifest: UnitManifest = {
   themeTitle: 'F1 賽車極速維修站',
   description:
     '透過透明刻度油箱與整桶封箱、開蓋倒油操作，親眼理解真分數、假分數、帶分數與同分母加減及整數倍！',
+  hubLabel: '車庫',
+  accentColor: '#dc2626',
+  themeKey: 'f1',
   stages: UNIT09_STAGES,
   misconceptions: UNIT09_MISCONCEPTIONS,
 };

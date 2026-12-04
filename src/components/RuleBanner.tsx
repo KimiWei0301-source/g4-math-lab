@@ -6,18 +6,22 @@ export interface RuleBannerProps {
   stageTitle: string;
   ruleSummary: string;
   badge: BadgeMeta;
+  hubLabel?: string;
+  ruleHeading?: string;
   onBackToHub: () => void;
   onReplayNewRound?: () => void;
   onNextStage?: () => void;
 }
 
 /**
- * 單一關卡第 4 步循環：「一句話發現規律」、車庫徽章解鎖與「再挑戰一輪新題目」畫面
+ * 單一關卡第 4 步循環：「一句話發現規律」、徽章解鎖與「再挑戰一輪新題目」畫面
  */
 export const RuleBanner: React.FC<RuleBannerProps> = ({
   stageTitle,
   ruleSummary,
   badge,
+  hubLabel = '車庫',
+  ruleHeading = '車隊總監的一句話祕訣',
   onBackToHub,
   onReplayNewRound,
   onNextStage,
@@ -49,7 +53,7 @@ export const RuleBanner: React.FC<RuleBannerProps> = ({
                 <Trophy className="w-6 h-6" />
               </div>
               <div>
-                <div className="text-xs font-bold text-amber-800">解鎖車庫收藏</div>
+                <div className="text-xs font-bold text-amber-800">解鎖榮譽收藏</div>
                 <div className="text-base font-black text-slate-900">{badge.name}</div>
               </div>
             </div>
@@ -59,7 +63,7 @@ export const RuleBanner: React.FC<RuleBannerProps> = ({
           <div className="bg-slate-900 text-white rounded-2xl p-5 border-2 border-slate-800">
             <div className="flex items-center gap-2 text-amber-300 text-sm font-extrabold mb-2">
               <Sparkles className="w-4 h-4" />
-              <span>車隊總監的一句話祕訣</span>
+              <span>{ruleHeading}</span>
             </div>
             <p className="reading-copy font-bold text-white leading-relaxed">
               {ruleSummary}
@@ -74,7 +78,7 @@ export const RuleBanner: React.FC<RuleBannerProps> = ({
               className="pit-btn px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 font-extrabold text-base cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
             >
               <Home className="w-4 h-4" />
-              <span>回車庫</span>
+              <span>回{hubLabel}</span>
             </button>
 
             {onReplayNewRound && (

@@ -58,7 +58,7 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             className="touch-target px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>車庫</span>
+            <span>{unit.hubLabel ?? '車庫'}</span>
           </button>
 
           <div className="min-w-0 flex items-center gap-3 flex-wrap">
