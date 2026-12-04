@@ -7,6 +7,13 @@ import { Stage3EvolutionPegboard } from './math-4a-unit06/stages/Stage3Evolution
 import { Stage4CongruentAltar } from './math-4a-unit06/stages/Stage4CongruentAltar';
 import { Stage5MasterLogicLab } from './math-4a-unit06/stages/Stage5MasterLogicLab';
 import { Unit06Hub } from './math-4a-unit06/Unit06Hub';
+import { unit07Manifest } from './math-4a-unit07';
+import { Stage1ChipAssembler } from './math-4a-unit07/stages/Stage1ChipAssembler';
+import { Stage2TapeMeasurePit } from './math-4a-unit07/stages/Stage2TapeMeasurePit';
+import { Stage3TimingCompare } from './math-4a-unit07/stages/Stage3TimingCompare';
+import { Stage4VerticalSplit } from './math-4a-unit07/stages/Stage4VerticalSplit';
+import { Stage5DirectorLogicLab } from './math-4a-unit07/stages/Stage5DirectorLogicLab';
+import { Unit07Hub } from './math-4a-unit07/Unit07Hub';
 import { unit08Manifest } from './math-4a-unit08';
 import { Stage1BallBag } from './math-4a-unit08/stages/Stage1BallBag';
 import { Stage2SnackCashier } from './math-4a-unit08/stages/Stage2SnackCashier';
@@ -35,8 +42,8 @@ export interface RegisteredUnitEntry {
 }
 
 /**
- * 全站模組化單元註冊中心（依康軒四上課本順序排列：第 6、8、9 單元）：
- * 後續新增單元（如二位小數、統計圖、自然、社會）僅需在此新增註冊即可自動掛載。
+ * 全站模組化單元註冊中心（依康軒四上課本順序排列：第 6、7、8、9 單元）：
+ * 後續新增單元（如公里複名數、統計圖、自然、社會）僅需在此新增註冊即可自動掛載。
  */
 export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
   {
@@ -48,6 +55,17 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-3': Stage3EvolutionPegboard,
       'stage-4': Stage4CongruentAltar,
       'stage-5': Stage5MasterLogicLab,
+    },
+  },
+  {
+    manifest: unit07Manifest,
+    HubComponent: Unit07Hub,
+    stageComponents: {
+      'stage-1': Stage1ChipAssembler,
+      'stage-2': Stage2TapeMeasurePit,
+      'stage-3': Stage3TimingCompare,
+      'stage-4': Stage4VerticalSplit,
+      'stage-5': Stage5DirectorLogicLab,
     },
   },
   {
@@ -81,7 +99,7 @@ export interface UpcomingUnitSlot {
 }
 
 export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
-  { id: 'math-4a-decimals', subjectLabel: '數學擴充預留', title: '二位小數' },
+  { id: 'math-4a-km', subjectLabel: '數學擴充預留', title: '公里與複名數' },
   { id: 'math-4a-charts', subjectLabel: '數學擴充預留', title: '長條圖與折線圖' },
   { id: 'science-4a', subjectLabel: '自然擴充預留', title: '光與電路實驗' },
 ];

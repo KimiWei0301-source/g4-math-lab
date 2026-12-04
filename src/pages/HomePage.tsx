@@ -3,23 +3,31 @@ import { ArrowLeft, Award, ChevronRight, Compass, Layers, Sparkles } from 'lucid
 import { ParentNotesDrawer } from '../components/ParentNotesDrawer';
 import { useProgress } from '../storage/ProgressContext';
 import { SpiritShieldEmblemGraphic } from '../units/math-4a-unit06/components/ShieldBadges';
+import { TimingTowerEmblemGraphic } from '../units/math-4a-unit07/components/TimingBadges';
 import { BaseballEmblemGraphic } from '../units/math-4a-unit08/components/BaseballBadges';
 import { F1CarGraphic } from '../units/math-4a-unit09/components/F1CarTrack';
 import { UNIT_REGISTRY, UPCOMING_UNITS } from '../units/registry';
 
 export interface HomePageProps {
-  /** null 表示位於三單元學習大廳；指定 unitId 時顯示該單元專屬大廳 */
+  /** null 表示位於四單元學習大廳；指定 unitId 時顯示該單元專屬大廳 */
   activeUnitId: string | null;
   onBackToLobby: () => void;
   onSelectUnit: (unitId: string) => void;
   onSelectStage: (unitId: string, stageId: string) => void;
 }
 
+const SHORT_UNIT_LABELS: Record<string, string> = {
+  'math-4a-unit06': '6. 三角形',
+  'math-4a-unit07': '7. 小數',
+  'math-4a-unit08': '8. 整數四則',
+  'math-4a-unit09': '9. 分數',
+};
+
 /**
  * 國小四年級互動學習網首頁：
- * - activeUnitId === null：三單元學習大廳（依課本順序排列第 6、8、9 單元大型主題卡片）
- * - activeUnitId !== null：對應單元大廳（精靈護盾鍛造所／棒球隊經理指揮中心／F1 賽車極速維修站）
- * - 單屏鎖高（1024x768 與 1440x900 零垂直捲動），右上角整合三單元「家長小筆記」
+ * - activeUnitId === null：四單元學習大廳（依康軒四上課本順序採 2×2 大卡排列第 6、7、8、9 單元）
+ * - activeUnitId !== null：對應單元大廳（精靈護盾鍛造所／F1 賽道計時塔／棒球隊經理指揮中心／F1 賽車極速維修站）
+ * - 單屏鎖高（1024x768 與 1440x900 零垂直捲動），右上角整合四單元「家長小筆記」
  */
 export const HomePage: React.FC<HomePageProps> = ({
   activeUnitId,
@@ -50,7 +58,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       className="min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex flex-col bg-slate-100 select-none"
     >
       {/* 頂部全站導覽列 */}
-      <header className="h-[68px] shrink-0 bg-slate-900 text-white px-4 lg:px-5 flex items-center justify-between gap-2.5 border-b-2 border-slate-800">
+      <header className="h-[68px] shrink-0 bg-slate-900 text-white px-4 lg:px-5 flex items-center justify-between gap-2 border-b-2 border-slate-800">
         <div className="flex items-center gap-2.5 min-w-0">
           {currentEntry ? (
             <button
@@ -79,11 +87,14 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
 
-        {/* 三單元快速切換膠囊列（於單元大廳時提供平板與桌機自由切換） */}
+        {/* 四單元快速切換膠囊列（於單元大廳時提供平板與桌機自由切換） */}
         {currentEntry && (
           <nav aria-label="單元快速切換" className="hidden md:flex items-center gap-1.5">
             {UNIT_REGISTRY.map((entry) => {
               const active = entry.manifest.id === currentEntry.manifest.id;
+              const shortLabel =
+                SHORT_UNIT_LABELS[entry.manifest.id] ??
+                `${entry.manifest.unitCode}《${entry.manifest.title}》`;
               return (
                 <button
                   key={entry.manifest.id}
@@ -97,7 +108,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5 shrink-0" />
-                  <span>
+                  <span className="xl:hidden">{shortLabel}</span>
+                  <span className="hidden xl:inline">
                     {entry.manifest.unitCode}《{entry.manifest.title}》
                   </span>
                 </button>
@@ -110,8 +122,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         <ParentNotesDrawer unit={defaultDrawerManifest} />
       </header>
 
-      {/* 中央主舞台：三單元學習大廳 或 單一單元大廳 */}
-      <main className="flex-1 min-h-0 px-4 lg:px-5 py-3 flex items-center justify-center">
+      {/* 中央主舞台：四單元學習大廳 或 單一單元大廳 */}
+      <main className="flex-1 min-h-0 px-4 lg:px-5 py-2.5 flex items-center justify-center">
         {currentEntry ? (
           <currentEntry.HubComponent
             unit={currentEntry.manifest}
@@ -120,24 +132,24 @@ export const HomePage: React.FC<HomePageProps> = ({
         ) : (
           <div
             data-testid="multi-unit-lobby"
-            className="w-full max-w-6xl mx-auto h-full flex flex-col justify-between gap-3"
+            className="w-full max-w-6xl mx-auto h-full flex flex-col justify-between gap-2.5"
           >
             {/* 歡迎大廳橫幅 */}
-            <section className="bg-slate-900 text-white rounded-3xl px-6 py-3.5 border-2 border-slate-800 flex items-center justify-between gap-4">
+            <section className="bg-slate-900 text-white rounded-3xl px-5 py-2.5 border-2 border-slate-800 flex items-center justify-between gap-4 shrink-0">
               <div className="space-y-0.5">
                 <div className="inline-flex items-center gap-1.5 text-xs font-black bg-amber-400 text-slate-950 px-3 py-0.5 rounded-full">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>康軒四上數學・三單元互動實驗室</span>
+                  <span>康軒四上數學・四單元互動實驗室</span>
                 </div>
-                <h2 className="text-2xl lg:text-3xl font-black tracking-tight">
+                <h2 className="text-xl lg:text-2xl font-black tracking-tight">
                   今天想挑戰哪一座學習基地？
                 </h2>
-                <p className="text-sm text-slate-300 font-medium">
+                <p className="text-xs lg:text-sm text-slate-300 font-medium">
                   每單元都有 5 大互動關卡與專屬榮譽徽章，動手玩懂原理、絕不死背公式！
                 </p>
               </div>
 
-              <div className="bg-slate-800 border border-slate-700 rounded-2xl px-4 py-2 text-center shrink-0">
+              <div className="bg-slate-800 border border-slate-700 rounded-2xl px-4 py-1.5 text-center shrink-0">
                 <div className="text-xs font-bold text-slate-300 flex items-center justify-center gap-1">
                   <Award className="w-4 h-4 text-amber-400" />
                   <span>全站榮譽收集</span>
@@ -148,10 +160,10 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </section>
 
-            {/* 依課本順序三欄單元選擇卡片（第 6、8、9 單元） */}
+            {/* 依課本順序 2×2 四單元選擇大卡（第 6、7、8、9 單元） */}
             <section
               aria-label="已開放學習單元"
-              className="grid grid-cols-1 md:grid-cols-3 gap-3.5 flex-1 min-h-0"
+              className="grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 min-h-0"
             >
               {UNIT_REGISTRY.map((entry) => {
                 const { manifest } = entry;
@@ -162,18 +174,23 @@ export const HomePage: React.FC<HomePageProps> = ({
                 const themeStyle =
                   manifest.themeKey === 'shield'
                     ? {
-                        card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_5px_0_#6d28d9]',
+                        card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
                         cta: 'bg-violet-700 group-hover:bg-violet-600',
                       }
-                    : manifest.themeKey === 'baseball'
+                    : manifest.themeKey === 'timing'
                       ? {
-                          card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_5px_0_#15803d]',
-                          cta: 'bg-emerald-700 group-hover:bg-emerald-600',
+                          card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
+                          cta: 'bg-sky-700 group-hover:bg-sky-600',
                         }
-                      : {
-                          card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_5px_0_#b91c1c]',
-                          cta: 'bg-red-600 group-hover:bg-red-500',
-                        };
+                      : manifest.themeKey === 'baseball'
+                        ? {
+                            card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
+                            cta: 'bg-emerald-700 group-hover:bg-emerald-600',
+                          }
+                        : {
+                            card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
+                            cta: 'bg-red-600 group-hover:bg-red-500',
+                          };
 
                 return (
                   <button
@@ -182,11 +199,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                     data-testid={`lobby-unit-card-${manifest.id}`}
                     type="button"
                     onClick={() => onSelectUnit(manifest.id)}
-                    className={`pit-btn text-left rounded-3xl border-2 p-4 flex flex-col justify-between gap-2.5 cursor-pointer group ${themeStyle.card}`}
+                    className={`pit-btn text-left rounded-3xl border-2 px-4 py-3 flex flex-col justify-between gap-2 cursor-pointer group ${themeStyle.card}`}
                   >
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1 min-w-0">
+                        <div className="space-y-0.5 min-w-0">
                           <span
                             className="inline-block text-[11px] font-black text-white px-2.5 py-0.5 rounded-lg"
                             style={{ backgroundColor: manifest.accentColor ?? '#0f172a' }}
@@ -201,24 +218,26 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <div className="shrink-0">
                           {manifest.themeKey === 'shield' ? (
                             <SpiritShieldEmblemGraphic className="w-11 h-11" />
+                          ) : manifest.themeKey === 'timing' ? (
+                            <TimingTowerEmblemGraphic className="w-11 h-11" />
                           ) : manifest.themeKey === 'baseball' ? (
                             <BaseballEmblemGraphic className="w-11 h-11" />
                           ) : (
                             <F1CarGraphic
                               bodyColor="#dc2626"
                               numberLabel="09"
-                              className="w-16 h-8 mt-1.5"
+                              className="w-16 h-8 mt-1"
                             />
                           )}
                         </div>
                       </div>
 
-                      <p className="text-xs lg:text-sm font-bold text-slate-700 leading-relaxed">
+                      <p className="text-xs lg:text-sm font-bold text-slate-700 leading-snug line-clamp-2">
                         {manifest.description}
                       </p>
 
                       {/* 5 關卡預覽標籤 */}
-                      <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                      <div className="flex items-center gap-1 flex-wrap">
                         {manifest.stages.map((st) => (
                           <span
                             key={st.id}
@@ -230,8 +249,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
-                      <span className="inline-flex items-center gap-1 text-xs font-black text-slate-800 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200 whitespace-nowrap">
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/80">
+                      <span className="inline-flex items-center gap-1 text-xs font-black text-slate-800 bg-white px-2.5 py-1 rounded-xl border border-slate-200 whitespace-nowrap">
                         <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                         <span>
                           {unlockedCount} ∕ {manifest.stages.length} 徽章
@@ -239,7 +258,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </span>
 
                       <span
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-white font-black text-xs lg:text-sm transition-colors whitespace-nowrap ${themeStyle.cta}`}
+                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-xl text-white font-black text-xs lg:text-sm transition-colors whitespace-nowrap ${themeStyle.cta}`}
                       >
                         <span>進入{manifest.hubLabel ?? '單元'}</span>
                         <ChevronRight className="w-4 h-4" />
@@ -253,7 +272,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* 未來擴充預留列 */}
             <section
               aria-label="即將推出的未來單元"
-              className="bg-white rounded-2xl border-2 border-slate-200 px-5 py-2 flex items-center justify-between gap-3 flex-wrap"
+              className="bg-white rounded-2xl border-2 border-slate-200 px-5 py-1.5 flex items-center justify-between gap-3 flex-wrap shrink-0"
             >
               <span className="text-xs font-black text-slate-600 flex items-center gap-1.5">
                 <Layers className="w-4 h-4 text-slate-500" />
@@ -263,7 +282,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {UPCOMING_UNITS.map((slot) => (
                   <span
                     key={slot.id}
-                    className="text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200 px-3 py-0.5 rounded-full"
+                    className="text-xs font-bold text-slate-500 bg-slate-100 border border-slate-200 px-3 py-0.5 rounded-full"
                   >
                     {slot.subjectLabel}｜{slot.title}（籌備中）
                   </span>

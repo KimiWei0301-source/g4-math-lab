@@ -193,11 +193,11 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
               </button>
             </div>
 
-            {/* 分單元切換分頁列（支援第 8 單元、第 9 單元與未來新增單元） */}
+            {/* 分單元切換分頁列（2×2 雙排網格支援第 6、7、8、9 四單元完整呈現不截字） */}
             {unitList.length > 1 && (
               <div
                 data-testid="parent-unit-tabs"
-                className="px-5 py-2.5 bg-slate-100 border-b-2 border-slate-200 flex items-center gap-2 shrink-0"
+                className="px-5 py-2.5 bg-slate-100 border-b-2 border-slate-200 grid grid-cols-2 gap-2 shrink-0"
               >
                 {unitList.map((u) => {
                   const isActive = u.id === activeUnit.id;
@@ -212,7 +212,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                       data-testid={`parent-tab-${u.id}`}
                       type="button"
                       onClick={() => setSelectedUnitId(u.id)}
-                      className={`touch-target flex-1 px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`touch-target px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                         isActive
                           ? 'bg-slate-900 text-amber-300 border-slate-900 shadow-xs'
                           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
