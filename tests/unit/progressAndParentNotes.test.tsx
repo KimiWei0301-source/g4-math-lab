@@ -104,4 +104,43 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     );
     expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBeNull();
   });
+
+  it('家長小筆記支援分單元切換檢視「第 8 單元」與「第 9 單元」各自進度、卡關熱點與陪聊句', () => {
+    vi.useFakeTimers();
+
+    let initial = createEmptyStore();
+    initial = recordStageEnter(initial, 'math-4a-unit08', 'stage-2');
+    initial = recordStageMistake(initial, 'math-4a-unit08', 'stage-2', 'addsub_before_muldiv');
+    initial = recordStageMistake(initial, 'math-4a-unit08', 'stage-2', 'addsub_before_muldiv');
+    initial = recordStageEnter(initial, 'math-4a-unit09', 'stage-4');
+    initial = recordStageComplete(initial, 'math-4a-unit09', 'stage-4');
+    saveProgressStore(initial);
+
+    render(
+      <ProgressProvider>
+        <ParentNotesDrawer unit={unit09Manifest} />
+      </ProgressProvider>
+    );
+
+    const triggerBtn = screen.getByRole('button', { name: /家長小筆記/ });
+    fireEvent.pointerDown(triggerBtn);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    fireEvent.pointerUp(triggerBtn);
+
+    // 預設位於第 9 單元，確認關卡 4 已過關
+    expect(screen.getByTestId('parent-unit-tabs')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('已過關');
+
+    // 切換至第 8 單元分頁，確認關卡 2 顯示為卡關熱點與對應棒球販賣部陪聊句
+    fireEvent.click(screen.getByTestId('parent-tab-math-4a-unit08'));
+    expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('球場販賣部收銀機');
+    expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('累計試錯：2 次');
+    expect(screen.getByTestId('misconception-card-stage-2')).toHaveAttribute(
+      'data-hotspot',
+      'true'
+    );
+    expect(screen.getByTestId('misconception-card-stage-2')).toHaveTextContent('天價帳單');
+  });
 });

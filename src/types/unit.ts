@@ -7,7 +7,7 @@ export interface BadgeMeta {
   stageId: string;
   name: string;
   subtitle: string;
-  kind: 'livery' | 'trophy';
+  kind: 'livery' | 'trophy' | 'baseball';
   accentColor: string;
 }
 
@@ -26,7 +26,7 @@ export interface MisconceptionMeta {
 export interface StageMeta {
   id: string;
   stageNumber: number;
-  sectionCode: string; // 例如 '9-1', '9-2'
+  sectionCode: string; // 例如 '8-1', '9-1'
   title: string;
   subtitle: string;
   ruleSummary: string;
@@ -37,11 +37,17 @@ export interface UnitManifest {
   id: string;
   subject: SubjectId;
   subjectLabel: string;
-  gradeLabel: string; // 例如 '四上'
-  unitCode: string;   // 例如 '第 9 單元'
+  gradeLabel: string; // 例如 '康軒四上'
+  unitCode: string;   // 例如 '第 8 單元'、'第 9 單元'
   title: string;
   themeTitle: string;
   description: string;
+  /** 該單元大廳簡稱（顯示於關卡左上返回鍵，例如「車庫」或「指揮中心」） */
+  hubLabel?: string;
+  /** 單元代表色（用於學習大廳與分頁徽章） */
+  accentColor?: string;
+  /** 單元視覺主題圖示類型 */
+  themeKey?: 'f1' | 'baseball';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }

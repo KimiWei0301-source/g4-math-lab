@@ -3,9 +3,13 @@ import { AlertTriangle, BookOpen, CheckCircle2, Flame, RotateCcw, X } from 'luci
 import { useProgress } from '../storage/ProgressContext';
 import type { StageStatus } from '../types/progress';
 import type { UnitManifest } from '../types/unit';
+import { ALL_UNIT_MANIFESTS } from '../units/manifests';
 
 export interface ParentNotesProps {
+  /** 目前所在單元（開啟抽屜時預設聚焦於此單元） */
   unit: UnitManifest;
+  /** 可供家長切換檢視的所有單元清單（預設自動帶入全站已註冊單元） */
+  availableUnits?: UnitManifest[];
 }
 
 const HOLD_DURATION_MS = 900;
@@ -26,16 +30,30 @@ const STATUS_BADGE: Record<StageStatus, { label: string; className: string }> = 
 };
 
 /**
- * 右上角「家長小筆記」防誤觸按鈕＋側邊觀察抽屜：
+ * 右上角「家長小筆記」防誤觸按鈕＋多單元側邊觀察抽屜：
  * - 長按約 1 秒開啟，輕點僅提示大人長按，避免孩子作答時誤觸分心
- * - 純本機 localStorage 讀取關卡狀態、遊玩次數、累計試錯次數與卡關迷思陪聊句
+ * - 支援分單元切換檢視（第 8 單元、第 9 單元及未來新增單元），純本機 localStorage 統計各關狀態、試錯與卡關陪聊句
  */
-export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({ unit }) => {
+export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
+  unit,
+  availableUnits = ALL_UNIT_MANIFESTS,
+}) => {
   const { getStage, getHotspots, resetAll } = useProgress();
   const [isOpen, setIsOpen] = useState(false);
   const [holdProgress, setHoldProgress] = useState(0);
   const [showTapHint, setShowTapHint] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const unitList = availableUnits.some((u) => u.id === unit.id)
+    ? availableUnits
+    : [unit, ...availableUnits];
+  const [selectedUnitId, setSelectedUnitId] = useState<string>(unit.id);
+
+  useEffect(() => {
+    setSelectedUnitId(unit.id);
+  }, [unit.id]);
+
+  const activeUnit = unitList.find((u) => u.id === selectedUnitId) ?? unit;
 
   const holdTimerRef = useRef<number | null>(null);
   const startTimeRef = useRef<number | null>(null);
@@ -71,6 +89,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({ unit }) => {
       setHoldProgress(pct);
       if (elapsed >= HOLD_DURATION_MS) {
         clearHoldTimer();
+        setSelectedUnitId(unit.id);
         setIsOpen(true);
         setConfirmReset(false);
       }
@@ -93,8 +112,8 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({ unit }) => {
     }
   };
 
-  const orderedStageIds = unit.stages.map((s) => s.id);
-  const hotspotIds = getHotspots(unit.id, orderedStageIds);
+  const orderedStageIds = activeUnit.stages.map((s) => s.id);
+  const hotspotIds = getHotspots(activeUnit.id, orderedStageIds);
 
   return (
     <div className="relative inline-block">
@@ -117,7 +136,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({ unit }) => {
         }}
         onContextMenu={(e) => e.preventDefault()}
         aria-label="家長小筆記（長按 1 秒開啟）"
-        className="touch-target relative overflow-hidden px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-sm font-bold flex items-center gap-2 cursor-pointer"
+        className="touch-target relative overflow-hidden px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-sm font-bold flex items-center gap-2 cursor-pointer whitespace-nowrap"
       >
         {/* 長按進度底條 */}
         {holdProgress > 0 && (
@@ -174,16 +193,58 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({ unit }) => {
               </button>
             </div>
 
+            {/* 分單元切換分頁列（支援第 8 單元、第 9 單元與未來新增單元） */}
+            {unitList.length > 1 && (
+              <div
+                data-testid="parent-unit-tabs"
+                className="px-5 py-2.5 bg-slate-100 border-b-2 border-slate-200 flex items-center gap-2 shrink-0"
+              >
+                {unitList.map((u) => {
+                  const isActive = u.id === activeUnit.id;
+                  const unitHotspots = getHotspots(
+                    u.id,
+                    u.stages.map((s) => s.id)
+                  );
+                  return (
+                    <button
+                      key={u.id}
+                      id={`btn-parent-tab-${u.id}`}
+                      data-testid={`parent-tab-${u.id}`}
+                      type="button"
+                      onClick={() => setSelectedUnitId(u.id)}
+                      className={`touch-target flex-1 px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                        isActive
+                          ? 'bg-slate-900 text-amber-300 border-slate-900 shadow-xs'
+                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="truncate">
+                        {u.unitCode}《{u.title}》
+                      </span>
+                      {unitHotspots.length > 0 && (
+                        <Flame
+                          aria-label="此單元有卡關熱點"
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            isActive ? 'text-amber-400' : 'text-amber-600'
+                          }`}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* 抽屜內容捲動區（獨立於關卡畫面，不影響孩子單屏操作） */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* 1. 各關卡狀態統計 */}
               <section aria-label="各關卡練習統計" className="space-y-3">
                 <h3 className="text-base font-black text-slate-900">
-                  {unit.gradeLabel} {unit.unitCode}《{unit.title}》練習紀錄
+                  {activeUnit.gradeLabel} {activeUnit.unitCode}《{activeUnit.title}》練習紀錄
                 </h3>
                 <div className="space-y-2.5">
-                  {unit.stages.map((stage) => {
-                    const rec = getStage(unit.id, stage.id);
+                  {activeUnit.stages.map((stage) => {
+                    const rec = getStage(activeUnit.id, stage.id);
                     const badgeStyle = STATUS_BADGE[rec.status];
                     const isHotspot = hotspotIds.includes(stage.id);
                     return (
@@ -240,7 +301,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({ unit }) => {
                 </div>
 
                 <div className="space-y-3">
-                  {[...unit.misconceptions]
+                  {[...activeUnit.misconceptions]
                     .sort((a, b) => {
                       const aHot = hotspotIds.includes(a.stageId) ? 1 : 0;
                       const bHot = hotspotIds.includes(b.stageId) ? 1 : 0;
@@ -248,7 +309,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({ unit }) => {
                     })
                     .map((item) => {
                       const isHot = hotspotIds.includes(item.stageId);
-                      const mistakes = getStage(unit.id, item.stageId).totalMistakes;
+                      const mistakes = getStage(activeUnit.id, item.stageId).totalMistakes;
                       return (
                         <div
                           key={item.stageId}
@@ -304,7 +365,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({ unit }) => {
                 >
                   <div className="flex items-center gap-2 text-red-900 text-sm font-extrabold">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span>確定要清除所有關卡進度、徽章與試錯紀錄嗎？</span>
+                    <span>確定要清除所有單元的進度、徽章與試錯紀錄嗎？</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <button
