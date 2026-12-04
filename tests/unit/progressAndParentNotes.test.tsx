@@ -84,10 +84,14 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
 
     expect(screen.getByTestId('parent-notes-drawer')).toBeInTheDocument();
 
-    // 3. 驗證關卡 3 被標示為卡關熱點且顯示「借 1 當 10」迷思與陪聊句
+    // 3. 驗證關卡 3 被標示為卡關熱點且顯示「借 1 當 10」迷思與陪聊句，且關卡 5 亦同步納入清單與陪聊指南
     const stage3Card = screen.getByTestId('misconception-card-stage-3');
     expect(stage3Card).toHaveAttribute('data-hotspot', 'true');
     expect(stage3Card).toHaveTextContent('借 1 當 10');
+
+    expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('總監邏輯挑戰室');
+    const stage5Card = screen.getByTestId('misconception-card-stage-5');
+    expect(stage5Card).toHaveTextContent('逆向倒推');
 
     // 4. 驗證重設紀錄需二次確認
     fireEvent.click(screen.getByRole('button', { name: '重設全部紀錄' }));

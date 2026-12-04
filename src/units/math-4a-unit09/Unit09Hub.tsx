@@ -22,10 +22,10 @@ export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => 
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto flex flex-col justify-between gap-3.5 h-full">
+    <div className="w-full max-w-6xl mx-auto flex flex-col justify-between gap-2.5 h-full">
       {/* 單元主題橫幅 */}
-      <section className="bg-slate-900 text-white rounded-3xl px-6 py-4 border-2 border-slate-800 flex items-center justify-between gap-6">
-        <div className="space-y-1">
+      <section className="bg-slate-900 text-white rounded-3xl px-6 py-3 border-2 border-slate-800 flex items-center justify-between gap-6">
+        <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="text-xs font-black bg-red-600 text-white px-2.5 py-0.5 rounded-md">
               {unit.gradeLabel}・{unit.unitCode}《{unit.title}》
@@ -38,22 +38,23 @@ export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => 
           <h2 className="text-2xl lg:text-3xl font-black tracking-tight">
             {unit.themeTitle}
           </h2>
-          <p className="text-sm lg:text-base text-slate-300 font-medium max-w-2xl">
+          <p className="text-sm text-slate-300 font-medium max-w-2xl">
             {unit.description}
           </p>
         </div>
 
         <div className="hidden sm:flex flex-col items-end shrink-0">
-          <F1CarGraphic bodyColor="#dc2626" numberLabel="09" className="w-40 h-15" />
+          <F1CarGraphic bodyColor="#dc2626" numberLabel="09" className="w-36 h-14" />
         </div>
       </section>
 
-      {/* 四大關卡選擇卡片（2x2 高對比觸控友善網格） */}
-      <section aria-label="分數四大關卡" className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      {/* 五大關卡選擇卡片（前 4 關 2×2 + 第 5 關滿版邏輯挑戰室） */}
+      <section aria-label="分數五大關卡" className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         {unit.stages.map((stage) => {
           const rec = getStage(unit.id, stage.id);
           const isDone = rec.status === 'completed';
           const isDoing = rec.status === 'in_progress';
+          const isBossChallenge = stage.stageNumber === 5;
 
           return (
             <button
@@ -61,9 +62,13 @@ export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => 
               id={`btn-enter-${stage.id}`}
               type="button"
               onClick={() => onSelectStage(stage.id)}
-              className="pit-btn text-left bg-white hover:bg-amber-50/60 rounded-2xl border-2 border-slate-300 hover:border-slate-800 px-5 py-3.5 shadow-[0_4px_0_#cbd5e1] flex items-center justify-between gap-4 cursor-pointer group"
+              className={`pit-btn text-left rounded-2xl border-2 px-5 py-2.5 flex items-center justify-between gap-4 cursor-pointer group ${
+                isBossChallenge
+                  ? 'md:col-span-2 bg-amber-50/90 hover:bg-amber-100/80 border-amber-400 hover:border-amber-700 shadow-[0_4px_0_#d97706]'
+                  : 'bg-white hover:bg-amber-50/60 border-slate-300 hover:border-slate-800 shadow-[0_4px_0_#cbd5e1]'
+              }`}
             >
-              <div className="space-y-1 min-w-0">
+              <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2">
                   <span
                     className="text-xs font-black text-white px-2.5 py-0.5 rounded-lg"
@@ -84,13 +89,19 @@ export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => 
                   )}
                 </div>
 
-                <h3 className="text-xl font-black text-slate-900 group-hover:text-red-700 transition-colors">
+                <h3 className="text-lg lg:text-xl font-black text-slate-900 group-hover:text-red-700 transition-colors">
                   {stage.title}
                 </h3>
                 <p className="text-sm font-bold text-slate-600 truncate">{stage.subtitle}</p>
               </div>
 
-              <div className="w-12 h-12 rounded-2xl bg-slate-900 group-hover:bg-red-600 text-white flex items-center justify-center shrink-0 transition-colors">
+              <div
+                className={`w-12 h-12 rounded-2xl text-white flex items-center justify-center shrink-0 transition-colors ${
+                  isBossChallenge
+                    ? 'bg-amber-700 group-hover:bg-slate-900'
+                    : 'bg-slate-900 group-hover:bg-red-600'
+                }`}
+              >
                 <ChevronRight className="w-6 h-6" />
               </div>
             </button>
@@ -98,7 +109,7 @@ export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => 
         })}
       </section>
 
-      {/* 首頁車庫 4 枚徽章展示架 */}
+      {/* 首頁車庫 5 枚徽章展示架 */}
       <GarageBadges stages={unit.stages} unlockedMap={unlockedMap} />
     </div>
   );

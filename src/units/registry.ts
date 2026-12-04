@@ -6,6 +6,7 @@ import { Stage1TankFiller } from './math-4a-unit09/stages/Stage1TankFiller';
 import { Stage2Qualifying } from './math-4a-unit09/stages/Stage2Qualifying';
 import { Stage3PitStopAddSub } from './math-4a-unit09/stages/Stage3PitStopAddSub';
 import { Stage4SprintMult } from './math-4a-unit09/stages/Stage4SprintMult';
+import { Stage5LogicChallenge } from './math-4a-unit09/stages/Stage5LogicChallenge';
 import { Unit09Hub, type Unit09HubProps } from './math-4a-unit09/Unit09Hub';
 
 export interface RegisteredUnitEntry {
@@ -27,6 +28,7 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-2': Stage2Qualifying,
       'stage-3': Stage3PitStopAddSub,
       'stage-4': Stage4SprintMult,
+      'stage-5': Stage5LogicChallenge,
     },
   },
 ];

@@ -3,6 +3,7 @@ import {
   addSameDenominator,
   compareSameDenominator,
   multiplyFractionByInt,
+  packToMixed,
   subtractSameDenominator,
   toTotalCells,
 } from '../../../utils/fractionMath';
@@ -616,3 +617,860 @@ export function generateStage4Round(
 
   return [q1, q2, q3];
 }
+
+/* ============================================================================
+ * 關卡 5：總監邏輯挑戰室（每輪動態生成 3 種進階邏輯題型）
+ * - 題型 1：菜鳥工程師抓錯偵探（除錯思維，4 種經典漏洞動態代數）
+ * - 題型 2：賽道逆向倒推（反推因果，保證整除與不超 4 桶）
+ * - 題型 3：進站策略總監（多條件決策，非唯一解，保證必有可行策略且全衝刺會爆油）
+ * ========================================================================== */
+
+export type RichMathSegment =
+  | { kind: 'text'; text: string }
+  | { kind: 'strong'; text: string }
+  | { kind: 'fraction'; value: FractionValue };
+
+export type Stage5BugType =
+  | 'borrow_as_10'
+  | 'multiply_denom'
+  | 'swap_quotient_remainder'
+  | 'forgot_carry';
+
+export interface Stage5DebugStep {
+  stepNumber: 1 | 2 | 3;
+  title: string;
+  segments: RichMathSegment[];
+}
+
+export interface Stage5DebugReasonOption {
+  id: string;
+  isCorrect: boolean;
+  segments: RichMathSegment[];
+}
+
+export interface Stage5DebugQuestion {
+  kind: 'debug_detective';
+  id: string;
+  signature: string;
+  bugType: Stage5BugType;
+  denominator: ControlledDenominator;
+  problemSegments: RichMathSegment[];
+  steps: [Stage5DebugStep, Stage5DebugStep, Stage5DebugStep];
+  /** 0-indexed 唯一最先出錯步驟（1 或 2） */
+  buggyStepIndex: 1 | 2;
+  reasons: Stage5DebugReasonOption[];
+  correctAnswer: FractionValue;
+  barrelCount: number;
+}
+
+export type Stage5ReverseSubType = 'find_per_lap' | 'find_initial';
+
+export interface Stage5ReverseQuestion {
+  kind: 'reverse_deduction';
+  id: string;
+  signature: string;
+  subType: Stage5ReverseSubType;
+  denominator: ControlledDenominator;
+  laps: number;
+  initialFuel: FractionValue;
+  perLapFuel: FractionValue;
+  remainingFuel: FractionValue;
+  expected: FractionValue;
+  scratchBarrelCount: number;
+}
+
+export type Stage5StrategyConstraintType = 'min_sprint' | 'min_reserve';
+export type LapDriveMode = 'sprint' | 'eco';
+
+export interface Stage5StrategyQuestion {
+  kind: 'pit_strategy';
+  id: string;
+  signature: string;
+  denominator: ControlledDenominator;
+  totalLaps: number;
+  capacityWhole: number;
+  capacityCells: number;
+  sprintFuel: FractionValue;
+  ecoFuel: FractionValue;
+  sprintCells: number;
+  ecoCells: number;
+  constraintType: Stage5StrategyConstraintType;
+  minSprintLaps: number;
+  minReserveCells: number;
+  minReserveFuel: FractionValue;
+  /** 全部合法的衝刺圈數集合（必為非空，且每種圈數皆具多組圈次排列） */
+  feasibleSprintCounts: number[];
+  barrelCount: number;
+}
+
+export type Stage5QuestionData =
+  | Stage5DebugQuestion
+  | Stage5ReverseQuestion
+  | Stage5StrategyQuestion;
+
+export interface Stage5StrategyEvaluation {
+  passed: boolean;
+  reasonKey: 'passed' | 'out_of_fuel' | 'reserve_too_low' | 'too_few_sprints';
+  usedCells: number;
+  remainingCells: number;
+  sprintCount: number;
+  stoppedAtLap: number;
+}
+
+/** 檢驗孩子排出的每圈衝刺／省油策略是否同時滿足油箱上限與所有動態限制條件 */
+export function evaluateStage5Strategy(
+  question: Stage5StrategyQuestion,
+  lapModes: readonly LapDriveMode[]
+): Stage5StrategyEvaluation {
+  let runningUsed = 0;
+  let outOfFuelAtLap = question.totalLaps;
+  let ranOut = false;
+
+  for (let i = 0; i < question.totalLaps; i++) {
+    const mode = lapModes[i] ?? 'eco';
+    runningUsed += mode === 'sprint' ? question.sprintCells : question.ecoCells;
+    if (!ranOut && runningUsed > question.capacityCells) {
+      ranOut = true;
+      outOfFuelAtLap = i + 1;
+    }
+  }
+
+  const usedCells = runningUsed;
+  const remainingCells = question.capacityCells - usedCells;
+  const sprintCount = lapModes.filter((m) => m === 'sprint').length;
+
+  if (usedCells > question.capacityCells) {
+    return {
+      passed: false,
+      reasonKey: 'out_of_fuel',
+      usedCells,
+      remainingCells,
+      sprintCount,
+      stoppedAtLap: outOfFuelAtLap,
+    };
+  }
+
+  if (remainingCells < question.minReserveCells) {
+    return {
+      passed: false,
+      reasonKey: 'reserve_too_low',
+      usedCells,
+      remainingCells,
+      sprintCount,
+      stoppedAtLap: question.totalLaps,
+    };
+  }
+
+  if (sprintCount < question.minSprintLaps) {
+    return {
+      passed: false,
+      reasonKey: 'too_few_sprints',
+      usedCells,
+      remainingCells,
+      sprintCount,
+      stoppedAtLap: question.totalLaps,
+    };
+  }
+
+  return {
+    passed: true,
+    reasonKey: 'passed',
+    usedCells,
+    remainingCells,
+    sprintCount,
+    stoppedAtLap: question.totalLaps,
+  };
+}
+
+function generateStage5DebugQuestion(
+  rng: RngFn,
+  used: Set<string>,
+  preferredDen: ControlledDenominator
+): Stage5DebugQuestion {
+  const bugTypes: readonly Stage5BugType[] = [
+    'borrow_as_10',
+    'multiply_denom',
+    'swap_quotient_remainder',
+    'forgot_carry',
+  ];
+
+  return pickDistinct(
+    () => {
+      const bugType = pickOne(bugTypes, rng);
+      const den = rng() < 0.7 ? preferredDen : pickOne(CONTROLLED_DENOMINATORS, rng);
+
+      if (bugType === 'borrow_as_10') {
+        const aWhole = randInt(2, 3, rng);
+        const bWhole = randInt(1, aWhole - 1, rng);
+        const aNum = randInt(1, den - 2, rng);
+        const bNum = randInt(aNum + 1, den - 1, rng);
+
+        const minuend: FractionValue = { whole: aWhole, numerator: aNum, denominator: den };
+        const subtrahend: FractionValue = { whole: bWhole, numerator: bNum, denominator: den };
+        const wrongRewritten: FractionValue = {
+          whole: aWhole - 1,
+          numerator: aNum + 10,
+          denominator: den,
+        };
+        const wrongResult: FractionValue = {
+          whole: aWhole - 1 - bWhole,
+          numerator: aNum + 10 - bNum,
+          denominator: den,
+        };
+        const correctAnswer = subtractSameDenominator(minuend, subtrahend);
+        const signature = `s5-dbg-borrow10-${den}-${aWhole}-${aNum}-${bWhole}-${bNum}`;
+
+        const reasons = shuffle<Stage5DebugReasonOption>(
+          [
+            {
+              id: 'reason-correct',
+              isCorrect: true,
+              segments: [
+                { kind: 'text', text: '這台車 1 整桶只有 ' },
+                { kind: 'strong', text: `${den} 格` },
+                { kind: 'text', text: '，向整數借 1 桶只能倒出 ' },
+                { kind: 'strong', text: `${den} 格` },
+                { kind: 'text', text: '，不能當成 10 格！' },
+              ],
+            },
+            {
+              id: 'reason-d1',
+              isCorrect: false,
+              segments: [
+                {
+                  kind: 'text',
+                  text: '同分母分數減法不用向整桶借位，直接拿大的分子減小的分子就可以了。',
+                },
+              ],
+            },
+            {
+              id: 'reason-d2',
+              isCorrect: false,
+              segments: [
+                { kind: 'text', text: '向整數借 1 桶開蓋之後，分母也必須跟著減 1 變成 ' },
+                { kind: 'strong', text: `${den - 1}` },
+                { kind: 'text', text: ' 才對。' },
+              ],
+            },
+          ],
+          rng
+        );
+
+        return {
+          kind: 'debug_detective' as const,
+          id: signature,
+          signature,
+          bugType,
+          denominator: den,
+          problemSegments: [
+            { kind: 'fraction', value: minuend },
+            { kind: 'strong', text: ' － ' },
+            { kind: 'fraction', value: subtrahend },
+            { kind: 'text', text: ' ＝ ？' },
+          ],
+          steps: [
+            {
+              stepNumber: 1,
+              title: '確認分母與散格夠不夠減',
+              segments: [
+                { kind: 'text', text: '1 整桶有 ' },
+                { kind: 'strong', text: `${den} 格` },
+                { kind: 'text', text: '；散格 ' },
+                { kind: 'strong', text: `${aNum} 格` },
+                { kind: 'text', text: ' 不夠減 ' },
+                { kind: 'strong', text: `${bNum} 格` },
+                { kind: 'text', text: '，決定向整桶借 1 桶。' },
+              ],
+            },
+            {
+              stepNumber: 2,
+              title: '開蓋借 1 桶改寫被減數',
+              segments: [
+                { kind: 'text', text: '整桶少 1 變 ' },
+                { kind: 'strong', text: `${aWhole - 1}` },
+                { kind: 'text', text: ' 桶，把借出的 1 桶當成 ' },
+                { kind: 'strong', text: '10 格' },
+                { kind: 'text', text: '，改寫成 ' },
+                { kind: 'fraction', value: wrongRewritten },
+                { kind: 'text', text: ' 桶。' },
+              ],
+            },
+            {
+              stepNumber: 3,
+              title: '整桶減整桶、散格減散格',
+              segments: [
+                { kind: 'text', text: '拿改寫後的數字減去 ' },
+                { kind: 'fraction', value: subtrahend },
+                { kind: 'text', text: '，得出 ' },
+                { kind: 'fraction', value: wrongResult },
+                { kind: 'text', text: ' 桶。' },
+              ],
+            },
+          ],
+          buggyStepIndex: 1 as const,
+          reasons,
+          correctAnswer,
+          barrelCount: Math.min(MAX_BARRELS_PER_BANK, aWhole + 1),
+        };
+      }
+
+      if (bugType === 'multiply_denom') {
+        const n = randInt(1, den - 1, rng);
+        const k = randInt(2, 3, rng);
+        const perLap: FractionValue = { whole: 0, numerator: n, denominator: den };
+        const wrongResult: FractionValue = {
+          whole: 0,
+          numerator: n * k,
+          denominator: den * k,
+        };
+        const correctAnswer = multiplyFractionByInt(perLap, k).mixed;
+        const signature = `s5-dbg-multden-${den}-${n}-${k}`;
+
+        const reasons = shuffle<Stage5DebugReasonOption>(
+          [
+            {
+              id: 'reason-correct',
+              isCorrect: true,
+              segments: [
+                { kind: 'text', text: '1 整桶平分 ' },
+                { kind: 'strong', text: `${den} 格` },
+                { kind: 'text', text: ' 的規格（分母）不會變，只能把分子乘以 ' },
+                { kind: 'strong', text: `${k}` },
+                { kind: 'text', text: '，分母不能乘！' },
+              ],
+            },
+            {
+              id: 'reason-d1',
+              isCorrect: false,
+              segments: [
+                { kind: 'text', text: '算分數的整數倍時，應該只把分母乘以 ' },
+                { kind: 'strong', text: `${k}` },
+                { kind: 'text', text: '，分子要保持原本的 ' },
+                { kind: 'strong', text: `${n}` },
+                { kind: 'text', text: ' 不動。' },
+              ],
+            },
+            {
+              id: 'reason-d2',
+              isCorrect: false,
+              segments: [
+                { kind: 'text', text: '分數乘以 ' },
+                { kind: 'strong', text: `${k}` },
+                { kind: 'text', text: ' 時，必須直接把 ' },
+                { kind: 'strong', text: `${k}` },
+                { kind: 'text', text: ' 寫到整數桶的位置才對。' },
+              ],
+            },
+          ],
+          rng
+        );
+
+        return {
+          kind: 'debug_detective' as const,
+          id: signature,
+          signature,
+          bugType,
+          denominator: den,
+          problemSegments: [
+            { kind: 'fraction', value: perLap },
+            { kind: 'strong', text: ` × ${k} 圈` },
+            { kind: 'text', text: ' ＝ ？' },
+          ],
+          steps: [
+            {
+              stepNumber: 1,
+              title: '讀取每圈耗油與總圈數',
+              segments: [
+                { kind: 'text', text: '每跑 1 圈需要 ' },
+                { kind: 'fraction', value: perLap },
+                { kind: 'text', text: ' 桶（每桶平分 ' },
+                { kind: 'strong', text: `${den} 格` },
+                { kind: 'text', text: '），總共跑 ' },
+                { kind: 'strong', text: `${k} 圈` },
+                { kind: 'text', text: '。' },
+              ],
+            },
+            {
+              stepNumber: 2,
+              title: '乘上圈數算出新分數',
+              segments: [
+                { kind: 'text', text: '把分子 ' },
+                { kind: 'strong', text: `${n} × ${k} ＝ ${n * k}` },
+                { kind: 'text', text: '，分母也一起乘以 ' },
+                { kind: 'strong', text: `${k}` },
+                { kind: 'text', text: '（' },
+                { kind: 'strong', text: `${den} × ${k} ＝ ${den * k}` },
+                { kind: 'text', text: '）。' },
+              ],
+            },
+            {
+              stepNumber: 3,
+              title: '填寫總加油單準備出發',
+              segments: [
+                { kind: 'text', text: '依照上面算出的數字，寫下總共需要 ' },
+                { kind: 'fraction', value: wrongResult },
+                { kind: 'text', text: ' 桶油。' },
+              ],
+            },
+          ],
+          buggyStepIndex: 1 as const,
+          reasons,
+          correctAnswer,
+          barrelCount: Math.min(MAX_BARRELS_PER_BANK, Math.max(1, Math.ceil((n * k) / den))),
+        };
+      }
+
+      if (bugType === 'swap_quotient_remainder') {
+        const pairs: { q: number; r: number }[] = [];
+        for (let q = 1; q <= 3; q++) {
+          for (let r = 1; r <= den - 1; r++) {
+            if (q !== r && q + 1 <= MAX_BARRELS_PER_BANK) {
+              pairs.push({ q, r });
+            }
+          }
+        }
+        const { q, r } = pickOne(pairs, rng);
+        const totalCells = q * den + r;
+        const sourceImproper: FractionValue = {
+          whole: 0,
+          numerator: totalCells,
+          denominator: den,
+        };
+        const wrongMixed: FractionValue = {
+          whole: r,
+          numerator: q,
+          denominator: den,
+        };
+        const correctAnswer: FractionValue = {
+          whole: q,
+          numerator: r,
+          denominator: den,
+        };
+        const signature = `s5-dbg-swapqr-${den}-${q}-${r}`;
+
+        const reasons = shuffle<Stage5DebugReasonOption>(
+          [
+            {
+              id: 'reason-correct',
+              isCorrect: true,
+              segments: [
+                { kind: 'text', text: '商 ' },
+                { kind: 'strong', text: `${q}` },
+                { kind: 'text', text: ' 代表裝滿 ' },
+                { kind: 'strong', text: `${q} 整桶` },
+                { kind: 'text', text: '，餘數 ' },
+                { kind: 'strong', text: `${r}` },
+                { kind: 'text', text: ' 代表剩下的散格，商和餘數位置寫反了！' },
+              ],
+            },
+            {
+              id: 'reason-d1',
+              isCorrect: false,
+              segments: [
+                { kind: 'text', text: '假分數換帶分數時不能用除法，應該用 ' },
+                { kind: 'strong', text: `${totalCells} － ${den}` },
+                { kind: 'text', text: ' 算出整桶數才對。' },
+              ],
+            },
+            {
+              id: 'reason-d2',
+              isCorrect: false,
+              segments: [
+                { kind: 'text', text: '換成帶分數之後，原本的分母 ' },
+                { kind: 'strong', text: `${den}` },
+                { kind: 'text', text: ' 必須改成餘數 ' },
+                { kind: 'strong', text: `${r}` },
+                { kind: 'text', text: ' 才算完成。' },
+              ],
+            },
+          ],
+          rng
+        );
+
+        return {
+          kind: 'debug_detective' as const,
+          id: signature,
+          signature,
+          bugType,
+          denominator: den,
+          problemSegments: [
+            { kind: 'text', text: '將假分數 ' },
+            { kind: 'fraction', value: sourceImproper },
+            { kind: 'text', text: ' 桶換成帶分數' },
+          ],
+          steps: [
+            {
+              stepNumber: 1,
+              title: '確認 1 整桶有幾格',
+              segments: [
+                { kind: 'text', text: '這台車每 1 整桶平分成 ' },
+                { kind: 'strong', text: `${den} 格` },
+                { kind: 'text', text: '，現在一共有 ' },
+                { kind: 'strong', text: `${totalCells} 格` },
+                { kind: 'text', text: ' 散油要打包。' },
+              ],
+            },
+            {
+              stepNumber: 2,
+              title: '用除法算出整桶數與剩餘格數',
+              segments: [
+                { kind: 'text', text: '算算看能裝滿幾整桶：' },
+                { kind: 'strong', text: `${totalCells} ÷ ${den} ＝ ${q} … ${r}` },
+                { kind: 'text', text: '（商是 ' },
+                { kind: 'strong', text: `${q}` },
+                { kind: 'text', text: '，餘數是 ' },
+                { kind: 'strong', text: `${r}` },
+                { kind: 'text', text: '）。' },
+              ],
+            },
+            {
+              stepNumber: 3,
+              title: '寫成帶分數記法',
+              segments: [
+                { kind: 'text', text: '把餘數寫在整數桶、商寫在分子散格，寫成 ' },
+                { kind: 'fraction', value: wrongMixed },
+                { kind: 'text', text: ' 桶。' },
+              ],
+            },
+          ],
+          buggyStepIndex: 2 as const,
+          reasons,
+          correctAnswer,
+          barrelCount: Math.min(MAX_BARRELS_PER_BANK, q + 1),
+        };
+      }
+
+      // forgot_carry：同分母加法散格滿桶漏進位
+      const wholePairs: readonly { aW: number; bW: number }[] = [
+        { aW: 1, bW: 1 },
+        { aW: 1, bW: 0 },
+        { aW: 2, bW: 0 },
+      ];
+      const { aW, bW } = pickOne(wholePairs, rng);
+      const scatterPairs: { aN: number; bN: number }[] = [];
+      for (let aN = 1; aN <= den - 1; aN++) {
+        for (let bN = 1; bN <= den - 1; bN++) {
+          if (aN + bN > den) {
+            scatterPairs.push({ aN, bN });
+          }
+        }
+      }
+      const { aN, bN } = pickOne(scatterPairs, rng);
+      const baseWhole = aW + bW;
+      const sumScatter = aN + bN;
+      const rem = sumScatter - den;
+
+      const leftVal: FractionValue = { whole: aW, numerator: aN, denominator: den };
+      const rightVal: FractionValue = { whole: bW, numerator: bN, denominator: den };
+      const wrongResult: FractionValue = { whole: baseWhole, numerator: rem, denominator: den };
+      const correctAnswer = addSameDenominator(leftVal, rightVal);
+      const signature = `s5-dbg-carry-${den}-${aW}-${aN}-${bW}-${bN}`;
+
+      const reasons = shuffle<Stage5DebugReasonOption>(
+        [
+          {
+            id: 'reason-correct',
+            isCorrect: true,
+            segments: [
+              { kind: 'text', text: '散格湊滿 ' },
+              { kind: 'strong', text: `${den} 格` },
+              { kind: 'text', text: ' 就變成了 1 整桶，必須進位多加 1，整數應該變成 ' },
+              { kind: 'strong', text: `${baseWhole + 1}` },
+              { kind: 'text', text: ' 桶才對！' },
+            ],
+          },
+          {
+            id: 'reason-d1',
+            isCorrect: false,
+            segments: [
+              { kind: 'text', text: '同分母分數相加時，分母也必須一起相加變成 ' },
+              { kind: 'strong', text: `${den * 2}` },
+              { kind: 'text', text: ' 格才對。' },
+            ],
+          },
+          {
+            id: 'reason-d2',
+            isCorrect: false,
+            segments: [
+              { kind: 'text', text: '散格加起來超過 ' },
+              { kind: 'strong', text: `${den}` },
+              { kind: 'text', text: ' 格時，必須把多出來的 ' },
+              { kind: 'strong', text: `${rem}` },
+              { kind: 'text', text: ' 格直接捨去不寫。' },
+            ],
+          },
+        ],
+        rng
+      );
+
+      const step1Segments: RichMathSegment[] =
+        bW > 0
+          ? [
+              { kind: 'text', text: '把兩邊的整桶加起來：' },
+              { kind: 'strong', text: `${aW} ＋ ${bW} ＝ ${baseWhole}` },
+              { kind: 'text', text: ' 整桶。' },
+            ]
+          : [
+              { kind: 'text', text: '先數數看原本封好的整桶，一共有 ' },
+              { kind: 'strong', text: `${baseWhole}` },
+              { kind: 'text', text: ' 整桶。' },
+            ];
+
+      return {
+        kind: 'debug_detective' as const,
+        id: signature,
+        signature,
+        bugType: 'forgot_carry' as const,
+        denominator: den,
+        problemSegments: [
+          { kind: 'fraction', value: leftVal },
+          { kind: 'strong', text: ' ＋ ' },
+          { kind: 'fraction', value: rightVal },
+          { kind: 'text', text: ' ＝ ？' },
+        ],
+        steps: [
+          {
+            stepNumber: 1,
+            title: '先算整桶數量',
+            segments: step1Segments,
+          },
+          {
+            stepNumber: 2,
+            title: '把散格合起來看有沒有滿桶',
+            segments: [
+              { kind: 'text', text: '散格相加：' },
+              { kind: 'strong', text: `${aN} ＋ ${bN} ＝ ${sumScatter}` },
+              { kind: 'text', text: ' 格，超過 1 整桶（' },
+              { kind: 'strong', text: `${den} 格` },
+              { kind: 'text', text: '）還多出 ' },
+              { kind: 'strong', text: `${rem} 格` },
+              { kind: 'text', text: '。' },
+            ],
+          },
+          {
+            stepNumber: 3,
+            title: '寫下最後總油量',
+            segments: [
+              { kind: 'text', text: '把多出的 ' },
+              { kind: 'strong', text: `${rem} 格` },
+              { kind: 'text', text: ' 寫在分子，整桶照寫 ' },
+              { kind: 'strong', text: `${baseWhole}` },
+              { kind: 'text', text: ' 桶，得出 ' },
+              { kind: 'fraction', value: wrongResult },
+              { kind: 'text', text: ' 桶。' },
+            ],
+          },
+        ],
+        buggyStepIndex: 2 as const,
+        reasons,
+        correctAnswer,
+        barrelCount: Math.min(MAX_BARRELS_PER_BANK, baseWhole + 2),
+      };
+    },
+    (q) => q.signature,
+    used
+  );
+}
+
+function generateStage5ReverseQuestion(
+  rng: RngFn,
+  used: Set<string>,
+  preferredDen: ControlledDenominator
+): Stage5ReverseQuestion {
+  const subTypes: readonly Stage5ReverseSubType[] = ['find_per_lap', 'find_initial'];
+
+  return pickDistinct(
+    () => {
+      const subType = pickOne(subTypes, rng);
+      const den = rng() < 0.7 ? preferredDen : pickOne(CONTROLLED_DENOMINATORS, rng);
+      const maxCells = MAX_BARRELS_PER_BANK * den;
+
+      const candidates: { laps: number; perLapCells: number; remainingCells: number }[] = [];
+      for (let laps = 2; laps <= 4; laps++) {
+        for (let perLapCells = 1; perLapCells <= den + Math.floor(den / 2); perLapCells++) {
+          // 確保每圈耗油是真分數或帶分數（不要剛好是整數桶，更能練分數推理）
+          if (perLapCells % den === 0) continue;
+          const usedCells = perLapCells * laps;
+          if (usedCells >= maxCells) continue;
+
+          const minRem = 1;
+          const maxRem = maxCells - usedCells;
+          for (let rem = minRem; rem <= maxRem; rem++) {
+            const initialCells = usedCells + rem;
+            if (initialCells <= den) continue;
+            if (initialCells > maxCells) continue;
+            // 優先讓出發或剩餘至少一方帶散格，更能展現借位或進位推理
+            if (rem % den === 0 && initialCells % den === 0) continue;
+            candidates.push({ laps, perLapCells, remainingCells: rem });
+          }
+        }
+      }
+
+      const chosen = pickOne(candidates, rng);
+      const initialCells = chosen.perLapCells * chosen.laps + chosen.remainingCells;
+      const initialFuel = packToMixed(initialCells, den);
+      const perLapFuel = packToMixed(chosen.perLapCells, den);
+      const remainingFuel = packToMixed(chosen.remainingCells, den);
+      const expected = subType === 'find_per_lap' ? perLapFuel : initialFuel;
+      const scratchBarrelCount = Math.min(
+        MAX_BARRELS_PER_BANK,
+        Math.max(2, Math.ceil(initialCells / den))
+      );
+      const signature = `s5-rev-${subType}-${den}-${chosen.laps}-${chosen.perLapCells}-${chosen.remainingCells}`;
+
+      return {
+        kind: 'reverse_deduction' as const,
+        id: signature,
+        signature,
+        subType,
+        denominator: den,
+        laps: chosen.laps,
+        initialFuel,
+        perLapFuel,
+        remainingFuel,
+        expected,
+        scratchBarrelCount,
+      };
+    },
+    (q) => q.signature,
+    used
+  );
+}
+
+function generateStage5StrategyQuestion(
+  rng: RngFn,
+  used: Set<string>,
+  preferredDen: ControlledDenominator
+): Stage5StrategyQuestion {
+  const constraintTypes: readonly Stage5StrategyConstraintType[] = ['min_sprint', 'min_reserve'];
+
+  return pickDistinct(
+    () => {
+      const constraintType = pickOne(constraintTypes, rng);
+      const den = rng() < 0.7 ? preferredDen : pickOne(CONTROLLED_DENOMINATORS, rng);
+
+      interface Candidate {
+        totalLaps: number;
+        capacityWhole: number;
+        sprintCells: number;
+        ecoCells: number;
+        minSprintLaps: number;
+        minReserveCells: number;
+        feasibleSprintCounts: number[];
+      }
+
+      const candidates: Candidate[] = [];
+      for (const totalLaps of [4, 5]) {
+        for (const capacityWhole of [3, 4]) {
+          const capacityCells = capacityWhole * den;
+          for (let sprintCells = 2; sprintCells <= den - 1; sprintCells++) {
+            for (let ecoCells = 1; ecoCells < sprintCells; ecoCells++) {
+              if (constraintType === 'min_sprint') {
+                // 全衝刺必超過油箱上限（逼出策略取捨），全省油不可爆油
+                if (totalLaps * sprintCells <= capacityCells) continue;
+                if (totalLaps * ecoCells > capacityCells) continue;
+
+                for (let minSprint = 2; minSprint <= totalLaps - 1; minSprint++) {
+                  const feasible: number[] = [];
+                  for (let s = minSprint; s < totalLaps; s++) {
+                    const usedCells = s * sprintCells + (totalLaps - s) * ecoCells;
+                    if (usedCells <= capacityCells) {
+                      feasible.push(s);
+                    }
+                  }
+                  if (feasible.length >= 1) {
+                    candidates.push({
+                      totalLaps,
+                      capacityWhole,
+                      sprintCells,
+                      ecoCells,
+                      minSprintLaps: minSprint,
+                      minReserveCells: 0,
+                      feasibleSprintCounts: feasible,
+                    });
+                  }
+                }
+              } else {
+                // min_reserve：完賽後至少保留 r 格備用油，且至少選 1 圈衝刺模式
+                const minSprint = 1;
+                for (let minReserve = 1; minReserve <= Math.min(2, den - 1); minReserve++) {
+                  const usable = capacityCells - minReserve;
+                  // 全衝刺必違反油箱或備用油上限
+                  if (totalLaps * sprintCells <= usable) continue;
+                  const feasible: number[] = [];
+                  for (let s = minSprint; s < totalLaps; s++) {
+                    const usedCells = s * sprintCells + (totalLaps - s) * ecoCells;
+                    if (usedCells <= usable) {
+                      feasible.push(s);
+                    }
+                  }
+                  if (feasible.length >= 1) {
+                    candidates.push({
+                      totalLaps,
+                      capacityWhole,
+                      sprintCells,
+                      ecoCells,
+                      minSprintLaps: minSprint,
+                      minReserveCells: minReserve,
+                      feasibleSprintCounts: feasible,
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const chosen = pickOne(candidates, rng);
+      const capacityCells = chosen.capacityWhole * den;
+      const signature = `s5-strat-${constraintType}-${den}-${chosen.totalLaps}-${chosen.capacityWhole}-${chosen.sprintCells}-${chosen.ecoCells}-${chosen.minSprintLaps}-${chosen.minReserveCells}`;
+
+      return {
+        kind: 'pit_strategy' as const,
+        id: signature,
+        signature,
+        denominator: den,
+        totalLaps: chosen.totalLaps,
+        capacityWhole: chosen.capacityWhole,
+        capacityCells,
+        sprintFuel: { whole: 0, numerator: chosen.sprintCells, denominator: den },
+        ecoFuel: { whole: 0, numerator: chosen.ecoCells, denominator: den },
+        sprintCells: chosen.sprintCells,
+        ecoCells: chosen.ecoCells,
+        constraintType,
+        minSprintLaps: chosen.minSprintLaps,
+        minReserveCells: chosen.minReserveCells,
+        minReserveFuel: { whole: 0, numerator: chosen.minReserveCells, denominator: den },
+        feasibleSprintCounts: chosen.feasibleSprintCounts,
+        barrelCount: chosen.capacityWhole,
+      };
+    },
+    (q) => q.signature,
+    used
+  );
+}
+
+/**
+ * 關卡 5【總監邏輯挑戰室】：每輪動態生成 3 種邏輯推理題型
+ * 1. 菜鳥工程師抓錯偵探（除錯思維）
+ * 2. 賽道逆向倒推（反推因果）
+ * 3. 進站策略總監（多條件決策，非唯一解）
+ */
+export function generateStage5Round(
+  rng: RngFn = Math.random,
+  prevSignatures: Set<string> = new Set()
+): [Stage5DebugQuestion, Stage5ReverseQuestion, Stage5StrategyQuestion] {
+  const used = new Set(prevSignatures);
+  const denOrder = shuffle(CONTROLLED_DENOMINATORS, rng);
+
+  const q1 = generateStage5DebugQuestion(rng, used, denOrder[0]);
+  used.add(q1.signature);
+
+  const q2 = generateStage5ReverseQuestion(rng, used, denOrder[1]);
+  used.add(q2.signature);
+
+  const q3 = generateStage5StrategyQuestion(rng, used, denOrder[2]);
+  return [q1, q2, q3];
+}
+

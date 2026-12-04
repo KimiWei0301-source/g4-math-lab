@@ -61,25 +61,40 @@ export const F1CarGraphic: React.FC<F1CarGraphicProps> = ({
 export interface F1CarTrackProps {
   totalLaps: number;
   currentLaps: number;
-  status: 'idle' | 'sputter_lap1' | 'finish';
+  status: 'idle' | 'sputter_lap1' | 'warning' | 'finish';
   bodyColor?: string;
+  stopLap?: number;
+  statusBadgeText?: string;
 }
 
 /**
- * 迷你賽道情境驗證元件（用於關卡 4 衝刺圈數與「分母跟著乘 21 格導致跑 1 圈沒油拋錨」動畫）
+ * 迷你賽道情境驗證元件（用於關卡 4 衝刺圈數／拋錨對照，以及關卡 5 進站策略賽事檢驗動畫）
  */
 export const F1CarTrack: React.FC<F1CarTrackProps> = ({
   totalLaps,
   currentLaps,
   status,
   bodyColor = '#dc2626',
+  stopLap,
+  statusBadgeText,
 }) => {
+  const effectiveStopLap = stopLap ?? 1;
   const progressPercent =
     status === 'finish'
-      ? 86
-      : status === 'sputter_lap1'
-        ? Math.round((1 / Math.max(2, totalLaps)) * 82)
-        : Math.min(84, Math.round((currentLaps / Math.max(1, totalLaps)) * 82));
+      ? 84
+      : status === 'warning'
+        ? 76
+        : status === 'sputter_lap1'
+          ? Math.min(76, Math.round((effectiveStopLap / Math.max(2, totalLaps)) * 82))
+          : Math.min(82, Math.round((currentLaps / Math.max(1, totalLaps)) * 82));
+
+  const badgeText =
+    statusBadgeText ??
+    (status === 'sputter_lap1'
+      ? `噗噗…第 ${effectiveStopLap} 圈跑完就沒油停下啦！`
+      : status === 'warning'
+        ? '條件還沒全部達成喔！'
+        : null);
 
   return (
     <div
@@ -88,18 +103,21 @@ export const F1CarTrack: React.FC<F1CarTrackProps> = ({
     >
       <div className="flex items-center justify-between text-xs font-extrabold text-slate-300 mb-1">
         <span>起跑線</span>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {Array.from({ length: totalLaps }).map((_, idx) => {
             const lapNum = idx + 1;
             const passed =
               status === 'finish' ||
-              (status === 'sputter_lap1' ? lapNum <= 1 : lapNum <= currentLaps);
+              status === 'warning' ||
+              (status === 'sputter_lap1' ? lapNum <= effectiveStopLap : lapNum <= currentLaps);
             return (
               <span
                 key={lapNum}
                 className={`px-2.5 py-0.5 rounded-full border ${
                   passed
-                    ? 'bg-amber-400 text-slate-950 border-amber-300'
+                    ? status === 'warning'
+                      ? 'bg-amber-300 text-slate-950 border-amber-200'
+                      : 'bg-amber-400 text-slate-950 border-amber-300'
                     : 'bg-slate-700 text-slate-300 border-slate-600'
                 }`}
               >
@@ -123,16 +141,26 @@ export const F1CarTrack: React.FC<F1CarTrackProps> = ({
           className="relative z-10 transition-all duration-500 ease-out flex items-center"
           style={{ marginLeft: `${progressPercent}%` }}
         >
-          <F1CarGraphic bodyColor={bodyColor} className="w-22 h-9" />
-          {status === 'sputter_lap1' && (
+          <F1CarGraphic bodyColor={bodyColor} className="w-22 h-9 shrink-0" />
+          {badgeText && progressPercent <= 48 && (
             <span
               data-testid="car-sputter-badge"
-              className="ml-1 bg-amber-300 text-slate-950 text-xs font-black px-2.5 py-1 rounded-full whitespace-nowrap shadow"
+              className="ml-1.5 bg-amber-300 text-slate-950 text-xs font-black px-2.5 py-1 rounded-full whitespace-nowrap shadow"
             >
-              噗噗…第 1 圈跑完就沒油停下啦！
+              {badgeText}
             </span>
           )}
         </div>
+
+        {/* 若車子停在賽道後半段，狀態氣泡浮於賽道中央偏左避免右側裁切 */}
+        {badgeText && progressPercent > 48 && (
+          <span
+            data-testid="car-sputter-badge"
+            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-amber-300 text-slate-950 text-xs font-black px-3 py-1 rounded-full whitespace-nowrap shadow"
+          >
+            {badgeText}
+          </span>
+        )}
       </div>
     </div>
   );
