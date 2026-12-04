@@ -71,4 +71,21 @@ export const UNIT09_STAGES: StageMeta[] = [
       accentColor: '#059669',
     },
   },
+  {
+    id: 'stage-5',
+    stageNumber: 5,
+    sectionCode: '邏輯挑戰',
+    title: '總監邏輯挑戰室',
+    subtitle: '抓錯偵探・逆向倒推・多條件進站策略',
+    ruleSummary:
+      '真正懂分數，不只是照著算，還能幫別人抓出哪裡算錯、倒推原本的油量，更能配合條件排出最聰明的比賽策略！',
+    badge: {
+      id: 'badge-stage-5',
+      stageId: 'stage-5',
+      name: '車隊總監最高榮譽金盃',
+      subtitle: '制霸抓錯除錯、逆向倒推與進站策略',
+      kind: 'trophy',
+      accentColor: '#b45309',
+    },
+  },
 ];

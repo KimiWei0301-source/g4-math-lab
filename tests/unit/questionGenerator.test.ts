@@ -8,11 +8,14 @@ import {
 } from '../../src/utils/fractionMath';
 import {
   CONTROLLED_DENOMINATORS,
+  evaluateStage5Strategy,
   generateStage1Round,
   generateStage2Round,
   generateStage3Round,
   generateStage4Round,
+  generateStage5Round,
   MAX_BARRELS_PER_BANK,
+  type LapDriveMode,
   type RngFn,
 } from '../../src/units/math-4a-unit09/utils/questionGenerator';
 
@@ -245,5 +248,91 @@ describe('受控隨機出題引擎（100 輪連續壓力驗證：白名單分母
 
       prevSigs = new Set(qs.map((q) => q.signature));
     }
+  });
+
+  it('關卡 5【總監邏輯挑戰室】：連續生成 100 輪，驗證唯一錯誤步、逆向倒推必整除、多條件策略必有可行非唯一解且桶數 <= 4', () => {
+    const rng = createSeededRng(5005);
+    let prevSigs = new Set<string>();
+    const seenBugTypes = new Set<string>();
+    const seenReverseSubTypes = new Set<string>();
+    const seenStrategyConstraints = new Set<string>();
+    const seenStrategyDens = new Set<number>();
+
+    for (let round = 0; round < 100; round++) {
+      const [q1, q2, q3] = generateStage5Round(rng, prevSigs);
+
+      // 題型 1：菜鳥工程師抓錯偵探
+      expect(q1.kind).toBe('debug_detective');
+      expect(WHITELIST.has(q1.denominator)).toBe(true);
+      expect(q1.barrelCount).toBeLessThanOrEqual(MAX_BARRELS_PER_BANK);
+      expect(q1.steps).toHaveLength(3);
+      expect([1, 2]).toContain(q1.buggyStepIndex);
+      expect(q1.reasons).toHaveLength(3);
+      expect(q1.reasons.filter((r) => r.isCorrect)).toHaveLength(1);
+      expect(q1.correctAnswer.denominator).toBe(q1.denominator);
+      seenBugTypes.add(q1.bugType);
+
+      // 題型 2：賽道逆向倒推
+      expect(q2.kind).toBe('reverse_deduction');
+      expect(WHITELIST.has(q2.denominator)).toBe(true);
+      expect(q2.laps).toBeGreaterThanOrEqual(2);
+      expect(q2.laps).toBeLessThanOrEqual(4);
+      expect(q2.scratchBarrelCount).toBeLessThanOrEqual(MAX_BARRELS_PER_BANK);
+
+      const initialCells = toTotalCells(q2.initialFuel);
+      const remainingCells = toTotalCells(q2.remainingFuel);
+      const perLapCells = toTotalCells(q2.perLapFuel);
+      expect(initialCells).toBeLessThanOrEqual(MAX_BARRELS_PER_BANK * q2.denominator);
+      expect(initialCells - remainingCells).toBe(perLapCells * q2.laps);
+      expect((initialCells - remainingCells) % q2.laps).toBe(0);
+      expect(q2.expected.denominator).toBe(q2.denominator);
+
+      if (q2.subType === 'find_per_lap') {
+        expect(toTotalCells(q2.expected)).toBe(perLapCells);
+      } else {
+        expect(toTotalCells(q2.expected)).toBe(initialCells);
+      }
+      seenReverseSubTypes.add(q2.subType);
+
+      // 題型 3：進站策略總監（多條件決策，非唯一解）
+      expect(q3.kind).toBe('pit_strategy');
+      expect(WHITELIST.has(q3.denominator)).toBe(true);
+      expect([4, 5]).toContain(q3.totalLaps);
+      expect([3, 4]).toContain(q3.capacityWhole);
+      expect(q3.barrelCount).toBeLessThanOrEqual(MAX_BARRELS_PER_BANK);
+      expect(q3.capacityCells).toBe(q3.capacityWhole * q3.denominator);
+      expect(q3.sprintCells).toBeGreaterThan(q3.ecoCells);
+      expect(q3.ecoCells).toBeGreaterThanOrEqual(1);
+      expect(q3.feasibleSprintCounts.length).toBeGreaterThanOrEqual(1);
+
+      // 驗證全衝刺必定違規（確保題目需要真正策略取捨）
+      const allSprint: LapDriveMode[] = Array.from({ length: q3.totalLaps }, () => 'sprint');
+      const allSprintEval = evaluateStage5Strategy(q3, allSprint);
+      expect(allSprintEval.passed).toBe(false);
+
+      // 驗證每個合法衝刺圈數，前後兩種不同排列順序皆能順利通關（支援非唯一解）
+      for (const s of q3.feasibleSprintCounts) {
+        const frontLoaded: LapDriveMode[] = Array.from({ length: q3.totalLaps }, (_, idx) =>
+          idx < s ? 'sprint' : 'eco'
+        );
+        const backLoaded: LapDriveMode[] = Array.from({ length: q3.totalLaps }, (_, idx) =>
+          idx >= q3.totalLaps - s ? 'sprint' : 'eco'
+        );
+        expect(evaluateStage5Strategy(q3, frontLoaded).passed).toBe(true);
+        expect(evaluateStage5Strategy(q3, backLoaded).passed).toBe(true);
+      }
+
+      seenStrategyConstraints.add(q3.constraintType);
+      seenStrategyDens.add(q3.denominator);
+      prevSigs = new Set([q1.signature, q2.signature, q3.signature]);
+    }
+
+    // 確認 100 輪內涵蓋全部 4 種邏輯漏洞、2 種逆向倒推題型、2 種策略限制條件與 5 種白名單分母
+    expect(seenBugTypes).toEqual(
+      new Set(['borrow_as_10', 'multiply_denom', 'swap_quotient_remainder', 'forgot_carry'])
+    );
+    expect(seenReverseSubTypes).toEqual(new Set(['find_per_lap', 'find_initial']));
+    expect(seenStrategyConstraints).toEqual(new Set(['min_sprint', 'min_reserve']));
+    expect(seenStrategyDens.size).toBe(CONTROLLED_DENOMINATORS.length);
   });
 });

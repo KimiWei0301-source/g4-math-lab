@@ -56,4 +56,17 @@ export const UNIT09_MISCONCEPTIONS: MisconceptionMeta[] = [
     parentPromptPlain:
       '讓孩子回想動畫裡把桶子切得超細結果賽車拋錨的畫面，確認他懂「桶子規格沒變，變多的是份數」。',
   },
+  {
+    stageId: 'stage-5',
+    stageNumber: 5,
+    stageTitle: '總監邏輯挑戰室',
+    misconception: '習慣順著算式照步驟算，遇到「幫別人抓錯、由結果逆向倒推、或多條件決策取捨」時，容易把加減方向搞反或漏看限制條件。',
+    parentPrompt: (
+      <span>
+        請孩子當一次小老師，問問他：「你怎麼看出菜鳥工程師是哪一步算錯？如果多跑 1 圈衝刺模式，油還夠不夠？」用說的把邏輯理清楚！
+      </span>
+    ),
+    parentPromptPlain:
+      '請孩子當一次小老師，問他你怎麼看出菜鳥工程師是哪一步算錯、多跑一圈衝刺油還夠不夠，用說的把邏輯理清楚。',
+  },
 ];
