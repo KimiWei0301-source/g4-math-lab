@@ -180,6 +180,11 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     initial = recordStageMistake(initial, 'science-4a-unit03', 'stage-2', 'mirror_beam_hit_wall');
     initial = recordStageEnter(initial, 'science-4a-unit03', 'stage-5');
     initial = recordStageComplete(initial, 'science-4a-unit03', 'stage-5');
+    initial = recordStageEnter(initial, 'science-4a-unit04', 'stage-3');
+    initial = recordStageMistake(initial, 'science-4a-unit04', 'stage-3', 'bulb_series_went_dark');
+    initial = recordStageMistake(initial, 'science-4a-unit04', 'stage-3', 'bulb_series_went_dark');
+    initial = recordStageEnter(initial, 'science-4a-unit04', 'stage-1');
+    initial = recordStageComplete(initial, 'science-4a-unit04', 'stage-1');
     saveProgressStore(initial);
 
     render(
@@ -200,14 +205,23 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-subject-tab-math')).toBeInTheDocument();
     expect(screen.getByTestId('parent-subject-tab-science')).toBeInTheDocument();
 
-    // 切換至「自然（南一四上）」科目分頁
+    // 切換至「自然（南一四上）」科目分頁：同時顯示第 3、4 兩個自然單元分頁
     fireEvent.click(screen.getByTestId('parent-subject-tab-science'));
     expect(screen.getByTestId('parent-tab-science-4a-unit03')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-science-4a-unit04')).toBeInTheDocument();
     expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('精靈神殿鏡面迷宮');
     expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
     expect(screen.getByTestId('misconception-card-stage-2')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-2')).toHaveTextContent('小彈珠');
+
+    // 切換至自然第 4 單元《電路好好玩》分頁，驗證關卡 3 卡關熱點與電路陪聊句
+    fireEvent.click(screen.getByTestId('parent-tab-science-4a-unit04'));
+    expect(screen.getByTestId('parent-stage-row-stage-1')).toHaveTextContent('已過關');
+    expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('棒球場串並聯照明台');
+    expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('累計試錯：2 次');
+    expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('並聯');
 
     // 切回「數學（康軒四上）」仍完整保留五單元分頁
     fireEvent.click(screen.getByTestId('parent-subject-tab-math'));

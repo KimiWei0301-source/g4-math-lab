@@ -5,6 +5,7 @@ import { unit08Manifest } from './math-4a-unit08';
 import { unit09Manifest } from './math-4a-unit09';
 import { unit10Manifest } from './math-4a-unit10';
 import { scienceUnit03Manifest } from './science-4a-unit03';
+import { scienceUnit04Manifest } from './science-4a-unit04';
 
 /**
  * 全站跨科科目清單（模組化結構，未來可直接加入「社會」等科目）
@@ -24,8 +25,8 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
     label: '自然（南一四上）',
     publisherLabel: '南一四上自然',
     shortTabLabel: '自然（南一四上）',
-    bannerTagline: '南一四上自然・光束神殿與太陽能實驗基地',
-    bannerDescription: '動手做光影與平面鏡反射實驗、調校太陽能賽車與規劃低碳小鎮，玩懂科學不死背！',
+    bannerTagline: '南一四上自然・光能與電路雙單元互動基地',
+    bannerDescription: '動手操作光影鏡面反射、太陽能賽車、通路短路與球場串並聯照明，玩懂科學不死背！',
     accentColor: '#0d9488',
   },
 ];
@@ -33,7 +34,7 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
 /**
  * 全站已開放之跨科單元清單（純資料清單避免循環相依）：
  * - 數學（康軒四上）：第 6、7、8、9、10 單元
- * - 自然（南一四上）：第 3 單元《光和能源》
+ * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -42,4 +43,5 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit09Manifest,
   unit10Manifest,
   scienceUnit03Manifest,
+  scienceUnit04Manifest,
 ];

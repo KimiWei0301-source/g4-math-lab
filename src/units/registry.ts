@@ -43,6 +43,13 @@ import { Stage2MirrorTemple } from './science-4a-unit03/stages/Stage2MirrorTempl
 import { Stage3SolarRacer } from './science-4a-unit03/stages/Stage3SolarRacer';
 import { Stage4LowCarbonTown } from './science-4a-unit03/stages/Stage4LowCarbonTown';
 import { Stage5ScientistLogicLab } from './science-4a-unit03/stages/Stage5ScientistLogicLab';
+import { scienceUnit04Manifest } from './science-4a-unit04';
+import { ScienceUnit04Hub } from './science-4a-unit04/ScienceUnit04Hub';
+import { Stage1BulbEngineer } from './science-4a-unit04/stages/Stage1BulbEngineer';
+import { Stage2ConductorLab } from './science-4a-unit04/stages/Stage2ConductorLab';
+import { Stage3StadiumWiring } from './science-4a-unit04/stages/Stage3StadiumWiring';
+import { Stage4SafetyRecycle } from './science-4a-unit04/stages/Stage4SafetyRecycle';
+import { Stage5ElectricalLogicLab } from './science-4a-unit04/stages/Stage5ElectricalLogicLab';
 
 export interface UnitHubProps {
   unit: UnitManifest;
@@ -58,8 +65,8 @@ export interface RegisteredUnitEntry {
 /**
  * 全站跨科模組化單元註冊中心：
  * - 數學（康軒四上）：第 6、7、8、9、10 五大單元
- * - 自然（南一四上）：第 3 單元《光和能源》
- * 後續新增南一四上第 4 單元《電路好好玩》或「社會」科目僅需在此新增註冊即可自動掛載。
+ * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
+ * 後續新增四下自然或「社會」科目僅需在此新增註冊即可自動掛載。
  */
 export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
   {
@@ -128,6 +135,17 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-5': Stage5ScientistLogicLab,
     },
   },
+  {
+    manifest: scienceUnit04Manifest,
+    HubComponent: ScienceUnit04Hub,
+    stageComponents: {
+      'stage-1': Stage1BulbEngineer,
+      'stage-2': Stage2ConductorLab,
+      'stage-3': Stage3StadiumWiring,
+      'stage-4': Stage4SafetyRecycle,
+      'stage-5': Stage5ElectricalLogicLab,
+    },
+  },
 ];
 
 export interface UpcomingUnitSlot {
@@ -138,8 +156,8 @@ export interface UpcomingUnitSlot {
 }
 
 export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
-  { id: 'science-4a-unit04', subject: 'science', subjectLabel: '自然・南一四上第 4 單元', title: '電路好好玩' },
   { id: 'math-4a-km', subject: 'math', subjectLabel: '數學擴充預留', title: '公里與複名數' },
+  { id: 'science-4b-water', subject: 'science', subjectLabel: '自然四下預留', title: '水的移動與毛細現象' },
   { id: 'social-4a', subject: 'social', subjectLabel: '社會擴充預留', title: '家鄉地形與地圖' },
 ];
 
