@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Award, ChevronRight, Compass, FlaskConical, Layers, Sparkles, Zap } from 'lucide-react';
+import { ArrowLeft, Award, ChevronRight, Compass, FlaskConical, Layers, Sparkles } from 'lucide-react';
 import { ParentNotesDrawer } from '../components/ParentNotesDrawer';
 import { useProgress } from '../storage/ProgressContext';
 import type { SubjectId } from '../types/unit';
@@ -11,6 +11,7 @@ import { F1CarGraphic } from '../units/math-4a-unit09/components/F1CarTrack';
 import { DataRoomEmblemGraphic } from '../units/math-4a-unit10/components/ChartBadges';
 import { getUnitsBySubject, UNIT_REGISTRY, UPCOMING_UNITS } from '../units/registry';
 import { LightTempleEmblemGraphic } from '../units/science-4a-unit03/components/ScienceBadges';
+import { CircuitLabEmblemGraphic } from '../units/science-4a-unit04/components/CircuitBadges';
 
 export interface HomePageProps {
   /** null 表示位於跨科學習大廳；指定 unitId 時顯示該單元專屬大廳 */
@@ -29,6 +30,7 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   'math-4a-unit09': '9. 分數',
   'math-4a-unit10': '10. 統計圖',
   'science-4a-unit03': '3. 光和能源',
+  'science-4a-unit04': '4. 電路好好玩',
 };
 
 /**
@@ -248,7 +250,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     ? idx < 3
                       ? 'md:col-span-2'
                       : 'md:col-span-3'
-                    : 'md:col-span-4';
+                    : 'md:col-span-3';
 
                 const themeStyle =
                   manifest.themeKey === 'shield'
@@ -276,10 +278,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                                 card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
                                 cta: 'bg-teal-700 group-hover:bg-teal-600',
                               }
-                            : {
-                                card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
-                                cta: 'bg-red-600 group-hover:bg-red-500',
-                              };
+                            : manifest.themeKey === 'circuits'
+                              ? {
+                                  card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
+                                  cta: 'bg-blue-700 group-hover:bg-blue-600',
+                                }
+                              : {
+                                  card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
+                                  cta: 'bg-red-600 group-hover:bg-red-500',
+                                };
 
                 return (
                   <button
@@ -321,6 +328,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                             <DataRoomEmblemGraphic className="w-9 h-9" />
                           ) : manifest.themeKey === 'optics' ? (
                             <LightTempleEmblemGraphic className="w-14 h-14" />
+                          ) : manifest.themeKey === 'circuits' ? (
+                            <CircuitLabEmblemGraphic className="w-14 h-14" />
                           ) : (
                             <F1CarGraphic
                               bodyColor="#dc2626"
@@ -374,28 +383,6 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 );
               })}
-
-              {/* 自然分頁右側：預告南一四上第 4 單元《電路好好玩》模組擴充槽 */}
-              {activeSubject === 'science' && (
-                <div
-                  data-testid="science-upcoming-card"
-                  className="md:col-span-2 rounded-3xl border-2 border-dashed border-slate-300 bg-white/75 p-5 flex flex-col justify-between gap-3"
-                >
-                  <div className="space-y-2">
-                    <span className="inline-flex items-center gap-1 text-xs font-black bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">
-                      <Zap className="w-3.5 h-3.5 text-amber-600" />
-                      南一四上・第 4 單元預告
-                    </span>
-                    <h3 className="text-xl font-black text-slate-800">電路好好玩</h3>
-                    <p className="text-sm font-bold text-slate-600 leading-relaxed">
-                      通路與斷路、燈泡與電池的串聯並聯、導體與絕緣體互動實驗室籌備中！
-                    </p>
-                  </div>
-                  <div className="text-xs font-extrabold text-slate-500 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2">
-                    模組化架構已就緒，敬請期待下一座科學基地！
-                  </div>
-                </div>
-              )}
             </section>
 
             {/* 未來擴充預留列 */}
