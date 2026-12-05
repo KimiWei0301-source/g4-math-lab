@@ -15,7 +15,10 @@ function parseHashRoute(hash: string): RouteState {
   const cleaned = hash.replace(/^#\/?/, '');
   const parts = cleaned.split('/').filter(Boolean);
   // 支援格式：#/、#/subject/<subjectId>、#/unit/<unitId>、#/unit/<unitId>/stage/<stageId>
-  if (parts[0] === 'subject' && (parts[1] === 'math' || parts[1] === 'science')) {
+  if (
+    parts[0] === 'subject' &&
+    (parts[1] === 'math' || parts[1] === 'science' || parts[1] === 'social')
+  ) {
     return { unitId: null, stageId: null, subjectHint: parts[1] };
   }
   if (parts[0] === 'unit' && parts[1]) {

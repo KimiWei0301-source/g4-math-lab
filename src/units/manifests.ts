@@ -6,9 +6,10 @@ import { unit09Manifest } from './math-4a-unit09';
 import { unit10Manifest } from './math-4a-unit10';
 import { scienceUnit03Manifest } from './science-4a-unit03';
 import { scienceUnit04Manifest } from './science-4a-unit04';
+import { socialUnit03Manifest } from './social-4a-unit03';
 
 /**
- * 全站跨科科目清單（模組化結構，未來可直接加入「社會」等科目）
+ * 全站三科跨科科目清單（數學｜自然｜社會，模組化結構可隨時擴充新單元）
  */
 export const SUBJECT_CATALOG: SubjectMeta[] = [
   {
@@ -29,12 +30,22 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
     bannerDescription: '動手操作光影鏡面反射、太陽能賽車、通路短路與球場串並聯照明，玩懂科學不死背！',
     accentColor: '#0d9488',
   },
+  {
+    id: 'social',
+    label: '社會（康軒四上）',
+    publisherLabel: '康軒四上社會',
+    shortTabLabel: '社會（康軒四上）',
+    bannerTagline: '康軒四上社會・家鄉信仰與老街文化探索館',
+    bannerDescription: '從生活難題推理原漢傳統信仰因果，親手解剖老街街屋與規劃永續再生，懂脈絡不死背！',
+    accentColor: '#9a3412',
+  },
 ];
 
 /**
  * 全站已開放之跨科單元清單（純資料清單避免循環相依）：
  * - 數學（康軒四上）：第 6、7、8、9、10 單元
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
+ * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -44,4 +55,5 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit10Manifest,
   scienceUnit03Manifest,
   scienceUnit04Manifest,
+  socialUnit03Manifest,
 ];
