@@ -170,4 +170,48 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('misconception-card-stage-1')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-1')).toHaveTextContent('波浪符號');
   });
+
+  it('家長小筆記支援「先選科目（數學｜自然）➔ 再選單元」雙層分頁，並顯示自然第 3 單元試錯與科學迷思陪聊句', () => {
+    vi.useFakeTimers();
+
+    let initial = createEmptyStore();
+    initial = recordStageEnter(initial, 'science-4a-unit03', 'stage-2');
+    initial = recordStageMistake(initial, 'science-4a-unit03', 'stage-2', 'mirror_beam_hit_wall');
+    initial = recordStageMistake(initial, 'science-4a-unit03', 'stage-2', 'mirror_beam_hit_wall');
+    initial = recordStageEnter(initial, 'science-4a-unit03', 'stage-5');
+    initial = recordStageComplete(initial, 'science-4a-unit03', 'stage-5');
+    saveProgressStore(initial);
+
+    render(
+      <ProgressProvider>
+        <ParentNotesDrawer unit={unit09Manifest} />
+      </ProgressProvider>
+    );
+
+    const triggerBtn = screen.getByRole('button', { name: /家長小筆記/ });
+    fireEvent.pointerDown(triggerBtn);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    fireEvent.pointerUp(triggerBtn);
+
+    // 第一層科目切換列存在「數學」與「自然」分頁
+    expect(screen.getByTestId('parent-subject-tabs')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-subject-tab-math')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-subject-tab-science')).toBeInTheDocument();
+
+    // 切換至「自然（南一四上）」科目分頁
+    fireEvent.click(screen.getByTestId('parent-subject-tab-science'));
+    expect(screen.getByTestId('parent-tab-science-4a-unit03')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('精靈神殿鏡面迷宮');
+    expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('累計試錯：2 次');
+    expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
+    expect(screen.getByTestId('misconception-card-stage-2')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-2')).toHaveTextContent('小彈珠');
+
+    // 切回「數學（康軒四上）」仍完整保留五單元分頁
+    fireEvent.click(screen.getByTestId('parent-subject-tab-math'));
+    expect(screen.getByTestId('parent-tab-math-4a-unit06')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-math-4a-unit10')).toBeInTheDocument();
+  });
 });

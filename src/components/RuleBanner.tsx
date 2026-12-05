@@ -8,6 +8,7 @@ export interface RuleBannerProps {
   badge: BadgeMeta;
   hubLabel?: string;
   ruleHeading?: string;
+  successTag?: string;
   onBackToHub: () => void;
   onReplayNewRound?: () => void;
   onNextStage?: () => void;
@@ -22,6 +23,7 @@ export const RuleBanner: React.FC<RuleBannerProps> = ({
   badge,
   hubLabel = '車庫',
   ruleHeading = '車隊總監的一句話祕訣',
+  successTag = '過關成功・發現數學規律！',
   onBackToHub,
   onReplayNewRound,
   onNextStage,
@@ -39,7 +41,7 @@ export const RuleBanner: React.FC<RuleBannerProps> = ({
           <div className="flex items-center justify-between gap-4">
             <div>
               <span className="inline-block text-sm font-black text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full mb-1">
-                過關成功・發現數學規律！
+                {successTag}
               </span>
               <h2 className="text-2xl font-black text-slate-900">{stageTitle}</h2>
             </div>

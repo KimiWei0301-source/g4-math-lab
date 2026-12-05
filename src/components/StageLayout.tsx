@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, FileText, Wrench } from 'lucide-react';
+import { ArrowLeft, FileText, Sun, Wrench } from 'lucide-react';
 import type { UnitManifest } from '../types/unit';
 import { ParentNotesDrawer } from './ParentNotesDrawer';
 
@@ -43,6 +43,8 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
   bottomControls,
   overlay,
 }) => {
+  const isScience = unit.subject === 'science';
+
   return (
     <div
       data-testid="stage-layout-root"
@@ -63,7 +65,11 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
 
           <div className="min-w-0 flex items-center gap-3 flex-wrap">
             <div className="flex items-center gap-2 whitespace-nowrap">
-              <span className="text-xs font-black bg-red-600 text-white px-2.5 py-1 rounded-lg shrink-0">
+              <span
+                className={`text-xs font-black text-white px-2.5 py-1 rounded-lg shrink-0 ${
+                  isScience ? 'bg-teal-600' : 'bg-red-600'
+                }`}
+              >
                 關卡 {stageNumber}
               </span>
               <h1 className="text-lg lg:text-xl font-black tracking-tight">{stageTitle}</h1>
@@ -111,7 +117,7 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
 
       {/* 2. 中央視覺互動操弄區 */}
       <main className="relative flex-1 min-h-0 flex flex-col px-4 py-2.5 gap-2">
-        {/* 車隊工程師溫暖情境回饋列（絕無紅叉或扣分） */}
+        {/* 溫暖情境回饋列（絕無紅叉或扣分） */}
         <div className="shrink-0 flex justify-center">
           <div
             role="status"
@@ -119,7 +125,11 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             className={`w-full max-w-4xl rounded-2xl border-2 px-4 py-2 flex items-center gap-3 transition-colors ${FEEDBACK_STYLES[feedbackTone]}`}
           >
             <span className="w-9 h-9 rounded-xl bg-white/90 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
-              <Wrench className="w-5 h-5 text-red-600" />
+              {isScience ? (
+                <Sun className="w-5 h-5 text-amber-500" />
+              ) : (
+                <Wrench className="w-5 h-5 text-red-600" />
+              )}
             </span>
             <div className="text-base lg:text-lg font-bold leading-snug">
               {feedbackMessage ?? compactPrompt}

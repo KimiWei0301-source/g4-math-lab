@@ -1,12 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, BookOpen, CheckCircle2, Flame, RotateCcw, X } from 'lucide-react';
 import { useProgress } from '../storage/ProgressContext';
 import type { StageStatus } from '../types/progress';
-import type { UnitManifest } from '../types/unit';
-import { ALL_UNIT_MANIFESTS } from '../units/manifests';
+import type { SubjectId, UnitManifest } from '../types/unit';
+import { ALL_UNIT_MANIFESTS, SUBJECT_CATALOG } from '../units/manifests';
 
 export interface ParentNotesProps {
-  /** 目前所在單元（開啟抽屜時預設聚焦於此單元） */
+  /** 目前所在單元（開啟抽屜時預設聚焦於此科目與單元） */
   unit: UnitManifest;
   /** 可供家長切換檢視的所有單元清單（預設自動帶入全站已註冊單元） */
   availableUnits?: UnitManifest[];
@@ -30,9 +30,10 @@ const STATUS_BADGE: Record<StageStatus, { label: string; className: string }> = 
 };
 
 /**
- * 右上角「家長小筆記」防誤觸按鈕＋多單元側邊觀察抽屜：
+ * 右上角「家長小筆記」防誤觸按鈕＋跨科雙層分頁側邊觀察抽屜：
  * - 長按約 1 秒開啟，輕點僅提示大人長按，避免孩子作答時誤觸分心
- * - 支援分單元切換檢視（第 8 單元、第 9 單元及未來新增單元），純本機 localStorage 統計各關狀態、試錯與卡關陪聊句
+ * - 雙層切換：先選科目（數學｜自然，未來可擴充社會）➔ 再選該科單元
+ * - 純本機 localStorage 統計各關狀態、遊玩次數、試錯次數與專屬陪聊句
  */
 export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
   unit,
@@ -44,16 +45,36 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
   const [showTapHint, setShowTapHint] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const unitList = availableUnits.some((u) => u.id === unit.id)
-    ? availableUnits
-    : [unit, ...availableUnits];
+  const unitList = useMemo(
+    () =>
+      availableUnits.some((u) => u.id === unit.id)
+        ? availableUnits
+        : [unit, ...availableUnits],
+    [availableUnits, unit]
+  );
+
+  const availableSubjects = useMemo(() => {
+    const presentIds = new Set(unitList.map((u) => u.subject));
+    return SUBJECT_CATALOG.filter((subj) => presentIds.has(subj.id));
+  }, [unitList]);
+
+  const [selectedSubject, setSelectedSubject] = useState<SubjectId>(unit.subject);
   const [selectedUnitId, setSelectedUnitId] = useState<string>(unit.id);
 
   useEffect(() => {
+    setSelectedSubject(unit.subject);
     setSelectedUnitId(unit.id);
-  }, [unit.id]);
+  }, [unit.id, unit.subject]);
 
-  const activeUnit = unitList.find((u) => u.id === selectedUnitId) ?? unit;
+  const unitsInSelectedSubject = useMemo(
+    () => unitList.filter((u) => u.subject === selectedSubject),
+    [selectedSubject, unitList]
+  );
+
+  const activeUnit =
+    unitsInSelectedSubject.find((u) => u.id === selectedUnitId) ??
+    unitsInSelectedSubject[0] ??
+    unit;
 
   const holdTimerRef = useRef<number | null>(null);
   const startTimeRef = useRef<number | null>(null);
@@ -89,6 +110,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
       setHoldProgress(pct);
       if (elapsed >= HOLD_DURATION_MS) {
         clearHoldTimer();
+        setSelectedSubject(unit.subject);
         setSelectedUnitId(unit.id);
         setIsOpen(true);
         setConfirmReset(false);
@@ -109,6 +131,14 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
           setShowTapHint(false);
         }, 2400);
       }
+    }
+  };
+
+  const handleSelectSubject = (subjId: SubjectId) => {
+    setSelectedSubject(subjId);
+    const firstInSubject = unitList.find((u) => u.subject === subjId);
+    if (firstInSubject) {
+      setSelectedUnitId(firstInSubject.id);
     }
   };
 
@@ -193,15 +223,63 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
               </button>
             </div>
 
-            {/* 分單元切換分頁列（2 欄網格支援第 6～10 五單元完整呈現，奇數末項自動滿寬對齊） */}
-            {unitList.length > 1 && (
+            {/* 第一層：科目切換列（數學｜自然，未來無痛擴充社會） */}
+            {availableSubjects.length > 1 && (
+              <div
+                data-testid="parent-subject-tabs"
+                className="px-5 py-2.5 bg-slate-800 border-b border-slate-700 flex items-center gap-2 shrink-0"
+              >
+                {availableSubjects.map((subj) => {
+                  const isActive = subj.id === selectedSubject;
+                  const subjectHasHotspot = unitList
+                    .filter((u) => u.subject === subj.id)
+                    .some(
+                      (u) =>
+                        getHotspots(
+                          u.id,
+                          u.stages.map((s) => s.id)
+                        ).length > 0
+                    );
+
+                  return (
+                    <button
+                      key={subj.id}
+                      id={`btn-parent-subject-${subj.id}`}
+                      data-testid={`parent-subject-tab-${subj.id}`}
+                      type="button"
+                      onClick={() => handleSelectSubject(subj.id)}
+                      className={`touch-target flex-1 px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                        isActive
+                          ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-xs'
+                          : 'bg-slate-900 text-slate-200 border-slate-700 hover:bg-slate-700'
+                      }`}
+                    >
+                      <span>{subj.label}</span>
+                      {subjectHasHotspot && (
+                        <Flame
+                          aria-label={`${subj.label}有卡關熱點`}
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            isActive ? 'text-red-700' : 'text-amber-400'
+                          }`}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* 第二層：該科目下的分單元切換列 */}
+            {unitsInSelectedSubject.length >= 1 && (
               <div
                 data-testid="parent-unit-tabs"
                 className="px-5 py-2.5 bg-slate-100 border-b-2 border-slate-200 grid grid-cols-2 gap-2 shrink-0"
               >
-                {unitList.map((u, idx) => {
+                {unitsInSelectedSubject.map((u, idx) => {
                   const isActive = u.id === activeUnit.id;
-                  const isOddLast = unitList.length % 2 === 1 && idx === unitList.length - 1;
+                  const isOddLast =
+                    unitsInSelectedSubject.length % 2 === 1 &&
+                    idx === unitsInSelectedSubject.length - 1;
                   const unitHotspots = getHotspots(
                     u.id,
                     u.stages.map((s) => s.id)
