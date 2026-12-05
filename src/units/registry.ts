@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { UnitManifest } from '../types/unit';
+import type { SubjectId, UnitManifest } from '../types/unit';
 import { unit06Manifest } from './math-4a-unit06';
 import { Stage1SideForge } from './math-4a-unit06/stages/Stage1SideForge';
 import { Stage2AngleRadar } from './math-4a-unit06/stages/Stage2AngleRadar';
@@ -36,6 +36,13 @@ import { Stage3PitchLineChart } from './math-4a-unit10/stages/Stage3PitchLineCha
 import { Stage4GroupedRivalry } from './math-4a-unit10/stages/Stage4GroupedRivalry';
 import { Stage5GmLogicLab } from './math-4a-unit10/stages/Stage5GmLogicLab';
 import { Unit10Hub } from './math-4a-unit10/Unit10Hub';
+import { scienceUnit03Manifest } from './science-4a-unit03';
+import { ScienceUnit03Hub } from './science-4a-unit03/ScienceUnit03Hub';
+import { Stage1ShadowLab } from './science-4a-unit03/stages/Stage1ShadowLab';
+import { Stage2MirrorTemple } from './science-4a-unit03/stages/Stage2MirrorTemple';
+import { Stage3SolarRacer } from './science-4a-unit03/stages/Stage3SolarRacer';
+import { Stage4LowCarbonTown } from './science-4a-unit03/stages/Stage4LowCarbonTown';
+import { Stage5ScientistLogicLab } from './science-4a-unit03/stages/Stage5ScientistLogicLab';
 
 export interface UnitHubProps {
   unit: UnitManifest;
@@ -49,8 +56,10 @@ export interface RegisteredUnitEntry {
 }
 
 /**
- * 全站模組化單元註冊中心（依康軒四上課本順序排列：第 6、7、8、9、10 五大單元）：
- * 後續新增跨科目單元（如四下數學、自然、社會）僅需在此新增註冊即可自動掛載。
+ * 全站跨科模組化單元註冊中心：
+ * - 數學（康軒四上）：第 6、7、8、9、10 五大單元
+ * - 自然（南一四上）：第 3 單元《光和能源》
+ * 後續新增南一四上第 4 單元《電路好好玩》或「社會」科目僅需在此新增註冊即可自動掛載。
  */
 export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
   {
@@ -108,20 +117,36 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-5': Stage5GmLogicLab,
     },
   },
+  {
+    manifest: scienceUnit03Manifest,
+    HubComponent: ScienceUnit03Hub,
+    stageComponents: {
+      'stage-1': Stage1ShadowLab,
+      'stage-2': Stage2MirrorTemple,
+      'stage-3': Stage3SolarRacer,
+      'stage-4': Stage4LowCarbonTown,
+      'stage-5': Stage5ScientistLogicLab,
+    },
+  },
 ];
 
 export interface UpcomingUnitSlot {
   id: string;
+  subject: SubjectId;
   subjectLabel: string;
   title: string;
 }
 
 export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
-  { id: 'math-4a-km', subjectLabel: '數學擴充預留', title: '公里與複名數' },
-  { id: 'science-4a', subjectLabel: '自然擴充預留', title: '光與電路實驗' },
-  { id: 'social-4a', subjectLabel: '社會擴充預留', title: '家鄉地形與地圖' },
+  { id: 'science-4a-unit04', subject: 'science', subjectLabel: '自然・南一四上第 4 單元', title: '電路好好玩' },
+  { id: 'math-4a-km', subject: 'math', subjectLabel: '數學擴充預留', title: '公里與複名數' },
+  { id: 'social-4a', subject: 'social', subjectLabel: '社會擴充預留', title: '家鄉地形與地圖' },
 ];
 
 export function getRegisteredUnit(unitId: string): RegisteredUnitEntry | undefined {
   return UNIT_REGISTRY.find((entry) => entry.manifest.id === unitId);
+}
+
+export function getUnitsBySubject(subject: SubjectId): RegisteredUnitEntry[] {
+  return UNIT_REGISTRY.filter((entry) => entry.manifest.subject === subject);
 }

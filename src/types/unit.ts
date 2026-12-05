@@ -2,12 +2,23 @@ import type { ReactNode } from 'react';
 
 export type SubjectId = 'math' | 'science' | 'social';
 
+export interface SubjectMeta {
+  id: SubjectId;
+  label: string;
+  publisherLabel: string;
+  shortTabLabel: string;
+  bannerTagline: string;
+  bannerDescription: string;
+  accentColor: string;
+  comingSoon?: boolean;
+}
+
 export interface BadgeMeta {
   id: string;
   stageId: string;
   name: string;
   subtitle: string;
-  kind: 'livery' | 'trophy' | 'baseball' | 'shield' | 'timing' | 'charts';
+  kind: 'livery' | 'trophy' | 'baseball' | 'shield' | 'timing' | 'charts' | 'science';
   accentColor: string;
 }
 
@@ -26,7 +37,7 @@ export interface MisconceptionMeta {
 export interface StageMeta {
   id: string;
   stageNumber: number;
-  sectionCode: string; // 例如 '6-1', '7-1', '8-1', '9-1', '10-1'
+  sectionCode: string; // 例如 '6-1', '7-1', '8-1', '9-1', '10-1', '3-1'
   title: string;
   subtitle: string;
   ruleSummary: string;
@@ -37,17 +48,17 @@ export interface UnitManifest {
   id: string;
   subject: SubjectId;
   subjectLabel: string;
-  gradeLabel: string; // 例如 '康軒四上'
-  unitCode: string;   // 例如 '第 6 單元'～'第 10 單元'
+  gradeLabel: string; // 例如 '康軒四上'、'南一四上'
+  unitCode: string;   // 例如 '第 6 單元'～'第 10 單元'、'第 3 單元'
   title: string;
   themeTitle: string;
   description: string;
-  /** 該單元大廳簡稱（顯示於關卡左上返回鍵，例如「鍛造所」、「計時塔」、「指揮中心」、「車庫」、「情報室」） */
+  /** 該單元大廳簡稱（顯示於關卡左上返回鍵，例如「鍛造所」、「計時塔」、「指揮中心」、「車庫」、「情報室」、「光能基地」） */
   hubLabel?: string;
   /** 單元代表色（用於學習大廳與分頁徽章） */
   accentColor?: string;
   /** 單元視覺主題圖示類型 */
-  themeKey?: 'shield' | 'timing' | 'baseball' | 'f1' | 'charts';
+  themeKey?: 'shield' | 'timing' | 'baseball' | 'f1' | 'charts' | 'optics';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }
