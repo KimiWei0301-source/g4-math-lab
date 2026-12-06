@@ -7,6 +7,7 @@ import { unit10Manifest } from './math-4a-unit10';
 import { scienceUnit03Manifest } from './science-4a-unit03';
 import { scienceUnit04Manifest } from './science-4a-unit04';
 import { socialUnit03Manifest } from './social-4a-unit03';
+import { socialUnit04Manifest } from './social-4a-unit04';
 
 /**
  * 全站三科跨科科目清單（數學｜自然｜社會，模組化結構可隨時擴充新單元）
@@ -35,8 +36,8 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
     label: '社會（康軒四上）',
     publisherLabel: '康軒四上社會',
     shortTabLabel: '社會（康軒四上）',
-    bannerTagline: '康軒四上社會・家鄉信仰與老街文化探索館',
-    bannerDescription: '從生活難題推理原漢傳統信仰因果，親手解剖老街街屋與規劃永續再生，懂脈絡不死背！',
+    bannerTagline: '康軒四上社會・信仰老街與作息節慶雙單元文化館',
+    bannerDescription: '從生活難題推理原漢傳統信仰與老街智慧，對照古今作息與雙軌行事曆，懂脈絡不死背！',
     accentColor: '#9a3412',
   },
 ];
@@ -45,7 +46,7 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
  * 全站已開放之跨科單元清單（純資料清單避免循環相依）：
  * - 數學（康軒四上）：第 6、7、8、9、10 單元
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
- * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》
+ * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -56,4 +57,5 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   scienceUnit03Manifest,
   scienceUnit04Manifest,
   socialUnit03Manifest,
+  socialUnit04Manifest,
 ];

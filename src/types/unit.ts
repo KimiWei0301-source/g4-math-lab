@@ -58,7 +58,16 @@ export interface UnitManifest {
   /** 單元代表色（用於學習大廳與分頁徽章） */
   accentColor?: string;
   /** 單元視覺主題圖示類型 */
-  themeKey?: 'shield' | 'timing' | 'baseball' | 'f1' | 'charts' | 'optics' | 'circuits' | 'heritage';
+  themeKey?:
+    | 'shield'
+    | 'timing'
+    | 'baseball'
+    | 'f1'
+    | 'charts'
+    | 'optics'
+    | 'circuits'
+    | 'heritage'
+    | 'calendar';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }

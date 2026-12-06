@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, FileText, Landmark, Sun, Wrench, Zap } from 'lucide-react';
+import { ArrowLeft, CalendarDays, FileText, Landmark, Sun, Wrench, Zap } from 'lucide-react';
 import type { UnitManifest } from '../types/unit';
 import { ParentNotesDrawer } from './ParentNotesDrawer';
 
@@ -46,6 +46,7 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
   const isScience = unit.subject === 'science';
   const isCircuits = unit.themeKey === 'circuits';
   const isHeritage = unit.themeKey === 'heritage';
+  const isCalendar = unit.themeKey === 'calendar';
 
   return (
     <div
@@ -69,13 +70,15 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             <div className="flex items-center gap-2 whitespace-nowrap">
               <span
                 className={`text-xs font-black text-white px-2.5 py-1 rounded-lg shrink-0 ${
-                  isHeritage
-                    ? 'bg-amber-800'
-                    : isCircuits
-                      ? 'bg-blue-600'
-                      : isScience
-                        ? 'bg-teal-600'
-                        : 'bg-red-600'
+                  isCalendar
+                    ? 'bg-rose-800'
+                    : isHeritage
+                      ? 'bg-amber-800'
+                      : isCircuits
+                        ? 'bg-blue-600'
+                        : isScience
+                          ? 'bg-teal-600'
+                          : 'bg-red-600'
                 }`}
               >
                 關卡 {stageNumber}
@@ -133,7 +136,9 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             className={`w-full max-w-4xl rounded-2xl border-2 px-4 py-2 flex items-center gap-3 transition-colors ${FEEDBACK_STYLES[feedbackTone]}`}
           >
             <span className="w-9 h-9 rounded-xl bg-white/90 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
-              {isHeritage ? (
+              {isCalendar ? (
+                <CalendarDays className="w-5 h-5 text-rose-800" />
+              ) : isHeritage ? (
                 <Landmark className="w-5 h-5 text-amber-800" />
               ) : isCircuits ? (
                 <Zap className="w-5 h-5 text-blue-600" />

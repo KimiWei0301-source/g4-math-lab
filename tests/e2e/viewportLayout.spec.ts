@@ -105,7 +105,7 @@ async function typeIntOnPad(page: Page, prefix: string, value: number) {
 }
 
 for (const vp of VIEWPORTS) {
-  test(`三科跨科學習大廳（數學第 6～10 單元＋自然第 3、4 單元＋社會第 3 單元）單屏零捲動及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
+  test(`三科跨科學習大廳（數學第 6～10 單元＋自然第 3、4 單元＋社會第 3、4 單元）單屏零捲動及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -149,22 +149,24 @@ for (const vp of VIEWPORTS) {
 
     await page.getByTestId('subject-tab-social').click();
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit03')).toBeVisible();
-    await expect(page.getByTestId('social-upcoming-card')).toBeVisible();
+    await expect(page.getByTestId('lobby-unit-card-social-4a-unit04')).toBeVisible();
+    await expect(page.getByTestId('social-upcoming-card')).toHaveCount(0);
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 45');
     const soc3Box = await page.getByTestId('lobby-unit-card-social-4a-unit03').boundingBox();
-    const socUpBox = await page.getByTestId('social-upcoming-card').boundingBox();
+    const soc4Box = await page.getByTestId('lobby-unit-card-social-4a-unit04').boundingBox();
     expect(soc3Box).not.toBeNull();
-    expect(socUpBox).not.toBeNull();
+    expect(soc4Box).not.toBeNull();
     expect(
       soc3Box!.x + soc3Box!.width,
-      `${vp.name}: 社會大廳第 3 單元主卡與第 4 單元預告卡不得水平重疊`
-    ).toBeLessThanOrEqual(socUpBox!.x + 1);
+      `${vp.name}: 社會大廳第 3、4 單元卡片不得水平重疊`
+    ).toBeLessThanOrEqual(soc4Box!.x + 1);
     await page.waitForTimeout(80);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 三科大廳（社會分頁）`, true);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 三科大廳（社會雙單元分頁）`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-lobby-social.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-lobby-social-dual.png`),
     });
 
-    // 2. 既有數學第 6～10 單元與自然第 3、4 單元大廳迴歸確認
+    // 2. 既有 8 大單元大廳迴歸確認（數學 6～10、自然 3～4、社會 3）
     for (const [unitId, testId] of [
       ['math-4a-unit06', 'unit06-hub-root'],
       ['math-4a-unit07', 'unit07-hub-root'],
@@ -173,117 +175,123 @@ for (const vp of VIEWPORTS) {
       ['math-4a-unit10', 'unit10-hub-root'],
       ['science-4a-unit03', 'sci-unit03-hub-root'],
       ['science-4a-unit04', 'sci-unit04-hub-root'],
+      ['social-4a-unit03', 'soc-unit03-hub-root'],
     ] as const) {
       await page.goto(`/#/unit/${unitId}`);
       await expect(page.getByTestId(testId)).toBeVisible();
       await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} ${unitId} 大廳`);
     }
 
-    // 3. 康軒四上社會第 3 單元《家鄉的傳統信仰與老街》文化探索館大廳
-    await page.goto('/#/unit/social-4a-unit03');
-    await expect(page.getByTestId('soc-unit03-hub-root')).toBeVisible();
-    await expect(page.getByTestId('soc3-badge-slot-stage-5')).toBeVisible();
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 3 單元文化館大廳`, true);
+    // 3. 康軒四上社會第 4 單元《家鄉的作息、節慶與節日》策展室大廳
+    await page.goto('/#/unit/social-4a-unit04');
+    await expect(page.getByTestId('soc-unit04-hub-root')).toBeVisible();
+    await expect(page.getByTestId('soc4-badge-slot-stage-5')).toBeVisible();
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元策展室大廳`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc3-hub.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-hub.png`),
     });
 
-    // 4. 社會第 3 單元關卡 1【時空生活偵探】
-    await page.goto('/?r=soc3s1#/unit/social-4a-unit03/stage/stage-1');
+    // 4. 社會第 4 單元關卡 1【古今時鐘對照室】（圓盤判讀＋作息分類）
+    await page.goto('/?r=soc4s1#/unit/social-4a-unit04/stage/stage-1');
     await page.locator('#btn-mission-start').click();
     await page.waitForTimeout(120);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 3 單元關卡 1`, true);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 1（圓盤）`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc3-stage1.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage1-clock.png`),
     });
+    // 前進到第 3 題作息分類確認單屏
+    for (let s = 0; s < 2; s++) {
+      await page.locator('[data-testid^="soc4-s1-opt-"][data-correct="true"]').click();
+      await page.locator('#btn-submit-soc4-stage1').click();
+      await page.locator('#btn-next-soc4-stage1').click();
+      await page.locator('#btn-mission-start').click();
+    }
+    await page.waitForTimeout(100);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 1（分類）`, true);
 
-    // 5. 社會第 3 單元關卡 2【環保與多元信仰顧問】
-    await page.goto('/?r=soc3s2#/unit/social-4a-unit03/stage/stage-2');
+    // 5. 社會第 4 單元關卡 2【原漢節慶因果推理館】
+    await page.goto('/?r=soc4s2#/unit/social-4a-unit04/stage/stage-2');
     await page.locator('#btn-mission-start').click();
-    await page.locator('[data-testid^="soc3-s2-opt-"][data-best="true"]').click();
-    await page.locator('#btn-submit-soc3-stage2').click();
+    await page.locator('[data-testid^="soc4-s2-opt-"][data-correct="false"]').first().click();
+    await page.locator('#btn-submit-soc4-stage2').click();
+    await expect(page.getByTestId('soc4-s2-env-keywords')).toBeVisible();
     await page.waitForTimeout(120);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 3 單元關卡 2`, true);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 2`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc3-stage2.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage2.png`),
     });
 
-    // 6. 社會第 3 單元關卡 3【老街選址與建築解剖室】（檢驗地圖選址＋街屋剖面解剖兩幕）
+    // 6. 社會第 4 單元關卡 3【國曆 vs 農曆行事曆解謎】
+    await page.goto('/?r=soc4s3#/unit/social-4a-unit04/stage/stage-3');
+    await page.locator('#btn-mission-start').click();
+    await page.waitForTimeout(120);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 3（雙軌分類）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage3-sort.png`),
+    });
+
+    // 7. 社會第 4 單元關卡 4【家鄉歲時展覽策劃台】
+    await page.goto('/?r=soc4s4#/unit/social-4a-unit04/stage/stage-4');
+    await page.locator('#btn-mission-start').click();
+    await page.waitForTimeout(120);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 4`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage4.png`),
+    });
+
+    // 8. 社會第 4 單元關卡 5【家鄉策展總監邏輯挑戰室】（完整走訪 a / b / c 三大題型）
+    await page.goto('/?r=soc4s5#/unit/social-4a-unit04/stage/stage-5');
+    await page.locator('#btn-mission-start').click();
+
+    // (a) 菜鳥編輯抓錯偵探
+    await expect(page.getByTestId('soc4-s5-myth')).toBeVisible();
+    await page.getByTestId('soc4-s5-verdict-wrong').click();
+    await page.locator('[data-testid^="soc4-s5-reason-"][data-correct="true"]').click();
+    await page.locator('#btn-submit-soc4-stage5').click();
+    await page.waitForTimeout(120);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 5 題型 1`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage5-myth.png`),
+    });
+    await page.locator('#btn-next-soc4-stage5').click();
+    await page.locator('#btn-mission-start').click();
+
+    // (b) 神祕節日線索推理（排除法）
+    const elimBoard = page.getByTestId('soc4-s5-elimination');
+    await expect(elimBoard).toBeVisible();
+    const correctCardId = await elimBoard.getAttribute('data-correct-card');
+    const firstWrongCard = page.locator('[data-testid^="soc4-s5-card-"][data-correct="false"]').first();
+    const wrongTestId = await firstWrongCard.getAttribute('data-testid');
+    const wrongId = wrongTestId!.replace('soc4-s5-card-', '');
+    await page.getByTestId(`soc4-s5-elim-${wrongId}`).click();
+    await page.getByTestId(`soc4-s5-pick-${correctCardId}`).click();
+    await page.waitForTimeout(120);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 5 題型 2`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage5-elim.png`),
+    });
+    await page.locator('#btn-submit-soc4-stage5').click();
+    await page.locator('#btn-next-soc4-stage5').click();
+    await page.locator('#btn-mission-start').click();
+
+    // (c) 家鄉年度文化月曆總監（提交前確認無自動加總結算面板＋完整單屏）
+    await expect(page.getByTestId('soc4-s5-curator')).toBeVisible();
+    await expect(page.getByTestId('soc4-s5-curator-standby')).toBeVisible();
+    await page.getByTestId('soc4-s5-prop-han_solar_craft').click();
+    await page.getByTestId('soc4-s5-prop-indigenous_tour').click();
+    await page.getByTestId('soc4-s5-prop-immigrant_fair').click();
+    await expect(page.getByTestId('soc4-s5-curator-eval')).toHaveCount(0);
+    await page.waitForTimeout(120);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 5 題型 3`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage5-curator.png`),
+    });
+
+    // 9. 既有代表關卡迴歸驗證（社會第 3 單元、自然第 4 單元、數學第 10 單元）
     await page.goto('/?r=soc3s3#/unit/social-4a-unit03/stage/stage-3');
     await page.locator('#btn-mission-start').click();
-    await page.waitForTimeout(100);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 3 單元關卡 3（古早地圖）`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc3-stage3-map.png`),
-    });
-    await page.locator('[data-testid^="soc3-s3-map-opt-"][data-correct="true"]').click();
-    await page.locator('#btn-submit-soc3-stage3').click();
-    await page.locator('#btn-next-soc3-stage3').click();
-    await page.locator('#btn-mission-start').click();
-    await expect(page.getByTestId('street-house-anatomy')).toBeVisible();
-    await page.waitForTimeout(120);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 3 單元關卡 3（街屋剖面解剖）`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc3-stage3-anatomy.png`),
-    });
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 3 單元關卡 3 迴歸`, true);
 
-    // 7. 社會第 3 單元關卡 4【老街時光變遷檔案】
-    await page.goto('/?r=soc3s4#/unit/social-4a-unit03/stage/stage-4');
-    await page.locator('#btn-mission-start').click();
-    await page.waitForTimeout(120);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 3 單元關卡 4`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc3-stage4.png`),
-    });
-
-    // 8. 社會第 3 單元關卡 5【家鄉文化總監邏輯挑戰室】（完整走訪 a / b / c 三大題型）
-    await page.goto('/?r=soc3s5#/unit/social-4a-unit03/stage/stage-5');
-    await page.locator('#btn-mission-start').click();
-
-    // (a) 菜鳥導覽員抓錯偵探
-    await expect(page.getByTestId('soc3-s5-myth')).toBeVisible();
-    await page.getByTestId('soc3-s5-verdict-wrong').click();
-    await page.locator('[data-testid^="soc3-s5-reason-"][data-correct="true"]').click();
-    await page.locator('#btn-submit-soc3-stage5').click();
-    await page.waitForTimeout(120);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 3 單元關卡 5 題型 1`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc3-stage5-myth.png`),
-    });
-    await page.locator('#btn-next-soc3-stage5').click();
-    await page.locator('#btn-mission-start').click();
-
-    // (b) 老街地圖線索推理（排除法）
-    const elimBoard = page.getByTestId('soc3-s5-elimination');
-    await expect(elimBoard).toBeVisible();
-    const correctDistrictId = await elimBoard.getAttribute('data-correct-district');
-    const firstWrongCard = page.locator('[data-testid^="soc3-s5-district-"][data-correct="false"]').first();
-    const wrongTestId = await firstWrongCard.getAttribute('data-testid');
-    const wrongId = wrongTestId!.replace('soc3-s5-district-', '');
-    await page.getByTestId(`soc3-s5-elim-${wrongId}`).click();
-    await page.getByTestId(`soc3-s5-pick-${correctDistrictId}`).click();
-    await page.waitForTimeout(120);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 3 單元關卡 5 題型 2`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc3-stage5-elim.png`),
-    });
-    await page.locator('#btn-submit-soc3-stage5').click();
-    await page.locator('#btn-next-soc3-stage5').click();
-    await page.locator('#btn-mission-start').click();
-
-    // (c) 老街復興小鎮長（提交前檢查無自動加總面板＋完整單屏）
-    await expect(page.getByTestId('soc3-s5-mayor')).toBeVisible();
-    await expect(page.getByTestId('soc3-s5-mayor-standby')).toBeVisible();
-    await page.getByTestId('soc3-s5-prop-restore_archway').click();
-    await page.getByTestId('soc3-s5-prop-story_tour').click();
-    await page.getByTestId('soc3-s5-prop-eco_temple_fair').click();
-    await page.waitForTimeout(120);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 3 單元關卡 5 題型 3`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc3-stage5-mayor.png`),
-    });
-
-    // 9. 保留既有自然第 4 單元與數學第 10 單元代表關卡迴歸驗證
     await page.goto('/?r=sci4s3#/unit/science-4a-unit04/stage/stage-3');
     await page.locator('#btn-mission-start').click();
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 自然第 4 單元關卡 3 迴歸`, true);
