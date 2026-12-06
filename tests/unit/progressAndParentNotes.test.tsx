@@ -171,7 +171,7 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('misconception-card-stage-1')).toHaveTextContent('波浪符號');
   });
 
-  it('家長小筆記支援「先選科目（數學｜自然）➔ 再選單元」雙層分頁，並顯示自然第 3 單元試錯與科學迷思陪聊句', () => {
+  it('家長小筆記支援「先選科目（數學｜自然｜社會）➔ 再選單元」三科雙層分頁，完整保留各科進度並顯示社會第 3 單元陪聊句', () => {
     vi.useFakeTimers();
 
     let initial = createEmptyStore();
@@ -185,6 +185,11 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     initial = recordStageMistake(initial, 'science-4a-unit04', 'stage-3', 'bulb_series_went_dark');
     initial = recordStageEnter(initial, 'science-4a-unit04', 'stage-1');
     initial = recordStageComplete(initial, 'science-4a-unit04', 'stage-1');
+    initial = recordStageEnter(initial, 'social-4a-unit03', 'stage-3');
+    initial = recordStageMistake(initial, 'social-4a-unit03', 'stage-3', 'soc3_s3_part_arcade');
+    initial = recordStageMistake(initial, 'social-4a-unit03', 'stage-3', 'soc3_s3_part_arcade');
+    initial = recordStageEnter(initial, 'social-4a-unit03', 'stage-5');
+    initial = recordStageComplete(initial, 'social-4a-unit03', 'stage-5');
     saveProgressStore(initial);
 
     render(
@@ -200,10 +205,11 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     });
     fireEvent.pointerUp(triggerBtn);
 
-    // 第一層科目切換列存在「數學」與「自然」分頁
+    // 第一層科目切換列存在「數學」、「自然」、「社會」三科分頁
     expect(screen.getByTestId('parent-subject-tabs')).toBeInTheDocument();
     expect(screen.getByTestId('parent-subject-tab-math')).toBeInTheDocument();
     expect(screen.getByTestId('parent-subject-tab-science')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-subject-tab-social')).toBeInTheDocument();
 
     // 切換至「自然（南一四上）」科目分頁：同時顯示第 3、4 兩個自然單元分頁
     fireEvent.click(screen.getByTestId('parent-subject-tab-science'));
@@ -222,6 +228,15 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('並聯');
+
+    // 切換至「社會（康軒四上）」科目分頁，驗證社會第 3 單元試錯熱點與老街文化陪聊句
+    fireEvent.click(screen.getByTestId('parent-subject-tab-social'));
+    expect(screen.getByTestId('parent-tab-social-4a-unit03')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('老街選址與建築解剖室');
+    expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('累計試錯：2 次');
+    expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
+    expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('騎樓');
 
     // 切回「數學（康軒四上）」仍完整保留五單元分頁
     fireEvent.click(screen.getByTestId('parent-subject-tab-math'));

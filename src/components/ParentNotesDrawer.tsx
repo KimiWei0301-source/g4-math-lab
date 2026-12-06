@@ -223,11 +223,11 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
               </button>
             </div>
 
-            {/* 第一層：科目切換列（數學｜自然，未來無痛擴充社會） */}
+            {/* 第一層：三科科目切換列（數學｜自然｜社會） */}
             {availableSubjects.length > 1 && (
               <div
                 data-testid="parent-subject-tabs"
-                className="px-5 py-2.5 bg-slate-800 border-b border-slate-700 flex items-center gap-2 shrink-0"
+                className="px-4 py-2.5 bg-slate-800 border-b border-slate-700 grid grid-cols-3 gap-1.5 shrink-0"
               >
                 {availableSubjects.map((subj) => {
                   const isActive = subj.id === selectedSubject;
@@ -248,13 +248,13 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                       data-testid={`parent-subject-tab-${subj.id}`}
                       type="button"
                       onClick={() => handleSelectSubject(subj.id)}
-                      className={`touch-target flex-1 px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`touch-target px-2 py-2 rounded-xl border-2 text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 cursor-pointer transition-colors ${
                         isActive
                           ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-xs'
                           : 'bg-slate-900 text-slate-200 border-slate-700 hover:bg-slate-700'
                       }`}
                     >
-                      <span>{subj.label}</span>
+                      <span className="truncate">{subj.label}</span>
                       {subjectHasHotspot && (
                         <Flame
                           aria-label={`${subj.label}有卡關熱點`}

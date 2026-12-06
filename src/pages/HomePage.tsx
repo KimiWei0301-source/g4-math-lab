@@ -1,5 +1,15 @@
 import React from 'react';
-import { ArrowLeft, Award, ChevronRight, Compass, FlaskConical, Layers, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  Award,
+  ChevronRight,
+  Clock,
+  Compass,
+  FlaskConical,
+  Landmark,
+  Layers,
+  Sparkles,
+} from 'lucide-react';
 import { ParentNotesDrawer } from '../components/ParentNotesDrawer';
 import { useProgress } from '../storage/ProgressContext';
 import type { SubjectId } from '../types/unit';
@@ -12,9 +22,10 @@ import { DataRoomEmblemGraphic } from '../units/math-4a-unit10/components/ChartB
 import { getUnitsBySubject, UNIT_REGISTRY, UPCOMING_UNITS } from '../units/registry';
 import { LightTempleEmblemGraphic } from '../units/science-4a-unit03/components/ScienceBadges';
 import { CircuitLabEmblemGraphic } from '../units/science-4a-unit04/components/CircuitBadges';
+import { HeritageEmblemGraphic } from '../units/social-4a-unit03/components/SocialBadges';
 
 export interface HomePageProps {
-  /** null 表示位於跨科學習大廳；指定 unitId 時顯示該單元專屬大廳 */
+  /** null 表示位於三科全能學習大廳；指定 unitId 時顯示該單元專屬大廳 */
   activeUnitId: string | null;
   activeSubject: SubjectId;
   onSelectSubject: (subject: SubjectId) => void;
@@ -31,13 +42,14 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   'math-4a-unit10': '10. 統計圖',
   'science-4a-unit03': '3. 光和能源',
   'science-4a-unit04': '4. 電路好好玩',
+  'social-4a-unit03': '3. 信仰與老街',
 };
 
 /**
- * 國小四年級跨科互動學習網首頁：
- * - activeUnitId === null：跨科學習大廳，頂部清楚切換「數學（康軒四上）」與「自然（南一四上）」
+ * 國小四年級三科跨科互動學習網首頁：
+ * - activeUnitId === null：三科全能學習大廳，頂部清楚切換「數學（康軒四上）｜自然（南一四上）｜社會（康軒四上）」
  * - activeUnitId !== null：對應單元大廳（單屏鎖高，1024×768 與 1440×900 零垂直捲動）
- * - 右上角整合雙層分頁「家長小筆記」
+ * - 右上角整合三科雙層分頁「家長小筆記」
  */
 export const HomePage: React.FC<HomePageProps> = ({
   activeUnitId,
@@ -74,6 +86,8 @@ export const HomePage: React.FC<HomePageProps> = ({
     0
   );
 
+  const isSpaciousCard = activeSubject === 'science' || activeSubject === 'social';
+
   return (
     <div
       data-testid="home-page-root"
@@ -104,21 +118,22 @@ export const HomePage: React.FC<HomePageProps> = ({
               小四跨科互動學習網
             </h1>
             <p className="text-[11px] text-slate-300 font-bold truncate">
-              108 課綱數學＋自然・動手實驗不死背
+              108 課綱數學＋自然＋社會・動手探究不死背
             </p>
           </div>
         </div>
 
-        {/* 學習大廳時：頂部顯示清楚的「數學｜自然」跨科切換分頁 */}
+        {/* 學習大廳時：頂部顯示清楚的「數學｜自然｜社會」三科切換分頁（無過渡延遲以維持即時視覺同步） */}
         {!currentEntry && (
           <nav
             aria-label="跨科學習分頁"
             data-testid="lobby-subject-tabs"
-            className="flex items-center gap-2"
+            className="flex items-center gap-1.5 xl:gap-2 shrink-0"
           >
             {SUBJECT_CATALOG.map((subj) => {
               const isActive = subj.id === activeSubject;
               const isScience = subj.id === 'science';
+              const isSocial = subj.id === 'social';
               return (
                 <button
                   key={subj.id}
@@ -126,15 +141,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                   data-testid={`subject-tab-${subj.id}`}
                   type="button"
                   onClick={() => onSelectSubject(subj.id)}
-                  className={`touch-target px-4 py-2 rounded-xl text-sm font-black flex items-center gap-1.5 cursor-pointer border-2 whitespace-nowrap ${
+                  className={`touch-target px-3 xl:px-4 py-2 rounded-xl text-xs xl:text-sm font-black flex items-center gap-1.5 cursor-pointer border-2 whitespace-nowrap ${
                     isActive
-                      ? isScience
-                        ? 'bg-teal-400 text-slate-950 border-teal-200 shadow-xs'
-                        : 'bg-amber-400 text-slate-950 border-amber-200 shadow-xs'
+                      ? isSocial
+                        ? 'bg-orange-400 text-slate-950 border-orange-200 shadow-xs'
+                        : isScience
+                          ? 'bg-teal-400 text-slate-950 border-teal-200 shadow-xs'
+                          : 'bg-amber-400 text-slate-950 border-amber-200 shadow-xs'
                       : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
                   }`}
                 >
-                  {isScience ? (
+                  {isSocial ? (
+                    <Landmark className="w-4 h-4 shrink-0" />
+                  ) : isScience ? (
                     <FlaskConical className="w-4 h-4 shrink-0" />
                   ) : (
                     <Layers className="w-4 h-4 shrink-0" />
@@ -177,11 +196,11 @@ export const HomePage: React.FC<HomePageProps> = ({
           </nav>
         )}
 
-        {/* 右上角雙層跨科「家長小筆記」按鈕 */}
+        {/* 右上角三科雙層「家長小筆記」按鈕 */}
         <ParentNotesDrawer unit={defaultDrawerManifest} />
       </header>
 
-      {/* 中央主舞台：跨科學習大廳 或 單一單元大廳 */}
+      {/* 中央主舞台：三科學習大廳 或 單一單元大廳 */}
       <main className="flex-1 min-h-0 px-4 lg:px-5 py-2 flex items-center justify-center">
         {currentEntry ? (
           <currentEntry.HubComponent
@@ -197,24 +216,32 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* 歡迎大廳橫幅（依目前科目動態切換主題） */}
             <section
               className={`bg-slate-900 text-white rounded-3xl px-5 py-2 border-2 flex items-center justify-between gap-4 shrink-0 ${
-                activeSubject === 'science' ? 'border-teal-500/80' : 'border-slate-800'
+                activeSubject === 'social'
+                  ? 'border-orange-500/80'
+                  : activeSubject === 'science'
+                    ? 'border-teal-500/80'
+                    : 'border-slate-800'
               }`}
             >
               <div className="space-y-0.5">
                 <div
                   className={`inline-flex items-center gap-1.5 text-xs font-black px-3 py-0.5 rounded-full ${
-                    activeSubject === 'science'
-                      ? 'bg-teal-400 text-slate-950'
-                      : 'bg-amber-400 text-slate-950'
+                    activeSubject === 'social'
+                      ? 'bg-orange-400 text-slate-950'
+                      : activeSubject === 'science'
+                        ? 'bg-teal-400 text-slate-950'
+                        : 'bg-amber-400 text-slate-950'
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{activeSubjectMeta.bannerTagline}</span>
                 </div>
                 <h2 className="text-xl lg:text-2xl font-black tracking-tight">
-                  {activeSubject === 'science'
-                    ? '歡迎來到自然科學探索基地！'
-                    : '今天想挑戰哪一座學習基地？'}
+                  {activeSubject === 'social'
+                    ? '歡迎來到家鄉文化時空探索館！'
+                    : activeSubject === 'science'
+                      ? '歡迎來到自然科學探索基地！'
+                      : '今天想挑戰哪一座學習基地？'}
                 </h2>
                 <p className="text-xs lg:text-sm text-slate-300 font-medium">
                   {activeSubjectMeta.bannerDescription}
@@ -232,7 +259,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </section>
 
-            {/* 科目單元格網：數學採 3+2 平衡格網（鎖定 2 列防重疊）；自然採主推大卡＋第 4 單元模組預告卡 */}
+            {/* 科目單元格網：數學 3+2（鎖 2 列）；自然雙單元 3+3；社會第 3 單元主推 4＋第 4 單元預告槽 2 */}
             <section
               aria-label={`${activeSubjectMeta.label}已開放學習單元`}
               className={`grid grid-cols-1 md:grid-cols-6 gap-2.5 flex-1 min-h-0 ${
@@ -250,7 +277,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                     ? idx < 3
                       ? 'md:col-span-2'
                       : 'md:col-span-3'
-                    : 'md:col-span-3';
+                    : activeSubject === 'social'
+                      ? 'md:col-span-4'
+                      : 'md:col-span-3';
 
                 const themeStyle =
                   manifest.themeKey === 'shield'
@@ -283,10 +312,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                                   card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
                                   cta: 'bg-blue-700 group-hover:bg-blue-600',
                                 }
-                              : {
-                                  card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
-                                  cta: 'bg-red-600 group-hover:bg-red-500',
-                                };
+                              : manifest.themeKey === 'heritage'
+                                ? {
+                                    card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
+                                    cta: 'bg-amber-800 group-hover:bg-amber-700',
+                                  }
+                                : {
+                                    card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
+                                    cta: 'bg-red-600 group-hover:bg-red-500',
+                                  };
 
                 return (
                   <button
@@ -296,19 +330,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                     type="button"
                     onClick={() => onSelectUnit(manifest.id)}
                     className={`${spanClass} pit-btn min-h-0 overflow-hidden text-left rounded-3xl border-2 ${
-                      activeSubject === 'science'
+                      isSpaciousCard
                         ? 'px-5 py-4 gap-2.5'
                         : 'px-3.5 py-1.5 gap-1'
                     } flex flex-col justify-between cursor-pointer group ${themeStyle.card}`}
                   >
-                    <div className={activeSubject === 'science' ? 'space-y-2' : 'space-y-0.5'}>
+                    <div className={isSpaciousCard ? 'space-y-2' : 'space-y-0.5'}>
                       <div className="flex items-start justify-between gap-2">
                         <div className="space-y-0.5 min-w-0">
                           <span
                             className="inline-block text-[11px] font-black text-white px-2 py-0.5 rounded-lg"
                             style={{ backgroundColor: manifest.accentColor ?? '#0f172a' }}
                           >
-                            {activeSubject === 'science'
+                            {isSpaciousCard
                               ? `${manifest.gradeLabel}・${manifest.unitCode}《${manifest.title}》`
                               : `${manifest.unitCode}《${manifest.title}》`}
                           </span>
@@ -330,6 +364,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                             <LightTempleEmblemGraphic className="w-14 h-14" />
                           ) : manifest.themeKey === 'circuits' ? (
                             <CircuitLabEmblemGraphic className="w-14 h-14" />
+                          ) : manifest.themeKey === 'heritage' ? (
+                            <HeritageEmblemGraphic className="w-14 h-14" />
                           ) : (
                             <F1CarGraphic
                               bodyColor="#dc2626"
@@ -342,7 +378,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
                       <p
                         className={`font-bold text-slate-700 leading-snug ${
-                          activeSubject === 'science' ? 'text-sm' : 'text-[11.5px] line-clamp-2'
+                          isSpaciousCard ? 'text-sm' : 'text-[11.5px] line-clamp-2'
                         }`}
                       >
                         {manifest.description}
@@ -354,7 +390,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                           <span
                             key={st.id}
                             className={`${
-                              activeSubject === 'science'
+                              isSpaciousCard
                                 ? 'text-xs px-2.5 py-1'
                                 : 'text-[10px] px-1.5 py-0.5 leading-tight'
                             } font-extrabold bg-white/90 text-slate-700 border border-slate-200 rounded-full`}
@@ -383,6 +419,45 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 );
               })}
+
+              {/* 社會分頁右側：第 4 單元《家鄉的作息、節慶與節日》預告槽 */}
+              {activeSubject === 'social' && (
+                <div
+                  data-testid="social-upcoming-card"
+                  className="md:col-span-2 min-h-0 overflow-hidden rounded-3xl border-2 border-dashed border-amber-400 bg-gradient-to-br from-amber-50/70 via-white to-stone-100/80 px-5 py-4 flex flex-col justify-between gap-2.5"
+                >
+                  <div className="space-y-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-black bg-slate-700 text-amber-200 px-2.5 py-0.5 rounded-lg">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>康軒四上社會・第 4 單元預告</span>
+                    </span>
+                    <h3 className="text-lg font-black text-slate-800 leading-tight">
+                      《家鄉的作息、節慶與節日》
+                    </h3>
+                    <p className="text-xs lg:text-sm font-bold text-slate-600 leading-snug">
+                      準備推出！帶孩子探索家鄉傳統農曆作息、原住民族歲時祭儀與現代節慶故事，敬請期待！
+                    </p>
+                    <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                      <span className="text-[11px] font-extrabold bg-white text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full">
+                        農曆與現代作息
+                      </span>
+                      <span className="text-[11px] font-extrabold bg-white text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full">
+                        歲時祭儀與節慶
+                      </span>
+                      <span className="text-[11px] font-extrabold bg-white text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full">
+                        多元節日故事
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-amber-200/80 flex items-center justify-between text-xs font-black text-amber-900">
+                    <span>籌備建置中</span>
+                    <span className="bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
+                      即將開放
+                    </span>
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* 未來擴充預留列 */}

@@ -18,7 +18,7 @@ export interface BadgeMeta {
   stageId: string;
   name: string;
   subtitle: string;
-  kind: 'livery' | 'trophy' | 'baseball' | 'shield' | 'timing' | 'charts' | 'science';
+  kind: 'livery' | 'trophy' | 'baseball' | 'shield' | 'timing' | 'charts' | 'science' | 'social';
   accentColor: string;
 }
 
@@ -53,12 +53,12 @@ export interface UnitManifest {
   title: string;
   themeTitle: string;
   description: string;
-  /** 該單元大廳簡稱（顯示於關卡左上返回鍵，例如「鍛造所」、「計時塔」、「指揮中心」、「車庫」、「情報室」、「光能基地」） */
+  /** 該單元大廳簡稱（顯示於關卡左上返回鍵，例如「鍛造所」、「計時塔」、「指揮中心」、「車庫」、「情報室」、「光能基地」、「配電室」、「文化館」） */
   hubLabel?: string;
   /** 單元代表色（用於學習大廳與分頁徽章） */
   accentColor?: string;
   /** 單元視覺主題圖示類型 */
-  themeKey?: 'shield' | 'timing' | 'baseball' | 'f1' | 'charts' | 'optics' | 'circuits';
+  themeKey?: 'shield' | 'timing' | 'baseball' | 'f1' | 'charts' | 'optics' | 'circuits' | 'heritage';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }
