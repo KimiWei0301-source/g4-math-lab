@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   Award,
   ChevronRight,
-  Clock,
   Compass,
   FlaskConical,
   Landmark,
@@ -23,6 +22,7 @@ import { getUnitsBySubject, UNIT_REGISTRY, UPCOMING_UNITS } from '../units/regis
 import { LightTempleEmblemGraphic } from '../units/science-4a-unit03/components/ScienceBadges';
 import { CircuitLabEmblemGraphic } from '../units/science-4a-unit04/components/CircuitBadges';
 import { HeritageEmblemGraphic } from '../units/social-4a-unit03/components/SocialBadges';
+import { CalendarCuratorEmblemGraphic } from '../units/social-4a-unit04/components/CalendarBadges';
 
 export interface HomePageProps {
   /** null 表示位於三科全能學習大廳；指定 unitId 時顯示該單元專屬大廳 */
@@ -43,6 +43,7 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   'science-4a-unit03': '3. 光和能源',
   'science-4a-unit04': '4. 電路好好玩',
   'social-4a-unit03': '3. 信仰與老街',
+  'social-4a-unit04': '4. 作息與節慶',
 };
 
 /**
@@ -259,7 +260,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </section>
 
-            {/* 科目單元格網：數學 3+2（鎖 2 列）；自然雙單元 3+3；社會第 3 單元主推 4＋第 4 單元預告槽 2 */}
+            {/* 科目單元格網：數學 3+2（鎖 2 列）；自然雙單元 3+3；社會雙單元 3+3 */}
             <section
               aria-label={`${activeSubjectMeta.label}已開放學習單元`}
               className={`grid grid-cols-1 md:grid-cols-6 gap-2.5 flex-1 min-h-0 ${
@@ -277,9 +278,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     ? idx < 3
                       ? 'md:col-span-2'
                       : 'md:col-span-3'
-                    : activeSubject === 'social'
-                      ? 'md:col-span-4'
-                      : 'md:col-span-3';
+                    : 'md:col-span-3';
 
                 const themeStyle =
                   manifest.themeKey === 'shield'
@@ -317,10 +316,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                                     card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
                                     cta: 'bg-amber-800 group-hover:bg-amber-700',
                                   }
-                                : {
-                                    card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
-                                    cta: 'bg-red-600 group-hover:bg-red-500',
-                                  };
+                                : manifest.themeKey === 'calendar'
+                                  ? {
+                                      card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
+                                      cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                    }
+                                  : {
+                                      card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
+                                      cta: 'bg-red-600 group-hover:bg-red-500',
+                                    };
 
                 return (
                   <button
@@ -366,6 +370,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                             <CircuitLabEmblemGraphic className="w-14 h-14" />
                           ) : manifest.themeKey === 'heritage' ? (
                             <HeritageEmblemGraphic className="w-14 h-14" />
+                          ) : manifest.themeKey === 'calendar' ? (
+                            <CalendarCuratorEmblemGraphic className="w-14 h-14" />
                           ) : (
                             <F1CarGraphic
                               bodyColor="#dc2626"
@@ -419,45 +425,6 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 );
               })}
-
-              {/* 社會分頁右側：第 4 單元《家鄉的作息、節慶與節日》預告槽 */}
-              {activeSubject === 'social' && (
-                <div
-                  data-testid="social-upcoming-card"
-                  className="md:col-span-2 min-h-0 overflow-hidden rounded-3xl border-2 border-dashed border-amber-400 bg-gradient-to-br from-amber-50/70 via-white to-stone-100/80 px-5 py-4 flex flex-col justify-between gap-2.5"
-                >
-                  <div className="space-y-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-black bg-slate-700 text-amber-200 px-2.5 py-0.5 rounded-lg">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>康軒四上社會・第 4 單元預告</span>
-                    </span>
-                    <h3 className="text-lg font-black text-slate-800 leading-tight">
-                      《家鄉的作息、節慶與節日》
-                    </h3>
-                    <p className="text-xs lg:text-sm font-bold text-slate-600 leading-snug">
-                      準備推出！帶孩子探索家鄉傳統農曆作息、原住民族歲時祭儀與現代節慶故事，敬請期待！
-                    </p>
-                    <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                      <span className="text-[11px] font-extrabold bg-white text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full">
-                        農曆與現代作息
-                      </span>
-                      <span className="text-[11px] font-extrabold bg-white text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full">
-                        歲時祭儀與節慶
-                      </span>
-                      <span className="text-[11px] font-extrabold bg-white text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full">
-                        多元節日故事
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-amber-200/80 flex items-center justify-between text-xs font-black text-amber-900">
-                    <span>籌備建置中</span>
-                    <span className="bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
-                      即將開放
-                    </span>
-                  </div>
-                </div>
-              )}
             </section>
 
             {/* 未來擴充預留列 */}

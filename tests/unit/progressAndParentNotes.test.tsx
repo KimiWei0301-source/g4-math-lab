@@ -190,6 +190,11 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     initial = recordStageMistake(initial, 'social-4a-unit03', 'stage-3', 'soc3_s3_part_arcade');
     initial = recordStageEnter(initial, 'social-4a-unit03', 'stage-5');
     initial = recordStageComplete(initial, 'social-4a-unit03', 'stage-5');
+    initial = recordStageEnter(initial, 'social-4a-unit04', 'stage-3');
+    initial = recordStageMistake(initial, 'social-4a-unit04', 'stage-3', 'soc4_s3_calendar_sort_wrong');
+    initial = recordStageMistake(initial, 'social-4a-unit04', 'stage-3', 'soc4_s3_calendar_sort_wrong');
+    initial = recordStageEnter(initial, 'social-4a-unit04', 'stage-1');
+    initial = recordStageComplete(initial, 'social-4a-unit04', 'stage-1');
     saveProgressStore(initial);
 
     render(
@@ -229,14 +234,23 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('並聯');
 
-    // 切換至「社會（康軒四上）」科目分頁，驗證社會第 3 單元試錯熱點與老街文化陪聊句
+    // 切換至「社會（康軒四上）」科目分頁：同時顯示第 3、4 兩個社會單元分頁
     fireEvent.click(screen.getByTestId('parent-subject-tab-social'));
     expect(screen.getByTestId('parent-tab-social-4a-unit03')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-social-4a-unit04')).toBeInTheDocument();
     expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('老街選址與建築解剖室');
     expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('騎樓');
+
+    // 切換至社會第 4 單元《家鄉的作息、節慶與節日》分頁，驗證關卡 3 熱點與曆法陪聊句
+    fireEvent.click(screen.getByTestId('parent-tab-social-4a-unit04'));
+    expect(screen.getByTestId('parent-stage-row-stage-1')).toHaveTextContent('已過關');
+    expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('國曆 vs 農曆行事曆解謎');
+    expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('累計試錯：2 次');
+    expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('開齋節');
 
     // 切回「數學（康軒四上）」仍完整保留五單元分頁
     fireEvent.click(screen.getByTestId('parent-subject-tab-math'));

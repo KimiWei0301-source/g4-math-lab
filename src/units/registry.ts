@@ -57,6 +57,13 @@ import { Stage2EcoRespectAdvisor } from './social-4a-unit03/stages/Stage2EcoResp
 import { Stage3OldStreetAnatomy } from './social-4a-unit03/stages/Stage3OldStreetAnatomy';
 import { Stage4TimeArchive } from './social-4a-unit03/stages/Stage4TimeArchive';
 import { Stage5CultureDirectorLab } from './social-4a-unit03/stages/Stage5CultureDirectorLab';
+import { socialUnit04Manifest } from './social-4a-unit04';
+import { SocialUnit04Hub } from './social-4a-unit04/SocialUnit04Hub';
+import { Stage1ClockCompare } from './social-4a-unit04/stages/Stage1ClockCompare';
+import { Stage2FestivalCausality } from './social-4a-unit04/stages/Stage2FestivalCausality';
+import { Stage3CalendarPuzzle } from './social-4a-unit04/stages/Stage3CalendarPuzzle';
+import { Stage4ExhibitionTable } from './social-4a-unit04/stages/Stage4ExhibitionTable';
+import { Stage5CuratorLogicLab } from './social-4a-unit04/stages/Stage5CuratorLogicLab';
 
 export interface UnitHubProps {
   unit: UnitManifest;
@@ -70,10 +77,10 @@ export interface RegisteredUnitEntry {
 }
 
 /**
- * 全站三科模組化單元註冊中心：
+ * 全站三科模組化單元註冊中心（共 9 大單元、45 枚榮譽徽章）：
  * - 數學（康軒四上）：第 6、7、8、9、10 五大單元
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
- * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》
+ * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
  */
 export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
   {
@@ -164,6 +171,17 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-5': Stage5CultureDirectorLab,
     },
   },
+  {
+    manifest: socialUnit04Manifest,
+    HubComponent: SocialUnit04Hub,
+    stageComponents: {
+      'stage-1': Stage1ClockCompare,
+      'stage-2': Stage2FestivalCausality,
+      'stage-3': Stage3CalendarPuzzle,
+      'stage-4': Stage4ExhibitionTable,
+      'stage-5': Stage5CuratorLogicLab,
+    },
+  },
 ];
 
 export interface UpcomingUnitSlot {
@@ -176,7 +194,7 @@ export interface UpcomingUnitSlot {
 export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
   { id: 'math-4a-km', subject: 'math', subjectLabel: '數學擴充預留', title: '公里與複名數' },
   { id: 'science-4b-water', subject: 'science', subjectLabel: '自然四下預留', title: '水的移動與毛細現象' },
-  { id: 'social-4a-unit04', subject: 'social', subjectLabel: '社會第 4 單元預告', title: '家鄉的作息、節慶與節日' },
+  { id: 'social-4b-industry', subject: 'social', subjectLabel: '社會四下預留', title: '家鄉的產業與交通' },
 ];
 
 export function getRegisteredUnit(unitId: string): RegisteredUnitEntry | undefined {
