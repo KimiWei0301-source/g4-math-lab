@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, CalendarDays, FileText, Landmark, Sun, Wrench, Zap } from 'lucide-react';
+import { ArrowLeft, CalendarDays, FileText, Landmark, Lightbulb, Sun, Wrench, Zap } from 'lucide-react';
 import type { UnitManifest } from '../types/unit';
 import { ParentNotesDrawer } from './ParentNotesDrawer';
 
@@ -47,6 +47,7 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
   const isCircuits = unit.themeKey === 'circuits';
   const isHeritage = unit.themeKey === 'heritage';
   const isCalendar = unit.themeKey === 'calendar';
+  const isDeepThink = unit.themeKey === 'deepthink';
 
   return (
     <div
@@ -66,29 +67,33 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             <span>{unit.hubLabel ?? '車庫'}</span>
           </button>
 
-          <div className="min-w-0 flex items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-2 whitespace-nowrap">
+          <div className="min-w-0 flex items-center gap-2 xl:gap-3 flex-nowrap">
+            <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
               <span
                 className={`text-xs font-black text-white px-2.5 py-1 rounded-lg shrink-0 ${
-                  isCalendar
-                    ? 'bg-rose-800'
-                    : isHeritage
-                      ? 'bg-amber-800'
-                      : isCircuits
-                        ? 'bg-blue-600'
-                        : isScience
-                          ? 'bg-teal-600'
-                          : 'bg-red-600'
+                  isDeepThink
+                    ? 'bg-amber-600'
+                    : isCalendar
+                      ? 'bg-rose-800'
+                      : isHeritage
+                        ? 'bg-amber-800'
+                        : isCircuits
+                          ? 'bg-blue-600'
+                          : isScience
+                            ? 'bg-teal-600'
+                            : 'bg-red-600'
                 }`}
               >
                 關卡 {stageNumber}
               </span>
-              <h1 className="text-lg lg:text-xl font-black tracking-tight">{stageTitle}</h1>
+              <h1 className="text-base xl:text-xl font-black tracking-tight truncate">
+                {stageTitle}
+              </h1>
             </div>
 
             {/* 小題進度點 */}
             <div
-              className="flex items-center gap-1.5 bg-slate-800 px-3 py-1 rounded-full border border-slate-700 whitespace-nowrap"
+              className="flex items-center gap-1.5 bg-slate-800 px-2.5 xl:px-3 py-1 rounded-full border border-slate-700 whitespace-nowrap shrink-0"
               aria-label={`第 ${stepIndex + 1} 題，共 ${totalSteps} 題`}
             >
               {Array.from({ length: totalSteps }).map((_, idx) => (
@@ -136,7 +141,9 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             className={`w-full max-w-4xl rounded-2xl border-2 px-4 py-2 flex items-center gap-3 transition-colors ${FEEDBACK_STYLES[feedbackTone]}`}
           >
             <span className="w-9 h-9 rounded-xl bg-white/90 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
-              {isCalendar ? (
+              {isDeepThink ? (
+                <Lightbulb className="w-5 h-5 text-amber-600" />
+              ) : isCalendar ? (
                 <CalendarDays className="w-5 h-5 text-rose-800" />
               ) : isHeritage ? (
                 <Landmark className="w-5 h-5 text-amber-800" />

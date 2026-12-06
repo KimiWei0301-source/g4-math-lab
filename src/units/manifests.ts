@@ -1,4 +1,5 @@
 import type { SubjectMeta, UnitManifest } from '../types/unit';
+import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { unit06Manifest } from './math-4a-unit06';
 import { unit07Manifest } from './math-4a-unit07';
 import { unit08Manifest } from './math-4a-unit08';
@@ -18,8 +19,8 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
     label: '數學（康軒四上）',
     publisherLabel: '康軒四上數學',
     shortTabLabel: '數學（康軒四上）',
-    bannerTagline: '康軒四上數學・五單元完整互動實驗室',
-    bannerDescription: '涵蓋四上第 6～10 單元，每單元都有 5 大互動關卡與專屬榮譽徽章，動手玩懂原理！',
+    bannerTagline: '康軒四上數學・五單元＋深度思考特別館',
+    bannerDescription: '涵蓋四上第 6～10 單元與金色特別館《數學深度思考館》，低計算高思考，動手玩懂原理！',
     accentColor: '#dc2626',
   },
   {
@@ -43,8 +44,8 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
 ];
 
 /**
- * 全站已開放之跨科單元清單（純資料清單避免循環相依）：
- * - 數學（康軒四上）：第 6、7、8、9、10 單元
+ * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 10 大館／50 枚榮譽徽章）：
+ * - 數學（康軒四上）：第 6、7、8、9、10 單元 ＋ 特別館《數學深度思考館》
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
  */
@@ -54,6 +55,7 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit08Manifest,
   unit09Manifest,
   unit10Manifest,
+  mathDeepThinkingManifest,
   scienceUnit03Manifest,
   scienceUnit04Manifest,
   socialUnit03Manifest,
