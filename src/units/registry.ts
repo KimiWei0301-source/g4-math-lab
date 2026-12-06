@@ -1,5 +1,12 @@
 import type { ComponentType } from 'react';
 import type { SubjectId, UnitManifest } from '../types/unit';
+import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
+import { DeepThinkingHub } from './math-4a-deep-thinking/DeepThinkingHub';
+import { Stage1VariableRadar } from './math-4a-deep-thinking/stages/Stage1VariableRadar';
+import { Stage2CounterexampleCourt } from './math-4a-deep-thinking/stages/Stage2CounterexampleCourt';
+import { Stage3WodbQuad } from './math-4a-deep-thinking/stages/Stage3WodbQuad';
+import { Stage4ProblemDirector } from './math-4a-deep-thinking/stages/Stage4ProblemDirector';
+import { Stage5CrossUnitFinale } from './math-4a-deep-thinking/stages/Stage5CrossUnitFinale';
 import { unit06Manifest } from './math-4a-unit06';
 import { Stage1SideForge } from './math-4a-unit06/stages/Stage1SideForge';
 import { Stage2AngleRadar } from './math-4a-unit06/stages/Stage2AngleRadar';
@@ -77,8 +84,8 @@ export interface RegisteredUnitEntry {
 }
 
 /**
- * 全站三科模組化單元註冊中心（共 9 大單元、45 枚榮譽徽章）：
- * - 數學（康軒四上）：第 6、7、8、9、10 五大單元
+ * 全站三科模組化單元註冊中心（共 10 大館、50 枚榮譽徽章）：
+ * - 數學（康軒四上）：第 6、7、8、9、10 五大單元 ＋ 特別館《數學深度思考館》
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
  */
@@ -136,6 +143,17 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-3': Stage3PitchLineChart,
       'stage-4': Stage4GroupedRivalry,
       'stage-5': Stage5GmLogicLab,
+    },
+  },
+  {
+    manifest: mathDeepThinkingManifest,
+    HubComponent: DeepThinkingHub,
+    stageComponents: {
+      'stage-1': Stage1VariableRadar,
+      'stage-2': Stage2CounterexampleCourt,
+      'stage-3': Stage3WodbQuad,
+      'stage-4': Stage4ProblemDirector,
+      'stage-5': Stage5CrossUnitFinale,
     },
   },
   {

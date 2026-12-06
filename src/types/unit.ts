@@ -67,7 +67,8 @@ export interface UnitManifest {
     | 'optics'
     | 'circuits'
     | 'heritage'
-    | 'calendar';
+    | 'calendar'
+    | 'deepthink';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }

@@ -13,6 +13,7 @@ import { ParentNotesDrawer } from '../components/ParentNotesDrawer';
 import { useProgress } from '../storage/ProgressContext';
 import type { SubjectId } from '../types/unit';
 import { SUBJECT_CATALOG } from '../units/manifests';
+import { DeepThinkingEmblemGraphic } from '../units/math-4a-deep-thinking/components/DeepThinkingBadges';
 import { SpiritShieldEmblemGraphic } from '../units/math-4a-unit06/components/ShieldBadges';
 import { TimingTowerEmblemGraphic } from '../units/math-4a-unit07/components/TimingBadges';
 import { BaseballEmblemGraphic } from '../units/math-4a-unit08/components/BaseballBadges';
@@ -40,6 +41,7 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   'math-4a-unit08': '8. 四則',
   'math-4a-unit09': '9. 分數',
   'math-4a-unit10': '10. 統計圖',
+  'math-4a-deep-thinking': '★ 思考館',
   'science-4a-unit03': '3. 光和能源',
   'science-4a-unit04': '4. 電路好好玩',
   'social-4a-unit03': '3. 信仰與老街',
@@ -166,11 +168,19 @@ export const HomePage: React.FC<HomePageProps> = ({
           </nav>
         )}
 
-        {/* 單元大廳時：僅顯示同科目單元快速切換膠囊（防 1024px 水平溢出） */}
+        {/* 單元大廳時：僅顯示同科目單元快速切換膠囊（防 1024px／1440px 水平溢出） */}
         {currentEntry && (
-          <nav aria-label="同科單元快速切換" className="hidden md:flex items-center gap-1.5">
+          <nav
+            aria-label="同科單元快速切換"
+            data-testid="unit-quick-switch-nav"
+            className={`hidden md:flex items-center shrink-0 ${
+              currentSubjectUnits.length >= 6 ? 'gap-1 xl:gap-1.5' : 'gap-1.5'
+            }`}
+          >
             {currentSubjectUnits.map((entry) => {
               const active = entry.manifest.id === currentEntry.manifest.id;
+              const isCompactNav = currentSubjectUnits.length >= 6;
+              const isSpecial = entry.manifest.themeKey === 'deepthink';
               const shortLabel =
                 SHORT_UNIT_LABELS[entry.manifest.id] ??
                 `${entry.manifest.unitCode}《${entry.manifest.title}》`;
@@ -180,15 +190,23 @@ export const HomePage: React.FC<HomePageProps> = ({
                   id={`btn-unit-switch-${entry.manifest.id}`}
                   type="button"
                   onClick={() => onSelectUnit(entry.manifest.id)}
-                  className={`touch-target px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1 cursor-pointer border whitespace-nowrap ${
+                  className={`touch-target rounded-xl font-black flex items-center gap-1 cursor-pointer border whitespace-nowrap ${
+                    isCompactNav
+                      ? 'px-2 py-1.5 text-[11px] xl:px-2.5 xl:text-xs'
+                      : 'px-2.5 py-1.5 text-xs'
+                  } ${
                     active
                       ? 'bg-amber-400 text-slate-950 border-amber-300'
-                      : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+                      : isSpecial
+                        ? 'bg-amber-950/80 text-amber-200 border-amber-500/70 hover:bg-amber-900'
+                        : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
                   }`}
                 >
-                  <Layers className="w-3.5 h-3.5 shrink-0" />
-                  <span className="xl:hidden">{shortLabel}</span>
-                  <span className="hidden xl:inline">
+                  <Layers
+                    className={`w-3.5 h-3.5 shrink-0 ${isCompactNav ? 'hidden 2xl:block' : ''}`}
+                  />
+                  <span className={isCompactNav ? '2xl:hidden' : 'xl:hidden'}>{shortLabel}</span>
+                  <span className={isCompactNav ? 'hidden 2xl:inline' : 'hidden xl:inline'}>
                     {entry.manifest.unitCode}《{entry.manifest.title}》
                   </span>
                 </button>
@@ -260,71 +278,72 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </section>
 
-            {/* 科目單元格網：數學 3+2（鎖 2 列）；自然雙單元 3+3；社會雙單元 3+3 */}
+            {/* 科目單元格網：數學對稱 3+3（鎖 2 列，第 6 張為金色特別館）；自然雙單元；社會雙單元 */}
             <section
               aria-label={`${activeSubjectMeta.label}已開放學習單元`}
               className={`grid grid-cols-1 md:grid-cols-6 gap-2.5 flex-1 min-h-0 ${
                 activeSubject === 'math' ? 'md:grid-rows-2' : ''
               }`}
             >
-              {subjectUnits.map((entry, idx) => {
+              {subjectUnits.map((entry) => {
                 const { manifest } = entry;
                 const unlockedCount = manifest.stages.filter(
                   (s) => getStage(manifest.id, s.id).badgeUnlocked
                 ).length;
 
-                const spanClass =
-                  activeSubject === 'math'
-                    ? idx < 3
-                      ? 'md:col-span-2'
-                      : 'md:col-span-3'
-                    : 'md:col-span-3';
+                const spanClass = activeSubject === 'math' ? 'md:col-span-2' : 'md:col-span-3';
+                const isSpecialHall = manifest.themeKey === 'deepthink';
 
                 const themeStyle =
-                  manifest.themeKey === 'shield'
+                  manifest.themeKey === 'deepthink'
                     ? {
-                        card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
-                        cta: 'bg-violet-700 group-hover:bg-violet-600',
+                        card: 'bg-gradient-to-br from-amber-50 via-yellow-50/90 to-amber-200/75 border-amber-500 hover:border-amber-800 shadow-[0_4px_0_#b45309] ring-1 ring-amber-300/80',
+                        cta: 'bg-amber-700 group-hover:bg-amber-600',
                       }
-                    : manifest.themeKey === 'timing'
+                    : manifest.themeKey === 'shield'
                       ? {
-                          card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
-                          cta: 'bg-sky-700 group-hover:bg-sky-600',
+                          card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
+                          cta: 'bg-violet-700 group-hover:bg-violet-600',
                         }
-                      : manifest.themeKey === 'baseball'
+                      : manifest.themeKey === 'timing'
                         ? {
-                            card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
-                            cta: 'bg-emerald-700 group-hover:bg-emerald-600',
+                            card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
+                            cta: 'bg-sky-700 group-hover:bg-sky-600',
                           }
-                        : manifest.themeKey === 'charts'
+                        : manifest.themeKey === 'baseball'
                           ? {
-                              card: 'bg-gradient-to-br from-white via-orange-50/45 to-amber-100/55 border-orange-400 hover:border-orange-700 shadow-[0_4px_0_#c2410c]',
-                              cta: 'bg-orange-600 group-hover:bg-orange-500',
+                              card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
+                              cta: 'bg-emerald-700 group-hover:bg-emerald-600',
                             }
-                          : manifest.themeKey === 'optics'
+                          : manifest.themeKey === 'charts'
                             ? {
-                                card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
-                                cta: 'bg-teal-700 group-hover:bg-teal-600',
+                                card: 'bg-gradient-to-br from-white via-orange-50/45 to-amber-100/55 border-orange-400 hover:border-orange-700 shadow-[0_4px_0_#c2410c]',
+                                cta: 'bg-orange-600 group-hover:bg-orange-500',
                               }
-                            : manifest.themeKey === 'circuits'
+                            : manifest.themeKey === 'optics'
                               ? {
-                                  card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
-                                  cta: 'bg-blue-700 group-hover:bg-blue-600',
+                                  card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
+                                  cta: 'bg-teal-700 group-hover:bg-teal-600',
                                 }
-                              : manifest.themeKey === 'heritage'
+                              : manifest.themeKey === 'circuits'
                                 ? {
-                                    card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
-                                    cta: 'bg-amber-800 group-hover:bg-amber-700',
+                                    card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
+                                    cta: 'bg-blue-700 group-hover:bg-blue-600',
                                   }
-                                : manifest.themeKey === 'calendar'
+                                : manifest.themeKey === 'heritage'
                                   ? {
-                                      card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
-                                      cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                      card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
+                                      cta: 'bg-amber-800 group-hover:bg-amber-700',
                                     }
-                                  : {
-                                      card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
-                                      cta: 'bg-red-600 group-hover:bg-red-500',
-                                    };
+                                  : manifest.themeKey === 'calendar'
+                                    ? {
+                                        card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
+                                        cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                      }
+                                    : {
+                                        card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
+                                        cta: 'bg-red-600 group-hover:bg-red-500',
+                                      };
 
                 return (
                   <button
@@ -348,15 +367,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                           >
                             {isSpaciousCard
                               ? `${manifest.gradeLabel}・${manifest.unitCode}《${manifest.title}》`
-                              : `${manifest.unitCode}《${manifest.title}》`}
+                              : isSpecialHall
+                                ? `★ ${manifest.unitCode}《${manifest.title}》`
+                                : `${manifest.unitCode}《${manifest.title}》`}
                           </span>
-                          <h3 className="text-base xl:text-lg font-black text-slate-950 tracking-tight leading-tight whitespace-nowrap">
+                          <h3 className="text-base xl:text-lg font-black text-slate-950 tracking-tight leading-tight whitespace-nowrap truncate">
                             {manifest.themeTitle}
                           </h3>
                         </div>
 
                         <div className="shrink-0">
-                          {manifest.themeKey === 'shield' ? (
+                          {manifest.themeKey === 'deepthink' ? (
+                            <DeepThinkingEmblemGraphic className="w-9 h-9" />
+                          ) : manifest.themeKey === 'shield' ? (
                             <SpiritShieldEmblemGraphic className="w-9 h-9" />
                           ) : manifest.themeKey === 'timing' ? (
                             <TimingTowerEmblemGraphic className="w-9 h-9" />

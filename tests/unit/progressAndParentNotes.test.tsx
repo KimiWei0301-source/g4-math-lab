@@ -195,6 +195,11 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     initial = recordStageMistake(initial, 'social-4a-unit04', 'stage-3', 'soc4_s3_calendar_sort_wrong');
     initial = recordStageEnter(initial, 'social-4a-unit04', 'stage-1');
     initial = recordStageComplete(initial, 'social-4a-unit04', 'stage-1');
+    initial = recordStageEnter(initial, 'math-4a-deep-thinking', 'stage-4');
+    initial = recordStageMistake(initial, 'math-4a-deep-thinking', 'stage-4', 'stage4_dec_no_hundredths_borrow');
+    initial = recordStageMistake(initial, 'math-4a-deep-thinking', 'stage-4', 'stage4_frac_no_borrow_needed');
+    initial = recordStageEnter(initial, 'math-4a-deep-thinking', 'stage-5');
+    initial = recordStageComplete(initial, 'math-4a-deep-thinking', 'stage-5');
     saveProgressStore(initial);
 
     render(
@@ -252,9 +257,21 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('開齋節');
 
-    // 切回「數學（康軒四上）」仍完整保留五單元分頁
+    // 切回「數學（康軒四上）」完整顯示 6 個分頁（第 6～10 單元 ＋ 數學深度思考館）
     fireEvent.click(screen.getByTestId('parent-subject-tab-math'));
     expect(screen.getByTestId('parent-tab-math-4a-unit06')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-math-4a-unit07')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-math-4a-unit08')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-math-4a-unit09')).toBeInTheDocument();
     expect(screen.getByTestId('parent-tab-math-4a-unit10')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-math-4a-deep-thinking')).toBeInTheDocument();
+
+    // 點擊「數學深度思考館」分頁，驗證關卡 4 熱點、關卡 5 已過關與專屬陪聊句
+    fireEvent.click(screen.getByTestId('parent-tab-math-4a-deep-thinking'));
+    expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('換你當出題總監');
+    expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('累計試錯：2 次');
+    expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
+    expect(screen.getByTestId('misconception-card-stage-4')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-4')).toHaveTextContent('向整數借 1 桶');
   });
 });

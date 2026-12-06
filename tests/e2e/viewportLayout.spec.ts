@@ -104,15 +104,41 @@ async function typeIntOnPad(page: Page, prefix: string, value: number) {
   }
 }
 
+async function typeDecimalOnPad(page: Page, prefix: string, raw: string) {
+  for (const ch of raw) {
+    const key = ch === '.' ? 'dot' : ch;
+    await page.getByTestId(`${prefix}-key-${key}`).click();
+  }
+}
+
+async function setStepperOnPage(page: Page, prefix: string, targetWhole: number, targetNum: number) {
+  const read = async (part: 'whole' | 'num') =>
+    Number((await page.getByTestId(`${prefix}-${part}-val`).textContent())?.trim() ?? '0');
+
+  while ((await read('whole')) < targetWhole) {
+    await page.locator(`#${prefix}-whole-inc`).click();
+  }
+  while ((await read('whole')) > targetWhole) {
+    await page.locator(`#${prefix}-whole-dec`).click();
+  }
+  while ((await read('num')) < targetNum) {
+    await page.locator(`#${prefix}-num-inc`).click();
+  }
+  while ((await read('num')) > targetNum) {
+    await page.locator(`#${prefix}-num-dec`).click();
+  }
+}
+
 for (const vp of VIEWPORTS) {
-  test(`三科跨科學習大廳（數學第 6～10 單元＋自然第 3、4 單元＋社會第 3、4 單元）單屏零捲動及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
+  test(`三科跨科學習大廳（數學 3+3 含深度思考特別館＋自然雙單元＋社會雙單元）單屏零捲動及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
-    // 1. 三科學習大廳：數學｜自然｜社會分頁檢查
+    // 1. 三科學習大廳：數學（3+3 對稱 6 張卡）｜自然｜社會分頁檢查
     await page.goto('/');
     await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 50');
     await expect(page.getByTestId('subject-tab-math')).toBeVisible();
     await expect(page.getByTestId('subject-tab-science')).toBeVisible();
     await expect(page.getByTestId('subject-tab-social')).toBeVisible();
@@ -121,17 +147,33 @@ for (const vp of VIEWPORTS) {
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit08')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit09')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit10')).toBeVisible();
+    await expect(page.getByTestId('lobby-unit-card-math-4a-deep-thinking')).toBeVisible();
+
     const card6Box = await page.getByTestId('lobby-unit-card-math-4a-unit06').boundingBox();
     const card9Box = await page.getByTestId('lobby-unit-card-math-4a-unit09').boundingBox();
-    expect(card6Box).not.toBeNull();
-    expect(card9Box).not.toBeNull();
+    const card10Box = await page.getByTestId('lobby-unit-card-math-4a-unit10').boundingBox();
+    const cardDtBox = await page.getByTestId('lobby-unit-card-math-4a-deep-thinking').boundingBox();
+    expect(card6Box && card9Box && card10Box && cardDtBox).toBeTruthy();
     expect(
       card6Box!.y + card6Box!.height,
       `${vp.name}: 數學大廳第一排卡片底部不得與第二排重疊`
     ).toBeLessThanOrEqual(card9Box!.y + 1);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 三科大廳（數學分頁）`, true);
+    expect(
+      card9Box!.x + card9Box!.width,
+      `${vp.name}: 數學大廳第二排第 9、10 單元卡片不得水平重疊`
+    ).toBeLessThanOrEqual(card10Box!.x + 1);
+    expect(
+      card10Box!.x + card10Box!.width,
+      `${vp.name}: 數學大廳第二排第 10 單元與深度思考特別館不得水平重疊`
+    ).toBeLessThanOrEqual(cardDtBox!.x + 1);
+    expect(
+      Math.abs(card9Box!.width - cardDtBox!.width),
+      `${vp.name}: 數學大廳 3+3 第二排卡片寬度應對稱相等`
+    ).toBeLessThanOrEqual(3);
+
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 三科大廳（數學 3+3 分頁）`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-lobby-math.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-lobby-math-3x2.png`),
     });
 
     await page.getByTestId('subject-tab-science').click();
@@ -151,7 +193,7 @@ for (const vp of VIEWPORTS) {
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit03')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit04')).toBeVisible();
     await expect(page.getByTestId('social-upcoming-card')).toHaveCount(0);
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 45');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 50');
     const soc3Box = await page.getByTestId('lobby-unit-card-social-4a-unit03').boundingBox();
     const soc4Box = await page.getByTestId('lobby-unit-card-social-4a-unit04').boundingBox();
     expect(soc3Box).not.toBeNull();
@@ -162,11 +204,152 @@ for (const vp of VIEWPORTS) {
     ).toBeLessThanOrEqual(soc4Box!.x + 1);
     await page.waitForTimeout(80);
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 三科大廳（社會雙單元分頁）`, true);
+
+    // 2. 特別館【數學深度思考館】大廳 ＋ 頂部 6 顆數學快速切換膠囊零水平溢出檢查
+    await page.goto('/#/unit/math-4a-deep-thinking');
+    await expect(page.getByTestId('dt-hub-root')).toBeVisible();
+    await expect(page.getByTestId('dt-badge-slot-stage-5')).toBeVisible();
+    const navOverflow = await page.evaluate(() => {
+      const header = document.querySelector('header');
+      const nav = document.querySelector('[data-testid="unit-quick-switch-nav"]');
+      const parentBtn = document.querySelector('#btn-parent-notes');
+      if (!header || !nav || !parentBtn) return { ok: false, detail: 'missing header/nav' };
+      const hr = header.getBoundingClientRect();
+      const nr = nav.getBoundingClientRect();
+      const pr = parentBtn.getBoundingClientRect();
+      return {
+        ok:
+          header.scrollWidth <= header.clientWidth + 1 &&
+          nr.right <= pr.left + 1 &&
+          pr.right <= hr.right + 1,
+        detail: `header=${header.scrollWidth}/${header.clientWidth}, navRight=${Math.round(nr.right)}, parentLeft=${Math.round(pr.left)}, parentRight=${Math.round(pr.right)}, headerRight=${Math.round(hr.right)}`,
+      };
+    });
+    expect(navOverflow.ok, `${vp.name} 頂部 6 顆數學快速切換膠囊不可溢出重疊: ${navOverflow.detail}`).toBe(true);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 數學深度思考館大廳`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-lobby-social-dual.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-dt-hub.png`),
     });
 
-    // 2. 既有 8 大單元大廳迴歸確認（數學 6～10、自然 3～4、社會 3）
+    // 2a. 深度思考館 關卡 1【變因推演雷達】（先答錯展開結構對照，驗證單屏零捲動）
+    await page.goto('/?r=dts1#/unit/math-4a-deep-thinking/stage/stage-1');
+    await page.locator('#btn-mission-start').click();
+    await expect(page.getByTestId('dt-s1-structure-hint')).toHaveCount(0);
+    const s1Board = page.getByTestId('dt-stage1-board');
+    const expDir = (await s1Board.getAttribute('data-direction'))!;
+    await page.getByTestId(`dt-s1-dir-${expDir === 'bigger' ? 'smaller' : 'bigger'}`).click();
+    await page.locator('[data-testid^="dt-s1-delta-"][data-correct="false"]').first().click();
+    await page.locator('#btn-submit-dt-stage1').click();
+    await expect(page.getByTestId('dt-s1-structure-hint')).toBeVisible();
+    await page.waitForTimeout(100);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 深度思考館關卡 1（展開結構提示）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-dt-stage1.png`),
+    });
+
+    // 2b. 深度思考館 關卡 2【反例獵人法庭】（點選有時成立展開舉證實驗台）
+    await page.goto('/?r=dts2#/unit/math-4a-deep-thinking/stage/stage-2');
+    await page.locator('#btn-mission-start').click();
+    const s2Kind = await page.getByTestId('dt-stage2-board').getAttribute('data-kind');
+    if (s2Kind !== 'counterexample_build') {
+      const exp = (await page.getByTestId('dt-stage2-board').getAttribute('data-expected'))!;
+      await page.getByTestId(`dt-s2-verdict-${exp}`).click();
+      await page.locator('#btn-submit-dt-stage2').click();
+      await page.locator('#btn-next-dt-stage2').click();
+    }
+    await page.getByTestId('dt-s2-verdict-sometimes').click();
+    await page.waitForTimeout(100);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 深度思考館關卡 2（反例舉證台）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-dt-stage2.png`),
+    });
+
+    // 2c. 深度思考館 關卡 3【WODB 四選一：誰最特別？】（選第 1 格顯示理由）
+    await page.goto('/?r=dts3#/unit/math-4a-deep-thinking/stage/stage-3');
+    await page.locator('#btn-mission-start').click();
+    await page.locator('[data-testid^="dt-s3-cell-"]').first().click();
+    await page.waitForTimeout(100);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 深度思考館關卡 3（WODB 雙視角）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-dt-stage3.png`),
+    });
+
+    // 2d. 深度思考館 關卡 4【換你當出題總監】（依序驗證 ops_build / decimal_borrow / fraction_borrow）
+    await page.goto('/?r=dts4#/unit/math-4a-deep-thinking/stage/stage-4');
+    await page.locator('#btn-mission-start').click();
+    const s4b1 = page.getByTestId('dt-stage4-board');
+    const sample = JSON.parse((await s4b1.getAttribute('data-sample'))!) as {
+      a: number;
+      b: number;
+      c: number;
+      parens: 'none' | 'left' | 'right';
+    };
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 深度思考館關卡 4（四則造題）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-dt-stage4-ops.png`),
+    });
+    await page.locator(`[data-testid^="dt-s4-tile-"][data-val="${sample.a}"]`).click();
+    await page.locator(`[data-testid^="dt-s4-tile-"][data-val="${sample.b}"]`).click();
+    await page.locator(`[data-testid^="dt-s4-tile-"][data-val="${sample.c}"]`).click();
+    await page.getByTestId(`dt-s4-paren-${sample.parens}`).click();
+    await page.locator('#btn-submit-dt-stage4').click();
+    await page.locator('#btn-next-dt-stage4').click();
+
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 深度思考館關卡 4（小數借位）`, true);
+    const targetCentis = Number((await page.getByTestId('dt-stage4-board').getAttribute('data-target-centis'))!);
+    const fmt = (c: number) => `${Math.floor(c / 100)}.${String(c % 100).padStart(2, '0')}`;
+    await page.getByTestId('dt-s4-dec-a').click();
+    await typeDecimalOnPad(page, 'dt-s4-pad', fmt(targetCentis + 109));
+    await page.getByTestId('dt-s4-dec-b').click();
+    await typeDecimalOnPad(page, 'dt-s4-pad', '1.09');
+    await page.locator('#btn-submit-dt-stage4').click();
+    await page.locator('#btn-next-dt-stage4').click();
+
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 深度思考館關卡 4（分數借位）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-dt-stage4-frac.png`),
+    });
+
+    // 2e. 深度思考館 關卡 5【跨單元總決賽】（完整走訪 Phase 0 / 1 / 2，確認零單元編號標籤）
+    await page.goto('/?r=dts5#/unit/math-4a-deep-thinking/stage/stage-5');
+    await page.locator('#btn-mission-start').click();
+    await page.waitForTimeout(100);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 深度思考館關卡 5 階段 1`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-dt-stage5-p1.png`),
+    });
+    const p1Champ = (await page.getByTestId('dt-stage5-board').getAttribute('data-champion'))!;
+    const p1Gap = Number((await page.getByTestId('dt-stage5-board').getAttribute('data-gap-centis'))!);
+    await page.getByTestId(`dt-s5-p1-player-${p1Champ}`).click();
+    await typeDecimalOnPad(page, 'dt-s5-p1-pad', fmt(p1Gap));
+    await page.locator('#btn-submit-dt-stage5').click();
+    await page.locator('#btn-next-dt-stage5').click();
+
+    await page.waitForTimeout(100);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 深度思考館關卡 5 階段 2`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-dt-stage5-p2.png`),
+    });
+    const p2Fuel = JSON.parse((await page.getByTestId('dt-stage5-board').getAttribute('data-fuel-total'))!) as {
+      whole: number;
+      numerator: number;
+    };
+    const p2Rem = (await page.getByTestId('dt-stage5-board').getAttribute('data-remaining'))!;
+    await setStepperOnPage(page, 'dt-s5-p2-fuel', p2Fuel.whole, p2Fuel.numerator);
+    await page.locator('[data-testid^="dt-s5-p2-expr-"][data-correct="true"]').click();
+    await typeDecimalOnPad(page, 'dt-s5-p2-pad', p2Rem);
+    await page.locator('#btn-submit-dt-stage5').click();
+    await page.locator('#btn-next-dt-stage5').click();
+
+    await page.waitForTimeout(100);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 深度思考館關卡 5 階段 3`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-dt-stage5-p3.png`),
+    });
+
+    // 3. 既有 9 大單元大廳迴歸確認（數學 6～10、自然 3～4、社會 3～4）
     for (const [unitId, testId] of [
       ['math-4a-unit06', 'unit06-hub-root'],
       ['math-4a-unit07', 'unit07-hub-root'],
@@ -176,20 +359,12 @@ for (const vp of VIEWPORTS) {
       ['science-4a-unit03', 'sci-unit03-hub-root'],
       ['science-4a-unit04', 'sci-unit04-hub-root'],
       ['social-4a-unit03', 'soc-unit03-hub-root'],
+      ['social-4a-unit04', 'soc-unit04-hub-root'],
     ] as const) {
       await page.goto(`/#/unit/${unitId}`);
       await expect(page.getByTestId(testId)).toBeVisible();
       await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} ${unitId} 大廳`);
     }
-
-    // 3. 康軒四上社會第 4 單元《家鄉的作息、節慶與節日》策展室大廳
-    await page.goto('/#/unit/social-4a-unit04');
-    await expect(page.getByTestId('soc-unit04-hub-root')).toBeVisible();
-    await expect(page.getByTestId('soc4-badge-slot-stage-5')).toBeVisible();
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元策展室大廳`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-hub.png`),
-    });
 
     // 4. 社會第 4 單元關卡 1【古今時鐘對照室】（圓盤判讀＋作息分類）
     await page.goto('/?r=soc4s1#/unit/social-4a-unit04/stage/stage-1');
