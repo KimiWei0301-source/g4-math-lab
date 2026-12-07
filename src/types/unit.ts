@@ -78,7 +78,8 @@ export interface UnitManifest {
     | 'heritage'
     | 'calendar'
     | 'deepthink'
-    | 'detective';
+    | 'detective'
+    | 'earthquake';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }

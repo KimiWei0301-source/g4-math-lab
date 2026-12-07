@@ -1,5 +1,6 @@
 import type { SubjectMeta, UnitManifest } from '../types/unit';
 import { englishUnit03Manifest } from './english-4a-unit03';
+import { englishUnit04Manifest } from './english-4a-unit04';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { unit06Manifest } from './math-4a-unit06';
 import { unit07Manifest } from './math-4a-unit07';
@@ -47,18 +48,18 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
     label: '英語（康軒四上）',
     publisherLabel: '康軒四上英語',
     shortTabLabel: '英語（康軒四上）',
-    bannerTagline: '康軒四上英語・Wonder World 3 互動偵探社',
-    bannerDescription: '搭配手動點擊英文小喇叭（不自動播放），動手玩懂魔法靜音 e、文具單字、近遠句型與誠實對話！',
+    bannerTagline: '康軒四上英語・Wonder World 3 雙單元互動基地',
+    bannerDescription: '搭配手動英文小喇叭（不自動播放），動手玩懂靜音 i_e ∕ o_e、誠實招領、教室方位與地震防災！',
     accentColor: '#4f46e5',
   },
 ];
 
 /**
- * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 11 大館／55 枚榮譽徽章）：
+ * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 12 大館／60 枚榮譽徽章）：
  * - 數學（康軒四上）：第 6、7、8、9、10 單元 ＋ 特別館《數學深度思考館》
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
- * - 英語（康軒四上）：Unit 3《Be Honest》（Wonder World 3）
+ * - 英語（康軒四上）：Unit 3《Be Honest》、Unit 4《Earthquake Drill》（Wonder World 3）
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -72,4 +73,5 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   socialUnit03Manifest,
   socialUnit04Manifest,
   englishUnit03Manifest,
+  englishUnit04Manifest,
 ];

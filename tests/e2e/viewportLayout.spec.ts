@@ -130,16 +130,16 @@ async function setStepperOnPage(page: Page, prefix: string, targetWhole: number,
 }
 
 for (const vp of VIEWPORTS) {
-  test(`四科跨科學習大廳（數學 3+3＋自然雙單元＋社會雙單元＋英語 Unit 3）單屏零捲動、零溢出及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
+  test(`四科跨科學習大廳（數學 3+3＋自然雙單元＋社會雙單元＋英語雙單元）單屏零捲動、零溢出及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
     page,
   }) => {
-    test.setTimeout(90000);
+    test.setTimeout(120000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
     // 1. 四科學習大廳：數學｜自然｜社會｜英語 頂部分頁零水平溢出檢查
     await page.goto('/');
     await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 55');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 60');
     await expect(page.getByTestId('subject-tab-math')).toBeVisible();
     await expect(page.getByTestId('subject-tab-science')).toBeVisible();
     await expect(page.getByTestId('subject-tab-social')).toBeVisible();
@@ -208,25 +208,167 @@ for (const vp of VIEWPORTS) {
     await page.getByTestId('subject-tab-social').click();
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit03')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit04')).toBeVisible();
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 55');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 60');
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 四科大廳（社會雙單元分頁）`, true);
 
-    // 英語分頁：左側 Unit 3《Be Honest》主卡 ＋ 右側 Unit 4《Earthquake Drill》預告槽
+    // 英語雙單元分頁：左側 Unit 3《Be Honest》＋ 右側 Unit 4《Earthquake Drill》（無預告虛線槽）
     await page.getByTestId('subject-tab-english').click();
+    await expect(page.getByTestId('english-upcoming-card')).toHaveCount(0);
     await expect(page.getByTestId('lobby-unit-card-english-4a-unit03')).toBeVisible();
-    await expect(page.getByTestId('english-upcoming-card')).toBeVisible();
-    await expect(page.getByTestId('english-upcoming-card')).toContainText('Earthquake Drill');
+    await expect(page.getByTestId('lobby-unit-card-english-4a-unit04')).toBeVisible();
     const eng3Box = await page.getByTestId('lobby-unit-card-english-4a-unit03').boundingBox();
-    const eng4Box = await page.getByTestId('english-upcoming-card').boundingBox();
+    const eng4Box = await page.getByTestId('lobby-unit-card-english-4a-unit04').boundingBox();
     expect(eng3Box && eng4Box).toBeTruthy();
     expect(
       eng3Box!.x + eng3Box!.width,
-      `${vp.name}: 英語大廳 Unit 3 主卡與 Unit 4 預告槽不得水平重疊`
+      `${vp.name}: 英語大廳 Unit 3 與 Unit 4 雙主卡不得水平重疊`
     ).toBeLessThanOrEqual(eng4Box!.x + 1);
+    expect(
+      Math.abs(eng3Box!.width - eng4Box!.width),
+      `${vp.name}: 英語大廳 Unit 3 與 Unit 4 雙主卡寬度應對稱相等`
+    ).toBeLessThanOrEqual(3);
     await page.waitForTimeout(80);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 四科大廳（英語分頁）`, true);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 四科大廳（英語雙單元分頁）`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-lobby-english.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-lobby-english-dual.png`),
+    });
+
+    // 1a. 英語 Unit 4《Earthquake Drill》防災基地大廳 ＋ 全 5 關單屏零捲動與零 Tooltip
+    await page.goto('/#/unit/english-4a-unit04');
+    await expect(page.getByTestId('eng-unit04-hub-root')).toBeVisible();
+    await expect(page.getByTestId('eng4-badge-slot-stage-5')).toBeVisible();
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 Unit 4 防災基地大廳`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-hub.png`),
+    });
+
+    // U4 關卡 1：魔法 o_e 變身 ＋ 4 字分類
+    await page.goto('/?r=e4s1#/unit/english-4a-unit04/stage/stage-1');
+    await page.locator('#btn-mission-start').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 1（魔法 o_e）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-stage1-magico.png`),
+    });
+    for (let s = 0; s < 2; s++) {
+      const needsE = (await page.getByTestId('eng4-stage1-board').getAttribute('data-needs-e')) === 'true';
+      await page.getByTestId(needsE ? 'eng4-s1-choice-add-e' : 'eng4-s1-choice-keep').click();
+      await page.locator('#btn-submit-eng4-stage1').click();
+      await page.locator('#btn-next-eng4-stage1').click();
+    }
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 1（4 字分類）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-stage1-sort.png`),
+    });
+
+    // U4 關卡 2：教室方位與防災裝備箱（先答錯介系詞確認亮起接觸面發光且維持單屏）
+    await page.goto('/?r=e4s2#/unit/english-4a-unit04/stage/stage-2');
+    await page.locator('#btn-mission-start').click();
+    await expect(page.getByTestId('eng4-contact-glow')).toHaveCount(0);
+    const u4s2Board = page.getByTestId('eng4-stage2-board');
+    const u4s2Prep = (await u4s2Board.getAttribute('data-prep'))!;
+    const u4s2Missing = JSON.parse((await u4s2Board.getAttribute('data-missing'))!) as string[];
+    for (const part of u4s2Missing) {
+      await page.locator(`[data-testid^="eng4-s2-part-"][data-part="${part}"]`).click();
+    }
+    await page.getByTestId(`eng4-s2-prep-${u4s2Prep === 'on' ? 'under' : 'on'}`).click();
+    await page.locator('#btn-submit-eng4-stage2').click();
+    await expect(page.getByTestId('eng4-contact-glow')).toBeVisible();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 2（方位與裝備箱）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-stage2.png`),
+    });
+
+    // U4 關卡 3：Where's 尋寶雷達站（完整驗證問句、答句、教室熱區尋寶）
+    await page.goto('/?r=e4s3#/unit/english-4a-unit04/stage/stage-3');
+    await page.locator('#btn-mission-start').click();
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 3（組問句）`, true);
+    const u4qToks = JSON.parse(
+      (await page.getByTestId('eng4-stage3-board').getAttribute('data-expected-tokens'))!
+    ) as string[];
+    for (const tok of u4qToks) {
+      await page.locator(`[data-testid^="eng4-s3-tok-"][data-token="${tok}"]`).click();
+    }
+    await page.locator('#btn-submit-eng4-stage3').click();
+    await page.locator('#btn-next-eng4-stage3').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 3（看圖組答句）`, true);
+    const u4aToks = JSON.parse(
+      (await page.getByTestId('eng4-stage3-board').getAttribute('data-expected-tokens'))!
+    ) as string[];
+    for (const tok of u4aToks) {
+      await page.locator(`[data-testid^="eng4-s3-tok-"][data-token="${tok}"]`).click();
+    }
+    await page.locator('#btn-submit-eng4-stage3').click();
+    await page.locator('#btn-next-eng4-stage3').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 3（教室熱區尋寶）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-stage3-hunt.png`),
+    });
+
+    // U4 關卡 4：地震防災演練指揮官（驗證排序、掩蔽熱區、安全巡檢）
+    await page.goto('/?r=e4s4#/unit/english-4a-unit04/stage/stage-4');
+    await page.locator('#btn-mission-start').click();
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 4（三步驟排序）`, true);
+    await page.getByTestId('eng4-s4-drill-drop').click();
+    await page.getByTestId('eng4-s4-drill-cover').click();
+    await page.getByTestId('eng4-s4-drill-hold_on').click();
+    await page.locator('#btn-submit-eng4-stage4').click();
+    await page.locator('#btn-next-eng4-stage4').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 4（安全掩蔽熱區）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-stage4-shelter.png`),
+    });
+    await page.getByTestId('eng4-s4-zone-under_desk').click();
+    await page.locator('[data-testid^="eng4-s4-cmd-"][data-correct="true"]').click();
+    await page.locator('#btn-submit-eng4-stage4').click();
+    await page.locator('#btn-next-eng4-stage4').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 4（安全巡檢）`, true);
+
+    // U4 關卡 5：英語防災總監邏輯挑戰室（完整走訪 a / b / c 三題型）
+    await page.goto('/?r=e4s5#/unit/english-4a-unit04/stage/stage-5');
+    await page.locator('#btn-mission-start').click();
+    await page.getByTestId('eng4-s5-verdict-wrong').click();
+    await page.locator('[data-testid^="eng4-s5-reason-"][data-correct="true"]').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 5(a) 抓錯法庭`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-stage5-myth.png`),
+    });
+    await page.locator('#btn-submit-eng4-stage5').click();
+    await page.locator('#btn-next-eng4-stage5').click();
+
+    const eng4Elim = page.getByTestId('eng4-s5-elimination');
+    const eng4CorrectSpot = (await eng4Elim.getAttribute('data-correct-spot'))!;
+    const eng4FirstWrong = page.locator('[data-testid^="eng4-s5-card-"][data-correct="false"]').first();
+    const eng4WrongId = (await eng4FirstWrong.getAttribute('data-testid'))!.replace('eng4-s5-card-', '');
+    await page.getByTestId(`eng4-s5-elim-${eng4WrongId}`).click();
+    await page.getByTestId(`eng4-s5-pick-${eng4CorrectSpot}`).click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 5(b) 線索排除`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-stage5-elim.png`),
+    });
+    await page.locator('#btn-submit-eng4-stage5').click();
+    await page.locator('#btn-next-eng4-stage5').click();
+
+    const depSample = JSON.parse(
+      (await page.getByTestId('eng4-s5-deploy').getAttribute('data-sample'))!
+    ) as Record<'helmet' | 'flashlight' | 'water', string>;
+    for (const item of ['helmet', 'flashlight', 'water'] as const) {
+      await page.getByTestId(`eng4-s5-supply-${item}`).click();
+      await page.getByTestId(`eng4-s5-dep-spot-${depSample[item]}`).click();
+    }
+    await expect(page.getByTestId('eng4-s5-deploy')).not.toContainText('通過！');
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 5(c) 物資部署`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-stage5-deploy.png`),
     });
 
     // 1b. 英語 Unit 3《Be Honest》失物招領偵探社大廳 ＋ 全 5 關單屏零捲動、零自動播放與零 Tooltip
