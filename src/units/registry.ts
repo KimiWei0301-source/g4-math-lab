@@ -7,6 +7,13 @@ import { Stage2LostFoundSorter } from './english-4a-unit03/stages/Stage2LostFoun
 import { Stage3DistanceRadar } from './english-4a-unit03/stages/Stage3DistanceRadar';
 import { Stage4HonestDialogue } from './english-4a-unit03/stages/Stage4HonestDialogue';
 import { Stage5DetectiveLogicLab } from './english-4a-unit03/stages/Stage5DetectiveLogicLab';
+import { englishUnit04Manifest } from './english-4a-unit04';
+import { EnglishUnit04Hub } from './english-4a-unit04/EnglishUnit04Hub';
+import { Stage1MagicOWorkshop } from './english-4a-unit04/stages/Stage1MagicOWorkshop';
+import { Stage2ClassroomPrepositions } from './english-4a-unit04/stages/Stage2ClassroomPrepositions';
+import { Stage3WhereTreasureRadar } from './english-4a-unit04/stages/Stage3WhereTreasureRadar';
+import { Stage4EarthquakeCommander } from './english-4a-unit04/stages/Stage4EarthquakeCommander';
+import { Stage5SafetyLogicLab } from './english-4a-unit04/stages/Stage5SafetyLogicLab';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { DeepThinkingHub } from './math-4a-deep-thinking/DeepThinkingHub';
 import { Stage1VariableRadar } from './math-4a-deep-thinking/stages/Stage1VariableRadar';
@@ -218,6 +225,17 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-5': Stage5DetectiveLogicLab,
     },
   },
+  {
+    manifest: englishUnit04Manifest,
+    HubComponent: EnglishUnit04Hub,
+    stageComponents: {
+      'stage-1': Stage1MagicOWorkshop,
+      'stage-2': Stage2ClassroomPrepositions,
+      'stage-3': Stage3WhereTreasureRadar,
+      'stage-4': Stage4EarthquakeCommander,
+      'stage-5': Stage5SafetyLogicLab,
+    },
+  },
 ];
 
 export interface UpcomingUnitSlot {
@@ -231,7 +249,7 @@ export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
   { id: 'math-4a-km', subject: 'math', subjectLabel: '數學', title: '公里與複名數' },
   { id: 'science-4b-water', subject: 'science', subjectLabel: '自然', title: '水的移動' },
   { id: 'social-4b-industry', subject: 'social', subjectLabel: '社會', title: '家鄉產業與交通' },
-  { id: 'english-4a-unit04', subject: 'english', subjectLabel: '英語', title: 'Unit 4: Earthquake Drill' },
+  { id: 'english-4b-future', subject: 'english', subjectLabel: '英語', title: '四下單元' },
 ];
 
 export function getRegisteredUnit(unitId: string): RegisteredUnitEntry | undefined {

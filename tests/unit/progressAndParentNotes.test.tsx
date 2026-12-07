@@ -205,6 +205,11 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     initial = recordStageMistake(initial, 'english-4a-unit03', 'stage-4', 'eng3_s4_yes_contraction_trap');
     initial = recordStageEnter(initial, 'english-4a-unit03', 'stage-1');
     initial = recordStageComplete(initial, 'english-4a-unit03', 'stage-1');
+    initial = recordStageEnter(initial, 'english-4a-unit04', 'stage-2');
+    initial = recordStageMistake(initial, 'english-4a-unit04', 'stage-2', 'eng4_s2_wrong_prep');
+    initial = recordStageMistake(initial, 'english-4a-unit04', 'stage-2', 'eng4_s2_wrong_prep');
+    initial = recordStageEnter(initial, 'english-4a-unit04', 'stage-4');
+    initial = recordStageComplete(initial, 'english-4a-unit04', 'stage-4');
     saveProgressStore(initial);
 
     render(
@@ -263,14 +268,23 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('開齋節');
 
-    // 切換至「英語（康軒四上）」科目分頁，驗證 Unit 3 關卡 4 熱點、關卡 1 已過關與縮寫陪聊句
+    // 切換至「英語（康軒四上）」科目分頁，同時顯示 Unit 3 與 Unit 4 雙分頁
     fireEvent.click(screen.getByTestId('parent-subject-tab-english'));
     expect(screen.getByTestId('parent-tab-english-4a-unit03')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-english-4a-unit04')).toBeInTheDocument();
     expect(screen.getByTestId('parent-stage-row-stage-1')).toHaveTextContent('已過關');
     expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('誠實偵探對話台');
     expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('misconception-card-stage-4')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-4')).toHaveTextContent('不能縮寫');
+
+    // 切換至英語 Unit 4《Earthquake Drill》分頁，驗證關卡 2 熱點、關卡 4 已過關與方位陪聊句
+    fireEvent.click(screen.getByTestId('parent-tab-english-4a-unit04'));
+    expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('已過關');
+    expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('教室方位與防災裝備箱');
+    expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('累計試錯：2 次');
+    expect(screen.getByTestId('misconception-card-stage-2')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-2')).toHaveTextContent('馬克杯');
 
     // 切回「數學（康軒四上）」完整顯示 6 個分頁（第 6～10 單元 ＋ 數學深度思考館）
     fireEvent.click(screen.getByTestId('parent-subject-tab-math'));
