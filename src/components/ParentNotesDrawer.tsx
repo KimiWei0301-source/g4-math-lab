@@ -223,11 +223,11 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
               </button>
             </div>
 
-            {/* 第一層：三科科目切換列（數學｜自然｜社會） */}
+            {/* 第一層：四科科目切換列（數學｜自然｜社會｜英語，對稱 2×2 不截斷） */}
             {availableSubjects.length > 1 && (
               <div
                 data-testid="parent-subject-tabs"
-                className="px-4 py-2.5 bg-slate-800 border-b border-slate-700 grid grid-cols-3 gap-1.5 shrink-0"
+                className="px-4 py-2.5 bg-slate-800 border-b border-slate-700 grid grid-cols-2 gap-1.5 shrink-0"
               >
                 {availableSubjects.map((subj) => {
                   const isActive = subj.id === selectedSubject;

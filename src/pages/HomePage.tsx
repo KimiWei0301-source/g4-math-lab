@@ -3,15 +3,18 @@ import {
   ArrowLeft,
   Award,
   ChevronRight,
+  Clock,
   Compass,
   FlaskConical,
   Landmark,
+  Languages,
   Layers,
   Sparkles,
 } from 'lucide-react';
 import { ParentNotesDrawer } from '../components/ParentNotesDrawer';
 import { useProgress } from '../storage/ProgressContext';
 import type { SubjectId } from '../types/unit';
+import { DetectiveClubEmblemGraphic } from '../units/english-4a-unit03/components/EnglishUnit03Badges';
 import { SUBJECT_CATALOG } from '../units/manifests';
 import { DeepThinkingEmblemGraphic } from '../units/math-4a-deep-thinking/components/DeepThinkingBadges';
 import { SpiritShieldEmblemGraphic } from '../units/math-4a-unit06/components/ShieldBadges';
@@ -26,7 +29,7 @@ import { HeritageEmblemGraphic } from '../units/social-4a-unit03/components/Soci
 import { CalendarCuratorEmblemGraphic } from '../units/social-4a-unit04/components/CalendarBadges';
 
 export interface HomePageProps {
-  /** null 表示位於三科全能學習大廳；指定 unitId 時顯示該單元專屬大廳 */
+  /** null 表示位於四科全能學習大廳；指定 unitId 時顯示該單元專屬大廳 */
   activeUnitId: string | null;
   activeSubject: SubjectId;
   onSelectSubject: (subject: SubjectId) => void;
@@ -46,6 +49,7 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   'science-4a-unit04': '4. 電路好好玩',
   'social-4a-unit03': '3. 信仰與老街',
   'social-4a-unit04': '4. 作息與節慶',
+  'english-4a-unit03': 'U3. Be Honest',
 };
 
 /**
@@ -89,7 +93,8 @@ export const HomePage: React.FC<HomePageProps> = ({
     0
   );
 
-  const isSpaciousCard = activeSubject === 'science' || activeSubject === 'social';
+  const isSpaciousCard =
+    activeSubject === 'science' || activeSubject === 'social' || activeSubject === 'english';
 
   return (
     <div
@@ -97,8 +102,8 @@ export const HomePage: React.FC<HomePageProps> = ({
       className="min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex flex-col bg-slate-100 select-none"
     >
       {/* 頂部全站導覽列 */}
-      <header className="h-[68px] shrink-0 bg-slate-900 text-white px-4 lg:px-5 flex items-center justify-between gap-2 border-b-2 border-slate-800">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <header className="h-[68px] shrink-0 bg-slate-900 text-white px-3 lg:px-4 xl:px-5 flex items-center justify-between gap-2 border-b-2 border-slate-800">
+        <div className="flex items-center gap-2 min-w-0">
           {currentEntry ? (
             <button
               id="btn-back-lobby"
@@ -111,32 +116,33 @@ export const HomePage: React.FC<HomePageProps> = ({
               <span>學習大廳</span>
             </button>
           ) : (
-            <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-xs shrink-0">
-              <Compass className="w-6 h-6" />
+            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-xs shrink-0">
+              <Compass className="w-5 h-5 xl:w-6 xl:h-6" />
             </div>
           )}
 
           <div className="min-w-0">
-            <h1 className="text-base lg:text-lg font-black tracking-wide leading-tight truncate">
+            <h1 className="text-sm xl:text-lg font-black tracking-wide leading-tight truncate">
               小四跨科互動學習網
             </h1>
-            <p className="text-[11px] text-slate-300 font-bold truncate">
-              108 課綱數學＋自然＋社會・動手探究不死背
+            <p className="text-[10.5px] xl:text-[11px] text-slate-300 font-bold truncate">
+              108 課綱四科探究・動手不死背
             </p>
           </div>
         </div>
 
-        {/* 學習大廳時：頂部顯示清楚的「數學｜自然｜社會」三科切換分頁（無過渡延遲以維持即時視覺同步） */}
+        {/* 學習大廳時：頂部顯示「數學｜自然｜社會｜英語」四科切換分頁（確保 1024px 零水平溢出） */}
         {!currentEntry && (
           <nav
             aria-label="跨科學習分頁"
             data-testid="lobby-subject-tabs"
-            className="flex items-center gap-1.5 xl:gap-2 shrink-0"
+            className="flex items-center gap-1 xl:gap-2 shrink-0"
           >
             {SUBJECT_CATALOG.map((subj) => {
               const isActive = subj.id === activeSubject;
               const isScience = subj.id === 'science';
               const isSocial = subj.id === 'social';
+              const isEnglish = subj.id === 'english';
               return (
                 <button
                   key={subj.id}
@@ -144,22 +150,26 @@ export const HomePage: React.FC<HomePageProps> = ({
                   data-testid={`subject-tab-${subj.id}`}
                   type="button"
                   onClick={() => onSelectSubject(subj.id)}
-                  className={`touch-target px-3 xl:px-4 py-2 rounded-xl text-xs xl:text-sm font-black flex items-center gap-1.5 cursor-pointer border-2 whitespace-nowrap ${
+                  className={`touch-target px-2.5 xl:px-3.5 py-2 rounded-xl text-[11.5px] xl:text-sm font-black flex items-center gap-1 xl:gap-1.5 cursor-pointer border-2 whitespace-nowrap ${
                     isActive
-                      ? isSocial
-                        ? 'bg-orange-400 text-slate-950 border-orange-200 shadow-xs'
-                        : isScience
-                          ? 'bg-teal-400 text-slate-950 border-teal-200 shadow-xs'
-                          : 'bg-amber-400 text-slate-950 border-amber-200 shadow-xs'
+                      ? isEnglish
+                        ? 'bg-indigo-400 text-slate-950 border-indigo-200 shadow-xs'
+                        : isSocial
+                          ? 'bg-orange-400 text-slate-950 border-orange-200 shadow-xs'
+                          : isScience
+                            ? 'bg-teal-400 text-slate-950 border-teal-200 shadow-xs'
+                            : 'bg-amber-400 text-slate-950 border-amber-200 shadow-xs'
                       : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
                   }`}
                 >
-                  {isSocial ? (
-                    <Landmark className="w-4 h-4 shrink-0" />
+                  {isEnglish ? (
+                    <Languages className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
+                  ) : isSocial ? (
+                    <Landmark className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                   ) : isScience ? (
-                    <FlaskConical className="w-4 h-4 shrink-0" />
+                    <FlaskConical className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                   ) : (
-                    <Layers className="w-4 h-4 shrink-0" />
+                    <Layers className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                   )}
                   <span>{subj.shortTabLabel}</span>
                 </button>
@@ -215,11 +225,11 @@ export const HomePage: React.FC<HomePageProps> = ({
           </nav>
         )}
 
-        {/* 右上角三科雙層「家長小筆記」按鈕 */}
+        {/* 右上角四科雙層「家長小筆記」按鈕 */}
         <ParentNotesDrawer unit={defaultDrawerManifest} />
       </header>
 
-      {/* 中央主舞台：三科學習大廳 或 單一單元大廳 */}
+      {/* 中央主舞台：四科學習大廳 或 單一單元大廳 */}
       <main className="flex-1 min-h-0 px-4 lg:px-5 py-2 flex items-center justify-center">
         {currentEntry ? (
           <currentEntry.HubComponent
@@ -235,32 +245,38 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* 歡迎大廳橫幅（依目前科目動態切換主題） */}
             <section
               className={`bg-slate-900 text-white rounded-3xl px-5 py-2 border-2 flex items-center justify-between gap-4 shrink-0 ${
-                activeSubject === 'social'
-                  ? 'border-orange-500/80'
-                  : activeSubject === 'science'
-                    ? 'border-teal-500/80'
-                    : 'border-slate-800'
+                activeSubject === 'english'
+                  ? 'border-indigo-500/85'
+                  : activeSubject === 'social'
+                    ? 'border-orange-500/80'
+                    : activeSubject === 'science'
+                      ? 'border-teal-500/80'
+                      : 'border-slate-800'
               }`}
             >
               <div className="space-y-0.5">
                 <div
                   className={`inline-flex items-center gap-1.5 text-xs font-black px-3 py-0.5 rounded-full ${
-                    activeSubject === 'social'
-                      ? 'bg-orange-400 text-slate-950'
-                      : activeSubject === 'science'
-                        ? 'bg-teal-400 text-slate-950'
-                        : 'bg-amber-400 text-slate-950'
+                    activeSubject === 'english'
+                      ? 'bg-indigo-400 text-slate-950'
+                      : activeSubject === 'social'
+                        ? 'bg-orange-400 text-slate-950'
+                        : activeSubject === 'science'
+                          ? 'bg-teal-400 text-slate-950'
+                          : 'bg-amber-400 text-slate-950'
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{activeSubjectMeta.bannerTagline}</span>
                 </div>
                 <h2 className="text-xl lg:text-2xl font-black tracking-tight">
-                  {activeSubject === 'social'
-                    ? '歡迎來到家鄉文化時空探索館！'
-                    : activeSubject === 'science'
-                      ? '歡迎來到自然科學探索基地！'
-                      : '今天想挑戰哪一座學習基地？'}
+                  {activeSubject === 'english'
+                    ? 'Welcome! 歡迎來到英語互動偵探社！'
+                    : activeSubject === 'social'
+                      ? '歡迎來到家鄉文化時空探索館！'
+                      : activeSubject === 'science'
+                        ? '歡迎來到自然科學探索基地！'
+                        : '今天想挑戰哪一座學習基地？'}
                 </h2>
                 <p className="text-xs lg:text-sm text-slate-300 font-medium">
                   {activeSubjectMeta.bannerDescription}
@@ -278,7 +294,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </section>
 
-            {/* 科目單元格網：數學對稱 3+3（鎖 2 列，第 6 張為金色特別館）；自然雙單元；社會雙單元 */}
+            {/* 科目單元格網：數學對稱 3+3；自然雙單元；社會雙單元；英語 Unit 3 主卡＋Unit 4 預告槽 */}
             <section
               aria-label={`${activeSubjectMeta.label}已開放學習單元`}
               className={`grid grid-cols-1 md:grid-cols-6 gap-2.5 flex-1 min-h-0 ${
@@ -295,55 +311,60 @@ export const HomePage: React.FC<HomePageProps> = ({
                 const isSpecialHall = manifest.themeKey === 'deepthink';
 
                 const themeStyle =
-                  manifest.themeKey === 'deepthink'
+                  manifest.themeKey === 'detective'
                     ? {
-                        card: 'bg-gradient-to-br from-amber-50 via-yellow-50/90 to-amber-200/75 border-amber-500 hover:border-amber-800 shadow-[0_4px_0_#b45309] ring-1 ring-amber-300/80',
-                        cta: 'bg-amber-700 group-hover:bg-amber-600',
+                        card: 'bg-gradient-to-br from-white via-indigo-50/60 to-violet-100/55 border-indigo-500 hover:border-indigo-900 shadow-[0_5px_0_#4338ca]',
+                        cta: 'bg-indigo-700 group-hover:bg-indigo-600',
                       }
-                    : manifest.themeKey === 'shield'
+                    : manifest.themeKey === 'deepthink'
                       ? {
-                          card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
-                          cta: 'bg-violet-700 group-hover:bg-violet-600',
+                          card: 'bg-gradient-to-br from-amber-50 via-yellow-50/90 to-amber-200/75 border-amber-500 hover:border-amber-800 shadow-[0_4px_0_#b45309] ring-1 ring-amber-300/80',
+                          cta: 'bg-amber-700 group-hover:bg-amber-600',
                         }
-                      : manifest.themeKey === 'timing'
+                      : manifest.themeKey === 'shield'
                         ? {
-                            card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
-                            cta: 'bg-sky-700 group-hover:bg-sky-600',
+                            card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
+                            cta: 'bg-violet-700 group-hover:bg-violet-600',
                           }
-                        : manifest.themeKey === 'baseball'
+                        : manifest.themeKey === 'timing'
                           ? {
-                              card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
-                              cta: 'bg-emerald-700 group-hover:bg-emerald-600',
+                              card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
+                              cta: 'bg-sky-700 group-hover:bg-sky-600',
                             }
-                          : manifest.themeKey === 'charts'
+                          : manifest.themeKey === 'baseball'
                             ? {
-                                card: 'bg-gradient-to-br from-white via-orange-50/45 to-amber-100/55 border-orange-400 hover:border-orange-700 shadow-[0_4px_0_#c2410c]',
-                                cta: 'bg-orange-600 group-hover:bg-orange-500',
+                                card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
+                                cta: 'bg-emerald-700 group-hover:bg-emerald-600',
                               }
-                            : manifest.themeKey === 'optics'
+                            : manifest.themeKey === 'charts'
                               ? {
-                                  card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
-                                  cta: 'bg-teal-700 group-hover:bg-teal-600',
+                                  card: 'bg-gradient-to-br from-white via-orange-50/45 to-amber-100/55 border-orange-400 hover:border-orange-700 shadow-[0_4px_0_#c2410c]',
+                                  cta: 'bg-orange-600 group-hover:bg-orange-500',
                                 }
-                              : manifest.themeKey === 'circuits'
+                              : manifest.themeKey === 'optics'
                                 ? {
-                                    card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
-                                    cta: 'bg-blue-700 group-hover:bg-blue-600',
+                                    card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
+                                    cta: 'bg-teal-700 group-hover:bg-teal-600',
                                   }
-                                : manifest.themeKey === 'heritage'
+                                : manifest.themeKey === 'circuits'
                                   ? {
-                                      card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
-                                      cta: 'bg-amber-800 group-hover:bg-amber-700',
+                                      card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
+                                      cta: 'bg-blue-700 group-hover:bg-blue-600',
                                     }
-                                  : manifest.themeKey === 'calendar'
+                                  : manifest.themeKey === 'heritage'
                                     ? {
-                                        card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
-                                        cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                        card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
+                                        cta: 'bg-amber-800 group-hover:bg-amber-700',
                                       }
-                                    : {
-                                        card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
-                                        cta: 'bg-red-600 group-hover:bg-red-500',
-                                      };
+                                    : manifest.themeKey === 'calendar'
+                                      ? {
+                                          card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
+                                          cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                        }
+                                      : {
+                                          card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
+                                          cta: 'bg-red-600 group-hover:bg-red-500',
+                                        };
 
                 return (
                   <button
@@ -377,7 +398,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                         </div>
 
                         <div className="shrink-0">
-                          {manifest.themeKey === 'deepthink' ? (
+                          {manifest.themeKey === 'detective' ? (
+                            <DetectiveClubEmblemGraphic className="w-14 h-14" />
+                          ) : manifest.themeKey === 'deepthink' ? (
                             <DeepThinkingEmblemGraphic className="w-9 h-9" />
                           ) : manifest.themeKey === 'shield' ? (
                             <SpiritShieldEmblemGraphic className="w-9 h-9" />
@@ -448,22 +471,49 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 );
               })}
+
+              {/* 英語分頁右側預留：Unit 4《Earthquake Drill》預告虛線槽 */}
+              {activeSubject === 'english' && (
+                <div
+                  data-testid="english-upcoming-card"
+                  aria-label="即將推出：Unit 4 Earthquake Drill"
+                  className="md:col-span-3 rounded-3xl border-2 border-dashed border-indigo-300 bg-white/75 px-6 py-5 flex flex-col items-center justify-center text-center gap-3"
+                >
+                  <div className="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center border-2 border-indigo-200">
+                    <Clock className="w-7 h-7" />
+                  </div>
+                  <div className="space-y-1 max-w-sm">
+                    <span className="inline-block text-xs font-black bg-indigo-100 text-indigo-800 px-3 py-0.5 rounded-full">
+                      即將推出・Wonder World 3 預告槽
+                    </span>
+                    <h3 className="text-xl font-black text-slate-800">
+                      Unit 4《Earthquake Drill》
+                    </h3>
+                    <p className="text-sm font-bold text-slate-500 leading-relaxed">
+                      防災演練英語互動基地籌備中！未來將延續手動英文小喇叭、Phonics 拼讀、生活句型與偵探邏輯挑戰室。
+                    </p>
+                  </div>
+                  <span className="text-xs font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3.5 py-1 rounded-full">
+                    敬請期待（籌備中）
+                  </span>
+                </div>
+              )}
             </section>
 
             {/* 未來擴充預留列 */}
             <section
               aria-label="即將推出的未來單元"
-              className="bg-white rounded-2xl border-2 border-slate-200 px-5 py-1.5 flex items-center justify-between gap-3 flex-wrap shrink-0"
+              className="bg-white rounded-2xl border-2 border-slate-200 px-4 py-1.5 flex items-center justify-between gap-2 flex-wrap shrink-0"
             >
-              <span className="text-xs font-black text-slate-600 flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-slate-500" />
+              <span className="text-[11px] xl:text-xs font-black text-slate-600 flex items-center gap-1.5 whitespace-nowrap">
+                <Layers className="w-4 h-4 text-slate-500 shrink-0" />
                 <span>未來擴充預留：</span>
               </span>
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 xl:gap-2 flex-wrap">
                 {UPCOMING_UNITS.map((slot) => (
                   <span
                     key={slot.id}
-                    className="text-xs font-bold text-slate-500 bg-slate-100 border border-slate-200 px-3 py-0.5 rounded-full"
+                    className="text-[11px] xl:text-xs font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full whitespace-nowrap"
                   >
                     {slot.subjectLabel}｜{slot.title}（籌備中）
                   </span>

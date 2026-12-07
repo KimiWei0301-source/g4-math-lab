@@ -1,5 +1,15 @@
 import React from 'react';
-import { ArrowLeft, CalendarDays, FileText, Landmark, Lightbulb, Sun, Wrench, Zap } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarDays,
+  FileText,
+  Landmark,
+  Lightbulb,
+  Search,
+  Sun,
+  Wrench,
+  Zap,
+} from 'lucide-react';
 import type { UnitManifest } from '../types/unit';
 import { ParentNotesDrawer } from './ParentNotesDrawer';
 
@@ -48,6 +58,7 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
   const isHeritage = unit.themeKey === 'heritage';
   const isCalendar = unit.themeKey === 'calendar';
   const isDeepThink = unit.themeKey === 'deepthink';
+  const isDetective = unit.themeKey === 'detective';
 
   return (
     <div
@@ -71,17 +82,19 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
               <span
                 className={`text-xs font-black text-white px-2.5 py-1 rounded-lg shrink-0 ${
-                  isDeepThink
-                    ? 'bg-amber-600'
-                    : isCalendar
-                      ? 'bg-rose-800'
-                      : isHeritage
-                        ? 'bg-amber-800'
-                        : isCircuits
-                          ? 'bg-blue-600'
-                          : isScience
-                            ? 'bg-teal-600'
-                            : 'bg-red-600'
+                  isDetective
+                    ? 'bg-indigo-600'
+                    : isDeepThink
+                      ? 'bg-amber-600'
+                      : isCalendar
+                        ? 'bg-rose-800'
+                        : isHeritage
+                          ? 'bg-amber-800'
+                          : isCircuits
+                            ? 'bg-blue-600'
+                            : isScience
+                              ? 'bg-teal-600'
+                              : 'bg-red-600'
                 }`}
               >
                 關卡 {stageNumber}
@@ -141,7 +154,9 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             className={`w-full max-w-4xl rounded-2xl border-2 px-4 py-2 flex items-center gap-3 transition-colors ${FEEDBACK_STYLES[feedbackTone]}`}
           >
             <span className="w-9 h-9 rounded-xl bg-white/90 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
-              {isDeepThink ? (
+              {isDetective ? (
+                <Search className="w-5 h-5 text-indigo-600" />
+              ) : isDeepThink ? (
                 <Lightbulb className="w-5 h-5 text-amber-600" />
               ) : isCalendar ? (
                 <CalendarDays className="w-5 h-5 text-rose-800" />
