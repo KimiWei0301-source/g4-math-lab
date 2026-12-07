@@ -1,4 +1,5 @@
 import type { SubjectMeta, UnitManifest } from '../types/unit';
+import { englishUnit03Manifest } from './english-4a-unit03';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { unit06Manifest } from './math-4a-unit06';
 import { unit07Manifest } from './math-4a-unit07';
@@ -11,7 +12,7 @@ import { socialUnit03Manifest } from './social-4a-unit03';
 import { socialUnit04Manifest } from './social-4a-unit04';
 
 /**
- * 全站三科跨科科目清單（數學｜自然｜社會，模組化結構可隨時擴充新單元）
+ * 全站四科跨科科目清單（數學｜自然｜社會｜英語，模組化結構可隨時擴充新單元）
  */
 export const SUBJECT_CATALOG: SubjectMeta[] = [
   {
@@ -41,13 +42,23 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
     bannerDescription: '從生活難題推理原漢傳統信仰與老街智慧，對照古今作息與雙軌行事曆，懂脈絡不死背！',
     accentColor: '#9a3412',
   },
+  {
+    id: 'english',
+    label: '英語（康軒四上）',
+    publisherLabel: '康軒四上英語',
+    shortTabLabel: '英語（康軒四上）',
+    bannerTagline: '康軒四上英語・Wonder World 3 互動偵探社',
+    bannerDescription: '搭配手動點擊英文小喇叭（不自動播放），動手玩懂魔法靜音 e、文具單字、近遠句型與誠實對話！',
+    accentColor: '#4f46e5',
+  },
 ];
 
 /**
- * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 10 大館／50 枚榮譽徽章）：
+ * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 11 大館／55 枚榮譽徽章）：
  * - 數學（康軒四上）：第 6、7、8、9、10 單元 ＋ 特別館《數學深度思考館》
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
+ * - 英語（康軒四上）：Unit 3《Be Honest》（Wonder World 3）
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -60,4 +71,5 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   scienceUnit04Manifest,
   socialUnit03Manifest,
   socialUnit04Manifest,
+  englishUnit03Manifest,
 ];

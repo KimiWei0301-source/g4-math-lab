@@ -200,6 +200,11 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     initial = recordStageMistake(initial, 'math-4a-deep-thinking', 'stage-4', 'stage4_frac_no_borrow_needed');
     initial = recordStageEnter(initial, 'math-4a-deep-thinking', 'stage-5');
     initial = recordStageComplete(initial, 'math-4a-deep-thinking', 'stage-5');
+    initial = recordStageEnter(initial, 'english-4a-unit03', 'stage-4');
+    initial = recordStageMistake(initial, 'english-4a-unit03', 'stage-4', 'eng3_s4_yes_contraction_trap');
+    initial = recordStageMistake(initial, 'english-4a-unit03', 'stage-4', 'eng3_s4_yes_contraction_trap');
+    initial = recordStageEnter(initial, 'english-4a-unit03', 'stage-1');
+    initial = recordStageComplete(initial, 'english-4a-unit03', 'stage-1');
     saveProgressStore(initial);
 
     render(
@@ -215,11 +220,12 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     });
     fireEvent.pointerUp(triggerBtn);
 
-    // 第一層科目切換列存在「數學」、「自然」、「社會」三科分頁
+    // 第一層科目切換列存在「數學」、「自然」、「社會」、「英語」四科分頁
     expect(screen.getByTestId('parent-subject-tabs')).toBeInTheDocument();
     expect(screen.getByTestId('parent-subject-tab-math')).toBeInTheDocument();
     expect(screen.getByTestId('parent-subject-tab-science')).toBeInTheDocument();
     expect(screen.getByTestId('parent-subject-tab-social')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-subject-tab-english')).toBeInTheDocument();
 
     // 切換至「自然（南一四上）」科目分頁：同時顯示第 3、4 兩個自然單元分頁
     fireEvent.click(screen.getByTestId('parent-subject-tab-science'));
@@ -256,6 +262,15 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('開齋節');
+
+    // 切換至「英語（康軒四上）」科目分頁，驗證 Unit 3 關卡 4 熱點、關卡 1 已過關與縮寫陪聊句
+    fireEvent.click(screen.getByTestId('parent-subject-tab-english'));
+    expect(screen.getByTestId('parent-tab-english-4a-unit03')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-stage-row-stage-1')).toHaveTextContent('已過關');
+    expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('誠實偵探對話台');
+    expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('累計試錯：2 次');
+    expect(screen.getByTestId('misconception-card-stage-4')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-4')).toHaveTextContent('不能縮寫');
 
     // 切回「數學（康軒四上）」完整顯示 6 個分頁（第 6～10 單元 ＋ 數學深度思考館）
     fireEvent.click(screen.getByTestId('parent-subject-tab-math'));

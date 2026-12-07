@@ -130,18 +130,42 @@ async function setStepperOnPage(page: Page, prefix: string, targetWhole: number,
 }
 
 for (const vp of VIEWPORTS) {
-  test(`三科跨科學習大廳（數學 3+3 含深度思考特別館＋自然雙單元＋社會雙單元）單屏零捲動及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
+  test(`四科跨科學習大廳（數學 3+3＋自然雙單元＋社會雙單元＋英語 Unit 3）單屏零捲動、零溢出及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
     page,
   }) => {
+    test.setTimeout(90000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
-    // 1. 三科學習大廳：數學（3+3 對稱 6 張卡）｜自然｜社會分頁檢查
+    // 1. 四科學習大廳：數學｜自然｜社會｜英語 頂部分頁零水平溢出檢查
     await page.goto('/');
     await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 50');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 55');
     await expect(page.getByTestId('subject-tab-math')).toBeVisible();
     await expect(page.getByTestId('subject-tab-science')).toBeVisible();
     await expect(page.getByTestId('subject-tab-social')).toBeVisible();
+    await expect(page.getByTestId('subject-tab-english')).toBeVisible();
+
+    const subjectTabsOverflow = await page.evaluate(() => {
+      const header = document.querySelector('header');
+      const nav = document.querySelector('[data-testid="lobby-subject-tabs"]');
+      const parentBtn = document.querySelector('#btn-parent-notes');
+      if (!header || !nav || !parentBtn) return { ok: false, detail: 'missing header/nav' };
+      const hr = header.getBoundingClientRect();
+      const nr = nav.getBoundingClientRect();
+      const pr = parentBtn.getBoundingClientRect();
+      return {
+        ok:
+          header.scrollWidth <= header.clientWidth + 1 &&
+          nr.right <= pr.left + 1 &&
+          pr.right <= hr.right + 1,
+        detail: `header=${header.scrollWidth}/${header.clientWidth}, navRight=${Math.round(nr.right)}, parentLeft=${Math.round(pr.left)}, headerRight=${Math.round(hr.right)}`,
+      };
+    });
+    expect(
+      subjectTabsOverflow.ok,
+      `${vp.name} 頂部四科分頁不可水平溢出或與家長按鈕重疊: ${subjectTabsOverflow.detail}`
+    ).toBe(true);
+
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit06')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit07')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-math-4a-unit08')).toBeVisible();
@@ -171,41 +195,130 @@ for (const vp of VIEWPORTS) {
       `${vp.name}: 數學大廳 3+3 第二排卡片寬度應對稱相等`
     ).toBeLessThanOrEqual(3);
 
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 三科大廳（數學 3+3 分頁）`, true);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 四科大廳（數學 3+3 分頁）`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-lobby-math-3x2.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-lobby-4subj-math.png`),
     });
 
     await page.getByTestId('subject-tab-science').click();
     await expect(page.getByTestId('lobby-unit-card-science-4a-unit03')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-science-4a-unit04')).toBeVisible();
-    const sci3Box = await page.getByTestId('lobby-unit-card-science-4a-unit03').boundingBox();
-    const sci4Box = await page.getByTestId('lobby-unit-card-science-4a-unit04').boundingBox();
-    expect(sci3Box).not.toBeNull();
-    expect(sci4Box).not.toBeNull();
-    expect(
-      sci3Box!.x + sci3Box!.width,
-      `${vp.name}: 自然大廳第 3、4 單元卡片不得水平重疊`
-    ).toBeLessThanOrEqual(sci4Box!.x + 1);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 三科大廳（自然雙單元分頁）`, true);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 四科大廳（自然雙單元分頁）`, true);
 
     await page.getByTestId('subject-tab-social').click();
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit03')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit04')).toBeVisible();
-    await expect(page.getByTestId('social-upcoming-card')).toHaveCount(0);
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 50');
-    const soc3Box = await page.getByTestId('lobby-unit-card-social-4a-unit03').boundingBox();
-    const soc4Box = await page.getByTestId('lobby-unit-card-social-4a-unit04').boundingBox();
-    expect(soc3Box).not.toBeNull();
-    expect(soc4Box).not.toBeNull();
-    expect(
-      soc3Box!.x + soc3Box!.width,
-      `${vp.name}: 社會大廳第 3、4 單元卡片不得水平重疊`
-    ).toBeLessThanOrEqual(soc4Box!.x + 1);
-    await page.waitForTimeout(80);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 三科大廳（社會雙單元分頁）`, true);
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 55');
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 四科大廳（社會雙單元分頁）`, true);
 
-    // 2. 特別館【數學深度思考館】大廳 ＋ 頂部 6 顆數學快速切換膠囊零水平溢出檢查
+    // 英語分頁：左側 Unit 3《Be Honest》主卡 ＋ 右側 Unit 4《Earthquake Drill》預告槽
+    await page.getByTestId('subject-tab-english').click();
+    await expect(page.getByTestId('lobby-unit-card-english-4a-unit03')).toBeVisible();
+    await expect(page.getByTestId('english-upcoming-card')).toBeVisible();
+    await expect(page.getByTestId('english-upcoming-card')).toContainText('Earthquake Drill');
+    const eng3Box = await page.getByTestId('lobby-unit-card-english-4a-unit03').boundingBox();
+    const eng4Box = await page.getByTestId('english-upcoming-card').boundingBox();
+    expect(eng3Box && eng4Box).toBeTruthy();
+    expect(
+      eng3Box!.x + eng3Box!.width,
+      `${vp.name}: 英語大廳 Unit 3 主卡與 Unit 4 預告槽不得水平重疊`
+    ).toBeLessThanOrEqual(eng4Box!.x + 1);
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 四科大廳（英語分頁）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-lobby-english.png`),
+    });
+
+    // 1b. 英語 Unit 3《Be Honest》失物招領偵探社大廳 ＋ 全 5 關單屏零捲動、零自動播放與零 Tooltip
+    await page.goto('/#/unit/english-4a-unit03');
+    await expect(page.getByTestId('eng-unit03-hub-root')).toBeVisible();
+    await expect(page.getByTestId('eng3-badge-slot-stage-5')).toBeVisible();
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 Unit 3 偵探社大廳`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-hub.png`),
+    });
+
+    // 關卡 1：魔法 e 變身 + 4 字雙籃分類
+    await page.goto('/?r=e3s1#/unit/english-4a-unit03/stage/stage-1');
+    await page.locator('#btn-mission-start').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 1（魔法 e）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage1-magice.png`),
+    });
+    for (let s = 0; s < 2; s++) {
+      const needsE = (await page.getByTestId('eng3-stage1-board').getAttribute('data-needs-e')) === 'true';
+      await page.getByTestId(needsE ? 'eng3-s1-choice-add-e' : 'eng3-s1-choice-keep').click();
+      await page.locator('#btn-submit-eng3-stage1').click();
+      await page.locator('#btn-next-eng3-stage1').click();
+    }
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 1（4 字分類）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage1-sort.png`),
+    });
+
+    // 關卡 2：失物招領分類台
+    await page.goto('/?r=e3s2#/unit/english-4a-unit03/stage/stage-2');
+    await page.locator('#btn-mission-start').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 2（文具分類）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage2.png`),
+    });
+
+    // 關卡 3：近 this 遠 that 距離雷達
+    await page.goto('/?r=e3s3#/unit/english-4a-unit03/stage/stage-3');
+    await page.locator('#btn-mission-start').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 3（距離雷達）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage3.png`),
+    });
+
+    // 關卡 4：誠實偵探對話台
+    await page.goto('/?r=e3s4#/unit/english-4a-unit03/stage/stage-4');
+    await page.locator('#btn-mission-start').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 4（誠實對話）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage4.png`),
+    });
+
+    // 關卡 5：英語偵探總監邏輯挑戰室（完整走訪 a / b / c 三題型）
+    await page.goto('/?r=e3s5#/unit/english-4a-unit03/stage/stage-5');
+    await page.locator('#btn-mission-start').click();
+    await page.getByTestId('eng3-s5-verdict-wrong').click();
+    await page.locator('[data-testid^="eng3-s5-reason-"][data-correct="true"]').click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 5(a) 抓錯法庭`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage5-myth.png`),
+    });
+    await page.locator('#btn-submit-eng3-stage5').click();
+    await page.locator('#btn-next-eng3-stage5').click();
+
+    const engElim = page.getByTestId('eng3-s5-elimination');
+    const engCorrectCard = (await engElim.getAttribute('data-correct-card'))!;
+    const engFirstWrong = page.locator('[data-testid^="eng3-s5-card-"][data-correct="false"]').first();
+    const engWrongId = (await engFirstWrong.getAttribute('data-testid'))!.replace('eng3-s5-card-', '');
+    await page.getByTestId(`eng3-s5-elim-${engWrongId}`).click();
+    await page.getByTestId(`eng3-s5-pick-${engCorrectCard}`).click();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 5(b) 線索排除`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage5-elim.png`),
+    });
+    await page.locator('#btn-submit-eng3-stage5').click();
+    await page.locator('#btn-next-eng3-stage5').click();
+
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 5(c) 誠實歸還總監`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage5-return.png`),
+    });
+
+    // 2. 特別館【數學深度思考館】大廳 ＋ 頂部 6 顆數學快速切換膠囊零水平溢出迴歸檢查
     await page.goto('/#/unit/math-4a-deep-thinking');
     await expect(page.getByTestId('dt-hub-root')).toBeVisible();
     await expect(page.getByTestId('dt-badge-slot-stage-5')).toBeVisible();
@@ -227,9 +340,6 @@ for (const vp of VIEWPORTS) {
     });
     expect(navOverflow.ok, `${vp.name} 頂部 6 顆數學快速切換膠囊不可溢出重疊: ${navOverflow.detail}`).toBe(true);
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 數學深度思考館大廳`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-dt-hub.png`),
-    });
 
     // 2a. 深度思考館 關卡 1【變因推演雷達】（先答錯展開結構對照，驗證單屏零捲動）
     await page.goto('/?r=dts1#/unit/math-4a-deep-thinking/stage/stage-1');

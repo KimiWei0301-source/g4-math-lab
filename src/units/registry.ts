@@ -1,5 +1,12 @@
 import type { ComponentType } from 'react';
 import type { SubjectId, UnitManifest } from '../types/unit';
+import { englishUnit03Manifest } from './english-4a-unit03';
+import { EnglishUnit03Hub } from './english-4a-unit03/EnglishUnit03Hub';
+import { Stage1MagicEWorkshop } from './english-4a-unit03/stages/Stage1MagicEWorkshop';
+import { Stage2LostFoundSorter } from './english-4a-unit03/stages/Stage2LostFoundSorter';
+import { Stage3DistanceRadar } from './english-4a-unit03/stages/Stage3DistanceRadar';
+import { Stage4HonestDialogue } from './english-4a-unit03/stages/Stage4HonestDialogue';
+import { Stage5DetectiveLogicLab } from './english-4a-unit03/stages/Stage5DetectiveLogicLab';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { DeepThinkingHub } from './math-4a-deep-thinking/DeepThinkingHub';
 import { Stage1VariableRadar } from './math-4a-deep-thinking/stages/Stage1VariableRadar';
@@ -200,6 +207,17 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-5': Stage5CuratorLogicLab,
     },
   },
+  {
+    manifest: englishUnit03Manifest,
+    HubComponent: EnglishUnit03Hub,
+    stageComponents: {
+      'stage-1': Stage1MagicEWorkshop,
+      'stage-2': Stage2LostFoundSorter,
+      'stage-3': Stage3DistanceRadar,
+      'stage-4': Stage4HonestDialogue,
+      'stage-5': Stage5DetectiveLogicLab,
+    },
+  },
 ];
 
 export interface UpcomingUnitSlot {
@@ -210,9 +228,10 @@ export interface UpcomingUnitSlot {
 }
 
 export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
-  { id: 'math-4a-km', subject: 'math', subjectLabel: '數學擴充預留', title: '公里與複名數' },
-  { id: 'science-4b-water', subject: 'science', subjectLabel: '自然四下預留', title: '水的移動與毛細現象' },
-  { id: 'social-4b-industry', subject: 'social', subjectLabel: '社會四下預留', title: '家鄉的產業與交通' },
+  { id: 'math-4a-km', subject: 'math', subjectLabel: '數學', title: '公里與複名數' },
+  { id: 'science-4b-water', subject: 'science', subjectLabel: '自然', title: '水的移動' },
+  { id: 'social-4b-industry', subject: 'social', subjectLabel: '社會', title: '家鄉產業與交通' },
+  { id: 'english-4a-unit04', subject: 'english', subjectLabel: '英語', title: 'Unit 4: Earthquake Drill' },
 ];
 
 export function getRegisteredUnit(unitId: string): RegisteredUnitEntry | undefined {
