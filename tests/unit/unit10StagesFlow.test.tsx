@@ -8,6 +8,7 @@ import { Stage2BarDrawer } from '../../src/units/math-4a-unit10/stages/Stage2Bar
 import { Stage3PitchLineChart } from '../../src/units/math-4a-unit10/stages/Stage3PitchLineChart';
 import { Stage4GroupedRivalry } from '../../src/units/math-4a-unit10/stages/Stage4GroupedRivalry';
 import { Stage5GmLogicLab } from '../../src/units/math-4a-unit10/stages/Stage5GmLogicLab';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function typeIntOnPad(prefix: string, num: number) {
   for (const ch of String(num)) {
@@ -173,7 +174,7 @@ describe('第 10 單元《統計圖》五大關卡整合測試（零 Tooltip、�
     expect(screen.getByTestId('rule-banner-overlay')).toBeInTheDocument();
   });
 
-  it('關卡 5【球團總經理邏輯挑戰室】：驗證抓錯偵探、墨水倒推、訓練規劃送出前不代算與家長紀錄', () => {
+  it('關卡 5【球團總經理邏輯挑戰室】：驗證動態 5 選 3 輪替（新思維交替、零 Tooltip、既有抓錯/倒推、訓練規劃不代算）與家長紀錄', () => {
     const { container } = render(
       <ProgressProvider>
         <Stage5GmLogicLab unit={unit10Manifest} onBackToHub={vi.fn()} />
@@ -183,28 +184,34 @@ describe('第 10 單元《統計圖》五大關卡整合測試（零 Tooltip、�
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
     assertZeroSvgTooltips(container);
 
-    // 題型 1：菜鳥播報員抓錯偵探
-    fireEvent.click(screen.getByTestId('u10-s5-verdict-false'));
-    for (let i = 0; i < 3; i++) {
-      const btn = screen.getByTestId(`u10-s5-reason-${i}`);
-      if (btn.getAttribute('data-correct') === 'true') {
-        fireEvent.click(btn);
-        break;
-      }
-    }
-    fireEvent.click(screen.getByRole('button', { name: '送出抓錯報告' }));
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('總經理抓錯成功');
-    fireEvent.click(screen.getByRole('button', { name: '下一題：墨水汙損數據倒推' }));
+    // 題型 1：新思維機制（3 問猜真相 或 矛盾法庭）
+    const firstNewKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-u10-stage5',
+      nextBtnId: 'btn-next-u10-stage5',
+    });
 
-    // 題型 2：墨水汙損數據倒推
+    // 題型 2：既有邏輯題（播報員抓錯偵探 或 墨水汙損數據倒推）
     assertZeroSvgTooltips(container);
-    const inkAns = Number(screen.getByTestId('u10-s5-ink').getAttribute('data-answer'));
-    typeIntOnPad('u10-s5-numpad', inkAns);
-    fireEvent.click(screen.getByRole('button', { name: '還原缺漏數據' }));
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('墨水還原成功');
-    fireEvent.click(screen.getByRole('button', { name: '下一題：訓練目標長條圖規劃' }));
+    if (screen.queryByTestId('u10-s5-announcer')) {
+      fireEvent.click(screen.getByTestId('u10-s5-verdict-false'));
+      for (let i = 0; i < 3; i++) {
+        const btn = screen.getByTestId(`u10-s5-reason-${i}`);
+        if (btn.getAttribute('data-correct') === 'true') {
+          fireEvent.click(btn);
+          break;
+        }
+      }
+      fireEvent.click(screen.getByRole('button', { name: '送出抓錯報告' }));
+      expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('總經理抓錯成功');
+    } else {
+      const inkAns = Number(screen.getByTestId('u10-s5-ink').getAttribute('data-answer'));
+      typeIntOnPad('u10-s5-numpad', inkAns);
+      fireEvent.click(screen.getByRole('button', { name: '還原缺漏數據' }));
+      expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('墨水還原成功');
+    }
+    fireEvent.click(document.getElementById('btn-next-u10-stage5')!);
 
-    // 題型 3：訓練目標長條圖規劃總監（確認送出前不代算總和）
+    // 題型 3（壓軸）：訓練目標長條圖規劃總監（確認送出前不代算總和）
     assertZeroSvgTooltips(container);
     const planner = screen.getByTestId('u10-s5-planner');
     expect(screen.getByTestId('u10-s5-plan-readout')).toHaveTextContent('送出前不代算總和');
@@ -229,6 +236,12 @@ describe('第 10 單元《統計圖》五大關卡整合測試（零 Tooltip、�
 
     fireEvent.click(screen.getByRole('button', { name: '領取總經理冠軍盃！' }));
     expect(screen.getByTestId('rule-banner-overlay')).toHaveTextContent('總經理冠軍盃');
+
+    // 再挑戰一輪新題目：驗證相鄰輪次切換不同款新思維題型且維持零 SVG Tooltip
+    fireEvent.click(screen.getByRole('button', { name: '再挑戰一輪新題目' }));
+    assertZeroSvgTooltips(container);
+    const secondNewKind = screen.getByTestId('u10-stage5-board').getAttribute('data-stage5-kind');
+    expect(secondNewKind).not.toBe(firstNewKind);
 
     // 確認家長小筆記本機紀錄已寫入第 10 單元關卡 5 過關與試錯次數
     const store = loadProgressStore();

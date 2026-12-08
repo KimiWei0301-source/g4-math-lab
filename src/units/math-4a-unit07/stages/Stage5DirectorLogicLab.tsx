@@ -14,58 +14,97 @@ import { MissionCard } from '../../../components/MissionCard';
 import { NumberPad } from '../../../components/NumberPad';
 import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
+import {
+  buildContradictionCourtFeedback,
+  buildQuestionAskerFeedback,
+  ContradictionCourtGame,
+  evaluateContradictionCourt,
+  evaluateQuestionAskerGuess,
+  QuestionAskerGame,
+  readLastNewThinkingKind,
+  useThinkingGameState,
+  writeLastNewThinkingKind,
+} from '../../../components/thinking';
 import { useProgress } from '../../../storage/ProgressContext';
 import { formatCentis, parseDecimalInputToCentis } from '../../../utils/decimalMath';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
 import {
   evaluateStage5Ballast,
-  generateUnit07Stage5Round,
+  generateUnit07Stage5DynamicRound,
   type BallastEvaluation,
-  type Unit07Stage5Round,
+  type Unit07Stage5DynamicQuestion,
+  type Unit07Stage5DynamicRound,
 } from '../utils/unit07QuestionGenerator';
 
+function getU7TaskShortName(task: Unit07Stage5DynamicQuestion): string {
+  switch (task.kind) {
+    case 'question_asker':
+      return '3 問猜真相';
+    case 'contradiction_court':
+      return '矛盾法庭';
+    case 'rookie_detective':
+      return '計時員抓錯偵探';
+    case 'reverse_timing':
+      return '排位賽秒差倒推';
+    case 'ballast_director':
+      return '空力零件配重總監';
+  }
+}
+
 /**
- * 第 7 單元 關卡 5【賽事總監邏輯挑戰室】：
- * 每輪動態生成 3 種邏輯題型各 1 題：
- * 1. 菜鳥計時員抓錯偵探（指出出錯步驟＋選出正確白話理由）
- * 2. 排位賽秒差逆向倒推（閱讀「快＝秒數少、慢＝秒數多」因果關係自填時間）
- * 3. 空力零件配重總監（開放式非唯一解；按「上磅秤檢驗」前絕不自動幫算總重量！）
+ * 第 7 單元 關卡 5【賽事總監邏輯挑戰室】（動態 5 選 3 題型輪替池）：
+ * 1. 新思維機制（3 問猜真相 ↔ 矛盾法庭，相鄰輪次優先切換）
+ * 2. 既有邏輯題（菜鳥計時員抓錯偵探 或 排位賽秒差逆向倒推 隨機抽）
+ * 3. 既有壓軸：空力零件配重總監（開放式非唯一解；按「上磅秤檢驗」前絕不自動幫算總重量！）
  */
 export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
   unit,
   onBackToHub,
   onNextStage,
+  rng: rngProp,
 }) => {
   const stageMeta = unit.stages[4];
   const { markStageEnter, markMistake, markComplete } = useProgress();
+  const useSessionMemory = rngProp === undefined;
+  const rng = rngProp ?? Math.random;
 
-  const [round, setRound] = useState<Unit07Stage5Round>(() => generateUnit07Stage5Round());
+  const [round, setRound] = useState<Unit07Stage5DynamicRound>(() => {
+    const lastNewKind = useSessionMemory ? readLastNewThinkingKind(unit.id) : undefined;
+    const next = generateUnit07Stage5DynamicRound(rng, { lastNewKind });
+    if (useSessionMemory) writeLastNewThinkingKind(unit.id, next[0].kind);
+    return next;
+  });
   const [stepIdx, setStepIdx] = useState<0 | 1 | 2>(0);
   const [showMission, setShowMission] = useState(true);
   const [showRule, setShowRule] = useState(false);
   const [stepSolved, setStepSolved] = useState(false);
-  const [feedback, setFeedback] = useState<{ text: string; tone: 'info' | 'hint' | 'success' } | null>(
-    null
-  );
+  const [feedback, setFeedback] = useState<{
+    text: React.ReactNode;
+    tone: 'info' | 'hint' | 'success';
+  } | null>(null);
 
-  // 題型 1 狀態：抓錯偵探
+  const thinking = useThinkingGameState(stepSolved);
+
+  // 既有題型狀態：抓錯偵探
   const [pickedWrongStep, setPickedWrongStep] = useState<number | null>(null);
   const [pickedReasonId, setPickedReasonId] = useState<string | null>(null);
 
-  // 題型 2 狀態：排位賽秒差逆向倒推
+  // 既有題型狀態：排位賽秒差逆向倒推
   const [reverseInput, setReverseInput] = useState('');
 
-  // 題型 3 狀態：空力零件配重總監（送出前絕不自動算總重！）
+  // 既有題型狀態：空力零件配重總監（送出前絕不自動算總重！）
   const [quantities, setQuantities] = useState<number[]>([0, 0, 0, 0]);
   const [scaleResult, setScaleResult] = useState<BallastEvaluation | null>(null);
 
-  const [detectiveQ, reverseQ, ballastQ] = round;
+  const currentTask: Unit07Stage5DynamicQuestion = round[stepIdx];
+  const ballastQ = round[2];
 
   useEffect(() => {
     markStageEnter(unit.id, stageMeta.id);
   }, [markStageEnter, stageMeta.id, unit.id]);
 
   const resetAllStepStates = () => {
+    thinking.resetThinkingState();
     setPickedWrongStep(null);
     setPickedReasonId(null);
     setReverseInput('');
@@ -75,8 +114,8 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
     setStepSolved(false);
   };
 
-  const handleSubmitStep1 = () => {
-    if (stepSolved) return;
+  const handleSubmitDetective = () => {
+    if (currentTask.kind !== 'rookie_detective' || stepSolved) return;
     if (pickedWrongStep === null || pickedReasonId === null) {
       setFeedback({
         text: '請先在左邊點出「哪一步算錯」，再於右邊選出「講得通的原因」喔！',
@@ -85,8 +124,8 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
       return;
     }
 
-    const chosenReason = detectiveQ.reasons.find((r) => r.id === pickedReasonId);
-    const stepRight = pickedWrongStep === detectiveQ.wrongStepIndex;
+    const chosenReason = currentTask.reasons.find((r) => r.id === pickedReasonId);
+    const stepRight = pickedWrongStep === currentTask.wrongStepIndex;
     const reasonRight = Boolean(chosenReason?.isCorrect);
 
     if (stepRight && reasonRight) {
@@ -96,7 +135,7 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
         tone: 'success',
       });
     } else {
-      markMistake(unit.id, stageMeta.id, detectiveQ.errorType);
+      markMistake(unit.id, stageMeta.id, currentTask.errorType);
       if (!stepRight) {
         setFeedback({
           text: '你選的這一步其實沒錯喔！仔細重讀菜鳥計時員的三個步驟，找出真正違反小數位值規則的那一步！',
@@ -111,8 +150,8 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
     }
   };
 
-  const handleSubmitStep2 = () => {
-    if (stepSolved) return;
+  const handleSubmitReverse = () => {
+    if (currentTask.kind !== 'reverse_timing' || stepSolved) return;
     const parsed = parseDecimalInputToCentis(reverseInput);
     if (!parsed.valid) {
       markMistake(unit.id, stageMeta.id, 'reverse_timing_format');
@@ -126,29 +165,29 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
       return;
     }
 
-    if (parsed.centis === reverseQ.answerCentis) {
+    if (parsed.centis === currentTask.answerCentis) {
       setStepSolved(true);
       setFeedback({
-        text: `完美倒推！${reverseQ.targetCar} 的單段時間正是 ${formatCentis(reverseQ.answerCentis, { fixedTwo: true })} 秒，秒差因果邏輯滿分！`,
+        text: `完美倒推！${currentTask.targetCar} 的單段時間正是 ${formatCentis(currentTask.answerCentis, { fixedTwo: true })} 秒，秒差因果邏輯滿分！`,
         tone: 'success',
       });
     } else {
       markMistake(unit.id, stageMeta.id, 'reverse_timing');
-      if (parsed.centis === reverseQ.flippedTrapCentis) {
+      if (parsed.centis === currentTask.flippedTrapCentis) {
         setFeedback({
           text: '小心把快慢加減搞反囉！賽車比賽「快」代表花的時間越「少」（減法），「慢」代表花的時間越「多」（加法），再一步步推一次！',
           tone: 'hint',
         });
       } else {
         setFeedback({
-          text: `再核對一次兩條線索！先從已知的 ${reverseQ.knownCar} 出發算出中間那台車，記得「快＝秒數少、慢＝秒數多」並對齊小數點加減！`,
+          text: `再核對一次兩條線索！先從已知的 ${currentTask.knownCar} 出發算出中間那台車，記得「快＝秒數少、慢＝秒數多」並對齊小數點加減！`,
           tone: 'hint',
         });
       }
     }
   };
 
-  const handleSubmitStep3 = () => {
+  const handleSubmitBallast = () => {
     if (stepSolved) return;
     const ev = evaluateStage5Ballast(ballastQ, quantities);
     setScaleResult(ev);
@@ -168,10 +207,50 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
     }
   };
 
+  const handleSubmitQuestionAsker = () => {
+    if (currentTask.kind !== 'question_asker' || stepSolved) return;
+    const ev = evaluateQuestionAskerGuess(currentTask, thinking.qaPickedId, thinking.qaAskedLog);
+    if (ev.passed) {
+      setStepSolved(true);
+    } else {
+      markMistake(unit.id, stageMeta.id, `u7_qa_${ev.reasonKey}`);
+    }
+    setFeedback(buildQuestionAskerFeedback(currentTask, thinking.qaPickedId, ev));
+  };
+
+  const handleSubmitContradiction = () => {
+    if (currentTask.kind !== 'contradiction_court' || stepSolved) return;
+    const ev = evaluateContradictionCourt(
+      currentTask,
+      thinking.ccSelectedClues,
+      thinking.ccSelectedReasonId
+    );
+    if (ev.passed) {
+      setStepSolved(true);
+    } else {
+      markMistake(unit.id, stageMeta.id, `u7_cc_${ev.reasonKey}`);
+    }
+    setFeedback(buildContradictionCourtFeedback(currentTask, ev));
+  };
+
   const handleSubmitCurrent = () => {
-    if (stepIdx === 0) handleSubmitStep1();
-    else if (stepIdx === 1) handleSubmitStep2();
-    else handleSubmitStep3();
+    switch (currentTask.kind) {
+      case 'question_asker':
+        handleSubmitQuestionAsker();
+        break;
+      case 'contradiction_court':
+        handleSubmitContradiction();
+        break;
+      case 'rookie_detective':
+        handleSubmitDetective();
+        break;
+      case 'reverse_timing':
+        handleSubmitReverse();
+        break;
+      case 'ballast_director':
+        handleSubmitBallast();
+        break;
+    }
   };
 
   const handleAdvance = () => {
@@ -190,8 +269,13 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
   };
 
   const handleReplayNewRound = () => {
-    const prevSigs = new Set([detectiveQ.signature, reverseQ.signature, ballastQ.signature]);
-    setRound(generateUnit07Stage5Round(Math.random, prevSigs));
+    const prevSigs = new Set(round.map((t) => t.signature));
+    const nextRound = generateUnit07Stage5DynamicRound(rng, {
+      prevSignatures: prevSigs,
+      lastNewKind: round[0].kind,
+    });
+    if (useSessionMemory) writeLastNewThinkingKind(unit.id, nextRound[0].kind);
+    setRound(nextRound);
     setStepIdx(0);
     setShowRule(false);
     setShowMission(false);
@@ -210,12 +294,15 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
     );
   };
 
-  const currentSig =
-    stepIdx === 0
-      ? detectiveQ.signature
-      : stepIdx === 1
-        ? reverseQ.signature
-        : ballastQ.signature;
+  const nextTask = stepIdx < 2 ? round[stepIdx + 1] : null;
+  const resetLabel =
+    currentTask.kind === 'question_asker'
+      ? '清除排除標記'
+      : currentTask.kind === 'contradiction_court'
+        ? '重選線索與理由'
+        : currentTask.kind === 'ballast_director'
+          ? '清空磅秤'
+          : '重填本題';
 
   return (
     <StageLayout
@@ -225,13 +312,21 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
       stepIndex={stepIdx}
       totalSteps={3}
       compactPrompt={
-        stepIdx === 0 ? (
+        currentTask.kind === 'question_asker' ? (
           <span>
-            任務 1（抓錯偵探）：菜鳥計時員把小數題算錯了！先點出出錯的那一步，再選出真正講得通的原因！
+            任務 {stepIdx + 1}（3 問猜真相）：最多問電腦 <strong>3 個問題</strong>，自己點擊晶片卡標記排除，隨時可「鎖定真相」！
           </span>
-        ) : stepIdx === 1 ? (
+        ) : currentTask.kind === 'contradiction_court' ? (
           <span>
-            任務 2（秒差倒推）：仔細閱讀 3 台車的快慢線索（快＝秒數少、慢＝秒數多），推算出目標賽車的單段秒數！
+            任務 {stepIdx + 1}（矛盾法庭）：4 張計時線索裡恰好有 <strong>2 張互相打架</strong>！先點出那 2 張，再選出矛盾理由！
+          </span>
+        ) : currentTask.kind === 'rookie_detective' ? (
+          <span>
+            任務 {stepIdx + 1}（抓錯偵探）：菜鳥計時員把小數題算錯了！先點出出錯的那一步，再選出真正講得通的原因！
+          </span>
+        ) : currentTask.kind === 'reverse_timing' ? (
+          <span>
+            任務 {stepIdx + 1}（秒差倒推）：仔細閱讀 3 台車的快慢線索（快＝秒數少、慢＝秒數多），推算出目標賽車的單段秒數！
           </span>
         ) : (
           <span>
@@ -249,15 +344,15 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
             stageLabel={`關卡 5｜${stageMeta.title}`}
             stepCurrent={stepIdx + 1}
             stepTotal={3}
-            title="賽事總監邏輯挑戰：除錯・倒推・配重"
+            title="賽事總監邏輯挑戰：動態 5 選 3"
             onStart={() => setShowMission(false)}
           >
             <p>
-              歡迎來到 F1 賽道計時塔終極考驗！你將連續挑戰 <strong>菜鳥計時員抓錯偵探</strong>、
-              <strong>排位賽秒差逆向倒推</strong> 與 <strong>空力零件配重總監</strong>。
+              歡迎來到 F1 計時塔終極輪替考驗！本輪抽出 <strong>{getU7TaskShortName(round[0])}</strong>、
+              <strong>{getU7TaskShortName(round[1])}</strong> 與壓軸 <strong>{getU7TaskShortName(round[2])}</strong>。
             </p>
             <p>
-              全程不自動代算、無預先劇透，全部通過就能捧回計時塔最高榮譽「<strong>賽事總監金盃</strong>」！
+              全程不自動代算、不自動幫排除，三關全勝就能捧回「<strong>賽事總監金盃</strong>」（重玩會切換不同思維題型喔）！
             </p>
           </MissionCard>
         ) : showRule ? (
@@ -280,10 +375,14 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
             type="button"
             disabled={stepSolved}
             onClick={() => {
-              if (stepIdx === 0) {
+              if (currentTask.kind === 'question_asker') {
+                thinking.clearQaMarks();
+              } else if (currentTask.kind === 'contradiction_court') {
+                thinking.resetCcSelection();
+              } else if (currentTask.kind === 'rookie_detective') {
                 setPickedWrongStep(null);
                 setPickedReasonId(null);
-              } else if (stepIdx === 1) {
+              } else if (currentTask.kind === 'reverse_timing') {
                 setReverseInput('');
               } else {
                 setQuantities([0, 0, 0, 0]);
@@ -294,7 +393,7 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
             className="pit-btn px-4 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 disabled:opacity-35 text-slate-800 border-2 border-slate-300 font-extrabold text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>{stepIdx === 2 ? '清空磅秤' : '重填本題'}</span>
+            <span>{resetLabel}</span>
           </button>
 
           {!stepSolved ? (
@@ -303,20 +402,32 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
               type="button"
               onClick={handleSubmitCurrent}
               className={`pit-btn px-7 py-3 rounded-2xl font-black text-base lg:text-lg flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                stepIdx === 2
+                currentTask.kind === 'ballast_director'
                   ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-[0_4px_0_#b45309]'
                   : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_4px_0_#065f46]'
               }`}
             >
-              {stepIdx === 2 ? (
+              {currentTask.kind === 'ballast_director' ? (
                 <>
                   <Scale className="w-5 h-5" />
                   <span>上磅秤檢驗</span>
                 </>
+              ) : currentTask.kind === 'question_asker' ? (
+                <>
+                  <Check className="w-5 h-5 stroke-[3]" />
+                  <span>鎖定真相</span>
+                </>
+              ) : currentTask.kind === 'contradiction_court' ? (
+                <>
+                  <Scale className="w-5 h-5" />
+                  <span>宣判矛盾真相</span>
+                </>
               ) : (
                 <>
                   <Check className="w-5 h-5 stroke-[3]" />
-                  <span>{stepIdx === 0 ? '送出抓錯報告' : '確認倒推秒數'}</span>
+                  <span>
+                    {currentTask.kind === 'rookie_detective' ? '送出抓錯報告' : '確認倒推秒數'}
+                  </span>
                 </>
               )}
             </button>
@@ -328,11 +439,7 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
               className="pit-btn px-7 py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#0369a1] flex items-center gap-2 cursor-pointer animate-pack-pop whitespace-nowrap"
             >
               <span>
-                {stepIdx === 0
-                  ? '下一題：排位賽秒差倒推'
-                  : stepIdx === 1
-                    ? '下一題：空力零件配重總監'
-                    : '領取賽事總監金盃！'}
+                {nextTask ? `下一題：${getU7TaskShortName(nextTask)}` : '領取賽事總監金盃！'}
               </span>
               <ArrowRight className="w-5 h-5" />
             </button>
@@ -341,18 +448,84 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
       }
     >
       <div
-        data-question-signature={currentSig}
-        data-stage5-kind={
-          stepIdx === 0 ? 'rookie_detective' : stepIdx === 1 ? 'reverse_timing' : 'ballast_director'
-        }
+        data-question-signature={currentTask.signature}
+        data-stage5-kind={currentTask.kind}
         data-testid="u7-stage5-board"
         className="w-full"
       >
-        {/* ================= 題型 1：菜鳥計時員抓錯偵探 ================= */}
-        {stepIdx === 0 && (
+        {/* ================= 新題型 A：換你當發問者（3 問猜真相） ================= */}
+        {currentTask.kind === 'question_asker' && (
+          <QuestionAskerGame
+            question={currentTask}
+            askedLog={thinking.qaAskedLog}
+            eliminatedIds={thinking.qaEliminatedIds}
+            pickedCandidateId={thinking.qaPickedId}
+            solved={stepSolved}
+            accentTheme="sky"
+            idPrefix="u7-qa"
+            onAskQuestion={(pid) => {
+              thinking.askQuestion(currentTask, pid);
+              setFeedback(null);
+            }}
+            onToggleEliminate={(cid) => {
+              thinking.toggleQaEliminate(cid);
+              setFeedback(null);
+            }}
+            onPickCandidate={(cid) => {
+              thinking.pickQaCandidate(cid);
+              setFeedback(null);
+            }}
+            renderCandidate={(cand, st) => (
+              <div className="flex flex-col items-center justify-center gap-1 py-1">
+                <span
+                  className={`inline-flex items-baseline gap-1 px-2.5 py-1.5 rounded-xl border-2 tabular-nums-mono ${
+                    st.eliminated
+                      ? 'bg-slate-200 border-slate-300 text-slate-500'
+                      : 'bg-sky-950 border-sky-700 text-amber-300'
+                  }`}
+                >
+                  <span className="text-xl xl:text-2xl font-black leading-none">
+                    {cand.payload.display}
+                  </span>
+                  <span
+                    className={`text-[11px] font-bold ${
+                      st.eliminated ? 'text-slate-500' : 'text-sky-200'
+                    }`}
+                  >
+                    秒
+                  </span>
+                </span>
+                <span className="text-[10px] font-bold text-slate-500">F1 單段計時</span>
+              </div>
+            )}
+          />
+        )}
+
+        {/* ================= 新題型 B：誰跟誰打架了？（矛盾法庭） ================= */}
+        {currentTask.kind === 'contradiction_court' && (
+          <ContradictionCourtGame
+            question={currentTask}
+            selectedClueIds={thinking.ccSelectedClues}
+            selectedReasonId={thinking.ccSelectedReasonId}
+            solved={stepSolved}
+            accentTheme="sky"
+            idPrefix="u7-cc"
+            onToggleClue={(cid) => {
+              thinking.toggleCcClue(cid);
+              setFeedback(null);
+            }}
+            onSelectReason={(rid) => {
+              thinking.selectCcReason(rid);
+              setFeedback(null);
+            }}
+          />
+        )}
+
+        {/* ================= 既有題型 1：菜鳥計時員抓錯偵探 ================= */}
+        {currentTask.kind === 'rookie_detective' && (
           <div
             data-testid="u7-s5-detective"
-            data-wrong-step={String(detectiveQ.wrongStepIndex)}
+            data-wrong-step={String(currentTask.wrongStepIndex)}
             className="w-full space-y-3"
           >
             <div className="bg-sky-950 text-white rounded-2xl px-5 py-2.5 border-2 border-sky-800 flex items-center gap-3">
@@ -360,7 +533,7 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
                 <Search className="w-3.5 h-3.5" />
                 <span>菜鳥計時員出包案件</span>
               </span>
-              <h2 className="text-base lg:text-lg font-black">{detectiveQ.problemTitle}</h2>
+              <h2 className="text-base lg:text-lg font-black">{currentTask.problemTitle}</h2>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
@@ -370,7 +543,7 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
                   第一步｜點出菜鳥計時員「哪一步」開始出錯：
                 </h3>
                 <div className="space-y-2">
-                  {detectiveQ.steps.map((stepText, idx) => {
+                  {currentTask.steps.map((stepText, idx) => {
                     const active = pickedWrongStep === idx;
                     return (
                       <button
@@ -409,7 +582,7 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
                   第二步｜選出真正講得通的糾正理由（三選一）：
                 </h3>
                 <div className="space-y-2">
-                  {detectiveQ.reasons.map((reason, idx) => {
+                  {currentTask.reasons.map((reason, idx) => {
                     const active = pickedReasonId === reason.id;
                     const badgeLetter = ['A', 'B', 'C'][idx];
                     return (
@@ -447,11 +620,11 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
           </div>
         )}
 
-        {/* ================= 題型 2：排位賽秒差逆向倒推 ================= */}
-        {stepIdx === 1 && (
+        {/* ================= 既有題型 2：排位賽秒差逆向倒推 ================= */}
+        {currentTask.kind === 'reverse_timing' && (
           <div
             data-testid="u7-s5-reverse"
-            data-answer-centis={String(reverseQ.answerCentis)}
+            data-answer-centis={String(currentTask.answerCentis)}
             className="w-full bg-white rounded-3xl border-2 border-slate-300 p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
           >
             {/* 左側：三車秒差線索板 */}
@@ -468,15 +641,15 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
 
               <div className="bg-slate-900 rounded-xl border border-sky-500/60 px-4 py-2.5 flex items-center justify-between">
                 <span className="text-sm font-bold text-sky-200">
-                  已知「{reverseQ.knownCar}」的單段時間：
+                  已知「{currentTask.knownCar}」的單段時間：
                 </span>
                 <span className="text-2xl font-black text-amber-300 tabular-nums-mono">
-                  {formatCentis(reverseQ.knownCentis, { fixedTwo: true })} 秒
+                  {formatCentis(currentTask.knownCentis, { fixedTwo: true })} 秒
                 </span>
               </div>
 
               <div className="space-y-1.5">
-                {reverseQ.clueLines.map((line, idx) => (
+                {currentTask.clueLines.map((line, idx) => (
                   <div
                     key={idx}
                     className="bg-sky-900/70 border border-sky-700 rounded-xl px-3.5 py-2 text-sm font-black text-white flex items-center gap-2"
@@ -490,7 +663,7 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
               </div>
 
               <div className="bg-emerald-950/80 border border-emerald-500/70 rounded-xl px-3.5 py-2 text-base font-black text-emerald-200">
-                請問：「{reverseQ.targetCar}」的單段時間是幾秒？
+                請問：「{currentTask.targetCar}」的單段時間是幾秒？
               </div>
             </div>
 
@@ -498,7 +671,7 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
             <div className="lg:col-span-6 bg-slate-50 rounded-2xl border-2 border-slate-200 p-4 flex flex-col items-center gap-3">
               <div className="w-full flex items-center justify-between bg-white rounded-2xl border-2 border-sky-400 px-4 py-2.5">
                 <span className="text-sm font-black text-slate-700">
-                  {reverseQ.targetCar} 推算秒數：
+                  {currentTask.targetCar} 推算秒數：
                 </span>
                 <span
                   data-testid="u7-s5-reverse-display"
@@ -517,7 +690,7 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
                 allowDecimal
                 maxDigits={5}
                 disabled={stepSolved}
-                onEnter={handleSubmitStep2}
+                onEnter={handleSubmitReverse}
                 idPrefix="u7-s5-numpad"
                 compact
               />
@@ -525,8 +698,8 @@ export const Stage5DirectorLogicLab: React.FC<StageProps> = ({
           </div>
         )}
 
-        {/* ================= 題型 3：空力零件配重總監（開放式非唯一解） ================= */}
-        {stepIdx === 2 && (
+        {/* ================= 壓軸題型 3：空力零件配重總監（開放式非唯一解） ================= */}
+        {currentTask.kind === 'ballast_director' && (
           <div
             data-testid="u7-s5-ballast"
             data-min-centis={String(ballastQ.minWeightCentis)}

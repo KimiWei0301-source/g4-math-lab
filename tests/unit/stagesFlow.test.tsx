@@ -12,10 +12,11 @@ import {
   generateStage2Round,
   generateStage3Round,
   generateStage4Round,
-  generateStage5Round,
+  generateUnit09Stage5DynamicRound,
   type RngFn,
 } from '../../src/units/math-4a-unit09/utils/questionGenerator';
 import { toTotalCells } from '../../src/utils/fractionMath';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function createSeededRng(seed: number): RngFn {
   let state = seed >>> 0;
@@ -273,9 +274,9 @@ describe('五大關卡受控隨機出題、逐格點油、答錯才提示與「�
     expect(saved.units['math-4a-unit09'].stages['stage-4'].totalMistakes).toBe(1);
   });
 
-  it('關卡 5【總監邏輯挑戰室】：驗證抓錯偵探、逆向倒推＋草稿油箱、多條件策略檢驗、答錯才提示、家長紀錄與重玩新題', () => {
+  it('關卡 5【總監邏輯挑戰室】：驗證動態 5 選 3 輪替（新思維交替、既有抓錯/倒推、進站策略壓軸）、家長紀錄與重玩新題', () => {
     const seed = 57913;
-    const [q1, q2, q3] = generateStage5Round(createSeededRng(seed));
+    const expected = generateUnit09Stage5DynamicRound(createSeededRng(seed));
 
     render(
       <ProgressProvider>
@@ -287,41 +288,38 @@ describe('五大關卡受控隨機出題、逐格點油、答錯才提示與「�
       </ProgressProvider>
     );
 
-    // 題型 1：菜鳥工程師抓錯偵探
+    // 題型 1：新思維機制（3 問猜真相 或 矛盾法庭）
     expect(screen.getByTestId('mission-card-overlay')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-    expect(screen.getByTestId('stage5-debug-board')).toBeInTheDocument();
+    const firstNewKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-stage5',
+      nextBtnId: 'btn-next-step-stage5',
+      triggerOneMistake: true,
+    });
+    expect(firstNewKind).toBe(expected[0].kind);
 
-    // 刻意先選錯誤步驟（步驟 1 永遠正確）與錯誤理由 -> 觸發溫和提示且累計試錯
-    const wrongReason = q1.reasons.find((r) => !r.isCorrect)!;
-    const rightReason = q1.reasons.find((r) => r.isCorrect)!;
-    fireEvent.click(screen.getByTestId('s5-step-0'));
-    fireEvent.click(screen.getByTestId(`s5-${wrongReason.id}`));
-    fireEvent.click(document.getElementById('btn-submit-stage5')!);
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('不是最先出錯的地方');
-
-    // 改選正確出錯步驟與真正講得通的原因 -> 過關
-    fireEvent.click(screen.getByTestId(`s5-step-${q1.buggyStepIndex}`));
-    fireEvent.click(screen.getByTestId(`s5-${rightReason.id}`));
-    fireEvent.click(document.getElementById('btn-submit-stage5')!);
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('破案成功');
-    fireEvent.click(document.getElementById('btn-next-step-stage5')!);
-
-    // 題型 2：賽道逆向倒推（提供自由草稿油箱，但不自動代算）
+    // 題型 2：既有邏輯題（抓錯偵探 或 賽道逆向倒推）
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-    expect(screen.getByTestId('stage5-reverse-board')).toBeInTheDocument();
-
-    // 點一格草稿油箱確認可互動，且下方填答器不會自動填入答案
-    fireEvent.click(screen.getByTestId('s5-scratch-0-cell-1'));
-    expect(screen.getByTestId('s5-rev-ans-num-val')).toHaveTextContent('0');
-
-    // 填入正確倒推答案並送出
-    setStepperValue('s5-rev-ans', q2.expected.whole, q2.expected.numerator);
-    fireEvent.click(document.getElementById('btn-submit-stage5')!);
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('逆向推理完全精準');
+    const q2 = expected[1];
+    if (q2.kind === 'debug_detective') {
+      expect(screen.getByTestId('stage5-debug-board')).toBeInTheDocument();
+      const rightReason = q2.reasons.find((r) => r.isCorrect)!;
+      fireEvent.click(screen.getByTestId(`s5-step-${q2.buggyStepIndex}`));
+      fireEvent.click(screen.getByTestId(`s5-${rightReason.id}`));
+      fireEvent.click(document.getElementById('btn-submit-stage5')!);
+      expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('破案成功');
+    } else {
+      expect(screen.getByTestId('stage5-reverse-board')).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('s5-scratch-0-cell-1'));
+      expect(screen.getByTestId('s5-rev-ans-num-val')).toHaveTextContent('0');
+      setStepperValue('s5-rev-ans', q2.expected.whole, q2.expected.numerator);
+      fireEvent.click(document.getElementById('btn-submit-stage5')!);
+      expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('逆向推理完全精準');
+    }
     fireEvent.click(document.getElementById('btn-next-step-stage5')!);
 
-    // 題型 3：進站策略總監（多條件決策，送出前不自動幫加總）
+    // 題型 3（壓軸）：進站策略總監（多條件決策，送出前不自動幫加總）
+    const q3 = expected[2];
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
     expect(screen.getByTestId('stage5-strategy-board')).toBeInTheDocument();
 
@@ -342,9 +340,14 @@ describe('五大關卡受控隨機出題、逐格點油、答錯才提示與「�
     expect(screen.getByTestId('rule-banner-overlay')).toHaveTextContent('車隊總監最高榮譽金盃');
     fireEvent.click(screen.getByRole('button', { name: '再挑戰一輪新題目' }));
     expect(screen.getByTestId('mission-card-overlay')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
 
     const sigEl = document.querySelector('[data-question-signature]');
-    expect(sigEl?.getAttribute('data-question-signature')).not.toBe(q1.signature);
+    expect(sigEl?.getAttribute('data-question-signature')).not.toBe(expected[0].signature);
+    const secondNewKind = screen.queryByTestId('qa-board')
+      ? 'question_asker'
+      : 'contradiction_court';
+    expect(secondNewKind).not.toBe(firstNewKind);
 
     // 確認本機紀錄包含 stage-5 過關、徽章解鎖、2 次試錯與 2 次遊玩
     const saved = JSON.parse(window.localStorage.getItem('g4_math_lab_progress_v1')!);

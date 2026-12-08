@@ -5,6 +5,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Scale,
   Search,
   ShieldAlert,
   ShoppingCart,
@@ -14,15 +15,27 @@ import { MissionCard } from '../../../components/MissionCard';
 import { NumberPad } from '../../../components/NumberPad';
 import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
+import {
+  buildContradictionCourtFeedback,
+  buildQuestionAskerFeedback,
+  ContradictionCourtGame,
+  evaluateContradictionCourt,
+  evaluateQuestionAskerGuess,
+  QuestionAskerGame,
+  readLastNewThinkingKind,
+  useThinkingGameState,
+  writeLastNewThinkingKind,
+} from '../../../components/thinking';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
 import { UNIT08_STAGES } from '../data/stages';
 import {
   evaluateUnit08BudgetStrategy,
-  generateUnit08Stage5Round,
+  generateUnit08Stage5DynamicRound,
   type BudgetEquipmentItem,
   type Unit08BudgetEvaluation,
-  type Unit08Stage5Question,
+  type Unit08Stage5DynamicQuestion,
+  type Unit08Stage5DynamicRound,
 } from '../utils/unit08QuestionGenerator';
 
 const EquipmentIcon: React.FC<{ iconKey: BudgetEquipmentItem['iconKey'] }> = ({ iconKey }) => {
@@ -46,23 +59,45 @@ const EquipmentIcon: React.FC<{ iconKey: BudgetEquipmentItem['iconKey'] }> = ({ 
   );
 };
 
+function getU8TaskShortName(task: Unit08Stage5DynamicQuestion): string {
+  switch (task.kind) {
+    case 'question_asker':
+      return '3 問猜真相';
+    case 'contradiction_court':
+      return '矛盾法庭';
+    case 'debug_detective':
+      return '紀錄員抓錯偵探';
+    case 'reverse_blank':
+      return '算式遮字倒推';
+    case 'budget_strategy':
+      return '球隊預算採買總監';
+  }
+}
+
 export const Stage5CoachLogicLab: React.FC<StageProps> = ({
   unit,
   onBackToHub,
   onNextStage,
-  rng = Math.random,
+  rng: rngProp,
 }) => {
   const stageMeta = UNIT08_STAGES[4];
   const { markStageEnter, markMistake, markComplete } = useProgress();
   const prevSignaturesRef = useRef<Set<string>>(new Set());
+  const useSessionMemory = rngProp === undefined;
+  const rng = rngProp ?? Math.random;
 
-  const [tasks, setTasks] = useState<Unit08Stage5Question[]>(() =>
-    generateUnit08Stage5Round(rng)
-  );
+  const [tasks, setTasks] = useState<Unit08Stage5DynamicRound>(() => {
+    const lastNewKind = useSessionMemory ? readLastNewThinkingKind(unit.id) : undefined;
+    const next = generateUnit08Stage5DynamicRound(rng, { lastNewKind });
+    if (useSessionMemory) writeLastNewThinkingKind(unit.id, next[0].kind);
+    return next;
+  });
   const [stepIdx, setStepIdx] = useState(0);
   const [showMission, setShowMission] = useState(true);
   const [showRule, setShowRule] = useState(false);
   const [stepSolved, setStepSolved] = useState(false);
+
+  const thinking = useThinkingGameState(stepSolved);
 
   // 題型 1：菜鳥紀錄員抓錯偵探
   const [selectedStepIdx, setSelectedStepIdx] = useState<number | null>(null);
@@ -84,11 +119,13 @@ export const Stage5CoachLogicLab: React.FC<StageProps> = ({
     markStageEnter(unit.id, stageMeta.id);
   }, [markStageEnter, stageMeta.id, unit.id]);
 
-  const currentTask = tasks[stepIdx];
+  const currentTask: Unit08Stage5DynamicQuestion = tasks[stepIdx];
+  const nextTask = stepIdx < tasks.length - 1 ? tasks[stepIdx + 1] : null;
 
   const setupStep = (idx: number) => {
     setStepIdx(idx);
     setStepSolved(false);
+    thinking.resetThinkingState();
     setSelectedStepIdx(null);
     setSelectedReasonId(null);
     setBlankInput('');
@@ -100,11 +137,43 @@ export const Stage5CoachLogicLab: React.FC<StageProps> = ({
 
   const handleReplayNewRound = () => {
     prevSignaturesRef.current = new Set(tasks.map((t) => t.signature));
-    const nextRound = generateUnit08Stage5Round(rng, prevSignaturesRef.current);
+    const nextRound = generateUnit08Stage5DynamicRound(rng, {
+      prevSignatures: prevSignaturesRef.current,
+      lastNewKind: tasks[0].kind,
+    });
+    if (useSessionMemory) writeLastNewThinkingKind(unit.id, nextRound[0].kind);
     setTasks(nextRound);
     setShowRule(false);
     markStageEnter(unit.id, stageMeta.id);
     setupStep(0);
+  };
+
+  /* -------------------- 新題型 A：3 問猜真相 -------------------- */
+  const handleCheckQuestionAsker = () => {
+    if (currentTask.kind !== 'question_asker' || stepSolved) return;
+    const ev = evaluateQuestionAskerGuess(currentTask, thinking.qaPickedId, thinking.qaAskedLog);
+    if (ev.passed) {
+      setStepSolved(true);
+    } else {
+      markMistake(unit.id, stageMeta.id, `u8_qa_${ev.reasonKey}`);
+    }
+    setFeedback(buildQuestionAskerFeedback(currentTask, thinking.qaPickedId, ev));
+  };
+
+  /* -------------------- 新題型 B：矛盾法庭 -------------------- */
+  const handleCheckContradiction = () => {
+    if (currentTask.kind !== 'contradiction_court' || stepSolved) return;
+    const ev = evaluateContradictionCourt(
+      currentTask,
+      thinking.ccSelectedClues,
+      thinking.ccSelectedReasonId
+    );
+    if (ev.passed) {
+      setStepSolved(true);
+    } else {
+      markMistake(unit.id, stageMeta.id, `u8_cc_${ev.reasonKey}`);
+    }
+    setFeedback(buildContradictionCourtFeedback(currentTask, ev));
   };
 
   /* -------------------- 題型 1：菜鳥紀錄員抓錯偵探驗證 -------------------- */
@@ -311,14 +380,26 @@ export const Stage5CoachLogicLab: React.FC<StageProps> = ({
 
   /* -------------------- 任務卡與精簡提示文案 -------------------- */
   const taskTitle =
-    currentTask.kind === 'debug_detective'
-      ? '題型 1｜菜鳥紀錄員抓錯偵探'
-      : currentTask.kind === 'reverse_blank'
-        ? '題型 2｜算式遮字倒推解密'
-        : '題型 3｜球隊預算採買總監（多重解法）';
+    currentTask.kind === 'question_asker'
+      ? `題型 ${stepIdx + 1}｜換你當發問者：3 問猜真相`
+      : currentTask.kind === 'contradiction_court'
+        ? `題型 ${stepIdx + 1}｜誰跟誰打架了？矛盾法庭`
+        : currentTask.kind === 'debug_detective'
+          ? `題型 ${stepIdx + 1}｜菜鳥紀錄員抓錯偵探`
+          : currentTask.kind === 'reverse_blank'
+            ? `題型 ${stepIdx + 1}｜算式遮字倒推解密`
+            : '題型 3｜球隊預算採買總監（多重解法）';
 
   const compactPrompt =
-    currentTask.kind === 'debug_detective' ? (
+    currentTask.kind === 'question_asker' ? (
+      <span>
+        最多問電腦 <strong>3 個問題</strong>！算式不代算、卡片不自動幫刪，自己點算式卡標記排除，隨時可「鎖定真相」！
+      </span>
+    ) : currentTask.kind === 'contradiction_court' ? (
+      <span>
+        4 張線索裡恰好有 <strong>2 張互相打架</strong>！先點出那 2 張，再選出「為什麼不能同時存在」的理由！
+      </span>
+    ) : currentTask.kind === 'debug_detective' ? (
       <span>
         菜鳥紀錄員算錯了！請先點出<strong>最先出錯的步驟</strong>，再選出<strong>真正講得通的原因</strong>！
       </span>
@@ -331,7 +412,23 @@ export const Stage5CoachLogicLab: React.FC<StageProps> = ({
     );
 
   const missionBody =
-    currentTask.kind === 'debug_detective' ? (
+    currentTask.kind === 'question_asker' ? (
+      <>
+        <p>
+          總教練從 6 張兩步驟併式卡中秘密挑了 1 張！你有 <strong>3 次發問額度</strong>，可以挑問題問電腦。
+        </p>
+        <p>
+          電腦只答「是／不是」，<strong>不會自動代算或刪除卡片</strong>；請自己點擊卡片做灰化排除，隨時可按「鎖定真相」！
+        </p>
+      </>
+    ) : currentTask.kind === 'contradiction_court' ? (
+      <>
+        <p>
+          球場法庭收到 4 張關於四則算式的線索卡（A、B、C、D），其中<strong>恰好有 2 張互相矛盾</strong>、不可能同時成立！
+        </p>
+        <p>請先點選出互相打架的那 2 張卡片，再從 3 句白話理由中選出真正原因！</p>
+      </>
+    ) : currentTask.kind === 'debug_detective' ? (
       <>
         <p>菜鳥紀錄員交來一張四則計算單，但裡面藏了一個順序或括號大漏洞！</p>
         <p>
@@ -358,9 +455,89 @@ export const Stage5CoachLogicLab: React.FC<StageProps> = ({
       </>
     );
 
+  const nextStepBtnLabel = nextTask
+    ? `下一題：${getU8TaskShortName(nextTask)}`
+    : '領取總教練冠軍金盃與祕訣';
+
   /* -------------------- 底部控制列 -------------------- */
   const bottomControls =
-    currentTask.kind === 'debug_detective' ? (
+    currentTask.kind === 'question_asker' ? (
+      <>
+        <button
+          id="btn-u8-s5-qa-reset"
+          type="button"
+          disabled={stepSolved}
+          onClick={() => {
+            thinking.clearQaMarks();
+            setFeedback(null);
+          }}
+          className="pit-btn px-4 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 disabled:opacity-35 text-slate-800 border-2 border-slate-300 font-extrabold text-sm lg:text-base flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+        >
+          <RotateCcw className="w-4 h-4" />
+          <span>清除排除標記</span>
+        </button>
+
+        {!stepSolved ? (
+          <button
+            id="btn-submit-u8-stage5"
+            type="button"
+            onClick={handleCheckQuestionAsker}
+            className="pit-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#065f46] flex items-center gap-2 cursor-pointer whitespace-nowrap"
+          >
+            <Check className="w-5 h-5 stroke-[3]" />
+            <span>鎖定真相</span>
+          </button>
+        ) : (
+          <button
+            id="btn-next-u8-stage5"
+            type="button"
+            onClick={handleAdvance}
+            className="pit-btn px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#991b1b] flex items-center gap-1.5 cursor-pointer animate-pack-pop whitespace-nowrap"
+          >
+            <span>{nextStepBtnLabel}</span>
+            <ArrowRight className="w-5 h-5" />
+          </button>
+        )}
+      </>
+    ) : currentTask.kind === 'contradiction_court' ? (
+      <>
+        <button
+          id="btn-u8-s5-cc-reset"
+          type="button"
+          disabled={stepSolved}
+          onClick={() => {
+            thinking.resetCcSelection();
+            setFeedback(null);
+          }}
+          className="pit-btn px-4 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 disabled:opacity-35 text-slate-800 border-2 border-slate-300 font-extrabold text-sm lg:text-base flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+        >
+          <RotateCcw className="w-4 h-4" />
+          <span>重選線索與理由</span>
+        </button>
+
+        {!stepSolved ? (
+          <button
+            id="btn-submit-u8-stage5"
+            type="button"
+            onClick={handleCheckContradiction}
+            className="pit-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#065f46] flex items-center gap-2 cursor-pointer whitespace-nowrap"
+          >
+            <Scale className="w-5 h-5" />
+            <span>宣判矛盾真相</span>
+          </button>
+        ) : (
+          <button
+            id="btn-next-u8-stage5"
+            type="button"
+            onClick={handleAdvance}
+            className="pit-btn px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#991b1b] flex items-center gap-1.5 cursor-pointer animate-pack-pop whitespace-nowrap"
+          >
+            <span>{nextStepBtnLabel}</span>
+            <ArrowRight className="w-5 h-5" />
+          </button>
+        )}
+      </>
+    ) : currentTask.kind === 'debug_detective' ? (
       <>
         <button
           id="btn-u8-s5-debug-reset"
@@ -394,7 +571,7 @@ export const Stage5CoachLogicLab: React.FC<StageProps> = ({
             onClick={handleAdvance}
             className="pit-btn px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#991b1b] flex items-center gap-1.5 cursor-pointer animate-pack-pop whitespace-nowrap"
           >
-            <span>下一題：算式遮字倒推</span>
+            <span>{nextStepBtnLabel}</span>
             <ArrowRight className="w-5 h-5" />
           </button>
         )}
@@ -432,7 +609,7 @@ export const Stage5CoachLogicLab: React.FC<StageProps> = ({
             onClick={handleAdvance}
             className="pit-btn px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#991b1b] flex items-center gap-1.5 cursor-pointer animate-pack-pop whitespace-nowrap"
           >
-            <span>下一題：球隊預算採買總監</span>
+            <span>{nextStepBtnLabel}</span>
             <ArrowRight className="w-5 h-5" />
           </button>
         )}
@@ -512,6 +689,65 @@ export const Stage5CoachLogicLab: React.FC<StageProps> = ({
       }
       bottomControls={bottomControls}
     >
+      {/* ==================== 新題型 A：換你當發問者（3 問猜真相） ==================== */}
+      {currentTask.kind === 'question_asker' && (
+        <QuestionAskerGame
+          question={currentTask}
+          askedLog={thinking.qaAskedLog}
+          eliminatedIds={thinking.qaEliminatedIds}
+          pickedCandidateId={thinking.qaPickedId}
+          solved={stepSolved}
+          accentTheme="emerald"
+          idPrefix="u8-qa"
+          onAskQuestion={(pid) => {
+            thinking.askQuestion(currentTask, pid);
+            setFeedback(null);
+          }}
+          onToggleEliminate={(cid) => {
+            thinking.toggleQaEliminate(cid);
+            setFeedback(null);
+          }}
+          onPickCandidate={(cid) => {
+            thinking.pickQaCandidate(cid);
+            setFeedback(null);
+          }}
+          renderCandidate={(cand, st) => (
+            <div className="w-full flex flex-col items-center justify-center gap-1 py-1">
+              <div
+                className={`w-full rounded-xl border-2 px-1.5 py-2 text-xs xl:text-base font-black tabular-nums-mono leading-tight break-words ${
+                  st.eliminated
+                    ? 'bg-slate-200 border-slate-300 text-slate-500'
+                    : 'bg-slate-900 border-emerald-600/80 text-white'
+                }`}
+              >
+                {cand.payload.exprText}
+              </div>
+              <span className="text-[10px] font-bold text-slate-500">兩步驟併式（不代算）</span>
+            </div>
+          )}
+        />
+      )}
+
+      {/* ==================== 新題型 B：誰跟誰打架了？（矛盾法庭） ==================== */}
+      {currentTask.kind === 'contradiction_court' && (
+        <ContradictionCourtGame
+          question={currentTask}
+          selectedClueIds={thinking.ccSelectedClues}
+          selectedReasonId={thinking.ccSelectedReasonId}
+          solved={stepSolved}
+          accentTheme="emerald"
+          idPrefix="u8-cc"
+          onToggleClue={(cid) => {
+            thinking.toggleCcClue(cid);
+            setFeedback(null);
+          }}
+          onSelectReason={(rid) => {
+            thinking.selectCcReason(rid);
+            setFeedback(null);
+          }}
+        />
+      )}
+
       {/* ==================== 題型 1：菜鳥紀錄員抓錯偵探 ==================== */}
       {currentTask.kind === 'debug_detective' && (
         <div

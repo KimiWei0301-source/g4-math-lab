@@ -151,17 +151,28 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     fireEvent.click(screen.getByTestId('parent-tab-math-4a-unit06'));
     expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('角度雷達道館');
     expect(screen.getByTestId('misconception-card-stage-2')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('二分排除');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
     // 切換至第 7 單元《小數》分頁
     fireEvent.click(screen.getByTestId('parent-tab-math-4a-unit07'));
     expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('進站秒差直式計時板');
     expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('累計試錯：3 次');
     expect(screen.getByTestId('misconception-card-stage-4')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('二分排除');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
     // 切換至第 8 單元《整數四則計算》分頁
     fireEvent.click(screen.getByTestId('parent-tab-math-4a-unit08'));
     expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('球場販賣部收銀機');
     expect(screen.getByTestId('misconception-card-stage-2')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('二分排除');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
+
+    // 切換至第 9 單元《分數》分頁確認陪聊句補充
+    fireEvent.click(screen.getByTestId('parent-tab-math-4a-unit09'));
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('二分排除');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
     // 切換至第 10 單元《統計圖》分頁，確認關卡 1 顯示為卡關熱點與波浪省略符號陪聊句
     fireEvent.click(screen.getByTestId('parent-tab-math-4a-unit10'));
@@ -169,6 +180,8 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-stage-row-stage-1')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('misconception-card-stage-1')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-1')).toHaveTextContent('波浪符號');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('二分排除');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
   });
 
   it('家長小筆記支援「先選科目（數學｜自然｜社會）➔ 再選單元」三科雙層分頁，完整保留各科進度並顯示社會第 3 單元陪聊句', () => {
