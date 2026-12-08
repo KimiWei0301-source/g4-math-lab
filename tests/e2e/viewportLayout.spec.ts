@@ -730,4 +730,83 @@ for (const vp of VIEWPORTS) {
     await page.waitForTimeout(120);
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 數學第 10 單元關卡 1 迴歸`, true);
   });
+
+  test(`數學第 6～10 單元第 5 關「動態 5 選 3」新思維元件（3 問猜真相＋矛盾法庭）單屏零捲動、熱區與零 Tooltip 驗證：${vp.name} (${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+
+    const mathUnits = [
+      { id: 'math-4a-unit06', short: 'u6', label: '第 6 單元三角形', submitId: 'btn-submit-u6-stage5' },
+      { id: 'math-4a-unit07', short: 'u7', label: '第 7 單元二位小數', submitId: 'btn-submit-u7-stage5' },
+      { id: 'math-4a-unit08', short: 'u8', label: '第 8 單元兩步驟併式', submitId: 'btn-submit-u8-stage5' },
+      { id: 'math-4a-unit09', short: 'u9', label: '第 9 單元直式分數', submitId: 'btn-submit-stage5' },
+      { id: 'math-4a-unit10', short: 'u10', label: '第 10 單元球隊統計', submitId: 'btn-submit-u10-stage5' },
+    ] as const;
+
+    for (const u of mathUnits) {
+      const seenKinds: string[] = [];
+
+      // 連續進入兩次：透過 sessionStorage 驗證相鄰輪次自動切換「3 問猜真相 ↔ 矛盾法庭」
+      for (const pass of ['a', 'b'] as const) {
+        await page.goto(`/?r=${u.short}s5${pass}#/unit/${u.id}/stage/stage-5`);
+        await page.locator('#btn-mission-start').click();
+        await page.waitForTimeout(80);
+
+        const isQa = (await page.getByTestId('qa-board').count()) > 0;
+        const kind = isQa ? 'question_asker' : 'contradiction_court';
+        seenKinds.push(kind);
+
+        if (isQa) {
+          // 發問 1 題並驗證電腦絕不自動排除任何候選卡
+          await page.getByTestId('qa-prompt-0').click();
+          for (let i = 0; i < 6; i++) {
+            await expect(page.getByTestId(`qa-cand-card-${i}`)).toHaveAttribute(
+              'data-eliminated',
+              'false'
+            );
+          }
+          // 手動標記排除第 1 張、鎖定第 2 張，確認版面高度穩定無捲動
+          await page.getByTestId('qa-cand-elim-0').click();
+          await expect(page.getByTestId('qa-cand-card-0')).toHaveAttribute('data-eliminated', 'true');
+          await page.getByTestId('qa-cand-pick-1').click();
+          if (u.id === 'math-4a-unit09') {
+            expect(await page.getByTestId('vertical-fraction').count()).toBeGreaterThanOrEqual(6);
+          }
+          await page.waitForTimeout(160);
+          await assertNoVerticalScrollTouchAndZeroTooltips(
+            page,
+            `${vp.name} ${u.label} 第 5 關【3 問猜真相】`,
+            true
+          );
+          await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.short}-stage5-qa.png`),
+          });
+        } else {
+          await expect(page.getByTestId('cc-board')).toBeVisible();
+          // 點選 2 張線索＋1 句理由，確認零紅叉與單屏零捲動
+          await page.getByTestId('cc-clue-A').click();
+          await page.getByTestId('cc-clue-B').click();
+          await page.getByTestId('cc-reason-0').click();
+          // 觸發一次送出（若剛好答對或答錯皆維持單屏）
+          await page.locator(`#${u.submitId}`).click();
+          await page.waitForTimeout(160);
+          await assertNoVerticalScrollTouchAndZeroTooltips(
+            page,
+            `${vp.name} ${u.label} 第 5 關【矛盾法庭】`,
+            true
+          );
+          await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.short}-stage5-cc.png`),
+          });
+        }
+      }
+
+      expect(
+        new Set(seenKinds).size,
+        `${vp.name} ${u.label} 兩次進入第 5 關應自動切換不同新思維題型，實際：${seenKinds.join(', ')}`
+      ).toBe(2);
+    }
+  });
 }

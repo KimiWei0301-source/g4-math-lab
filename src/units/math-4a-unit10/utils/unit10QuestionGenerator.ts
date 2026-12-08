@@ -1,3 +1,14 @@
+import {
+  composeStage5DynamicRound,
+  type ContradictionCourtQuestion,
+  type Stage5PoolOptions,
+} from '../../../components/thinking';
+import {
+  generateUnit10ContradictionCourt,
+  generateUnit10QuestionAsker,
+  type Unit10QuestionAskerQuestion,
+} from './unit10ThinkingGenerators';
+
 export type Unit10RngFn = () => number;
 
 function randInt(min: number, max: number, rng: Unit10RngFn): number {
@@ -1170,4 +1181,39 @@ export function generateUnit10Stage5Round(
   );
 
   return [q1, q2, q3];
+}
+
+export type Unit10Stage5DynamicQuestion =
+  | Unit10QuestionAskerQuestion
+  | ContradictionCourtQuestion
+  | Stage5AnnouncerQuestion
+  | Stage5InkBlotQuestion
+  | Stage5TrainingPlanQuestion;
+
+export type Unit10Stage5DynamicRound = [
+  Unit10QuestionAskerQuestion | ContradictionCourtQuestion,
+  Stage5AnnouncerQuestion | Stage5InkBlotQuestion,
+  Stage5TrainingPlanQuestion,
+];
+
+/**
+ * 第 10 單元關卡 5 升級版「動態 5 選 3 題型輪替池」：
+ * 1. 新思維機制（3 問猜真相 ↔ 矛盾法庭，相鄰輪次優先切換）
+ * 2. 既有邏輯題（播報員抓錯偵探 或 墨水汙損數據倒推 隨機抽）
+ * 3. 既有開放式訓練目標長條圖規劃總監壓軸
+ */
+export function generateUnit10Stage5DynamicRound(
+  rng: Unit10RngFn = Math.random,
+  options: Stage5PoolOptions = {}
+): Unit10Stage5DynamicRound {
+  const prev = new Set(options.prevSignatures ?? []);
+  return composeStage5DynamicRound(
+    rng,
+    {
+      buildQuestionAsker: () => generateUnit10QuestionAsker(rng, prev),
+      buildContradictionCourt: () => generateUnit10ContradictionCourt(rng, prev),
+      buildClassicRound: () => generateUnit10Stage5Round(rng, prev),
+    },
+    options
+  );
 }

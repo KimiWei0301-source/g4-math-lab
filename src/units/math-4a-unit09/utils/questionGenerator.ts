@@ -1,3 +1,13 @@
+import {
+  composeStage5DynamicRound,
+  type ContradictionCourtQuestion,
+  type Stage5PoolOptions,
+} from '../../../components/thinking';
+import {
+  generateUnit09ContradictionCourt,
+  generateUnit09QuestionAsker,
+  type Unit09QuestionAskerQuestion,
+} from './unit09ThinkingGenerators';
 import type { ComparisonResult, FractionValue } from '../../../types/fraction';
 import {
   addSameDenominator,
@@ -1472,5 +1482,38 @@ export function generateStage5Round(
 
   const q3 = generateStage5StrategyQuestion(rng, used, denOrder[2]);
   return [q1, q2, q3];
+}
+
+export type Unit09Stage5DynamicQuestion =
+  | Unit09QuestionAskerQuestion
+  | ContradictionCourtQuestion
+  | Stage5QuestionData;
+
+export type Unit09Stage5DynamicRound = [
+  Unit09QuestionAskerQuestion | ContradictionCourtQuestion,
+  Stage5DebugQuestion | Stage5ReverseQuestion,
+  Stage5StrategyQuestion,
+];
+
+/**
+ * 第 9 單元關卡 5 升級版「動態 5 選 3 題型輪替池」：
+ * 1. 新思維機制（3 問猜真相 ↔ 矛盾法庭，相鄰輪次優先切換）
+ * 2. 既有邏輯題（工程師抓錯偵探 或 賽道逆向倒推 隨機抽）
+ * 3. 既有開放式進站策略總監壓軸
+ */
+export function generateUnit09Stage5DynamicRound(
+  rng: RngFn = Math.random,
+  options: Stage5PoolOptions = {}
+): Unit09Stage5DynamicRound {
+  const prev = new Set(options.prevSignatures ?? []);
+  return composeStage5DynamicRound(
+    rng,
+    {
+      buildQuestionAsker: () => generateUnit09QuestionAsker(rng, prev),
+      buildContradictionCourt: () => generateUnit09ContradictionCourt(rng, prev),
+      buildClassicRound: () => generateStage5Round(rng, prev),
+    },
+    options
+  );
 }
 

@@ -12,9 +12,10 @@ import {
   generateUnit08Stage2Round,
   generateUnit08Stage3Round,
   generateUnit08Stage4Round,
-  generateUnit08Stage5Round,
+  generateUnit08Stage5DynamicRound,
   type Unit08RngFn,
 } from '../../src/units/math-4a-unit08/utils/unit08QuestionGenerator';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function createSeededRng(seed: number): Unit08RngFn {
   let state = seed >>> 0;
@@ -169,9 +170,9 @@ describe('第 8 單元《整數四則計算》五大關卡整合測試（受控�
     expect(screen.getByTestId('rule-banner-overlay')).toHaveTextContent('逐次減項');
   });
 
-  it('關卡 5【總教練邏輯挑戰室】：驗證抓錯偵探、遮字倒推、預算策略絕不提前代算、多組解與重玩', () => {
+  it('關卡 5【總教練邏輯挑戰室】：驗證動態 5 選 3 輪替（新思維交替、既有抓錯/倒推、預算策略絕不代算）與重玩', () => {
     const seed = 80505;
-    const [q1, q2, q3] = generateUnit08Stage5Round(createSeededRng(seed));
+    const expected = generateUnit08Stage5DynamicRound(createSeededRng(seed));
 
     render(
       <ProgressProvider>
@@ -183,28 +184,33 @@ describe('第 8 單元《整數四則計算》五大關卡整合測試（受控�
       </ProgressProvider>
     );
 
-    // 題型 1：菜鳥紀錄員抓錯偵探
+    // 題型 1：新思維機制（3 問猜真相 或 矛盾法庭）
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-    const wrongReason = q1.reasons.find((r) => !r.isCorrect)!;
-    const rightReason = q1.reasons.find((r) => r.isCorrect)!;
-    fireEvent.click(screen.getByTestId('u8-s5-step-0'));
-    fireEvent.click(screen.getByTestId(`u8-s5-${wrongReason.id}`));
-    fireEvent.click(document.getElementById('btn-submit-u8-stage5')!);
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('最先出錯');
+    const firstNewKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-u8-stage5',
+      nextBtnId: 'btn-next-u8-stage5',
+      triggerOneMistake: true,
+    });
+    expect(firstNewKind).toBe(expected[0].kind);
 
-    fireEvent.click(screen.getByTestId(`u8-s5-step-${q1.buggyStepIndex}`));
-    fireEvent.click(screen.getByTestId(`u8-s5-${rightReason.id}`));
-    fireEvent.click(document.getElementById('btn-submit-u8-stage5')!);
-    fireEvent.click(document.getElementById('btn-next-u8-stage5')!);
-
-    // 題型 2：算式遮字倒推解密
+    // 題型 2：既有邏輯題（抓錯偵探 或 遮字倒推）
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-    expect(screen.getByTestId('u8-s5-blank-equation')).toBeInTheDocument();
-    typeOnPad('u8-s5-blank-pad', q2.answer);
-    fireEvent.click(document.getElementById('btn-submit-u8-stage5')!);
-    fireEvent.click(document.getElementById('btn-next-u8-stage5')!);
+    const q2 = expected[1];
+    if (q2.kind === 'debug_detective') {
+      const rightReason = q2.reasons.find((r) => r.isCorrect)!;
+      fireEvent.click(screen.getByTestId(`u8-s5-step-${q2.buggyStepIndex}`));
+      fireEvent.click(screen.getByTestId(`u8-s5-${rightReason.id}`));
+      fireEvent.click(document.getElementById('btn-submit-u8-stage5')!);
+      fireEvent.click(document.getElementById('btn-next-u8-stage5')!);
+    } else {
+      expect(screen.getByTestId('u8-s5-blank-equation')).toBeInTheDocument();
+      typeOnPad('u8-s5-blank-pad', q2.answer);
+      fireEvent.click(document.getElementById('btn-submit-u8-stage5')!);
+      fireEvent.click(document.getElementById('btn-next-u8-stage5')!);
+    }
 
-    // 題型 3：球隊預算採買總監（送出前不顯示結帳總額，選其中一組合法解即可過關）
+    // 題型 3（壓軸）：球隊預算採買總監（送出前不顯示結帳總額，選其中一組合法解即可過關）
+    const q3 = expected[2];
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
     expect(screen.queryByTestId('u8-budget-checkout-report')).not.toBeInTheDocument();
 
@@ -219,7 +225,6 @@ describe('第 8 單元《整數四則計算》五大關卡整合測試（受控�
         fireEvent.click(screen.getByTestId(`u8-budget-inc-${idx}`));
       }
     });
-    // 調整數量後、送出前，結帳帳單再次隱藏（絕不提前幫算）
     expect(screen.queryByTestId('u8-budget-checkout-report')).not.toBeInTheDocument();
 
     fireEvent.click(document.getElementById('btn-submit-u8-stage5')!);
@@ -229,6 +234,11 @@ describe('第 8 單元《整數四則計算》五大關卡整合測試（受控�
     expect(screen.getByTestId('rule-banner-overlay')).toHaveTextContent('總教練冠軍金盃');
     fireEvent.click(screen.getByRole('button', { name: '再挑戰一輪新題目' }));
     expect(screen.getByTestId('mission-card-overlay')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
+    const secondNewKind = screen.queryByTestId('qa-board')
+      ? 'question_asker'
+      : 'contradiction_court';
+    expect(secondNewKind).not.toBe(firstNewKind);
 
     const saved = JSON.parse(window.localStorage.getItem('g4_math_lab_progress_v1')!);
     expect(saved.units['math-4a-unit08'].stages['stage-5'].status).toBe('completed');

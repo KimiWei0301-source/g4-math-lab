@@ -6,12 +6,24 @@ import {
   Droplets,
   Megaphone,
   RotateCcw,
+  Scale,
   Sparkles,
 } from 'lucide-react';
 import { MissionCard } from '../../../components/MissionCard';
 import { NumberPad } from '../../../components/NumberPad';
 import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
+import {
+  buildContradictionCourtFeedback,
+  buildQuestionAskerFeedback,
+  ContradictionCourtGame,
+  evaluateContradictionCourt,
+  evaluateQuestionAskerGuess,
+  QuestionAskerGame,
+  readLastNewThinkingKind,
+  useThinkingGameState,
+  writeLastNewThinkingKind,
+} from '../../../components/thinking';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
 import {
@@ -22,55 +34,117 @@ import {
 } from '../components/SvgCharts';
 import {
   evaluateStage5TrainingPlan,
-  generateUnit10Stage5Round,
+  generateUnit10Stage5DynamicRound,
   type TrainingPlanEvaluation,
-  type Unit10Stage5Round,
+  type Unit10Stage5DynamicQuestion,
+  type Unit10Stage5DynamicRound,
 } from '../utils/unit10QuestionGenerator';
 
+/** 嚴格零 Tooltip 迷你三場安打長條圖（供 3 問猜真相球隊特徵卡使用） */
+const MiniTeamBarsSvg: React.FC<{
+  games: [number, number, number];
+  colorHex: string;
+  dimmed: boolean;
+}> = ({ games, colorHex, dimmed }) => {
+  const maxVal = 45;
+  const barW = 18;
+  const baseY = 34;
+  const maxH = 28;
+  return (
+    <svg width={90} height={38} viewBox="0 0 90 38" aria-hidden="true">
+      <line x1={8} y1={baseY} x2={82} y2={baseY} stroke="#94a3b8" strokeWidth={1.5} />
+      <line x1={8} y1={baseY - maxH * 0.5} x2={82} y2={baseY - maxH * 0.5} stroke="#e2e8f0" strokeWidth={1} strokeDasharray="2 2" />
+      {games.map((val, i) => {
+        const h = Math.max(4, Math.round((val / maxVal) * maxH));
+        const x = 14 + i * 23;
+        return (
+          <rect
+            key={i}
+            x={x}
+            y={baseY - h}
+            width={barW}
+            height={h}
+            rx={3}
+            fill={dimmed ? '#94a3b8' : colorHex}
+            opacity={dimmed ? 0.5 : 0.92}
+          />
+        );
+      })}
+    </svg>
+  );
+};
+
+function getU10TaskShortName(task: Unit10Stage5DynamicQuestion): string {
+  switch (task.kind) {
+    case 'question_asker':
+      return '3 問猜真相';
+    case 'contradiction_court':
+      return '矛盾法庭';
+    case 'announcer_detective':
+      return '播報員抓錯偵探';
+    case 'ink_blot_reverse':
+      return '墨水汙損數據倒推';
+    case 'training_planner':
+      return '訓練目標長條圖規劃';
+  }
+}
+
 /**
- * 第 10 單元 關卡 5【球團總經理邏輯挑戰室】：
- * 每輪動態生成 3 種邏輯題型各 1 題：
- * 1. 菜鳥播報員抓錯偵探（搭配即時自繪 SVG 圖表破解 4 種視覺陷阱）
- * 2. 墨水汙損數據倒推（讀出其餘 3 柱刻度，由全隊總和反推被墨水蓋住的缺漏數據）
- * 3. 訓練目標長條圖規劃總監（開放式非唯一解；送出前絕不自動幫算總和！）
+ * 第 10 單元 關卡 5【球團總經理邏輯挑戰室】（動態 5 選 3 題型輪替池）：
+ * 1. 新思維機制（3 問猜真相 ↔ 矛盾法庭，相鄰輪次優先切換）
+ * 2. 既有邏輯題（菜鳥播報員抓錯偵探 或 墨水汙損數據倒推 隨機抽）
+ * 3. 既有壓軸：訓練目標長條圖規劃總監（開放式非唯一解；送出前絕不自動幫算總和！）
  */
 export const Stage5GmLogicLab: React.FC<StageProps> = ({
   unit,
   onBackToHub,
   onNextStage,
+  rng: rngProp,
 }) => {
   const stageMeta = unit.stages[4];
   const { markStageEnter, markMistake, markComplete } = useProgress();
+  const useSessionMemory = rngProp === undefined;
+  const rng = rngProp ?? Math.random;
 
-  const [round, setRound] = useState<Unit10Stage5Round>(() => generateUnit10Stage5Round());
+  const [round, setRound] = useState<Unit10Stage5DynamicRound>(() => {
+    const lastNewKind = useSessionMemory ? readLastNewThinkingKind(unit.id) : undefined;
+    const next = generateUnit10Stage5DynamicRound(rng, { lastNewKind });
+    if (useSessionMemory) writeLastNewThinkingKind(unit.id, next[0].kind);
+    return next;
+  });
   const [stepIdx, setStepIdx] = useState<0 | 1 | 2>(0);
   const [showMission, setShowMission] = useState(true);
   const [showRule, setShowRule] = useState(false);
   const [stepSolved, setStepSolved] = useState(false);
-  const [feedback, setFeedback] = useState<{ text: string; tone: 'info' | 'hint' | 'success' } | null>(
-    null
-  );
+  const [feedback, setFeedback] = useState<{
+    text: React.ReactNode;
+    tone: 'info' | 'hint' | 'success';
+  } | null>(null);
 
-  // 題型 1：播報員抓錯偵探
+  const thinking = useThinkingGameState(stepSolved);
+
+  // 既有題型：播報員抓錯偵探
   const [verdict, setVerdict] = useState<'true' | 'false' | null>(null);
   const [pickedReasonId, setPickedReasonId] = useState<string | null>(null);
   const [highlightTrapChart, setHighlightTrapChart] = useState(false);
 
-  // 題型 2：墨水汙損數據倒推
+  // 既有題型：墨水汙損數據倒推
   const [inkInput, setInkInput] = useState('');
   const [highlightInkAxis, setHighlightInkAxis] = useState(false);
 
-  // 題型 3：訓練目標長條圖規劃總監（送出前絕不代算總和！）
+  // 既有題型：訓練目標長條圖規劃總監（送出前絕不代算總和！）
   const [planBars, setPlanBars] = useState<number[]>([0, 0, 0, 0]);
   const [planResult, setPlanResult] = useState<TrainingPlanEvaluation | null>(null);
 
-  const [announcerQ, inkQ, planQ] = round;
+  const currentTask: Unit10Stage5DynamicQuestion = round[stepIdx];
+  const planQ = round[2];
 
   useEffect(() => {
     markStageEnter(unit.id, stageMeta.id);
   }, [markStageEnter, stageMeta.id, unit.id]);
 
   const resetAll = () => {
+    thinking.resetThinkingState();
     setVerdict(null);
     setPickedReasonId(null);
     setHighlightTrapChart(false);
@@ -82,8 +156,8 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
     setStepSolved(false);
   };
 
-  const handleSubmitStep1 = () => {
-    if (stepSolved) return;
+  const handleSubmitAnnouncer = () => {
+    if (currentTask.kind !== 'announcer_detective' || stepSolved) return;
     if (!verdict || !pickedReasonId) {
       setFeedback({
         text: '請先判斷播報員的說法對不對，再從下方選出真正講得通的反駁理由喔！',
@@ -92,7 +166,7 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
       return;
     }
 
-    const chosenReason = announcerQ.reasons.find((r) => r.id === pickedReasonId);
+    const chosenReason = currentTask.reasons.find((r) => r.id === pickedReasonId);
     if (verdict === 'false' && chosenReason?.isCorrect) {
       setStepSolved(true);
       setHighlightTrapChart(false);
@@ -101,7 +175,7 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
         tone: 'success',
       });
     } else {
-      markMistake(unit.id, stageMeta.id, announcerQ.errorType);
+      markMistake(unit.id, stageMeta.id, currentTask.errorType);
       setHighlightTrapChart(true);
       if (verdict !== 'false') {
         setFeedback({
@@ -117,32 +191,32 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
     }
   };
 
-  const handleSubmitStep2 = () => {
-    if (stepSolved) return;
+  const handleSubmitInk = () => {
+    if (currentTask.kind !== 'ink_blot_reverse' || stepSolved) return;
     if (inkInput.trim().length === 0) {
       setFeedback({ text: '請先讀出其餘 3 位球員的柱子刻度，再從全隊總和算出缺漏值喔！', tone: 'hint' });
       return;
     }
 
     const parsed = Number.parseInt(inkInput, 10);
-    if (parsed === inkQ.answer) {
+    if (parsed === currentTask.answer) {
       setStepSolved(true);
       setHighlightInkAxis(false);
       setFeedback({
-        text: `墨水還原成功！${inkQ.categories[inkQ.inkBlotIndex]} 被蓋住的真實數據正是 ${inkQ.answer} ${inkQ.unitLabel}！`,
+        text: `墨水還原成功！${currentTask.categories[currentTask.inkBlotIndex]} 被蓋住的真實數據正是 ${currentTask.answer} ${currentTask.unitLabel}！`,
         tone: 'success',
       });
     } else {
       markMistake(unit.id, stageMeta.id, 'ink_blot_reverse');
       setHighlightInkAxis(true);
       setFeedback({
-        text: `再核對一次左圖標亮的縱軸刻度（1 格＝${inkQ.step}）！先把沒被蓋住的 3 位球員數值加起來，再用全隊總和 ${inkQ.teamTotal} 減掉它！`,
+        text: `再核對一次左圖標亮的縱軸刻度（1 格＝${currentTask.step}）！先把沒被蓋住的 3 位球員數值加起來，再用全隊總和 ${currentTask.teamTotal} 減掉它！`,
         tone: 'hint',
       });
     }
   };
 
-  const handleSubmitStep3 = () => {
+  const handleSubmitPlan = () => {
     if (stepSolved) return;
     const ev = evaluateStage5TrainingPlan(planQ, planBars);
     setPlanResult(ev);
@@ -162,10 +236,50 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
     }
   };
 
+  const handleSubmitQuestionAsker = () => {
+    if (currentTask.kind !== 'question_asker' || stepSolved) return;
+    const ev = evaluateQuestionAskerGuess(currentTask, thinking.qaPickedId, thinking.qaAskedLog);
+    if (ev.passed) {
+      setStepSolved(true);
+    } else {
+      markMistake(unit.id, stageMeta.id, `u10_qa_${ev.reasonKey}`);
+    }
+    setFeedback(buildQuestionAskerFeedback(currentTask, thinking.qaPickedId, ev));
+  };
+
+  const handleSubmitContradiction = () => {
+    if (currentTask.kind !== 'contradiction_court' || stepSolved) return;
+    const ev = evaluateContradictionCourt(
+      currentTask,
+      thinking.ccSelectedClues,
+      thinking.ccSelectedReasonId
+    );
+    if (ev.passed) {
+      setStepSolved(true);
+    } else {
+      markMistake(unit.id, stageMeta.id, `u10_cc_${ev.reasonKey}`);
+    }
+    setFeedback(buildContradictionCourtFeedback(currentTask, ev));
+  };
+
   const handleSubmitCurrent = () => {
-    if (stepIdx === 0) handleSubmitStep1();
-    else if (stepIdx === 1) handleSubmitStep2();
-    else handleSubmitStep3();
+    switch (currentTask.kind) {
+      case 'question_asker':
+        handleSubmitQuestionAsker();
+        break;
+      case 'contradiction_court':
+        handleSubmitContradiction();
+        break;
+      case 'announcer_detective':
+        handleSubmitAnnouncer();
+        break;
+      case 'ink_blot_reverse':
+        handleSubmitInk();
+        break;
+      case 'training_planner':
+        handleSubmitPlan();
+        break;
+    }
   };
 
   const handleAdvance = () => {
@@ -184,8 +298,13 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
   };
 
   const handleReplayNewRound = () => {
-    const prevSigs = new Set([announcerQ.signature, inkQ.signature, planQ.signature]);
-    setRound(generateUnit10Stage5Round(Math.random, prevSigs));
+    const prevSigs = new Set(round.map((t) => t.signature));
+    const nextRound = generateUnit10Stage5DynamicRound(rng, {
+      prevSignatures: prevSigs,
+      lastNewKind: round[0].kind,
+    });
+    if (useSessionMemory) writeLastNewThinkingKind(unit.id, nextRound[0].kind);
+    setRound(nextRound);
     setStepIdx(0);
     setShowRule(false);
     setShowMission(false);
@@ -193,8 +312,15 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
     markStageEnter(unit.id, stageMeta.id);
   };
 
-  const currentSig =
-    stepIdx === 0 ? announcerQ.signature : stepIdx === 1 ? inkQ.signature : planQ.signature;
+  const nextTask = stepIdx < 2 ? round[stepIdx + 1] : null;
+  const resetLabel =
+    currentTask.kind === 'question_asker'
+      ? '清除排除標記'
+      : currentTask.kind === 'contradiction_court'
+        ? '重選線索與理由'
+        : currentTask.kind === 'training_planner'
+          ? '清空長條圖'
+          : '重填本題';
 
   return (
     <StageLayout
@@ -204,13 +330,21 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
       stepIndex={stepIdx}
       totalSteps={3}
       compactPrompt={
-        stepIdx === 0 ? (
+        currentTask.kind === 'question_asker' ? (
           <span>
-            任務 1（抓錯偵探）：對照左邊圖表，判斷菜鳥播報員的話對不對，並選出真正講得通的反駁理由！
+            任務 {stepIdx + 1}（3 問猜真相）：最多問電腦 <strong>3 個問題</strong>，自己點擊球隊情報卡標記排除，隨時可「鎖定真相」！
           </span>
-        ) : stepIdx === 1 ? (
+        ) : currentTask.kind === 'contradiction_court' ? (
           <span>
-            任務 2（墨水倒推）：有 1 支柱子被墨水蓋住了！先讀出其他 3 柱刻度，再用全隊總和反推出缺漏數字！
+            任務 {stepIdx + 1}（矛盾法庭）：4 張統計線索裡恰好有 <strong>2 張互相打架</strong>！先點出那 2 張，再選出矛盾理由！
+          </span>
+        ) : currentTask.kind === 'announcer_detective' ? (
+          <span>
+            任務 {stepIdx + 1}（抓錯偵探）：對照左邊圖表，判斷菜鳥播報員的話對不對，並選出真正講得通的反駁理由！
+          </span>
+        ) : currentTask.kind === 'ink_blot_reverse' ? (
+          <span>
+            任務 {stepIdx + 1}（墨水倒推）：有 1 支柱子被墨水蓋住了！先讀出其他 3 柱刻度，再用全隊總和反推出缺漏數字！
           </span>
         ) : (
           <span>
@@ -228,15 +362,15 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
             stageLabel={`關卡 5｜${stageMeta.title}`}
             stepCurrent={stepIdx + 1}
             stepTotal={3}
-            title="球團總經理邏輯挑戰：抓錯・倒推・藍圖規劃"
+            title="球團總經理邏輯挑戰：動態 5 選 3"
             onStart={() => setShowMission(false)}
           >
             <p>
-              歡迎來到情報室終極考驗！你將依序完成 <strong>菜鳥播報員抓錯偵探</strong>、
-              <strong>墨水汙損數據倒推</strong> 與 <strong>訓練目標長條圖規劃總監</strong>。
+              歡迎來到情報室終極輪替考驗！本輪抽出 <strong>{getU10TaskShortName(round[0])}</strong>、
+              <strong>{getU10TaskShortName(round[1])}</strong> 與壓軸 <strong>{getU10TaskShortName(round[2])}</strong>。
             </p>
             <p>
-              全程無自動 Tooltip、絕不代算總和，三關全勝就能捧回最高榮譽「<strong>總經理冠軍盃</strong>」！
+              全程無 Tooltip、不代算、不自動幫排除，三關全勝就能捧回「<strong>總經理冠軍盃</strong>」（重玩會切換不同思維題型喔）！
             </p>
           </MissionCard>
         ) : showRule ? (
@@ -259,10 +393,14 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
             type="button"
             disabled={stepSolved}
             onClick={() => {
-              if (stepIdx === 0) {
+              if (currentTask.kind === 'question_asker') {
+                thinking.clearQaMarks();
+              } else if (currentTask.kind === 'contradiction_court') {
+                thinking.resetCcSelection();
+              } else if (currentTask.kind === 'announcer_detective') {
                 setVerdict(null);
                 setPickedReasonId(null);
-              } else if (stepIdx === 1) {
+              } else if (currentTask.kind === 'ink_blot_reverse') {
                 setInkInput('');
               } else {
                 setPlanBars([0, 0, 0, 0]);
@@ -273,7 +411,7 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
             className="pit-btn px-4 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 disabled:opacity-35 text-slate-800 border-2 border-slate-300 font-extrabold text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>{stepIdx === 2 ? '清空長條圖' : '重填本題'}</span>
+            <span>{resetLabel}</span>
           </button>
 
           {!stepSolved ? (
@@ -282,20 +420,32 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
               type="button"
               onClick={handleSubmitCurrent}
               className={`pit-btn px-7 py-3 rounded-2xl font-black text-base lg:text-lg flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                stepIdx === 2
+                currentTask.kind === 'training_planner'
                   ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-[0_4px_0_#b45309]'
                   : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_4px_0_#065f46]'
               }`}
             >
-              {stepIdx === 2 ? (
+              {currentTask.kind === 'training_planner' ? (
                 <>
                   <ClipboardCheck className="w-5 h-5" />
                   <span>提交訓練藍圖檢驗</span>
                 </>
+              ) : currentTask.kind === 'question_asker' ? (
+                <>
+                  <Check className="w-5 h-5 stroke-[3]" />
+                  <span>鎖定真相</span>
+                </>
+              ) : currentTask.kind === 'contradiction_court' ? (
+                <>
+                  <Scale className="w-5 h-5" />
+                  <span>宣判矛盾真相</span>
+                </>
               ) : (
                 <>
                   <Check className="w-5 h-5 stroke-[3]" />
-                  <span>{stepIdx === 0 ? '送出抓錯報告' : '還原缺漏數據'}</span>
+                  <span>
+                    {currentTask.kind === 'announcer_detective' ? '送出抓錯報告' : '還原缺漏數據'}
+                  </span>
                 </>
               )}
             </button>
@@ -307,11 +457,7 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
               className="pit-btn px-7 py-3 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-black text-base lg:text-lg shadow-[0_4px_0_#9a3412] flex items-center gap-2 cursor-pointer animate-pack-pop whitespace-nowrap"
             >
               <span>
-                {stepIdx === 0
-                  ? '下一題：墨水汙損數據倒推'
-                  : stepIdx === 1
-                    ? '下一題：訓練目標長條圖規劃'
-                    : '領取總經理冠軍盃！'}
+                {nextTask ? `下一題：${getU10TaskShortName(nextTask)}` : '領取總經理冠軍盃！'}
               </span>
               <ArrowRight className="w-5 h-5" />
             </button>
@@ -320,59 +466,123 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
       }
     >
       <div
-        data-question-signature={currentSig}
-        data-stage5-kind={
-          stepIdx === 0 ? 'announcer_detective' : stepIdx === 1 ? 'ink_blot_reverse' : 'training_planner'
-        }
+        data-question-signature={currentTask.signature}
+        data-stage5-kind={currentTask.kind}
         data-testid="u10-stage5-board"
         className="w-full"
       >
-        {/* ================= 題型 1：菜鳥播報員抓錯偵探 ================= */}
-        {stepIdx === 0 && (
+        {/* ================= 新題型 A：換你當發問者（3 問猜真相） ================= */}
+        {currentTask.kind === 'question_asker' && (
+          <QuestionAskerGame
+            question={currentTask}
+            askedLog={thinking.qaAskedLog}
+            eliminatedIds={thinking.qaEliminatedIds}
+            pickedCandidateId={thinking.qaPickedId}
+            solved={stepSolved}
+            accentTheme="orange"
+            idPrefix="u10-qa"
+            onAskQuestion={(pid) => {
+              thinking.askQuestion(currentTask, pid);
+              setFeedback(null);
+            }}
+            onToggleEliminate={(cid) => {
+              thinking.toggleQaEliminate(cid);
+              setFeedback(null);
+            }}
+            onPickCandidate={(cid) => {
+              thinking.pickQaCandidate(cid);
+              setFeedback(null);
+            }}
+            renderCandidate={(cand, st) => (
+              <div className="flex flex-col items-center justify-center gap-0.5">
+                <span
+                  className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                    cand.payload.venue === 'home'
+                      ? 'bg-orange-100 text-orange-900 border border-orange-300'
+                      : 'bg-sky-100 text-sky-900 border border-sky-300'
+                  }`}
+                >
+                  {cand.payload.venue === 'home' ? '主場' : '客場'}
+                </span>
+                <MiniTeamBarsSvg
+                  games={cand.payload.games}
+                  colorHex={cand.payload.colorHex}
+                  dimmed={st.eliminated}
+                />
+                <div className="text-[11px] xl:text-xs font-black text-slate-800 tabular-nums-mono leading-tight">
+                  {cand.payload.games.join('・')} 支
+                </div>
+              </div>
+            )}
+          />
+        )}
+
+        {/* ================= 新題型 B：誰跟誰打架了？（矛盾法庭） ================= */}
+        {currentTask.kind === 'contradiction_court' && (
+          <ContradictionCourtGame
+            question={currentTask}
+            selectedClueIds={thinking.ccSelectedClues}
+            selectedReasonId={thinking.ccSelectedReasonId}
+            solved={stepSolved}
+            accentTheme="orange"
+            idPrefix="u10-cc"
+            onToggleClue={(cid) => {
+              thinking.toggleCcClue(cid);
+              setFeedback(null);
+            }}
+            onSelectReason={(rid) => {
+              thinking.selectCcReason(rid);
+              setFeedback(null);
+            }}
+          />
+        )}
+
+        {/* ================= 既有題型 1：菜鳥播報員抓錯偵探 ================= */}
+        {currentTask.kind === 'announcer_detective' && (
           <div data-testid="u10-s5-announcer" className="w-full space-y-2.5">
             <div className="bg-slate-900 text-white rounded-2xl px-4 py-2 border-2 border-orange-500/80 flex items-center gap-3">
               <span className="inline-flex items-center gap-1.5 text-xs font-black bg-amber-400 text-slate-950 px-3 py-0.5 rounded-full shrink-0">
                 <Megaphone className="w-3.5 h-3.5" />
                 <span>菜鳥播報員發言</span>
               </span>
-              <p className="text-sm lg:text-base font-black leading-snug">{announcerQ.claimQuote}</p>
+              <p className="text-sm lg:text-base font-black leading-snug">{currentTask.claimQuote}</p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
               {/* 左側：對應即時 SVG 圖表 */}
               <div className="lg:col-span-6">
-                {announcerQ.chart.chartType === 'vertical_bar' ? (
+                {currentTask.chart.chartType === 'vertical_bar' ? (
                   <VerticalBarChartSvg
-                    title={announcerQ.chart.title}
-                    unitLabel={announcerQ.chart.unitLabel}
-                    categories={announcerQ.chart.categories}
-                    values={announcerQ.chart.values}
-                    step={announcerQ.chart.step}
-                    omitStart={announcerQ.chart.omitStart}
-                    maxTick={announcerQ.chart.maxTick}
+                    title={currentTask.chart.title}
+                    unitLabel={currentTask.chart.unitLabel}
+                    categories={currentTask.chart.categories}
+                    values={currentTask.chart.values}
+                    step={currentTask.chart.step}
+                    omitStart={currentTask.chart.omitStart}
+                    maxTick={currentTask.chart.maxTick}
                     highlightAxis={highlightTrapChart}
                     compact
                   />
-                ) : announcerQ.chart.chartType === 'line' ? (
+                ) : currentTask.chart.chartType === 'line' ? (
                   <LineChartSvg
-                    title={announcerQ.chart.title}
-                    innings={announcerQ.chart.innings}
-                    speeds={announcerQ.chart.speeds}
-                    omitStart={announcerQ.chart.omitStart}
-                    step={announcerQ.chart.step}
-                    maxTick={announcerQ.chart.maxTick}
+                    title={currentTask.chart.title}
+                    innings={currentTask.chart.innings}
+                    speeds={currentTask.chart.speeds}
+                    omitStart={currentTask.chart.omitStart}
+                    step={currentTask.chart.step}
+                    maxTick={currentTask.chart.maxTick}
                     highlightDrops={highlightTrapChart}
                     compact
                   />
                 ) : (
                   <GroupedBarChartSvg
-                    title={announcerQ.chart.title}
-                    unitLabel={announcerQ.chart.unitLabel}
-                    games={announcerQ.chart.games}
-                    redValues={announcerQ.chart.redValues}
-                    blueValues={announcerQ.chart.blueValues}
-                    step={announcerQ.chart.step}
-                    maxTick={announcerQ.chart.maxTick}
+                    title={currentTask.chart.title}
+                    unitLabel={currentTask.chart.unitLabel}
+                    games={currentTask.chart.games}
+                    redValues={currentTask.chart.redValues}
+                    blueValues={currentTask.chart.blueValues}
+                    step={currentTask.chart.step}
+                    maxTick={currentTask.chart.maxTick}
                     highlightComparison={highlightTrapChart}
                     compact
                   />
@@ -419,7 +629,7 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
                 </div>
 
                 <div className="space-y-1.5">
-                  {announcerQ.reasons.map((r, idx) => {
+                  {currentTask.reasons.map((r, idx) => {
                     const active = pickedReasonId === r.id;
                     const letter = ['A', 'B', 'C'][idx];
                     return (
@@ -457,23 +667,23 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
           </div>
         )}
 
-        {/* ================= 題型 2：墨水汙損數據倒推 ================= */}
-        {stepIdx === 1 && (
+        {/* ================= 既有題型 2：墨水汙損數據倒推 ================= */}
+        {currentTask.kind === 'ink_blot_reverse' && (
           <div
             data-testid="u10-s5-ink"
-            data-answer={String(inkQ.answer)}
+            data-answer={String(currentTask.answer)}
             className="w-full bg-white rounded-3xl border-2 border-slate-300 p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
           >
             <div className="lg:col-span-7">
               <VerticalBarChartSvg
-                title={inkQ.chartTitle}
-                unitLabel={inkQ.unitLabel}
-                categories={inkQ.categories}
-                values={inkQ.values}
-                step={inkQ.step}
+                title={currentTask.chartTitle}
+                unitLabel={currentTask.unitLabel}
+                categories={currentTask.categories}
+                values={currentTask.values}
+                step={currentTask.step}
                 omitStart={null}
-                maxTick={inkQ.maxTick}
-                inkBlotIndex={inkQ.inkBlotIndex}
+                maxTick={currentTask.maxTick}
+                inkBlotIndex={currentTask.inkBlotIndex}
                 highlightAxis={highlightInkAxis}
               />
             </div>
@@ -487,18 +697,18 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
                 <div className="flex items-center justify-between text-sm font-bold text-slate-200">
                   <span>已知全隊 4 人總和：</span>
                   <span className="text-xl font-black text-amber-300 tabular-nums-mono">
-                    {inkQ.teamTotal} {inkQ.unitLabel}
+                    {currentTask.teamTotal} {currentTask.unitLabel}
                   </span>
                 </div>
                 <div className="flex items-center justify-between pt-1 border-t border-slate-700">
                   <span className="text-sm font-black text-sky-300">
-                    「{inkQ.categories[inkQ.inkBlotIndex]}」真實數據：
+                    「{currentTask.categories[currentTask.inkBlotIndex]}」真實數據：
                   </span>
                   <span
                     data-testid="u10-s5-ink-display"
                     className="text-2xl font-black text-white tabular-nums-mono"
                   >
-                    {inkInput.length > 0 ? `${inkInput} ${inkQ.unitLabel}` : `? ${inkQ.unitLabel}`}
+                    {inkInput.length > 0 ? `${inkInput} ${currentTask.unitLabel}` : `? ${currentTask.unitLabel}`}
                   </span>
                 </div>
               </div>
@@ -511,7 +721,7 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
                 }}
                 maxDigits={3}
                 disabled={stepSolved}
-                onEnter={handleSubmitStep2}
+                onEnter={handleSubmitInk}
                 idPrefix="u10-s5-numpad"
                 compact
               />
@@ -519,8 +729,8 @@ export const Stage5GmLogicLab: React.FC<StageProps> = ({
           </div>
         )}
 
-        {/* ================= 題型 3：訓練目標長條圖規劃總監（開放式非唯一解） ================= */}
-        {stepIdx === 2 && (
+        {/* ================= 壓軸題型 3：訓練目標長條圖規劃總監（開放式非唯一解） ================= */}
+        {currentTask.kind === 'training_planner' && (
           <div
             data-testid="u10-s5-planner"
             data-sample-solution={JSON.stringify(planQ.sampleSolutions[0])}

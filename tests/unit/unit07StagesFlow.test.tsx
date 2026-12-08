@@ -9,6 +9,7 @@ import { Stage3TimingCompare } from '../../src/units/math-4a-unit07/stages/Stage
 import { Stage4VerticalSplit } from '../../src/units/math-4a-unit07/stages/Stage4VerticalSplit';
 import { Stage5DirectorLogicLab } from '../../src/units/math-4a-unit07/stages/Stage5DirectorLogicLab';
 import { formatCentis, splitCentis } from '../../src/utils/decimalMath';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function typeDecimalOnPad(prefix: string, text: string) {
   for (const ch of text) {
@@ -201,7 +202,7 @@ describe('第 7 單元《小數》五大關卡整合測試（位值進位、捲�
     expect(screen.getByTestId('rule-banner-overlay')).toBeInTheDocument();
   });
 
-  it('關卡 5【賽事總監邏輯挑戰室】：驗證抓錯偵探、秒差倒推、空力配重送出前不代算與家長紀錄', () => {
+  it('關卡 5【賽事總監邏輯挑戰室】：驗證動態 5 選 3 輪替（新思維交替、既有抓錯/倒推、空力配重不代算）與家長紀錄', () => {
     render(
       <ProgressProvider>
         <Stage5DirectorLogicLab unit={unit07Manifest} onBackToHub={vi.fn()} />
@@ -210,30 +211,36 @@ describe('第 7 單元《小數》五大關卡整合測試（位值進位、捲�
 
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
 
-    // 題型 1：菜鳥計時員抓錯偵探
-    const detBox = screen.getByTestId('u7-s5-detective');
-    const wrongStep = Number(detBox.getAttribute('data-wrong-step'));
-    fireEvent.click(screen.getByTestId(`u7-s5-step-${wrongStep}`));
-    for (let i = 0; i < 3; i++) {
-      const btn = screen.getByTestId(`u7-s5-reason-${i}`);
-      if (btn.getAttribute('data-correct') === 'true') {
-        fireEvent.click(btn);
-        break;
+    // 題型 1：新思維機制（3 問猜真相 或 矛盾法庭）
+    const firstNewKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-u7-stage5',
+      nextBtnId: 'btn-next-u7-stage5',
+    });
+
+    // 題型 2：既有邏輯題（抓錯偵探 或 秒差倒推）
+    const detBox = screen.queryByTestId('u7-s5-detective');
+    if (detBox) {
+      const wrongStep = Number(detBox.getAttribute('data-wrong-step'));
+      fireEvent.click(screen.getByTestId(`u7-s5-step-${wrongStep}`));
+      for (let i = 0; i < 3; i++) {
+        const btn = screen.getByTestId(`u7-s5-reason-${i}`);
+        if (btn.getAttribute('data-correct') === 'true') {
+          fireEvent.click(btn);
+          break;
+        }
       }
+      fireEvent.click(screen.getByRole('button', { name: '送出抓錯報告' }));
+      expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('計時神探破案成功');
+    } else {
+      const revBox = screen.getByTestId('u7-s5-reverse');
+      const revAns = Number(revBox.getAttribute('data-answer-centis'));
+      typeDecimalOnPad('u7-s5-numpad', formatCentis(revAns, { fixedTwo: true }));
+      fireEvent.click(screen.getByRole('button', { name: '確認倒推秒數' }));
+      expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('完美倒推');
     }
-    fireEvent.click(screen.getByRole('button', { name: '送出抓錯報告' }));
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('計時神探破案成功');
-    fireEvent.click(screen.getByRole('button', { name: '下一題：排位賽秒差倒推' }));
+    fireEvent.click(document.getElementById('btn-next-u7-stage5')!);
 
-    // 題型 2：排位賽秒差逆向倒推
-    const revBox = screen.getByTestId('u7-s5-reverse');
-    const revAns = Number(revBox.getAttribute('data-answer-centis'));
-    typeDecimalOnPad('u7-s5-numpad', formatCentis(revAns, { fixedTwo: true }));
-    fireEvent.click(screen.getByRole('button', { name: '確認倒推秒數' }));
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('完美倒推');
-    fireEvent.click(screen.getByRole('button', { name: '下一題：空力零件配重總監' }));
-
-    // 題型 3：空力零件配重總監（先點選 1 種零件確認「送出前不代算總重」，且單一零件無法過關）
+    // 題型 3（壓軸）：空力零件配重總監（先點選 1 種零件確認「送出前不代算總重」，且單一零件無法過關）
     const balBox = screen.getByTestId('u7-s5-ballast');
     expect(screen.getByTestId('u7-s5-scale-readout')).toHaveTextContent('送出前不代算總重');
     fireEvent.click(screen.getByTestId('u7-s5-part-inc-0'));
@@ -255,6 +262,11 @@ describe('第 7 單元《小數》五大關卡整合測試（位值進位、捲�
 
     fireEvent.click(screen.getByRole('button', { name: '領取賽事總監金盃！' }));
     expect(screen.getByTestId('rule-banner-overlay')).toHaveTextContent('賽事總監金盃');
+
+    // 再挑戰一輪新題目：確認相鄰輪次切換不同款新思維機制
+    fireEvent.click(screen.getByRole('button', { name: '再挑戰一輪新題目' }));
+    const secondNewKind = screen.getByTestId('u7-stage5-board').getAttribute('data-stage5-kind');
+    expect(secondNewKind).not.toBe(firstNewKind);
 
     // 確認家長小筆記本機紀錄已寫入第 7 單元關卡 5 過關與試錯次數
     const store = loadProgressStore();

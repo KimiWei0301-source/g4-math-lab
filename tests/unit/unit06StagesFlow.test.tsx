@@ -13,9 +13,10 @@ import {
   generateUnit06Stage2Round,
   generateUnit06Stage3Round,
   generateUnit06Stage4Round,
-  generateUnit06Stage5Round,
+  generateUnit06Stage5DynamicRound,
   type Unit06RngFn,
 } from '../../src/units/math-4a-unit06/utils/unit06QuestionGenerator';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function createSeededRng(seed: number): Unit06RngFn {
   let state = seed >>> 0;
@@ -208,9 +209,9 @@ describe('第 6 單元《三角形》五大關卡整合測試（能量尺、90°
     expect(screen.getByTestId('rule-banner-overlay')).toHaveTextContent('鏡像疊合聖光盾');
   });
 
-  it('關卡 5【道館館主邏輯挑戰室】：驗證幾何抓錯偵探、線索排除標記、開放多條件釘板與家長本機紀錄', () => {
+  it('關卡 5【道館館主邏輯挑戰室】：驗證動態 5 選 3 輪替（新思維交替、既有抓錯/排除、開放多條件釘板）與家長本機紀錄', () => {
     const seed = 60505;
-    const [q1, q2, q3] = generateUnit06Stage5Round(createSeededRng(seed));
+    const expected = generateUnit06Stage5DynamicRound(createSeededRng(seed));
 
     render(
       <ProgressProvider>
@@ -222,40 +223,55 @@ describe('第 6 單元《三角形》五大關卡整合測試（能量尺、90°
       </ProgressProvider>
     );
 
-    // 題型 1：菜鳥訓練家抓錯偵探
+    // 題型 1：新思維機制（3 問猜真相 或 矛盾法庭）
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-    const rightReason = q1.reasons.find((r) => r.isCorrect)!;
-    fireEvent.click(screen.getByTestId('u6-s5-verdict-true'));
-    fireEvent.click(screen.getByTestId(`u6-s5-${rightReason.id}`));
-    fireEvent.click(document.getElementById('btn-submit-u6-stage5')!);
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('反例');
+    const firstNewKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-u6-stage5',
+      nextBtnId: 'btn-next-u6-stage5',
+      triggerOneMistake: true,
+    });
+    expect(firstNewKind).toBe(expected[0].kind);
 
-    fireEvent.click(screen.getByTestId('u6-s5-verdict-false'));
-    fireEvent.click(document.getElementById('btn-submit-u6-stage5')!);
-    fireEvent.click(document.getElementById('btn-next-u6-stage5')!);
-
-    // 題型 2：神秘護盾線索推理（測試排除標記與鎖定真身）
+    // 題型 2：既有邏輯題（抓錯偵探 或 線索排除）
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-    const targetIdx = q2.cards.findIndex((c) => c.id === q2.targetCardId);
-    const otherIdx = (targetIdx + 1) % 4;
-    fireEvent.click(screen.getByTestId(`u6-s5-elim-${otherIdx}`));
-    expect(screen.getByTestId(`u6-clue-card-${otherIdx}`)).toHaveAttribute('data-eliminated', 'true');
+    const q2 = expected[1];
+    if (q2.kind === 'myth_detective') {
+      const rightReason = q2.reasons.find((r) => r.isCorrect)!;
+      fireEvent.click(screen.getByTestId('u6-s5-verdict-false'));
+      fireEvent.click(screen.getByTestId(`u6-s5-${rightReason.id}`));
+      fireEvent.click(document.getElementById('btn-submit-u6-stage5')!);
+      fireEvent.click(document.getElementById('btn-next-u6-stage5')!);
+    } else {
+      const targetIdx = q2.cards.findIndex((c) => c.id === q2.targetCardId);
+      const otherIdx = (targetIdx + 1) % 4;
+      fireEvent.click(screen.getByTestId(`u6-s5-elim-${otherIdx}`));
+      expect(screen.getByTestId(`u6-clue-card-${otherIdx}`)).toHaveAttribute(
+        'data-eliminated',
+        'true'
+      );
+      fireEvent.click(screen.getByTestId(`u6-s5-pick-${targetIdx}`));
+      fireEvent.click(document.getElementById('btn-submit-u6-stage5')!);
+      fireEvent.click(document.getElementById('btn-next-u6-stage5')!);
+    }
 
-    fireEvent.click(screen.getByTestId(`u6-s5-pick-${targetIdx}`));
-    fireEvent.click(document.getElementById('btn-submit-u6-stage5')!);
-    fireEvent.click(document.getElementById('btn-next-u6-stage5')!);
-
-    // 題型 3：開放多條件釘板（使用第二組合法畫法驗證開放多解）
+    // 題型 3（壓軸）：開放多條件釘板（使用第二組合法畫法驗證開放多解）
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-    q3.sampleSolutions[1].forEach((pt) => {
+    expected[2].sampleSolutions[1].forEach((pt) => {
       fireEvent.click(screen.getByTestId(`u6-s5-peg-${pt.x}-${pt.y}`));
     });
     fireEvent.click(document.getElementById('btn-submit-u6-stage5')!);
     fireEvent.click(document.getElementById('btn-finish-u6-stage5')!);
 
     expect(screen.getByTestId('rule-banner-overlay')).toHaveTextContent('道館館主榮譽金盃');
+
+    // 再挑戰一輪新題目：驗證相鄰輪次優先切換不同款新思維題型
     fireEvent.click(screen.getByRole('button', { name: '再挑戰一輪新題目' }));
     expect(screen.getByTestId('mission-card-overlay')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
+    const secondNewKind = screen.queryByTestId('qa-board')
+      ? 'question_asker'
+      : 'contradiction_court';
+    expect(secondNewKind).not.toBe(firstNewKind);
 
     const saved = JSON.parse(window.localStorage.getItem('g4_math_lab_progress_v1')!);
     expect(saved.units['math-4a-unit06'].stages['stage-5'].status).toBe('completed');
