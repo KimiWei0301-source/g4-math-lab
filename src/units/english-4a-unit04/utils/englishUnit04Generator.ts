@@ -1,4 +1,16 @@
 import {
+  composeStage5DynamicRound,
+  type ClassicLogicSlot,
+  type Stage5PoolOptions,
+  type ThinkingGameKind,
+} from '../../../components/thinking/thinkingGamesEngine';
+import {
+  generateEng4ContradictionCourt,
+  generateEng4QuestionAsker,
+  type Eng4ContradictionCourtQuestion,
+  type Eng4QuestionAskerQuestion,
+} from './englishUnit04ThinkingGenerators';
+import {
   STATIONERY_LIST,
   STATIONERY_MAP,
   type ItemColorId,
@@ -776,4 +788,64 @@ export function generateEng4Stage5Round(
     return { signature: sig, myth, elimination, deployment };
   }
   return generateEng4Stage5Round(rng);
+}
+
+export type Eng4Stage5NewTask = Eng4QuestionAskerQuestion | Eng4ContradictionCourtQuestion;
+export type Eng4Stage5ClassicTask =
+  | { kind: 'myth'; task: Eng4MythCase }
+  | { kind: 'elimination'; task: Eng4EliminationTask };
+
+export interface Eng4Stage5DynamicRound {
+  signature: string;
+  newKind: ThinkingGameKind;
+  classicSlot: ClassicLogicSlot;
+  newTask: Eng4Stage5NewTask;
+  classicTask: Eng4Stage5ClassicTask;
+  deployment: Eng4DeploymentTask;
+}
+
+/**
+ * 英語 Unit 4 第 5 關「動態 5 選 3」輪替池出題器：
+ * 1. 新思維題（3 問猜真相 ↔ 矛盾法庭，相鄰輪次優先切換）
+ * 2. 既有經典邏輯題（抓錯法庭 或 教室尋寶線索排除法 隨機抽）
+ * 3. 既有開放式多解防災物資部署壓軸（100% 保留）
+ */
+export function generateEng4Stage5DynamicRound(
+  rng: RngFn = Math.random,
+  options: Stage5PoolOptions = {}
+): Eng4Stage5DynamicRound {
+  const [newTask, classicTask, deployment] = composeStage5DynamicRound<
+    Eng4QuestionAskerQuestion,
+    Eng4ContradictionCourtQuestion,
+    { kind: 'myth'; task: Eng4MythCase },
+    { kind: 'elimination'; task: Eng4EliminationTask },
+    Eng4DeploymentTask
+  >(
+    rng,
+    {
+      buildQuestionAsker: () => generateEng4QuestionAsker(rng, options.prevSignatures),
+      buildContradictionCourt: () => generateEng4ContradictionCourt(rng, options.prevSignatures),
+      buildClassicRound: () => {
+        const classic = generateEng4Stage5Round(rng);
+        return [
+          { kind: 'myth', task: classic.myth },
+          { kind: 'elimination', task: classic.elimination },
+          classic.deployment,
+        ] as const;
+      },
+    },
+    options
+  );
+
+  const classicSlot: ClassicLogicSlot =
+    classicTask.kind === 'myth' ? 'detective' : 'reverse_or_elim';
+
+  return {
+    signature: `${newTask.signature}||${classicTask.task.id}||${deployment.id}`,
+    newKind: newTask.kind,
+    classicSlot,
+    newTask,
+    classicTask,
+    deployment,
+  };
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
-import { DEFAULT_ENGLISH_RATE, speakEnglish, stopEnglishSpeech } from '../utils/englishSpeech';
+import { getEnglishSpeechSpeed, speakEnglish, stopEnglishSpeech } from '../utils/englishSpeech';
 
 export interface SpeakButtonProps {
   /** 要朗讀的純英文單字、Phonics 例字或英文短句（嚴禁傳入中文） */
@@ -11,7 +11,7 @@ export interface SpeakButtonProps {
   label?: string;
   /** 無障礙標籤（若不想洩漏目標字拼字，例如關卡 1 聽音辨字，請傳自訂 ariaLabel） */
   ariaLabel?: string;
-  /** 朗讀語速（預設 0.88） */
+  /** 朗讀語速（未指定時自動套用英語語速切換鍵之標準 1.0 ／ 慢速 0.78） */
   rate?: number;
   tone?: 'indigo' | 'amber' | 'light' | 'emerald';
   id?: string;
@@ -42,7 +42,7 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
   variant = 'icon',
   label = '聽發音',
   ariaLabel,
-  rate = DEFAULT_ENGLISH_RATE,
+  rate,
   tone = 'indigo',
   id,
   testId,
@@ -72,7 +72,7 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
     clearTimer();
 
     const started = speakEnglish(text, {
-      rate,
+      ...(rate !== undefined ? { rate } : {}),
       onStart: () => setStatus('speaking'),
       onEnd: () => {
         clearTimer();
@@ -82,10 +82,11 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
 
     if (started) {
       setStatus('speaking');
-      // 保護計時：若瀏覽器未觸發 onend 事件，仍能恢復待機外觀
+      // 保護計時：若瀏覽器未觸發 onend 事件，仍能恢復待機外觀（慢速模式預留較長秒數）
+      const fallbackMs = getEnglishSpeechSpeed() === 'slow' ? 5500 : 4000;
       timerRef.current = window.setTimeout(() => {
         setStatus('idle');
-      }, 2800);
+      }, fallbackMs);
     } else {
       setStatus('unsupported');
       timerRef.current = window.setTimeout(() => {

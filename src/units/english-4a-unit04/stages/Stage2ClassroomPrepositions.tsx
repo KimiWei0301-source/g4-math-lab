@@ -4,6 +4,7 @@ import { MissionCard } from '../../../components/MissionCard';
 import { RuleBanner } from '../../../components/RuleBanner';
 import { SpeakButton } from '../../../components/SpeakButton';
 import { StageLayout } from '../../../components/StageLayout';
+import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
 import { useProgress } from '../../../storage/ProgressContext';
 import { stopEnglishSpeech } from '../../../utils/englishSpeech';
 import { evaluateSpatialBuild, type PrepId } from '../../../utils/englishUnit04Engine';
@@ -193,6 +194,7 @@ export const Stage2ClassroomPrepositions: React.FC<StageProps> = ({
   return (
     <StageLayout
       unit={unit}
+      headerActions={<EnglishSpeechSpeedToggle variant="compact" tone="cyan" />}
       stageNumber={2}
       stageTitle={stageMeta.title}
       stepIndex={stepIdx}

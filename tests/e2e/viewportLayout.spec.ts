@@ -50,6 +50,10 @@ async function assertNoVerticalScrollTouchAndZeroTooltips(
       ? document.querySelectorAll('svg title, svg [title], [data-tooltip]').length
       : 0;
 
+    const nestedButtonCount = document.querySelectorAll(
+      'button button, button [role="button"], [role="button"] button'
+    ).length;
+
     return {
       docScroll,
       winHeight,
@@ -60,6 +64,7 @@ async function assertNoVerticalScrollTouchAndZeroTooltips(
       feedbackTop: feedbackRect?.top ?? null,
       undersizedButtons,
       svgTooltipCount,
+      nestedButtonCount,
     };
   }, checkZeroSvgTooltips);
 
@@ -89,6 +94,11 @@ async function assertNoVerticalScrollTouchAndZeroTooltips(
     metrics.undersizedButtons,
     `${contextLabel}: 所有可見互動按鈕熱區皆須 >= 48x48px`
   ).toEqual([]);
+
+  expect(
+    metrics.nestedButtonCount,
+    `${contextLabel}: 嚴禁出現巢狀 <button> 元素`
+  ).toBe(0);
 
   if (checkZeroSvgTooltips) {
     expect(
@@ -330,30 +340,44 @@ for (const vp of VIEWPORTS) {
     await page.waitForTimeout(80);
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 4（安全巡檢）`, true);
 
-    // U4 關卡 5：英語防災總監邏輯挑戰室（完整走訪 a / b / c 三題型）
+    // U4 關卡 5：英語防災總監邏輯挑戰室（動態 5 選 3：新思維題 ＋ 經典邏輯題 ＋ 多解物資部署）
     await page.goto('/?r=e4s5#/unit/english-4a-unit04/stage/stage-5');
     await page.locator('#btn-mission-start').click();
-    await page.getByTestId('eng4-s5-verdict-wrong').click();
-    await page.locator('[data-testid^="eng4-s5-reason-"][data-correct="true"]').click();
+    await expect(page.getByTestId('english-speech-speed-toggle')).toBeVisible();
     await page.waitForTimeout(80);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 5(a) 抓錯法庭`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-stage5-myth.png`),
-    });
-    await page.locator('#btn-submit-eng4-stage5').click();
+    if ((await page.getByTestId('qa-board').count()) > 0) {
+      const targetId = (await page.getByTestId('qa-board').getAttribute('data-target-id'))!;
+      await page.getByTestId('qa-prompt-0').click();
+      await page.locator(`[data-testid^="qa-cand-pick-"][data-candidate-id="${targetId}"]`).click();
+      await page.locator('#btn-submit-eng4-stage5').click();
+    } else {
+      const [cA, cB] = JSON.parse(
+        (await page.getByTestId('cc-board').getAttribute('data-conflict-pair'))!
+      ) as [string, string];
+      await page.locator(`[data-testid^="cc-clue-"][data-clue-id="${cA}"]`).click();
+      await page.locator(`[data-testid^="cc-clue-"][data-clue-id="${cB}"]`).click();
+      await page.locator('[data-testid^="cc-reason-"][data-correct="true"]').click();
+      await page.locator('#btn-submit-eng4-stage5').click();
+    }
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 5(Phase0 新題型過關態)`, true);
     await page.locator('#btn-next-eng4-stage5').click();
 
-    const eng4Elim = page.getByTestId('eng4-s5-elimination');
-    const eng4CorrectSpot = (await eng4Elim.getAttribute('data-correct-spot'))!;
-    const eng4FirstWrong = page.locator('[data-testid^="eng4-s5-card-"][data-correct="false"]').first();
-    const eng4WrongId = (await eng4FirstWrong.getAttribute('data-testid'))!.replace('eng4-s5-card-', '');
-    await page.getByTestId(`eng4-s5-elim-${eng4WrongId}`).click();
-    await page.getByTestId(`eng4-s5-pick-${eng4CorrectSpot}`).click();
-    await page.waitForTimeout(80);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 5(b) 線索排除`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-stage5-elim.png`),
-    });
+    if ((await page.getByTestId('eng4-s5-myth').count()) > 0) {
+      await page.getByTestId('eng4-s5-verdict-wrong').click();
+      await page.locator('[data-testid^="eng4-s5-reason-"][data-correct="true"]').click();
+      await page.waitForTimeout(80);
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 5(經典抓錯法庭)`, true);
+    } else {
+      const eng4Elim = page.getByTestId('eng4-s5-elimination');
+      const eng4CorrectSpot = (await eng4Elim.getAttribute('data-correct-spot'))!;
+      const eng4FirstWrong = page.locator('[data-testid^="eng4-s5-card-"][data-correct="false"]').first();
+      const eng4WrongId = (await eng4FirstWrong.getAttribute('data-testid'))!.replace('eng4-s5-card-', '');
+      await page.getByTestId(`eng4-s5-elim-${eng4WrongId}`).click();
+      await page.getByTestId(`eng4-s5-pick-${eng4CorrectSpot}`).click();
+      await page.waitForTimeout(80);
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 關卡 5(經典線索排除)`, true);
+    }
     await page.locator('#btn-submit-eng4-stage5').click();
     await page.locator('#btn-next-eng4-stage5').click();
 
@@ -374,6 +398,7 @@ for (const vp of VIEWPORTS) {
     // 1b. 英語 Unit 3《Be Honest》失物招領偵探社大廳 ＋ 全 5 關單屏零捲動、零自動播放與零 Tooltip
     await page.goto('/#/unit/english-4a-unit03');
     await expect(page.getByTestId('eng-unit03-hub-root')).toBeVisible();
+    await expect(page.getByTestId('english-speech-speed-toggle')).toBeVisible();
     await expect(page.getByTestId('eng3-badge-slot-stage-5')).toBeVisible();
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 Unit 3 偵探社大廳`, true);
     await page.screenshot({
@@ -427,30 +452,44 @@ for (const vp of VIEWPORTS) {
       path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage4.png`),
     });
 
-    // 關卡 5：英語偵探總監邏輯挑戰室（完整走訪 a / b / c 三題型）
+    // 關卡 5：英語偵探總監邏輯挑戰室（動態 5 選 3：新思維題 ＋ 經典邏輯題 ＋ 誠實歸還壓軸）
     await page.goto('/?r=e3s5#/unit/english-4a-unit03/stage/stage-5');
     await page.locator('#btn-mission-start').click();
-    await page.getByTestId('eng3-s5-verdict-wrong').click();
-    await page.locator('[data-testid^="eng3-s5-reason-"][data-correct="true"]').click();
+    await expect(page.getByTestId('english-speech-speed-toggle')).toBeVisible();
     await page.waitForTimeout(80);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 5(a) 抓錯法庭`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage5-myth.png`),
-    });
-    await page.locator('#btn-submit-eng3-stage5').click();
+    if ((await page.getByTestId('qa-board').count()) > 0) {
+      const targetId = (await page.getByTestId('qa-board').getAttribute('data-target-id'))!;
+      await page.getByTestId('qa-prompt-0').click();
+      await page.locator(`[data-testid^="qa-cand-pick-"][data-candidate-id="${targetId}"]`).click();
+      await page.locator('#btn-submit-eng3-stage5').click();
+    } else {
+      const [cA, cB] = JSON.parse(
+        (await page.getByTestId('cc-board').getAttribute('data-conflict-pair'))!
+      ) as [string, string];
+      await page.locator(`[data-testid^="cc-clue-"][data-clue-id="${cA}"]`).click();
+      await page.locator(`[data-testid^="cc-clue-"][data-clue-id="${cB}"]`).click();
+      await page.locator('[data-testid^="cc-reason-"][data-correct="true"]').click();
+      await page.locator('#btn-submit-eng3-stage5').click();
+    }
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 5(Phase0 新題型過關態)`, true);
     await page.locator('#btn-next-eng3-stage5').click();
 
-    const engElim = page.getByTestId('eng3-s5-elimination');
-    const engCorrectCard = (await engElim.getAttribute('data-correct-card'))!;
-    const engFirstWrong = page.locator('[data-testid^="eng3-s5-card-"][data-correct="false"]').first();
-    const engWrongId = (await engFirstWrong.getAttribute('data-testid'))!.replace('eng3-s5-card-', '');
-    await page.getByTestId(`eng3-s5-elim-${engWrongId}`).click();
-    await page.getByTestId(`eng3-s5-pick-${engCorrectCard}`).click();
-    await page.waitForTimeout(80);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 5(b) 線索排除`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-stage5-elim.png`),
-    });
+    if ((await page.getByTestId('eng3-s5-myth').count()) > 0) {
+      await page.getByTestId('eng3-s5-verdict-wrong').click();
+      await page.locator('[data-testid^="eng3-s5-reason-"][data-correct="true"]').click();
+      await page.waitForTimeout(80);
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 5(經典抓錯法庭)`, true);
+    } else {
+      const engElim = page.getByTestId('eng3-s5-elimination');
+      const engCorrectCard = (await engElim.getAttribute('data-correct-card'))!;
+      const engFirstWrong = page.locator('[data-testid^="eng3-s5-card-"][data-correct="false"]').first();
+      const engWrongId = (await engFirstWrong.getAttribute('data-testid'))!.replace('eng3-s5-card-', '');
+      await page.getByTestId(`eng3-s5-elim-${engWrongId}`).click();
+      await page.getByTestId(`eng3-s5-pick-${engCorrectCard}`).click();
+      await page.waitForTimeout(80);
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 關卡 5(經典線索排除)`, true);
+    }
     await page.locator('#btn-submit-eng3-stage5').click();
     await page.locator('#btn-next-eng3-stage5').click();
 
@@ -790,6 +829,127 @@ for (const vp of VIEWPORTS) {
           await page.getByTestId('cc-clue-B').click();
           await page.getByTestId('cc-reason-0').click();
           // 觸發一次送出（若剛好答對或答錯皆維持單屏）
+          await page.locator(`#${u.submitId}`).click();
+          await page.waitForTimeout(160);
+          await assertNoVerticalScrollTouchAndZeroTooltips(
+            page,
+            `${vp.name} ${u.label} 第 5 關【矛盾法庭】`,
+            true
+          );
+          await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.short}-stage5-cc.png`),
+          });
+        }
+      }
+
+      expect(
+        new Set(seenKinds).size,
+        `${vp.name} ${u.label} 兩次進入第 5 關應自動切換不同新思維題型，實際：${seenKinds.join(', ')}`
+      ).toBe(2);
+    }
+  });
+
+  test(`英語 Unit 3 & 4 語速切換鍵持久化與第 5 關「3 問猜真相＋矛盾法庭」單屏零捲動、零巢狀按鈕與熱區驗證：${vp.name} (${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+
+    // 1. 確認非英語科（數學）絕不出現英語語速切換鍵
+    await page.goto('/?r=mathcheck#/unit/math-4a-unit09/stage/stage-1');
+    await page.locator('#btn-mission-start').click();
+    await expect(page.getByTestId('english-speech-speed-toggle')).toHaveCount(0);
+
+    // 2. Unit 3 大廳 segmented 語速切換鍵 -> 切換為「慢速」並驗證 localStorage 持久化與重整保留
+    await page.goto('/?r=eng3hub#/unit/english-4a-unit03');
+    const hubToggle = page.getByTestId('english-speech-speed-toggle');
+    await expect(hubToggle).toBeVisible();
+    await expect(hubToggle).toHaveAttribute('data-speed', 'normal');
+    await page.getByTestId('english-speech-speed-slow').click();
+    await expect(hubToggle).toHaveAttribute('data-speed', 'slow');
+    const savedSpeed = await page.evaluate(() =>
+      window.localStorage.getItem('g4_math_lab_english_speech_speed_v1')
+    );
+    expect(savedSpeed).toBe('slow');
+    await page.waitForTimeout(120);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U3 大廳（慢速切換）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng3-hub-slow.png`),
+    });
+
+    // 進入 Unit 4 大廳確認同樣保留 slow 狀態
+    await page.goto('/?r=eng4hub#/unit/english-4a-unit04');
+    await expect(page.getByTestId('english-speech-speed-toggle')).toHaveAttribute('data-speed', 'slow');
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 英語 U4 大廳（慢速同步）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-eng4-hub-slow.png`),
+    });
+
+    // 3. 連續進入 Unit 3 & Unit 4 第 5 關各兩次，驗證相鄰輪次自動切換 QA ↔ CC、零自動排除、零巢狀按鈕與單屏零捲動
+    const engUnits = [
+      { id: 'english-4a-unit03', short: 'eng3', label: '英語 Unit 3', submitId: 'btn-submit-eng3-stage5' },
+      { id: 'english-4a-unit04', short: 'eng4', label: '英語 Unit 4', submitId: 'btn-submit-eng4-stage5' },
+    ] as const;
+
+    for (const u of engUnits) {
+      const seenKinds: string[] = [];
+      for (const pass of ['a', 'b'] as const) {
+        await page.goto(`/?r=${u.short}s5${pass}#/unit/${u.id}/stage/stage-5`);
+        await page.locator('#btn-mission-start').click();
+        await page.waitForTimeout(80);
+
+        // 頂部列 compact 語速鍵可見、無水平溢出且與大廳同步
+        const stageToggle = page.getByTestId('english-speech-speed-toggle');
+        await expect(stageToggle).toBeVisible();
+        if (pass === 'a' && u.short === 'eng3') {
+          await expect(stageToggle).toHaveAttribute('data-speed', 'slow');
+          await stageToggle.click();
+          await expect(stageToggle).toHaveAttribute('data-speed', 'normal');
+        }
+
+        // 驗證 header 內按鈕無水平溢出
+        const headerOverflow = await page.evaluate(() => {
+          const h = document.querySelector('header');
+          return h ? h.scrollWidth - h.clientWidth : 0;
+        });
+        expect(headerOverflow, `${vp.name} ${u.label} 關卡頂部列不可水平溢出`).toBeLessThanOrEqual(1);
+
+        const isQa = (await page.getByTestId('qa-board').count()) > 0;
+        const kind = isQa ? 'question_asker' : 'contradiction_court';
+        seenKinds.push(kind);
+
+        if (isQa) {
+          // 確認英文問題卡與候選卡皆附非巢狀 sibling SpeakButton
+          expect(await page.locator(`[data-testid^="${u.short}-qa-prompt-speak-"]`).count()).toBe(5);
+          expect(await page.locator(`[data-testid^="${u.short}-qa-cand-speak-"]`).count()).toBe(6);
+
+          await page.getByTestId('qa-prompt-0').click();
+          for (let i = 0; i < 6; i++) {
+            await expect(page.getByTestId(`qa-cand-card-${i}`)).toHaveAttribute(
+              'data-eliminated',
+              'false'
+            );
+          }
+          await page.getByTestId('qa-cand-elim-0').click();
+          await expect(page.getByTestId('qa-cand-card-0')).toHaveAttribute('data-eliminated', 'true');
+          await page.getByTestId('qa-cand-pick-1').click();
+          await page.waitForTimeout(160);
+          await assertNoVerticalScrollTouchAndZeroTooltips(
+            page,
+            `${vp.name} ${u.label} 第 5 關【3 問猜真相】`,
+            true
+          );
+          await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.short}-stage5-qa.png`),
+          });
+        } else {
+          await expect(page.getByTestId('cc-board')).toBeVisible();
+          expect(
+            await page.locator(`[data-testid^="${u.short}-cc-clue-speak-"]`).count()
+          ).toBeGreaterThanOrEqual(2);
+          await page.getByTestId('cc-clue-A').click();
+          await page.getByTestId('cc-clue-B').click();
+          await page.getByTestId('cc-reason-0').click();
           await page.locator(`#${u.submitId}`).click();
           await page.waitForTimeout(160);
           await assertNoVerticalScrollTouchAndZeroTooltips(

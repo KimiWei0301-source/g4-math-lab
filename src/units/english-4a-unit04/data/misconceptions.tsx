@@ -60,15 +60,15 @@ export const ENGLISH_UNIT04_MISCONCEPTIONS: MisconceptionMeta[] = [
   {
     stageId: 'stage-5',
     stageNumber: 5,
-    stageTitle: '英語防災總監邏輯挑戰室（排除與多條件部署）',
+    stageTitle: '英語防災總監邏輯挑戰室（動態 5 選 3 推理）',
     misconception:
-      "讀多條英文指令時，常完成前兩條肯定指令後，卻忘記第三條否定限制（例如 Don't put anything on the chair.），誤把最後一樣物資放進禁區。",
+      "讀多條英文指令時，常完成前兩條肯定指令後忘記否定限制（例如 Don't put anything on the chair.），或在尋寶提問時沒有善用 in／on／under 與家具大範圍切半、混用 on／under／in 造成線索矛盾。",
     parentPrompt: (
       <span>
-        陪玩部署題時可以問孩子：「<strong>每放好 1 樣物資，我們再回頭唸一次 Don&apos;t 那一句</strong>，看看還有哪幾個合法空位可以選？」
+        玩「3 問猜真相」時可鼓勵孩子先問 on／under 或家具等大範圍英文問句做「<strong>二分排除</strong>」；玩「矛盾法庭」時一起「<strong>交叉比對</strong>」方位圖、o／o_e 規則與地震遠離窗邊原則！陪玩部署題時再問：「<strong>每放好 1 樣物資，我們回頭唸一次 Don&apos;t 那一句</strong>，看看還有哪幾個合法空位？」
       </span>
     ),
     parentPromptPlain:
-      "陪玩部署題時可以問孩子：每放好 1 樣物資，我們再回頭唸一次 Don't 那一句，看看還有哪幾個合法空位可以選？",
+      "玩「3 問猜真相」時可鼓勵孩子先問 on／under 或家具等大範圍英文問句做「二分排除」；玩「矛盾法庭」時一起「交叉比對」方位圖、o／o_e 規則與地震遠離窗邊原則！陪玩部署題時再問：每放好 1 樣物資，我們回頭唸一次 Don't 那一句，看看還有哪幾個合法空位？",
   },
 ];

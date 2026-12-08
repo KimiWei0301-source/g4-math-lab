@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -13,6 +13,18 @@ import { MissionCard } from '../../../components/MissionCard';
 import { RuleBanner } from '../../../components/RuleBanner';
 import { SpeakButton } from '../../../components/SpeakButton';
 import { StageLayout } from '../../../components/StageLayout';
+import {
+  buildContradictionCourtFeedback,
+  buildQuestionAskerFeedback,
+  ContradictionCourtGame,
+  evaluateContradictionCourt,
+  evaluateQuestionAskerGuess,
+  QuestionAskerGame,
+  readLastNewThinkingKind,
+  useThinkingGameState,
+  writeLastNewThinkingKind,
+  type ThinkingGameKind,
+} from '../../../components/thinking';
 import { useProgress } from '../../../storage/ProgressContext';
 import { stopEnglishSpeech } from '../../../utils/englishSpeech';
 import {
@@ -20,50 +32,59 @@ import {
   ITEM_COLORS,
   STATIONERY_MAP,
 } from '../../../utils/englishUnit03Engine';
+import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
 import { ClassroomDistanceSvg, StationerySvg } from '../components/EnglishUnit03Visuals';
 import { ENGLISH_UNIT03_STAGES } from '../data/stages';
 import {
-  generateEng3Stage5Round,
-  type Eng3Stage5Round,
+  generateEng3Stage5DynamicRound,
+  type Eng3Stage5DynamicRound,
 } from '../utils/englishUnit03Generator';
 
-const SUBSTAGE_LABELS = [
-  '1. 抓錯法庭',
-  '2. 線索排除',
-  '3. 誠實歸還',
-] as const;
-
 /**
- * 康軒四上英語 Unit 3・關卡 5【英語偵探總監邏輯挑戰室】
- * 每輪動態生成 3 種邏輯題各 1 題：
- * (a) 菜鳥偵探抓錯法庭（far-this / Yes, it's. / a eraser / kite 短母音）
- * (b) 失物歸屬線索推理（英文短句＋無紅叉灰化排除法，保證唯一解）
- * (c) 誠實歸還任務總監（多條件英文對話推失主＋組問句，送出前絕不代檢）
+ * 康軒四上英語 Unit 3・關卡 5【英語偵探總監邏輯挑戰室】（動態 5 選 3 題型輪替池）
+ * 每輪動態組成 3 種高階思維任務（100% 保留原有 3 種題型）：
+ * 1. 新思維機制（3 問猜真相 ↔ 矛盾法庭，相鄰輪次優先切換）
+ * 2. 既有經典邏輯題（菜鳥偵探抓錯法庭 或 英文短句排除法 隨機抽 1 題）
+ * 3. 壓軸任務總監（誠實歸還任務總監，100% 保留，送出前絕不代檢）
  */
 export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
   unit,
   onBackToHub,
   onNextStage,
-  rng = Math.random,
+  rng: rngProp,
 }) => {
   const stageMeta = ENGLISH_UNIT03_STAGES[4];
   const { markStageEnter, markMistake, markComplete } = useProgress();
+  const hasCustomRng = Boolean(rngProp);
+  const rng = rngProp ?? Math.random;
 
-  const [round, setRound] = useState<Eng3Stage5Round>(() => generateEng3Stage5Round(rng));
+  const [round, setRound] = useState<Eng3Stage5DynamicRound>(() => {
+    const lastKind = hasCustomRng ? undefined : readLastNewThinkingKind(unit.id);
+    const created = generateEng3Stage5DynamicRound(rng, { lastNewKind: lastKind });
+    if (!hasCustomRng) {
+      writeLastNewThinkingKind(unit.id, created.newKind);
+    }
+    return created;
+  });
+  const lastNewKindRef = useRef<ThinkingGameKind>(round.newKind);
+  const seenSignaturesRef = useRef<Set<string>>(
+    new Set([round.newTask.signature, round.signature])
+  );
+
   const [phaseIdx, setPhaseIdx] = useState<0 | 1 | 2>(0);
   const [showMission, setShowMission] = useState(true);
   const [showRule, setShowRule] = useState(false);
 
-  // (a) 抓錯法庭狀態
+  // 既有經典題：(a) 抓錯法庭狀態
   const [mythVerdict, setMythVerdict] = useState<'right' | 'wrong' | null>(null);
   const [mythReasonId, setMythReasonId] = useState<string | null>(null);
 
-  // (b) 英文短句排除法狀態（無紅叉灰化）
+  // 既有經典題：(b) 英文短句排除法狀態（無紅叉灰化）
   const [eliminatedIds, setEliminatedIds] = useState<string[]>([]);
   const [pickedCardId, setPickedCardId] = useState<string | null>(null);
 
-  // (c) 誠實歸還任務總監狀態
+  // 壓軸：(c) 誠實歸還任務總監狀態
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
   const [returnPickedIds, setReturnPickedIds] = useState<string[]>([]);
 
@@ -73,6 +94,9 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
     tone: 'info' | 'hint' | 'success';
   } | null>(null);
 
+  // 共用高階思維遊戲狀態（3 問猜真相 / 矛盾法庭）
+  const thinking = useThinkingGameState(phaseSolved);
+
   useEffect(() => {
     markStageEnter(unit.id, stageMeta.id);
     return () => stopEnglishSpeech();
@@ -81,9 +105,17 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
   const resetCurrentPhase = (target: 0 | 1 | 2 = phaseIdx) => {
     stopEnglishSpeech();
     if (target === 0) {
+      if (round.newTask.kind === 'question_asker') {
+        // 僅清除手動排除標記與鎖定，絕不重設已發問紀錄與額度
+        thinking.clearQaMarks();
+      } else {
+        thinking.resetCcSelection();
+      }
+      setFeedback(null);
+      return;
+    } else if (target === 1) {
       setMythVerdict(null);
       setMythReasonId(null);
-    } else if (target === 1) {
       setEliminatedIds([]);
       setPickedCardId(null);
     } else {
@@ -123,49 +155,81 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
   const handleSubmit = () => {
     if (phaseSolved) return;
 
+    // Phase 0：新思維題（3 問猜真相 或 矛盾法庭）
     if (phaseIdx === 0) {
-      const m = round.myth;
-      if (!mythVerdict) {
-        setFeedback({
-          message: '請先判決菜鳥偵探寫得「完全正確」還是「有錯，抓到了！」喔！',
-          tone: 'hint',
-        });
+      if (round.newTask.kind === 'question_asker') {
+        const qa = round.newTask;
+        const ev = evaluateQuestionAskerGuess(qa, thinking.qaPickedId, thinking.qaAskedLog);
+        const fb = buildQuestionAskerFeedback(qa, thinking.qaPickedId, ev);
+        if (ev.passed) {
+          setPhaseSolved(true);
+        } else if (ev.reasonKey !== 'none_picked') {
+          markMistake(unit.id, stageMeta.id, `eng3_s5_qa_${ev.reasonKey}`);
+        }
+        setFeedback({ message: fb.text, tone: fb.tone });
         return;
       }
-      if (mythVerdict === 'right') {
-        markMistake(unit.id, stageMeta.id, `eng3_s5_myth_verdict_${m.visualType}`);
-        setFeedback({
-          message: '再仔細用放大鏡檢查看看！菜鳥偵探真的犯了一個 Unit 3 最經典的小錯誤喔！',
-          tone: 'hint',
-        });
-        return;
-      }
-      if (!mythReasonId) {
-        setFeedback({
-          message: '抓到錯誤了！請從右側選出講得通的中文白話理由。',
-          tone: 'hint',
-        });
-        return;
-      }
-      const picked = m.reasons.find((r) => r.id === mythReasonId);
-      if (picked?.isCorrect) {
+
+      const cc = round.newTask;
+      const ev = evaluateContradictionCourt(
+        cc,
+        thinking.ccSelectedClues,
+        thinking.ccSelectedReasonId
+      );
+      const fb = buildContradictionCourtFeedback(cc, ev);
+      if (ev.passed) {
         setPhaseSolved(true);
-        setFeedback({
-          message: `破案成功！正確寫法是「${m.correctedEn}」。可以點小喇叭聽聽正確發音喔！`,
-          tone: 'success',
-        });
-      } else {
-        markMistake(unit.id, stageMeta.id, `eng3_s5_myth_reason_${m.visualType}`);
-        setFeedback({
-          message: '這個理由跟菜鳥偵探犯的錯對不太上喔！再對照一次黑板上的英文線索挑選。',
-          tone: 'hint',
-        });
+      } else if (ev.reasonKey !== 'incomplete_clues' && ev.reasonKey !== 'missing_reason') {
+        markMistake(unit.id, stageMeta.id, `eng3_s5_cc_${cc.templateId}_${ev.reasonKey}`);
       }
+      setFeedback({ message: fb.text, tone: fb.tone });
       return;
     }
 
+    // Phase 1：既有經典邏輯題（抓錯法庭 或 線索排除法）
     if (phaseIdx === 1) {
-      const elim = round.elimination;
+      if (round.classicTask.kind === 'myth') {
+        const m = round.classicTask;
+        if (!mythVerdict) {
+          setFeedback({
+            message: '請先判決菜鳥偵探寫得「完全正確」還是「有錯，抓到了！」喔！',
+            tone: 'hint',
+          });
+          return;
+        }
+        if (mythVerdict === 'right') {
+          markMistake(unit.id, stageMeta.id, `eng3_s5_myth_verdict_${m.visualType}`);
+          setFeedback({
+            message: '再仔細用放大鏡檢查看看！菜鳥偵探真的犯了一個 Unit 3 最經典的小錯誤喔！',
+            tone: 'hint',
+          });
+          return;
+        }
+        if (!mythReasonId) {
+          setFeedback({
+            message: '抓到錯誤了！請從右側選出講得通的中文白話理由。',
+            tone: 'hint',
+          });
+          return;
+        }
+        const picked = m.reasons.find((r) => r.id === mythReasonId);
+        if (picked?.isCorrect) {
+          setPhaseSolved(true);
+          setFeedback({
+            message: `破案成功！正確寫法是「${m.correctedEn}」。可以點小喇叭聽聽正確發音喔！`,
+            tone: 'success',
+          });
+        } else {
+          markMistake(unit.id, stageMeta.id, `eng3_s5_myth_reason_${m.visualType}`);
+          setFeedback({
+            message: '這個理由跟菜鳥偵探犯的錯對不太上喔！再對照一次黑板上的英文線索挑選。',
+            tone: 'hint',
+          });
+        }
+        return;
+      }
+
+      const elim = round.classicTask;
       if (!pickedCardId) {
         setFeedback({
           message: '請先依照左側英文線索排除不符的卡片，並按下唯一正確失物的「就是它！」鈕！',
@@ -194,7 +258,7 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
       return;
     }
 
-    // (c) 誠實歸還任務總監
+    // Phase 2（壓軸）：誠實歸還任務總監
     const ret = round.returnMission;
     const builtTexts = returnPickedIds.map(
       (id) => ret.tokenBank.find((t) => t.id === id)?.text ?? ''
@@ -233,23 +297,43 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
   };
 
   const handleNext = () => {
+    stopEnglishSpeech();
     if (phaseIdx === 0) {
       setPhaseIdx(1);
-      resetCurrentPhase(1);
+      setMythVerdict(null);
+      setMythReasonId(null);
+      setEliminatedIds([]);
+      setPickedCardId(null);
+      setPhaseSolved(false);
+      setFeedback(null);
     } else if (phaseIdx === 1) {
       setPhaseIdx(2);
-      resetCurrentPhase(2);
+      setSelectedOwnerId(null);
+      setReturnPickedIds([]);
+      setPhaseSolved(false);
+      setFeedback(null);
     } else {
-      stopEnglishSpeech();
       markComplete(unit.id, stageMeta.id);
       setShowRule(true);
     }
   };
 
   const handleReplayNewRound = () => {
-    const nextRound = generateEng3Stage5Round(rng, round.signature);
+    stopEnglishSpeech();
+    const nextRound = generateEng3Stage5DynamicRound(rng, {
+      lastNewKind: lastNewKindRef.current,
+      prevSignatures: seenSignaturesRef.current,
+    });
+    lastNewKindRef.current = nextRound.newKind;
+    seenSignaturesRef.current.add(nextRound.newTask.signature);
+    seenSignaturesRef.current.add(nextRound.signature);
+    if (!hasCustomRng) {
+      writeLastNewThinkingKind(unit.id, nextRound.newKind);
+    }
+
     setRound(nextRound);
     setPhaseIdx(0);
+    thinking.resetThinkingState();
     setMythVerdict(null);
     setMythReasonId(null);
     setEliminatedIds([]);
@@ -263,26 +347,61 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
     markStageEnter(unit.id, stageMeta.id);
   };
 
+  const newStepLabel =
+    round.newTask.kind === 'question_asker' ? '1. 3 問猜真相' : '1. 矛盾法庭';
+  const classicStepLabel =
+    round.classicTask.kind === 'myth' ? '2. 抓錯法庭' : '2. 線索排除';
+  const substageLabels = [newStepLabel, classicStepLabel, '3. 誠實歸還'] as const;
+
   const compactPrompt =
     phaseIdx === 0
-      ? '菜鳥偵探抓錯法庭：先判對錯，再選出講得通的中文白話理由！'
+      ? round.newTask.kind === 'question_asker'
+        ? '任務 1（3 問猜真相）：最多問電腦 3 個英文問題（可點小喇叭），自己點擊卡片標記排除，隨時可「鎖定真相」！'
+        : '任務 1（矛盾法庭）：交叉比對 A、B、C、D 四張線索，找出互相打架的 2 張卡並選出正確理由！'
       : phaseIdx === 1
-        ? '失物線索排除法：讀英文短句（可點小喇叭），將不符的卡片「標記排除」，找出唯一失物！'
-        : '誠實歸還任務總監：讀同學自述選出真正失主，並依圖上遠近距離組出正確英文問句！';
+        ? round.classicTask.kind === 'myth'
+          ? '任務 2（抓錯法庭）：先判菜鳥偵探對錯，再選出講得通的中文白話理由！'
+          : '任務 2（線索排除）：讀英文短句（可點小喇叭），將不符的卡片「標記排除」，找出唯一失物！'
+        : '壓軸任務（誠實歸還總監）：讀同學自述選出真正失主，並依圖上遠近距離組出正確英文問句！';
+
+  const submitLabel =
+    phaseIdx === 0
+      ? round.newTask.kind === 'question_asker'
+        ? '鎖定真相'
+        : '送出矛盾判決'
+      : phaseIdx === 1
+        ? round.classicTask.kind === 'myth'
+          ? '送出抓錯判決'
+          : '確認唯一失物'
+        : '送出歸還任務';
+
+  const nextLabel =
+    phaseIdx === 0
+      ? round.classicTask.kind === 'myth'
+        ? '前進抓錯法庭'
+        : '前進線索排除'
+      : phaseIdx === 1
+        ? '前進歸還總監'
+        : '領取英語偵探金盃';
+
+  const resetLabel =
+    phaseIdx === 0 && round.newTask.kind === 'question_asker' ? '清除排除標記' : '重設本案';
 
   const overlay = showMission ? (
     <MissionCard
       stageLabel={`關卡 5｜${stageMeta.title}`}
       stepCurrent={phaseIdx + 1}
       stepTotal={3}
-      title="英語偵探總監的 3 大終極案件！"
+      title="英語偵探總監・動態 5 選 3 終極案件！"
       onStart={() => setShowMission(false)}
     >
       <p>
-        準備好搶下<strong>英語偵探金盃</strong>了嗎？本關連續挑戰 <strong>3 種邏輯任務</strong>：
+        本關從 5 種思維題型中動態抽出 <strong>3 大任務</strong>（每次重玩都會輪換新題型！）：
       </p>
       <p>
-        ① 抓出菜鳥偵探的經典錯誤 ➔ ② 用英文短句線索「排除法」找失物 ➔ ③ 推理真正失主並親手組問句誠實歸還！
+        ① <strong>{round.newTask.kind === 'question_asker' ? '3 問猜真相' : '矛盾法庭'}</strong> ➔ ②{' '}
+        <strong>{round.classicTask.kind === 'myth' ? '菜鳥偵探抓錯法庭' : '英文短句線索排除'}</strong>{' '}
+        ➔ ③ <strong>誠實歸還任務總監</strong>！
       </p>
     </MissionCard>
   ) : showRule ? (
@@ -302,6 +421,7 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
   return (
     <StageLayout
       unit={unit}
+      headerActions={<EnglishSpeechSpeedToggle variant="compact" tone="indigo" />}
       stageNumber={5}
       stageTitle={stageMeta.title}
       stepIndex={phaseIdx}
@@ -323,13 +443,13 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
               className="pit-btn px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 border-2 border-slate-300 text-slate-800 font-extrabold text-sm flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>重設本案</span>
+              <span>{resetLabel}</span>
             </button>
             <div className="hidden sm:flex items-center gap-1.5">
-              {SUBSTAGE_LABELS.map((label, i) => (
+              {substageLabels.map((label, i) => (
                 <span
                   key={label}
-                  className={`text-xs font-black px-2.5 py-1 rounded-full border ${
+                  className={`text-xs font-black px-2.5 py-1 rounded-full border whitespace-nowrap ${
                     i === phaseIdx
                       ? 'bg-indigo-600 text-white border-indigo-800'
                       : i < phaseIdx
@@ -343,7 +463,16 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
             </div>
           </div>
 
-          <div>
+          <div className="flex items-center gap-2">
+            {phaseSolved && phaseIdx === 0 && (
+              <SpeakButton
+                testId="eng3-s5-new-solved-speak"
+                text={round.newTask.solvedSpeakTextEn}
+                variant="pill"
+                label="聽正解發音"
+                tone="emerald"
+              />
+            )}
             {!phaseSolved ? (
               <button
                 id="btn-submit-eng3-stage5"
@@ -353,13 +482,7 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
                 className="pit-btn px-7 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-lg shadow-[0_4px_0_#312e81] flex items-center gap-2 cursor-pointer"
               >
                 <Check className="w-5 h-5 stroke-[3]" />
-                <span>
-                  {phaseIdx === 0
-                    ? '送出抓錯判決'
-                    : phaseIdx === 1
-                      ? '確認唯一失物'
-                      : '送出歸還任務'}
-                </span>
+                <span>{submitLabel}</span>
               </button>
             ) : (
               <button
@@ -369,13 +492,7 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
                 onClick={handleNext}
                 className="pit-btn px-7 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-lg shadow-[0_4px_0_#065f46] flex items-center gap-2 cursor-pointer"
               >
-                <span>
-                  {phaseIdx === 0
-                    ? '前進線索排除'
-                    : phaseIdx === 1
-                      ? '前進歸還總監'
-                      : '領取英語偵探金盃'}
-                </span>
+                <span>{nextLabel}</span>
                 {phaseIdx === 2 ? <Trophy className="w-5 h-5" /> : <ArrowRight className="w-5 h-5" />}
               </button>
             )}
@@ -386,55 +503,189 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
       <div
         data-testid="eng3-stage5-board"
         data-phase={phaseIdx}
-        className="w-full max-w-5xl flex flex-col items-center gap-2.5"
+        data-new-kind={round.newKind}
+        data-classic-slot={round.classicSlot}
+        className="w-full max-w-6xl flex flex-col items-center gap-2"
       >
-        {/* (a) 菜鳥偵探抓錯法庭 */}
-        {phaseIdx === 0 && (
+        {/* Phase 0：新思維機制（3 問猜真相 ↔ 矛盾法庭） */}
+        {phaseIdx === 0 && round.newTask.kind === 'question_asker' && (
+          <QuestionAskerGame
+            question={round.newTask}
+            askedLog={thinking.qaAskedLog}
+            eliminatedIds={thinking.qaEliminatedIds}
+            pickedCandidateId={thinking.qaPickedId}
+            solved={phaseSolved}
+            accentTheme="indigo"
+            idPrefix="eng3-qa"
+            onAskQuestion={(pid) => {
+              if (round.newTask.kind === 'question_asker') {
+                thinking.askQuestion(round.newTask, pid);
+              }
+            }}
+            onToggleEliminate={thinking.toggleQaEliminate}
+            onPickCandidate={thinking.pickQaCandidate}
+            renderCandidate={(cand, st) => {
+              const p = cand.payload;
+              if (p.subTheme === 'lost_item') {
+                const color = ITEM_COLORS[p.colorId];
+                return (
+                  <div className="flex flex-col items-center justify-center gap-0.5 w-full">
+                    <StationerySvg
+                      item={p.item}
+                      colorId={p.colorId}
+                      className="w-11 h-11 xl:w-14 xl:h-14 shrink-0"
+                    />
+                    <div className="font-mono text-xs xl:text-sm font-black text-slate-900 leading-tight">
+                      {p.phraseEn}
+                    </div>
+                    <div className="flex items-center justify-center gap-1 flex-wrap">
+                      <span
+                        className={`inline-flex items-center gap-1 text-[10px] font-black px-1.5 py-0.5 rounded-md border ${
+                          st.eliminated
+                            ? 'bg-slate-200 text-slate-600 border-slate-300'
+                            : 'bg-slate-100 text-slate-800 border-slate-300'
+                        }`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: color.fill }}
+                        />
+                        {color.en}
+                      </span>
+                      <span
+                        className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
+                          st.eliminated
+                            ? 'bg-slate-200 text-slate-600'
+                            : p.distance === 'near'
+                              ? 'bg-indigo-100 text-indigo-900'
+                              : 'bg-amber-100 text-amber-950'
+                        }`}
+                      >
+                        {p.distance === 'near' ? '近・this' : '遠・that'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="flex flex-col items-center justify-center gap-1 py-1 w-full">
+                  <div
+                    className={`font-mono text-2xl xl:text-3xl font-black tracking-wide leading-none ${
+                      st.eliminated ? 'text-slate-500' : 'text-indigo-950'
+                    }`}
+                  >
+                    {p.word}
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                    {p.zhHint}
+                  </span>
+                </div>
+              );
+            }}
+            renderCandidateAction={(cand, _st, idx) => (
+              <SpeakButton
+                testId={`eng3-qa-cand-speak-${idx}`}
+                text={cand.payload.speakTextEn}
+                variant="icon"
+                tone="light"
+                ariaLabel={`聽 ${cand.code} 英文發音：${cand.payload.speakTextEn}`}
+              />
+            )}
+            renderPromptAction={(prompt, idx) => {
+              if (round.newTask.kind !== 'question_asker') return null;
+              const en = round.newTask.promptSpeakMap[prompt.id];
+              if (!en) return null;
+              return (
+                <SpeakButton
+                  testId={`eng3-qa-prompt-speak-${idx}`}
+                  text={en}
+                  variant="icon"
+                  tone="light"
+                  ariaLabel={`聽第 ${idx + 1} 題英文問句發音：${en}`}
+                />
+              );
+            }}
+          />
+        )}
+
+        {phaseIdx === 0 && round.newTask.kind === 'contradiction_court' && (
+          <ContradictionCourtGame
+            question={round.newTask}
+            selectedClueIds={thinking.ccSelectedClues}
+            selectedReasonId={thinking.ccSelectedReasonId}
+            solved={phaseSolved}
+            accentTheme="indigo"
+            idPrefix="eng3-cc"
+            onToggleClue={thinking.toggleCcClue}
+            onSelectReason={thinking.selectCcReason}
+            renderClueAction={(clue) => {
+              if (round.newTask.kind !== 'contradiction_court') return null;
+              const en = round.newTask.clueSpeakMap[clue.id];
+              if (!en) return null;
+              return (
+                <SpeakButton
+                  testId={`eng3-cc-clue-speak-${clue.code}`}
+                  text={en}
+                  variant="icon"
+                  tone="light"
+                  ariaLabel={`聽線索 ${clue.code} 英文發音：${en}`}
+                />
+              );
+            }}
+          />
+        )}
+
+        {/* Phase 1：既有經典題 (a) 菜鳥偵探抓錯法庭 */}
+        {phaseIdx === 1 && round.classicTask.kind === 'myth' && (
           <div
             data-testid="eng3-s5-myth"
-            className="w-full grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-4 items-stretch"
+            className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-4 items-stretch"
           >
             <section className="bg-white rounded-3xl border-2 border-indigo-300 p-4 flex flex-col items-center justify-between gap-3 shadow-xs">
               <div className="w-full flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs font-black bg-indigo-100 text-indigo-900 px-3 py-1 rounded-full">
                   <Scale className="w-3.5 h-3.5" />
-                  <span>{round.myth.rookieName} 的紀錄</span>
+                  <span>{round.classicTask.rookieName} 的紀錄</span>
                 </span>
-                {(round.myth.visualType === 'phonics_ie' || phaseSolved) && (
+                {(round.classicTask.visualType === 'phonics_ie' || phaseSolved) && (
                   <SpeakButton
                     testId="eng3-s5-myth-speak"
-                    text={round.myth.speakText}
+                    text={round.classicTask.speakText}
                     variant="pill"
-                    label={phaseSolved ? '聽正確發音' : `聽 ${round.myth.speakText}`}
+                    label={phaseSolved ? '聽正確發音' : `聽 ${round.classicTask.speakText}`}
                     tone={phaseSolved ? 'emerald' : 'indigo'}
                   />
                 )}
               </div>
 
               <p className="text-sm lg:text-base font-extrabold text-slate-800 text-center">
-                {round.myth.sceneZh}
+                {round.classicTask.sceneZh}
               </p>
 
-              {round.myth.visualType === 'far_this' && round.myth.visualItem && round.myth.visualColor && (
-                <ClassroomDistanceSvg
-                  item={round.myth.visualItem}
-                  colorId={round.myth.visualColor}
-                  distance="far"
-                  className="w-[290px] max-w-full h-[132px]"
-                />
-              )}
-              {round.myth.visualType === 'article_eraser' && round.myth.visualColor && (
-                <StationerySvg
-                  item="eraser"
-                  colorId={round.myth.visualColor}
-                  className="w-24 h-24"
-                />
-              )}
+              {round.classicTask.visualType === 'far_this' &&
+                round.classicTask.visualItem &&
+                round.classicTask.visualColor && (
+                  <ClassroomDistanceSvg
+                    item={round.classicTask.visualItem}
+                    colorId={round.classicTask.visualColor}
+                    distance="far"
+                    className="w-[290px] max-w-full h-[132px]"
+                  />
+                )}
+              {round.classicTask.visualType === 'article_eraser' &&
+                round.classicTask.visualColor && (
+                  <StationerySvg
+                    item="eraser"
+                    colorId={round.classicTask.visualColor}
+                    className="w-24 h-24"
+                  />
+                )}
 
               <div className="w-full bg-slate-900 text-amber-200 rounded-2xl px-4 py-3.5 border-2 border-amber-400 text-center">
                 <div className="text-[11px] font-bold text-slate-400 mb-0.5">菜鳥寫的內容</div>
                 <div className="text-2xl lg:text-3xl font-black font-mono">
-                  {round.myth.wrongClaimEn}
+                  {round.classicTask.wrongClaimEn}
                 </div>
               </div>
 
@@ -480,7 +731,7 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
                     請選出「錯在哪裡」的正確中文理由：
                   </div>
                   <div className="flex flex-col gap-2.5">
-                    {round.myth.reasons.map((r, idx) => {
+                    {round.classicTask.reasons.map((r, idx) => {
                       const isSel = mythReasonId === r.id;
                       return (
                         <button
@@ -518,26 +769,26 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
           </div>
         )}
 
-        {/* (b) 失物歸屬線索推理（英文短句排除法，無紅叉灰化） */}
-        {phaseIdx === 1 && (
+        {/* Phase 1：既有經典題 (b) 失物歸屬線索推理（英文短句排除法，無紅叉灰化） */}
+        {phaseIdx === 1 && round.classicTask.kind === 'elimination' && (
           <div
             data-testid="eng3-s5-elimination"
-            data-correct-card={round.elimination.correctCardId}
-            className="w-full grid grid-cols-1 md:grid-cols-[0.82fr_1.28fr] gap-4 items-stretch"
+            data-correct-card={round.classicTask.correctCardId}
+            className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-[0.82fr_1.28fr] gap-4 items-stretch"
           >
             {/* 左：英文短句線索列（皆附手動小喇叭） */}
             <section className="bg-white rounded-3xl border-2 border-indigo-300 p-4 flex flex-col justify-between gap-3 shadow-xs">
               <div className="space-y-2.5">
                 <span className="inline-flex items-center gap-1.5 text-xs font-black bg-indigo-600 text-white px-3 py-1 rounded-full">
                   <Search className="w-3.5 h-3.5" />
-                  <span>英文線索卡（共 {round.elimination.clues.length} 條）</span>
+                  <span>英文線索卡（共 {round.classicTask.clues.length} 條）</span>
                 </span>
                 <p className="text-xs font-bold text-slate-600">
                   點小喇叭聽英文，逐條在右側灰化「標記排除」不符的失物！
                 </p>
 
                 <div className="flex flex-col gap-2.5 pt-1">
-                  {round.elimination.clues.map((clue, idx) => (
+                  {round.classicTask.clues.map((clue, idx) => (
                     <div
                       key={clue.id}
                       className="rounded-2xl bg-indigo-50 border-2 border-indigo-200 px-3 py-2 flex items-center justify-between gap-2"
@@ -568,10 +819,12 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
 
             {/* 右：4 張失物卡（雙按鈕：無紅叉標記排除 ＋ 就是它！） */}
             <section className="grid grid-cols-2 gap-3">
-              {round.elimination.cards.map((card) => {
+              {round.classicTask.cards.map((card) => {
                 const isElim = eliminatedIds.includes(card.id);
                 const isPicked = pickedCardId === card.id;
-                const isCorrect = card.id === round.elimination.correctCardId;
+                const isCorrect =
+                  round.classicTask.kind === 'elimination' &&
+                  card.id === round.classicTask.correctCardId;
                 return (
                   <div
                     key={card.id}
@@ -640,13 +893,13 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
           </div>
         )}
 
-        {/* (c) 誠實歸還任務總監（送出前絕不代檢） */}
+        {/* Phase 2（壓軸）：誠實歸還任務總監（送出前絕不代檢） */}
         {phaseIdx === 2 && (
           <div
             data-testid="eng3-s5-return"
             data-correct-owner={round.returnMission.correctOwnerId}
             data-expected-tokens={JSON.stringify(round.returnMission.expectedTokens)}
-            className="w-full flex flex-col gap-2.5"
+            className="w-full max-w-5xl flex flex-col gap-2.5"
           >
             {/* 上列：左（失物與近遠距離圖）＋ 右（3 位同學自述線索） */}
             <div className="grid grid-cols-1 md:grid-cols-[0.92fr_1.18fr] gap-3 items-stretch">

@@ -14,6 +14,7 @@ import { Stage4EarthquakeCommander } from '../../src/units/english-4a-unit04/sta
 import { Stage5SafetyLogicLab } from '../../src/units/english-4a-unit04/stages/Stage5SafetyLogicLab';
 import * as englishSpeech from '../../src/utils/englishSpeech';
 import type { ClassroomSpotId, PrepId, SupplyItemId } from '../../src/utils/englishUnit04Engine';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function createSeededRng(seed: number): () => number {
   let state = seed >>> 0;
@@ -241,7 +242,7 @@ describe('康軒四上英語 Unit 4《Earthquake Drill》全 5 關整合流程�
     expect(saved.totalMistakes).toBe(1);
   });
 
-  it('關卡 5【英語防災總監邏輯挑戰室】：抓錯法庭＋無紅叉排除法＋多解物資部署（送出前絕無即時打勾）', () => {
+  it('關卡 5【英語防災總監邏輯挑戰室】：動態 5 選 3（新思維題＋經典邏輯題＋多解物資部署）、零巢狀按鈕、語速鍵與相鄰輪換', () => {
     const speakSpy = vi.spyOn(englishSpeech, 'speakEnglish').mockReturnValue(true);
     render(
       <ProgressProvider>
@@ -253,32 +254,48 @@ describe('康軒四上英語 Unit 4《Earthquake Drill》全 5 關整合流程�
       </ProgressProvider>
     );
 
+    expect(screen.getByTestId('english-speech-speed-toggle')).toBeInTheDocument();
     fireEvent.click(document.getElementById('btn-mission-start')!);
     expect(speakSpy).toHaveBeenCalledTimes(0);
+    expect(document.querySelectorAll('button button')).toHaveLength(0);
 
-    // Phase 0: 抓錯法庭
-    fireEvent.click(screen.getByTestId('eng4-s5-verdict-wrong'));
-    fireEvent.click(document.querySelector('[data-testid^="eng4-s5-reason-"][data-correct="true"]')!);
-    fireEvent.click(screen.getByTestId('btn-submit-eng4-stage5'));
-    fireEvent.click(screen.getByTestId('btn-next-eng4-stage5'));
-
-    // Phase 1: 線索排除（無紅叉灰化）
-    const elimBoard = screen.getByTestId('eng4-s5-elimination');
-    const correctSpot = elimBoard.getAttribute('data-correct-spot')!;
-    const firstWrong = document.querySelector(
-      '[data-testid^="eng4-s5-card-"][data-correct="false"]'
-    )!;
-    const wrongSpot = firstWrong.getAttribute('data-testid')!.replace('eng4-s5-card-', '');
-    fireEvent.click(screen.getByTestId(`eng4-s5-elim-${wrongSpot}`));
-    expect(screen.getByTestId(`eng4-s5-card-${wrongSpot}`)).toHaveAttribute(
-      'data-eliminated',
-      'true'
+    // Phase 0：新思維題（先手動點 1 次 sibling 小喇叭確認可發音）
+    const firstSpeakBtn = document.querySelector<HTMLButtonElement>(
+      '[data-testid^="eng4-qa-prompt-speak-"], [data-testid^="eng4-cc-clue-speak-"]'
     );
-    fireEvent.click(screen.getByTestId(`eng4-s5-pick-${correctSpot}`));
-    fireEvent.click(screen.getByTestId('btn-submit-eng4-stage5'));
-    fireEvent.click(screen.getByTestId('btn-next-eng4-stage5'));
+    expect(firstSpeakBtn).not.toBeNull();
+    fireEvent.click(firstSpeakBtn!);
+    expect(speakSpy).toHaveBeenCalledTimes(1);
 
-    // Phase 2: 開放式多解物資部署
+    const firstKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-eng4-stage5',
+      nextBtnId: 'btn-next-eng4-stage5',
+    });
+
+    // Phase 1：既有經典題（抓錯法庭 或 線索排除）
+    if (screen.queryByTestId('eng4-s5-myth')) {
+      fireEvent.click(screen.getByTestId('eng4-s5-verdict-wrong'));
+      fireEvent.click(document.querySelector('[data-testid^="eng4-s5-reason-"][data-correct="true"]')!);
+      fireEvent.click(screen.getByTestId('btn-submit-eng4-stage5'));
+      fireEvent.click(screen.getByTestId('btn-next-eng4-stage5'));
+    } else {
+      const elimBoard = screen.getByTestId('eng4-s5-elimination');
+      const correctSpot = elimBoard.getAttribute('data-correct-spot')!;
+      const firstWrong = document.querySelector(
+        '[data-testid^="eng4-s5-card-"][data-correct="false"]'
+      )!;
+      const wrongSpot = firstWrong.getAttribute('data-testid')!.replace('eng4-s5-card-', '');
+      fireEvent.click(screen.getByTestId(`eng4-s5-elim-${wrongSpot}`));
+      expect(screen.getByTestId(`eng4-s5-card-${wrongSpot}`)).toHaveAttribute(
+        'data-eliminated',
+        'true'
+      );
+      fireEvent.click(screen.getByTestId(`eng4-s5-pick-${correctSpot}`));
+      fireEvent.click(screen.getByTestId('btn-submit-eng4-stage5'));
+      fireEvent.click(screen.getByTestId('btn-next-eng4-stage5'));
+    }
+
+    // Phase 2（壓軸）：開放式多解物資部署
     const depBoard = screen.getByTestId('eng4-s5-deploy');
     expect(Number(depBoard.getAttribute('data-solution-count'))).toBeGreaterThanOrEqual(2);
     const sample = JSON.parse(depBoard.getAttribute('data-sample')!) as Record<
@@ -305,10 +322,15 @@ describe('康軒四上英語 Unit 4《Earthquake Drill》全 5 關整合流程�
     const saved = getStageProgress(loadProgressStore(), 'english-4a-unit04', 'stage-5');
     expect(saved.badgeUnlocked).toBe(true);
     expect(saved.status).toBe('completed');
-    expect(speakSpy).toHaveBeenCalledTimes(0);
+    expect(speakSpy).toHaveBeenCalledTimes(1);
+    expect(document.querySelectorAll('svg title, svg [title], [data-tooltip]')).toHaveLength(0);
+    expect(document.querySelectorAll('button button')).toHaveLength(0);
 
-    // 再挑戰一輪新題目
+    // 再挑戰一輪新題目：相鄰輪次自動切換為另一款新思維題型
     fireEvent.click(document.getElementById('btn-rule-replay-new')!);
-    expect(screen.getByTestId('eng4-stage5-board')).toHaveAttribute('data-phase', '0');
+    const board = screen.getByTestId('eng4-stage5-board');
+    expect(board).toHaveAttribute('data-phase', '0');
+    expect(board.getAttribute('data-new-kind')).not.toBe(firstKind);
+    expect(document.querySelectorAll('button button')).toHaveLength(0);
   });
 });

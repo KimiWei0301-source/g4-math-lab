@@ -4,6 +4,7 @@ import { MissionCard } from '../../../components/MissionCard';
 import { RuleBanner } from '../../../components/RuleBanner';
 import { SpeakButton } from '../../../components/SpeakButton';
 import { StageLayout } from '../../../components/StageLayout';
+import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
 import { useProgress } from '../../../storage/ProgressContext';
 import { stopEnglishSpeech } from '../../../utils/englishSpeech';
 import { ITEM_COLORS, STATIONERY_MAP } from '../../../utils/englishUnit03Engine';
@@ -166,6 +167,7 @@ export const Stage4HonestDialogue: React.FC<StageProps> = ({
   return (
     <StageLayout
       unit={unit}
+      headerActions={<EnglishSpeechSpeedToggle variant="compact" tone="indigo" />}
       stageNumber={4}
       stageTitle={stageMeta.title}
       stepIndex={stepIdx}

@@ -1,12 +1,24 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SpeakButton } from '../../src/components/SpeakButton';
+import { EnglishSpeechSpeedToggle } from '../../src/units/english-shared/EnglishSpeechSpeedToggle';
 import {
   containsChineseChars,
   DEFAULT_ENGLISH_RATE,
+  ENGLISH_SPEECH_RATES,
+  ENGLISH_SPEECH_SPEED_STORAGE_KEY,
+  getActiveEnglishUtteranceForTests,
+  getEnglishSpeechRate,
+  getEnglishSpeechSpeed,
+  getLockedEnglishVoice,
   isEnglishSpeechSupported,
+  resetEnglishSpeechStateForTests,
+  selectPreferredEnglishVoice,
+  setEnglishSpeechSpeed,
   speakEnglish,
+  SPEECH_CANCEL_BUFFER_MS,
   stopEnglishSpeech,
+  toggleEnglishSpeechSpeed,
 } from '../../src/utils/englishSpeech';
 
 class MockUtterance {
@@ -23,11 +35,33 @@ class MockUtterance {
   }
 }
 
-describe('englishSpeech 與 SpeakButton（英語科手動小喇叭政策驗證）', () => {
+function makeVoice(
+  name: string,
+  lang: string,
+  localService: boolean = true,
+  isDefault: boolean = false
+): SpeechSynthesisVoice {
+  return {
+    name,
+    lang,
+    localService,
+    default: isDefault,
+    voiceURI: `${name}-${lang}`,
+  } as SpeechSynthesisVoice;
+}
+
+describe('englishSpeech、SpeakButton 與 EnglishSpeechSpeedToggle（穩速優化與手動發音守門）', () => {
   const originalSynth = window.speechSynthesis;
   const originalUtterance = globalThis.SpeechSynthesisUtterance;
 
+  beforeEach(() => {
+    window.localStorage.removeItem(ENGLISH_SPEECH_SPEED_STORAGE_KEY);
+    resetEnglishSpeechStateForTests();
+  });
+
   afterEach(() => {
+    resetEnglishSpeechStateForTests();
+    vi.useRealTimers();
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
       writable: true,
@@ -41,18 +75,40 @@ describe('englishSpeech 與 SpeakButton（英語科手動小喇叭政策驗證�
     vi.restoreAllMocks();
   });
 
-  function installMockSpeech() {
+  function installMockSpeech(initialVoices?: SpeechSynthesisVoice[]) {
+    let currentVoices = initialVoices ?? [
+      makeVoice('Chinese Voice', 'zh-TW', true),
+      makeVoice('Albert', 'en-US', true),
+      makeVoice('Samantha', 'en-US', true),
+    ];
+    const listeners = new Map<string, Set<() => void>>();
+
     const speak = vi.fn();
     const cancel = vi.fn();
-    const getVoices = vi.fn(() => [
-      { lang: 'zh-TW', name: 'Chinese Voice' } as SpeechSynthesisVoice,
-      { lang: 'en-US', name: 'English US Voice' } as SpeechSynthesisVoice,
-    ]);
+    const resume = vi.fn();
+    const getVoices = vi.fn(() => currentVoices);
+    const addEventListener = vi.fn((event: string, cb: () => void) => {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event)!.add(cb);
+    });
+    const removeEventListener = vi.fn((event: string, cb: () => void) => {
+      listeners.get(event)?.delete(cb);
+    });
+
+    const mockSynth = {
+      speak,
+      cancel,
+      resume,
+      paused: false,
+      getVoices,
+      addEventListener,
+      removeEventListener,
+    };
 
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
       writable: true,
-      value: { speak, cancel, getVoices },
+      value: mockSynth,
     });
     Object.defineProperty(globalThis, 'SpeechSynthesisUtterance', {
       configurable: true,
@@ -60,7 +116,18 @@ describe('englishSpeech 與 SpeakButton（英語科手動小喇叭政策驗證�
       value: MockUtterance,
     });
 
-    return { speak, cancel, getVoices };
+    return {
+      speak,
+      cancel,
+      resume,
+      getVoices,
+      addEventListener,
+      mockSynth,
+      setVoicesAndFireChanged(nextVoices: SpeechSynthesisVoice[]) {
+        currentVoices = nextVoices;
+        listeners.get('voiceschanged')?.forEach((cb) => cb());
+      },
+    };
   }
 
   it('不支援語音引擎時優雅降級回傳 false，絕不拋出錯誤', () => {
@@ -70,28 +137,124 @@ describe('englishSpeech 與 SpeakButton（英語科手動小喇叭政策驗證�
       value: undefined,
     });
     expect(isEnglishSpeechSupported()).toBe(false);
+    expect(getLockedEnglishVoice()).toBeNull();
     expect(() => speakEnglish('kite')).not.toThrow();
     expect(speakEnglish('kite')).toBe(false);
     expect(() => stopEnglishSpeech()).not.toThrow();
   });
 
-  it('強制鎖定 lang = en-US、預設語速 0.88，並先 cancel 避免疊音', () => {
+  it('selectPreferredEnglishVoice 優先鎖定本地自然 en-US 語音、支援 en_US 正規化並排除音效語音', () => {
+    const picked1 = selectPreferredEnglishVoice([
+      makeVoice('Meijia', 'zh-TW', true),
+      makeVoice('Albert', 'en-US', true),
+      makeVoice('Bad News', 'en-US', true),
+      makeVoice('Google US English', 'en-US', false),
+      makeVoice('Samantha', 'en-US', true),
+    ]);
+    expect(picked1?.name).toBe('Samantha');
+
+    const picked2 = selectPreferredEnglishVoice([
+      makeVoice('Zarvox', 'en-US', true),
+      makeVoice('Microsoft Aria Online (Natural)', 'en-US', false),
+    ]);
+    expect(picked2?.name).toContain('Microsoft Aria');
+
+    const pickedAndroid = selectPreferredEnglishVoice([
+      makeVoice('Ava', 'en_US', true),
+      makeVoice('Daniel', 'en_GB', true),
+    ]);
+    expect(pickedAndroid?.name).toBe('Ava');
+  });
+
+  it('監聽 voiceschanged 並鎖定單一高品質語音，不於同級或較低級語音間中途跳換', () => {
+    vi.useFakeTimers();
+    const env = installMockSpeech([makeVoice('Generic EN', 'en-US', false)]);
+
+    // 首次發音先鎖定 Generic EN
+    speakEnglish('book');
+    vi.advanceTimersByTime(SPEECH_CANCEL_BUFFER_MS);
+    expect((env.speak.mock.calls[0][0] as MockUtterance).voice?.name).toBe('Generic EN');
+    expect(env.addEventListener).toHaveBeenCalledWith('voiceschanged', expect.any(Function));
+
+    // voiceschanged 載入高品質本地 Samantha -> 升級鎖定為 Samantha
+    env.setVoicesAndFireChanged([
+      makeVoice('Generic EN', 'en-US', false),
+      makeVoice('Samantha', 'en-US', true),
+      makeVoice('Google US English', 'en-US', false),
+    ]);
+    expect(getLockedEnglishVoice()?.name).toBe('Samantha');
+
+    // 後續清單只出現次順位語音 -> 維持鎖定的 Samantha 不跳換
+    env.setVoicesAndFireChanged([makeVoice('Google US English', 'en-US', false)]);
+    expect(getLockedEnglishVoice()?.name).toBe('Samantha');
+
+    speakEnglish('eraser');
+    vi.advanceTimersByTime(SPEECH_CANCEL_BUFFER_MS);
+    expect((env.speak.mock.calls[1][0] as MockUtterance).voice?.name).toBe('Samantha');
+  });
+
+  it('cancel() 後緩衝 50ms 再 speak()、保留 activeUtterance 防 GC，且連點或 stop 會取消舊排程', () => {
+    vi.useFakeTimers();
     const { speak, cancel } = installMockSpeech();
-    expect(isEnglishSpeechSupported()).toBe(true);
+    expect(DEFAULT_ENGLISH_RATE).toBe(1.0);
+    expect(ENGLISH_SPEECH_RATES).toEqual({ normal: 1.0, slow: 0.78 });
 
     const ok = speakEnglish('Is this your eraser?');
     expect(ok).toBe(true);
     expect(cancel).toHaveBeenCalledTimes(1);
+    // 尚未滿 50ms 緩衝，尚未呼叫 speak
+    expect(speak).toHaveBeenCalledTimes(0);
+
+    // 連點第二句 -> 取消第一句待播計時器
+    speakEnglish("Where's the book?");
+    expect(cancel).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(SPEECH_CANCEL_BUFFER_MS);
     expect(speak).toHaveBeenCalledTimes(1);
 
     const utter = speak.mock.calls[0][0] as MockUtterance;
-    expect(utter.text).toBe('Is this your eraser?');
+    expect(utter.text).toBe("Where's the book?");
     expect(utter.lang).toBe('en-US');
-    expect(utter.rate).toBe(DEFAULT_ENGLISH_RATE);
-    expect(utter.voice?.lang).toBe('en-US');
+    expect(utter.rate).toBe(1.0);
+    expect(utter.voice?.name).toBe('Samantha');
+
+    // 播放中保留 activeUtterance 參考；onend 後自動釋放
+    expect(getActiveEnglishUtteranceForTests()).toBe(utter);
+    utter.onend?.();
+    expect(getActiveEnglishUtteranceForTests()).toBeNull();
+
+    // 緩衝期間呼叫 stopEnglishSpeech -> 不再觸發 speak
+    speakEnglish('ruler');
+    stopEnglishSpeech();
+    vi.advanceTimersByTime(SPEECH_CANCEL_BUFFER_MS + 20);
+    expect(speak).toHaveBeenCalledTimes(1);
+  });
+
+  it('雙檔語速（normal 1.0 / slow 0.78）切換並持久化於 localStorage', () => {
+    vi.useFakeTimers();
+    const { speak } = installMockSpeech();
+
+    expect(getEnglishSpeechSpeed()).toBe('normal');
+    expect(getEnglishSpeechRate()).toBe(1.0);
+
+    setEnglishSpeechSpeed('slow');
+    expect(getEnglishSpeechSpeed()).toBe('slow');
+    expect(getEnglishSpeechRate()).toBe(0.78);
+    expect(window.localStorage.getItem(ENGLISH_SPEECH_SPEED_STORAGE_KEY)).toBe('slow');
+
+    // 模擬重新載入（清除記憶體快取後仍可自 localStorage 還原 slow）
+    resetEnglishSpeechStateForTests();
+    expect(getEnglishSpeechSpeed()).toBe('slow');
+
+    speakEnglish("It's under the desk.");
+    vi.advanceTimersByTime(SPEECH_CANCEL_BUFFER_MS);
+    expect((speak.mock.calls[0][0] as MockUtterance).rate).toBe(0.78);
+
+    expect(toggleEnglishSpeechSpeed()).toBe('normal');
+    expect(window.localStorage.getItem(ENGLISH_SPEECH_SPEED_STORAGE_KEY)).toBe('normal');
   });
 
   it('嚴格拒絕空字串與任何包含中文字元（CJK）的內容', () => {
+    vi.useFakeTimers();
     const { speak } = installMockSpeech();
     expect(containsChineseChars('請聽發音')).toBe(true);
     expect(containsChineseChars('an eraser')).toBe(false);
@@ -100,32 +263,74 @@ describe('englishSpeech 與 SpeakButton（英語科手動小喇叭政策驗證�
     expect(speakEnglish('   ')).toBe(false);
     expect(speakEnglish('這是橡皮擦')).toBe(false);
     expect(speakEnglish('an eraser 橡皮擦')).toBe(false);
+    vi.advanceTimersByTime(100);
     expect(speak).not.toHaveBeenCalled();
   });
 
-  it('SpeakButton 掛載時絕不自動播放，唯有使用者手動點擊才發音，且不含 title Tooltip', () => {
+  it('SpeakButton 掛載零自動播放、手動點擊依即時語速檔位發音，且不含 title Tooltip', () => {
+    vi.useFakeTimers();
     const { speak } = installMockSpeech();
 
     render(
-      <SpeakButton
-        text="Yes, it is."
-        variant="pill"
-        label="聽發音"
-        testId="test-speak-btn"
-      />
+      <div>
+        <EnglishSpeechSpeedToggle variant="compact" />
+        <SpeakButton
+          text="Yes, it is."
+          variant="pill"
+          label="聽發音"
+          testId="test-speak-btn"
+        />
+      </div>
     );
 
+    const toggleBtn = screen.getByTestId('english-speech-speed-toggle');
     const btn = screen.getByTestId('test-speak-btn');
+    expect(toggleBtn).not.toHaveAttribute('title');
     expect(btn).not.toHaveAttribute('title');
-    // 掛載完成時呼叫次數必須嚴格為 0（零自動播放！）
+    expect(toggleBtn).toHaveAttribute('data-speed', 'normal');
     expect(speak).toHaveBeenCalledTimes(0);
 
-    // 手動點擊後才觸發 1 次 en-US 發音
+    // 切換為慢速時絕不自動播放
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('data-speed', 'slow');
+    expect(toggleBtn).toHaveTextContent('慢速');
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(speak).toHaveBeenCalledTimes(0);
+
+    // 手動點擊小喇叭後才觸發 1 次 en-US 慢速（0.78）發音
     fireEvent.click(btn);
+    act(() => {
+      vi.advanceTimersByTime(SPEECH_CANCEL_BUFFER_MS);
+    });
     expect(speak).toHaveBeenCalledTimes(1);
     const utter = speak.mock.calls[0][0] as MockUtterance;
     expect(utter.lang).toBe('en-US');
     expect(utter.text).toBe('Yes, it is.');
+    expect(utter.rate).toBe(0.78);
+  });
+
+  it('EnglishSpeechSpeedToggle segmented 模式可雙鍵切換並同步持久化，且無自動播放', () => {
+    const { speak } = installMockSpeech();
+    render(<EnglishSpeechSpeedToggle variant="segmented" tone="cyan" />);
+
+    const group = screen.getByTestId('english-speech-speed-toggle');
+    const normalBtn = screen.getByTestId('english-speech-speed-normal');
+    const slowBtn = screen.getByTestId('english-speech-speed-slow');
+    expect(group).toHaveAttribute('data-speed', 'normal');
+    expect(normalBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(slowBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(slowBtn);
+    expect(group).toHaveAttribute('data-speed', 'slow');
+    expect(slowBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem(ENGLISH_SPEECH_SPEED_STORAGE_KEY)).toBe('slow');
+    expect(speak).not.toHaveBeenCalled();
+
+    fireEvent.click(normalBtn);
+    expect(group).toHaveAttribute('data-speed', 'normal');
+    expect(window.localStorage.getItem(ENGLISH_SPEECH_SPEED_STORAGE_KEY)).toBe('normal');
   });
 
   it('SpeakButton 在無語音引擎環境點擊不報錯，並切換為無害提示狀態', () => {

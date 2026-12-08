@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle2, ChevronRight, Volume2 } from 'lucide-react';
 import { useProgress } from '../../storage/ProgressContext';
 import type { UnitManifest } from '../../types/unit';
+import { EnglishSpeechSpeedToggle } from '../english-shared/EnglishSpeechSpeedToggle';
 import {
   EarthquakeDrillEmblemGraphic,
   EnglishUnit04Badges,
@@ -29,8 +30,8 @@ export const EnglishUnit04Hub: React.FC<EnglishUnit04HubProps> = ({ unit, onSele
       className="w-full max-w-6xl mx-auto flex flex-col justify-between gap-2.5 h-full"
     >
       {/* 防災青藍指揮中心橫幅 */}
-      <section className="bg-gradient-to-r from-cyan-950 via-slate-900 to-cyan-900 text-white rounded-3xl px-6 py-3 border-2 border-cyan-400 flex items-center justify-between gap-6 shadow-sm">
-        <div className="space-y-0.5">
+      <section className="bg-gradient-to-r from-cyan-950 via-slate-900 to-cyan-900 text-white rounded-3xl px-6 py-3 border-2 border-cyan-400 flex items-center justify-between gap-4 shadow-sm">
+        <div className="space-y-0.5 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-black bg-cyan-400 text-slate-950 px-2.5 py-0.5 rounded-md">
               {unit.gradeLabel}・Wonder World 3・{unit.unitCode}: {unit.title}
@@ -43,11 +44,16 @@ export const EnglishUnit04Hub: React.FC<EnglishUnit04HubProps> = ({ unit, onSele
           <h2 className="text-2xl lg:text-3xl font-black tracking-tight text-cyan-100">
             {unit.themeTitle}
           </h2>
-          <p className="text-sm text-cyan-100/90 font-medium max-w-2xl">{unit.description}</p>
+          <p className="text-sm text-cyan-100/90 font-medium max-w-2xl truncate">
+            {unit.description}
+          </p>
         </div>
 
-        <div className="hidden sm:flex flex-col items-end shrink-0">
-          <EarthquakeDrillEmblemGraphic className="w-16 h-16" />
+        <div className="flex items-center gap-3 shrink-0">
+          <EnglishSpeechSpeedToggle variant="segmented" tone="cyan" />
+          <div className="hidden sm:flex flex-col items-end shrink-0">
+            <EarthquakeDrillEmblemGraphic className="w-16 h-16" />
+          </div>
         </div>
       </section>
 

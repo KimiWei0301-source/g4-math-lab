@@ -81,13 +81,16 @@ describe('DESIGN_PRINCIPLES 憲法守門測試（直式分數、分科語音隔�
         /SpeechSynthesisUtterance/i
       );
 
-      // 數學／自然／社會與首頁等非英語模組一律禁止匯入 englishSpeech 或 SpeakButton
+      // 數學／自然／社會與首頁等非英語模組一律禁止匯入 englishSpeech、SpeakButton 或 EnglishSpeechSpeedToggle
       if (!isEnglishAuthorizedCaller(rel)) {
         expect(content, `${rel}（非英語模組）不得匯入 englishSpeech`).not.toMatch(
           /\benglishSpeech\b/
         );
         expect(content, `${rel}（非英語模組）不得匯入 SpeakButton`).not.toMatch(
           /\bSpeakButton\b/
+        );
+        expect(content, `${rel}（非英語模組）不得匯入 EnglishSpeechSpeedToggle`).not.toMatch(
+          /\bEnglishSpeechSpeedToggle\b/
         );
       } else {
         // 英語科與 SpeakButton 嚴禁於 useEffect 內呼叫 speakEnglish（杜絕任何自動播放）

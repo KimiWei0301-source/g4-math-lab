@@ -76,7 +76,7 @@ export const ENGLISH_UNIT03_STAGES: StageMeta[] = [
     stageNumber: 5,
     sectionCode: 'Logic Lab',
     title: '英語偵探總監邏輯挑戰室',
-    subtitle: '抓錯法庭、英文短句排除法與多條件誠實歸還推理，奪下偵探金盃',
+    subtitle: '動態 5 選 3：3 問猜真相、矛盾法庭、抓錯／排除與多條件誠實歸還壓軸',
     ruleSummary:
       '真正的英語偵探會同時檢查「發音規則、a／an、近 this 遠 that、肯定不縮寫與顏色線索」，用英文把失物誠實交回主人手中！',
     badge: {
