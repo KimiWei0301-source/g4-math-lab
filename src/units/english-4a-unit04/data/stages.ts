@@ -76,7 +76,7 @@ export const ENGLISH_UNIT04_STAGES: StageMeta[] = [
     stageNumber: 5,
     sectionCode: 'Logic Lab',
     title: '英語防災總監邏輯挑戰室',
-    subtitle: '抓錯法庭、英文短句排除法與多條件開放式物資部署，奪下指揮官金盃',
+    subtitle: '動態 5 選 3：3 問猜真相、矛盾法庭、抓錯／排除與多解物資部署壓軸',
     ruleSummary:
       '優秀的防災總監能精準讀懂每句英文方位指令（含否定條件 Don\'t put...），在確保走道與座椅安全的前提下完成靈活部署！',
     badge: {

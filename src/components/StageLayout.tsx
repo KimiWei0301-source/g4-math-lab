@@ -28,6 +28,8 @@ export interface StageLayoutProps {
   children: React.ReactNode;
   bottomControls: React.ReactNode;
   overlay?: React.ReactNode;
+  /** 選填：頂部列右側額外精簡控制項（由個別單元自行傳入） */
+  headerActions?: React.ReactNode;
 }
 
 const FEEDBACK_STYLES = {
@@ -53,6 +55,7 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
   children,
   bottomControls,
   overlay,
+  headerActions,
 }) => {
   const isScience = unit.subject === 'science';
   const isCircuits = unit.themeKey === 'circuits';
@@ -132,15 +135,16 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
           </div>
         </div>
 
-        {/* 右側：重看任務卡鈕 ＋ 家長小筆記 */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* 右側：選填單元控制項 ＋ 重看任務卡鈕 ＋ 家長小筆記 */}
+        <div className="flex items-center gap-2 shrink-0">
+          {headerActions}
           <button
             id="btn-reopen-mission"
             type="button"
             onClick={onReopenMission}
-            className="touch-target px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-black shrink-0 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="touch-target px-3 xl:px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs xl:text-sm font-black shrink-0 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <FileText className="w-4 h-4" />
+            <FileText className="w-4 h-4 shrink-0" />
             <span>重看任務卡</span>
           </button>
 

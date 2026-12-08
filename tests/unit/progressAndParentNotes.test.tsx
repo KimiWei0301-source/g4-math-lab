@@ -290,6 +290,8 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('misconception-card-stage-4')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-4')).toHaveTextContent('不能縮寫');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('二分排除');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
     // 切換至英語 Unit 4《Earthquake Drill》分頁，驗證關卡 2 熱點、關卡 4 已過關與方位陪聊句
     fireEvent.click(screen.getByTestId('parent-tab-english-4a-unit04'));
@@ -298,6 +300,8 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-stage-row-stage-2')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('misconception-card-stage-2')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-2')).toHaveTextContent('馬克杯');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('二分排除');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
     // 切回「數學（康軒四上）」完整顯示 6 個分頁（第 6～10 單元 ＋ 數學深度思考館）
     fireEvent.click(screen.getByTestId('parent-subject-tab-math'));

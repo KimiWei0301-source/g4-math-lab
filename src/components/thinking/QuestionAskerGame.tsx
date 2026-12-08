@@ -4,6 +4,7 @@ import { ThinkingRichText } from './ThinkingRichText';
 import type {
   QuestionAskerCandidate,
   QuestionAskerLogEntry,
+  QuestionAskerPrompt,
   QuestionAskerQuestion,
   ThinkingAccentTheme,
 } from './thinkingGamesEngine';
@@ -28,6 +29,18 @@ export interface QuestionAskerGameProps<TPayload> {
   renderCandidate: (
     candidate: QuestionAskerCandidate<TPayload>,
     state: CandidateRenderState
+  ) => React.ReactNode;
+  /** 選填：問題卡右側獨立操作鈕（以 sibling 排版，嚴禁巢狀 button） */
+  renderPromptAction?: (
+    prompt: QuestionAskerPrompt,
+    idx: number,
+    meta: { asked: boolean; answer?: boolean }
+  ) => React.ReactNode;
+  /** 選填：候選卡底部「選為真相」旁之獨立操作鈕（以 sibling 排版，嚴禁巢狀 button） */
+  renderCandidateAction?: (
+    candidate: QuestionAskerCandidate<TPayload>,
+    state: CandidateRenderState,
+    idx: number
   ) => React.ReactNode;
 }
 
@@ -63,6 +76,16 @@ const ACCENT_STYLES: Record<
     cardPicked: 'bg-sky-50 border-sky-600 ring-2 ring-sky-300',
     promptHover: 'hover:bg-sky-50 hover:border-sky-400',
     askTag: 'bg-sky-600 text-white',
+  },
+  cyan: {
+    headerBg: 'bg-cyan-950 text-white',
+    headerBorder: 'border-cyan-800',
+    badgeBg: 'bg-cyan-700 text-white',
+    pickActive: 'bg-cyan-700 text-white border-cyan-800 shadow-[0_2px_0_#164e63]',
+    pickIdle: 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-400',
+    cardPicked: 'bg-cyan-50 border-cyan-600 ring-2 ring-cyan-300',
+    promptHover: 'hover:bg-cyan-50 hover:border-cyan-400',
+    askTag: 'bg-cyan-700 text-white',
   },
   emerald: {
     headerBg: 'bg-slate-900 text-white',
@@ -144,6 +167,8 @@ export function QuestionAskerGame<TPayload>({
   onToggleEliminate,
   onPickCandidate,
   renderCandidate,
+  renderPromptAction,
+  renderCandidateAction,
 }: QuestionAskerGameProps<TPayload>): React.ReactElement {
   const theme = ACCENT_STYLES[accentTheme];
   const askedMap = new Map<string, { answer: boolean; order: number }>();
@@ -193,6 +218,42 @@ export function QuestionAskerGame<TPayload>({
             const isEliminated = eliminatedIds.has(cand.id);
             const isPicked = pickedCandidateId === cand.id;
             const isWinner = solved && cand.id === question.targetId;
+            const renderState: CandidateRenderState = {
+              eliminated: isEliminated && !isWinner,
+              picked: isPicked,
+              revealedWinner: isWinner,
+            };
+            const candidateAction = renderCandidateAction?.(cand, renderState, idx);
+
+            const pickBtn = (
+              <button
+                id={`btn-${idPrefix}-pick-${idx}`}
+                data-testid={`qa-cand-pick-${idx}`}
+                data-candidate-id={cand.id}
+                type="button"
+                disabled={solved}
+                aria-pressed={isPicked}
+                onClick={() => onPickCandidate(cand.id)}
+                className={`touch-target ${candidateAction ? 'flex-1 min-w-0 px-1.5' : 'w-full px-2'} min-h-[48px] rounded-xl border-2 py-1 text-xs xl:text-sm font-black flex items-center justify-center gap-1 cursor-pointer disabled:cursor-default transition-colors duration-75 whitespace-nowrap ${
+                  isWinner
+                    ? 'bg-emerald-600 text-white border-emerald-700'
+                    : isPicked
+                      ? theme.pickActive
+                      : theme.pickIdle
+                }`}
+              >
+                {(isPicked || isWinner) && <Check className="w-3.5 h-3.5 stroke-[3] shrink-0" />}
+                <span>
+                  {isWinner
+                    ? '秘密真相'
+                    : isPicked
+                      ? candidateAction
+                        ? '已選'
+                        : '已選為真相'
+                      : '選為真相'}
+                </span>
+              </button>
+            );
 
             return (
               <div
@@ -251,34 +312,19 @@ export function QuestionAskerGame<TPayload>({
                   </div>
 
                   <div className="w-full flex-1 flex flex-col items-center justify-center min-h-0">
-                    {renderCandidate(cand, {
-                      eliminated: isEliminated && !isWinner,
-                      picked: isPicked,
-                      revealedWinner: isWinner,
-                    })}
+                    {renderCandidate(cand, renderState)}
                   </div>
                 </button>
 
-                {/* 下方獨立大按鈕：選為猜測目標（>= 48x48px，非巢狀） */}
-                <button
-                  id={`btn-${idPrefix}-pick-${idx}`}
-                  data-testid={`qa-cand-pick-${idx}`}
-                  data-candidate-id={cand.id}
-                  type="button"
-                  disabled={solved}
-                  aria-pressed={isPicked}
-                  onClick={() => onPickCandidate(cand.id)}
-                  className={`touch-target w-full min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs xl:text-sm font-black flex items-center justify-center gap-1 cursor-pointer disabled:cursor-default transition-colors duration-75 whitespace-nowrap ${
-                    isWinner
-                      ? 'bg-emerald-600 text-white border-emerald-700'
-                      : isPicked
-                        ? theme.pickActive
-                        : theme.pickIdle
-                  }`}
-                >
-                  {(isPicked || isWinner) && <Check className="w-3.5 h-3.5 stroke-[3] shrink-0" />}
-                  <span>{isWinner ? '秘密真相' : isPicked ? '已選為真相' : '選為真相'}</span>
-                </button>
+                {/* 下方獨立大按鈕：選為猜測目標（>= 48x48px，若含額外操作鈕亦為 sibling 非巢狀） */}
+                {candidateAction ? (
+                  <div className="w-full flex items-center gap-1.5 min-w-0">
+                    {pickBtn}
+                    {candidateAction}
+                  </div>
+                ) : (
+                  pickBtn
+                )}
               </div>
             );
           })}
@@ -330,10 +376,14 @@ export function QuestionAskerGame<TPayload>({
             const record = askedMap.get(prompt.id);
             const isAsked = Boolean(record);
             const isDisabled = isAsked || !canAskMore;
+            const promptAction = renderPromptAction?.(prompt, idx, {
+              asked: isAsked,
+              answer: record?.answer,
+            });
 
-            return (
+            const promptButton = (
               <button
-                key={prompt.id}
+                key={promptAction ? undefined : prompt.id}
                 id={`btn-${idPrefix}-prompt-${idx}`}
                 data-testid={`qa-prompt-${idx}`}
                 data-prompt-id={prompt.id}
@@ -342,7 +392,7 @@ export function QuestionAskerGame<TPayload>({
                 type="button"
                 disabled={isDisabled}
                 onClick={() => onAskQuestion(prompt.id)}
-                className={`touch-target w-full min-h-[50px] xl:min-h-[58px] rounded-xl border-2 px-2.5 py-1.5 text-left flex items-center justify-between gap-2 transition-all ${
+                className={`touch-target ${promptAction ? 'flex-1 min-w-0' : 'w-full'} min-h-[50px] xl:min-h-[58px] rounded-xl border-2 px-2.5 py-1.5 text-left flex items-center justify-between gap-2 transition-all ${
                   isAsked
                     ? record?.answer
                       ? 'bg-emerald-50 border-emerald-400 text-emerald-950 cursor-default'
@@ -366,7 +416,7 @@ export function QuestionAskerGame<TPayload>({
                   >
                     {idx + 1}
                   </span>
-                  <span className="text-xs xl:text-sm font-extrabold leading-snug">
+                  <span className="text-xs xl:text-sm font-extrabold leading-snug min-w-0">
                     <ThinkingRichText
                       text={prompt.text}
                       segments={prompt.richSegments}
@@ -400,6 +450,17 @@ export function QuestionAskerGame<TPayload>({
                 )}
               </button>
             );
+
+            if (promptAction) {
+              return (
+                <div key={prompt.id} className="w-full flex items-center gap-1.5 min-w-0">
+                  {promptButton}
+                  {promptAction}
+                </div>
+              );
+            }
+
+            return promptButton;
           })}
         </div>
 

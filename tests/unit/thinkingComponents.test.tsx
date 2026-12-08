@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Fraction } from '../../src/components/Fraction';
 import {
   buildContradictionCourtFeedback,
@@ -213,5 +213,72 @@ describe('跨科共用思維元件互動測試（QuestionAskerGame & Contradicti
     fireEvent.click(screen.getByTestId(`cc-reason-${rightReasonIdx}`));
     fireEvent.click(screen.getByTestId('btn-cc-submit'));
     expect(screen.getByTestId('cc-fb')).toHaveTextContent('矛盾法庭破案成功');
+  });
+
+  it('renderPromptAction / renderCandidateAction / renderClueAction 皆以 sibling 渲染，嚴格零巢狀按鈕', () => {
+    const qa = generateUnit09QuestionAsker(createSeededRng(90777));
+    const cc = generateUnit09ContradictionCourt(createSeededRng(90888));
+
+    const onAction = vi.fn();
+    const { container: qaContainer } = render(
+      <QuestionAskerGame
+        question={qa}
+        askedLog={[]}
+        eliminatedIds={new Set()}
+        pickedCandidateId={null}
+        solved={false}
+        accentTheme="cyan"
+        onAskQuestion={vi.fn()}
+        onToggleEliminate={vi.fn()}
+        onPickCandidate={vi.fn()}
+        renderCandidate={(c) => <span>{c.label}</span>}
+        renderCandidateAction={(c, _st, idx) => (
+          <button
+            type="button"
+            data-testid={`slot-cand-${idx}`}
+            onClick={() => onAction(c.id)}
+          >
+            讀
+          </button>
+        )}
+        renderPromptAction={(p, idx) => (
+          <button
+            type="button"
+            data-testid={`slot-prompt-${idx}`}
+            onClick={() => onAction(p.id)}
+          >
+            讀
+          </button>
+        )}
+      />
+    );
+    expect(qaContainer.querySelectorAll('button button')).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('slot-prompt-0'));
+    fireEvent.click(screen.getByTestId('slot-cand-0'));
+    expect(onAction).toHaveBeenCalledTimes(2);
+
+    const { container: ccContainer } = render(
+      <ContradictionCourtGame
+        question={cc}
+        selectedClueIds={cc.conflictPair}
+        selectedReasonId={cc.reasons.find((r) => r.isCorrect)!.id}
+        solved
+        accentTheme="cyan"
+        onToggleClue={vi.fn()}
+        onSelectReason={vi.fn()}
+        renderClueAction={(clue) => (
+          <button type="button" data-testid={`slot-clue-${clue.code}`}>
+            讀
+          </button>
+        )}
+        renderSolvedAction={() => (
+          <button type="button" data-testid="slot-solved">
+            正解
+          </button>
+        )}
+      />
+    );
+    expect(ccContainer.querySelectorAll('button button')).toHaveLength(0);
+    expect(screen.getByTestId('slot-solved')).toBeInTheDocument();
   });
 });

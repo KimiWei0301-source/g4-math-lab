@@ -1,4 +1,16 @@
 import {
+  composeStage5DynamicRound,
+  type ClassicLogicSlot,
+  type Stage5PoolOptions,
+  type ThinkingGameKind,
+} from '../../../components/thinking/thinkingGamesEngine';
+import {
+  generateEng3ContradictionCourt,
+  generateEng3QuestionAsker,
+  type Eng3ContradictionCourtQuestion,
+  type Eng3QuestionAskerQuestion,
+} from './englishUnit03ThinkingGenerators';
+import {
   articleForStationery,
   classifyPhonicsWord,
   demonstrativeForDistance,
@@ -686,4 +698,58 @@ export function generateEng3Stage5Round(
     return { signature: sig, myth, elimination, returnMission };
   }
   return generateEng3Stage5Round(rng);
+}
+
+export type Eng3Stage5NewTask = Eng3QuestionAskerQuestion | Eng3ContradictionCourtQuestion;
+export type Eng3Stage5ClassicTask = Eng3MythCase | Eng3EliminationTask;
+
+export interface Eng3Stage5DynamicRound {
+  signature: string;
+  newKind: ThinkingGameKind;
+  classicSlot: ClassicLogicSlot;
+  newTask: Eng3Stage5NewTask;
+  classicTask: Eng3Stage5ClassicTask;
+  returnMission: Eng3ReturnMissionTask;
+}
+
+/**
+ * 英語 Unit 3 第 5 關「動態 5 選 3」輪替池出題器：
+ * 1. 新思維題（3 問猜真相 ↔ 矛盾法庭，相鄰輪次優先切換）
+ * 2. 既有經典邏輯題（抓錯法庭 或 英文短句排除法 隨機抽）
+ * 3. 既有開放式誠實歸還任務總監壓軸（100% 保留）
+ */
+export function generateEng3Stage5DynamicRound(
+  rng: RngFn = Math.random,
+  options: Stage5PoolOptions = {}
+): Eng3Stage5DynamicRound {
+  const [newTask, classicTask, returnMission] = composeStage5DynamicRound<
+    Eng3QuestionAskerQuestion,
+    Eng3ContradictionCourtQuestion,
+    Eng3MythCase,
+    Eng3EliminationTask,
+    Eng3ReturnMissionTask
+  >(
+    rng,
+    {
+      buildQuestionAsker: () => generateEng3QuestionAsker(rng, options.prevSignatures),
+      buildContradictionCourt: () => generateEng3ContradictionCourt(rng, options.prevSignatures),
+      buildClassicRound: () => {
+        const classic = generateEng3Stage5Round(rng);
+        return [classic.myth, classic.elimination, classic.returnMission] as const;
+      },
+    },
+    options
+  );
+
+  const classicSlot: ClassicLogicSlot =
+    classicTask.kind === 'myth' ? 'detective' : 'reverse_or_elim';
+
+  return {
+    signature: `${newTask.signature}||${classicTask.id}||${returnMission.id}`,
+    newKind: newTask.kind,
+    classicSlot,
+    newTask,
+    classicTask,
+    returnMission,
+  };
 }

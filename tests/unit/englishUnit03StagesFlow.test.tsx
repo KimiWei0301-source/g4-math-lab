@@ -13,6 +13,7 @@ import { Stage2LostFoundSorter } from '../../src/units/english-4a-unit03/stages/
 import { Stage3DistanceRadar } from '../../src/units/english-4a-unit03/stages/Stage3DistanceRadar';
 import { Stage4HonestDialogue } from '../../src/units/english-4a-unit03/stages/Stage4HonestDialogue';
 import { Stage5DetectiveLogicLab } from '../../src/units/english-4a-unit03/stages/Stage5DetectiveLogicLab';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function createSeededRng(seed: number): () => number {
   let state = seed >>> 0;
@@ -195,7 +196,7 @@ describe('康軒四上英語 Unit 3《Be Honest》全 5 關整合流程測試（
     );
   });
 
-  it('關卡 5【英語偵探總監邏輯挑戰室】：抓錯法庭＋無紅叉灰化排除法＋誠實歸還任務總監，解鎖英語偵探金盃', () => {
+  it('關卡 5【英語偵探總監邏輯挑戰室】：動態 5 選 3（新思維題＋經典邏輯題＋誠實歸還壓軸）、零巢狀按鈕、語速鍵與相鄰輪換', () => {
     const speakSpy = vi.spyOn(englishSpeech, 'speakEnglish').mockReturnValue(true);
     render(
       <ProgressProvider>
@@ -207,28 +208,44 @@ describe('康軒四上英語 Unit 3《Be Honest》全 5 關整合流程測試（
       </ProgressProvider>
     );
 
+    // 頂部列含英語專屬語速切換鍵，且掛載零自動播放
+    expect(screen.getByTestId('english-speech-speed-toggle')).toBeInTheDocument();
     fireEvent.click(document.getElementById('btn-mission-start')!);
     expect(speakSpy).toHaveBeenCalledTimes(0);
+    expect(document.querySelectorAll('button button')).toHaveLength(0);
 
-    // (a) 抓錯法庭
-    expect(screen.getByTestId('eng3-s5-myth')).toBeVisible();
-    fireEvent.click(screen.getByTestId('eng3-s5-verdict-wrong'));
-    fireEvent.click(document.querySelector('[data-testid^="eng3-s5-reason-"][data-correct="true"]')!);
-    fireEvent.click(screen.getByTestId('btn-submit-eng3-stage5'));
-    fireEvent.click(screen.getByTestId('btn-next-eng3-stage5'));
+    // Phase 0：新思維題（3 問猜真相 或 矛盾法庭）— 先手動點 1 次 sibling 小喇叭驗證可發音
+    const firstSpeakBtn = document.querySelector<HTMLButtonElement>(
+      '[data-testid^="eng3-qa-prompt-speak-"], [data-testid^="eng3-cc-clue-speak-"]'
+    );
+    expect(firstSpeakBtn).not.toBeNull();
+    fireEvent.click(firstSpeakBtn!);
+    expect(speakSpy).toHaveBeenCalledTimes(1);
 
-    // (b) 英文短句排除法（無紅叉灰化標記排除）
-    const elimBoard = screen.getByTestId('eng3-s5-elimination');
-    const correctCardId = elimBoard.getAttribute('data-correct-card')!;
-    const firstWrong = document.querySelector('[data-testid^="eng3-s5-card-"][data-correct="false"]')!;
-    const wrongId = firstWrong.getAttribute('data-testid')!.replace('eng3-s5-card-', '');
-    fireEvent.click(screen.getByTestId(`eng3-s5-elim-${wrongId}`));
-    expect(screen.getByTestId(`eng3-s5-card-${wrongId}`)).toHaveAttribute('data-eliminated', 'true');
-    fireEvent.click(screen.getByTestId(`eng3-s5-pick-${correctCardId}`));
-    fireEvent.click(screen.getByTestId('btn-submit-eng3-stage5'));
-    fireEvent.click(screen.getByTestId('btn-next-eng3-stage5'));
+    const firstKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-eng3-stage5',
+      nextBtnId: 'btn-next-eng3-stage5',
+    });
 
-    // (c) 誠實歸還任務總監
+    // Phase 1：既有經典邏輯題（抓錯法庭 或 英文短句排除法）
+    if (screen.queryByTestId('eng3-s5-myth')) {
+      fireEvent.click(screen.getByTestId('eng3-s5-verdict-wrong'));
+      fireEvent.click(document.querySelector('[data-testid^="eng3-s5-reason-"][data-correct="true"]')!);
+      fireEvent.click(screen.getByTestId('btn-submit-eng3-stage5'));
+      fireEvent.click(screen.getByTestId('btn-next-eng3-stage5'));
+    } else {
+      const elimBoard = screen.getByTestId('eng3-s5-elimination');
+      const correctCardId = elimBoard.getAttribute('data-correct-card')!;
+      const firstWrong = document.querySelector('[data-testid^="eng3-s5-card-"][data-correct="false"]')!;
+      const wrongId = firstWrong.getAttribute('data-testid')!.replace('eng3-s5-card-', '');
+      fireEvent.click(screen.getByTestId(`eng3-s5-elim-${wrongId}`));
+      expect(screen.getByTestId(`eng3-s5-card-${wrongId}`)).toHaveAttribute('data-eliminated', 'true');
+      fireEvent.click(screen.getByTestId(`eng3-s5-pick-${correctCardId}`));
+      fireEvent.click(screen.getByTestId('btn-submit-eng3-stage5'));
+      fireEvent.click(screen.getByTestId('btn-next-eng3-stage5'));
+    }
+
+    // Phase 2（壓軸）：誠實歸還任務總監
     const retBoard = screen.getByTestId('eng3-s5-return');
     const ownerId = retBoard.getAttribute('data-correct-owner')!;
     const expectedTokens = JSON.parse(retBoard.getAttribute('data-expected-tokens')!) as string[];
@@ -240,12 +257,19 @@ describe('康軒四上英語 Unit 3《Be Honest》全 5 關整合流程測試（
     fireEvent.click(screen.getByTestId('btn-submit-eng3-stage5'));
     fireEvent.click(screen.getByTestId('btn-next-eng3-stage5'));
 
-    // 全程未點小喇叭則發音次數嚴格為 0，且零 SVG Tooltip
-    expect(speakSpy).toHaveBeenCalledTimes(0);
+    // 除手動點擊的那 1 次外絕無任何自動發音，且零 SVG Tooltip、零巢狀按鈕
+    expect(speakSpy).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll('svg title, svg [title], [data-tooltip]')).toHaveLength(0);
+    expect(document.querySelectorAll('button button')).toHaveLength(0);
     expect(screen.getByTestId('rule-banner-overlay')).toHaveTextContent('英語偵探金盃');
     expect(getStageProgress(loadProgressStore(), 'english-4a-unit03', 'stage-5').badgeUnlocked).toBe(
       true
     );
+
+    // 再挑戰一輪新題目：相鄰輪次自動切換為另一款新思維題型
+    fireEvent.click(document.getElementById('btn-rule-replay-new')!);
+    const secondKind = screen.getByTestId('eng3-stage5-board').getAttribute('data-new-kind');
+    expect(secondKind).not.toBe(firstKind);
+    expect(document.querySelectorAll('button button')).toHaveLength(0);
   });
 });

@@ -14,6 +14,7 @@ export type ClassicLogicSlot = 'detective' | 'reverse_or_elim';
 export type ThinkingAccentTheme =
   | 'violet'
   | 'sky'
+  | 'cyan'
   | 'emerald'
   | 'crimson'
   | 'orange'

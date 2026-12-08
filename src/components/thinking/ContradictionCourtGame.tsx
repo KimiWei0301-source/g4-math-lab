@@ -1,7 +1,11 @@
 import React from 'react';
 import { Check, Scale, Sparkles } from 'lucide-react';
 import { ThinkingRichText } from './ThinkingRichText';
-import type { ContradictionCourtQuestion, ThinkingAccentTheme } from './thinkingGamesEngine';
+import type {
+  ContradictionClue,
+  ContradictionCourtQuestion,
+  ThinkingAccentTheme,
+} from './thinkingGamesEngine';
 
 export interface ContradictionCourtGameProps {
   question: ContradictionCourtQuestion;
@@ -13,6 +17,10 @@ export interface ContradictionCourtGameProps {
   onToggleClue: (clueId: string) => void;
   onSelectReason: (reasonId: string) => void;
   renderCaseVisual?: () => React.ReactNode;
+  /** 選填：線索卡右側獨立操作鈕（以 sibling 排版，嚴禁巢狀 button） */
+  renderClueAction?: (clue: ContradictionClue, idx: number) => React.ReactNode;
+  /** 選填：破案後顯示於理由區標題右側之獨立操作鈕 */
+  renderSolvedAction?: () => React.ReactNode;
 }
 
 const COURT_ACCENTS: Record<
@@ -38,6 +46,13 @@ const COURT_ACCENTS: Record<
     clueBadgeSelected: 'bg-amber-500 text-slate-950',
     reasonSelected: 'bg-sky-50 border-sky-600 ring-2 ring-sky-300 text-sky-950',
     reasonBadgeSelected: 'bg-sky-600 text-white',
+  },
+  cyan: {
+    banner: 'bg-cyan-950 text-white border-cyan-800',
+    clueSelected: 'bg-amber-50 border-amber-500 ring-2 ring-amber-300 text-slate-950',
+    clueBadgeSelected: 'bg-amber-500 text-slate-950',
+    reasonSelected: 'bg-cyan-50 border-cyan-700 ring-2 ring-cyan-300 text-cyan-950',
+    reasonBadgeSelected: 'bg-cyan-700 text-white',
   },
   emerald: {
     banner: 'bg-slate-900 text-white border-emerald-700',
@@ -99,6 +114,8 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
   onToggleClue,
   onSelectReason,
   renderCaseVisual,
+  renderClueAction,
+  renderSolvedAction,
 }) => {
   const theme = COURT_ACCENTS[accentTheme];
   const [conflictA, conflictB] = question.conflictPair;
@@ -152,13 +169,14 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {question.clues.map((clue) => {
+          {question.clues.map((clue, idx) => {
             const isSelected = selectedClueIds.includes(clue.id);
             const isSolvedConflict = solved && (clue.id === conflictA || clue.id === conflictB);
+            const clueAction = renderClueAction?.(clue, idx);
 
-            return (
+            const clueButton = (
               <button
-                key={clue.id}
+                key={clueAction ? undefined : clue.id}
                 id={`btn-${idPrefix}-clue-${clue.code}`}
                 data-testid={`cc-clue-${clue.code}`}
                 data-clue-id={clue.id}
@@ -167,7 +185,7 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
                 disabled={solved}
                 aria-pressed={isSelected}
                 onClick={() => onToggleClue(clue.id)}
-                className={`touch-target w-full min-h-[68px] xl:min-h-[82px] rounded-xl border-2 px-3 py-2 text-left flex items-start gap-2.5 transition-all cursor-pointer disabled:cursor-default ${
+                className={`touch-target ${clueAction ? 'flex-1 min-w-0' : 'w-full'} min-h-[68px] xl:min-h-[82px] rounded-xl border-2 px-3 py-2 text-left flex items-start gap-2.5 transition-all cursor-pointer disabled:cursor-default ${
                   isSolvedConflict
                     ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200 text-emerald-950'
                     : isSelected
@@ -218,6 +236,17 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
                 </div>
               </button>
             );
+
+            if (clueAction) {
+              return (
+                <div key={clue.id} className="w-full flex items-stretch gap-1.5 min-w-0">
+                  {clueButton}
+                  <div className="flex items-center shrink-0">{clueAction}</div>
+                </div>
+              );
+            }
+
+            return clueButton;
           })}
         </div>
       </section>
@@ -232,9 +261,12 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
             第二步｜選出「為什麼這 2 張不能同時存在」的白話理由（三選一）
           </h3>
           {solved && (
-            <span className="text-xs font-black text-emerald-700 whitespace-nowrap">
-              法庭宣判成立！
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs font-black text-emerald-700 whitespace-nowrap">
+                法庭宣判成立！
+              </span>
+              {renderSolvedAction?.()}
+            </div>
           )}
         </div>
 
