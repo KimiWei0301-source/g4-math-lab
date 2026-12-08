@@ -76,7 +76,7 @@ export const SCIENCE_UNIT03_STAGES: StageMeta[] = [
     stageNumber: 5,
     sectionCode: '邏輯挑戰',
     title: '首席科學家邏輯挑戰室',
-    subtitle: '菜鳥助手抓錯偵探・暗房光影逆向推理・低碳小鎮供電總監',
+    subtitle: '動態 5 選 3：因果骨牌・矛盾法庭・抓錯／暗房逆推・低碳小鎮供電總監',
     ruleSummary:
       '真正的小小科學家不只背結論，更能用光直線前進與反射原理識破生活迷思、從光影線索倒推暗箱機關，並在發電、低碳與夜間穩定之間規劃出最佳能源組合！',
     badge: {

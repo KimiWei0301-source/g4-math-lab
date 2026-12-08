@@ -76,7 +76,7 @@ export const SCIENCE_UNIT04_STAGES: StageMeta[] = [
     stageNumber: 5,
     sectionCode: '邏輯挑戰',
     title: '首席電機工程師邏輯挑戰室',
-    subtitle: '菜鳥技師抓錯偵探・故障電路除錯逆推・棒球場配電總監',
+    subtitle: '動態 5 選 3：因果骨牌・矛盾法庭・抓錯／除錯逆推・棒球場配電總監',
     ruleSummary:
       '真正的首席電機工程師能一眼識破串並聯與 LED 的迷思、從線路圖推理出唯一故障點，並結合導體開關與並聯電路，打造既明亮又不會全場熄燈的安全照明！',
     badge: {

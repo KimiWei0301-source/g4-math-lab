@@ -76,7 +76,7 @@ export const SOCIAL_UNIT03_STAGES: StageMeta[] = [
     stageNumber: 5,
     sectionCode: '邏輯挑戰',
     title: '家鄉文化總監邏輯挑戰室',
-    subtitle: '菜鳥導覽員抓錯偵探・老街地圖排除推理・老街復興小鎮長',
+    subtitle: '動態 5 選 3：因果骨牌・矛盾法庭・抓錯／排除推理・老街復興小鎮長',
     ruleSummary:
       '真正的家鄉文化總監能一眼識破錯誤導覽說法、善用排除法從線索鎖定目標區，並在有限預算裡拒絕拆除老屋，為家鄉打造兼顧歷史與活力的復興方案！',
     badge: {

@@ -12,6 +12,7 @@ import { Stage2FestivalCausality } from '../../src/units/social-4a-unit04/stages
 import { Stage3CalendarPuzzle } from '../../src/units/social-4a-unit04/stages/Stage3CalendarPuzzle';
 import { Stage4ExhibitionTable } from '../../src/units/social-4a-unit04/stages/Stage4ExhibitionTable';
 import { Stage5CuratorLogicLab } from '../../src/units/social-4a-unit04/stages/Stage5CuratorLogicLab';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function assertZeroSvgTooltips(container: HTMLElement) {
   expect(container.querySelectorAll('svg title').length).toBe(0);
@@ -181,7 +182,7 @@ describe('康軒四上社會第 4 單元《家鄉的作息、節慶與節日》�
     expect(screen.getByTestId('rule-banner-overlay')).toBeInTheDocument();
   });
 
-  it('關卡 5【家鄉策展總監邏輯挑戰室】：抓錯偵探、無紅叉標記排除、年度月曆提交前不代算與解鎖策展總監金盃', () => {
+  it('關卡 5【家鄉策展總監邏輯挑戰室】：動態 5 選 3（因果骨牌↔矛盾法庭、既有邏輯題、年度月曆不代算）、解鎖金盃與重玩輪換', () => {
     const { container } = render(
       <ProgressProvider>
         <Stage5CuratorLogicLab
@@ -194,59 +195,65 @@ describe('康軒四上社會第 4 單元《家鄉的作息、節慶與節日》�
 
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
     assertZeroSvgTooltips(container);
+    expect(container.querySelectorAll('button button').length).toBe(0);
 
-    // (a) 菜鳥編輯抓錯偵探
-    expect(screen.getByTestId('soc4-s5-myth')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('soc4-s5-verdict-wrong'));
-    const correctReason = container.querySelector(
-      '[data-testid^="soc4-s5-reason-"][data-correct="true"]'
-    );
-    fireEvent.click(correctReason!);
-    fireEvent.click(screen.getByRole('button', { name: '送出審稿報告' }));
+    // Phase 0：新思維題（因果骨牌排序 或 矛盾法庭）
+    const firstKind = screen.getByTestId('soc4-s5-root').getAttribute('data-new-kind');
+    expect(['causal_domino', 'contradiction_court']).toContain(firstKind);
+    const playedKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-soc4-stage5',
+      nextBtnId: 'btn-next-soc4-stage5',
+      triggerOneMistake: true,
+    });
+    expect(playedKind).toBe(firstKind);
+    fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
+
+    // Phase 1：既有經典邏輯題（抓錯偵探 或 神祕節日排除法）
+    if (screen.queryByTestId('soc4-s5-myth')) {
+      fireEvent.click(screen.getByTestId('soc4-s5-verdict-wrong'));
+      const correctReason = container.querySelector(
+        '[data-testid^="soc4-s5-reason-"][data-correct="true"]'
+      );
+      fireEvent.click(correctReason!);
+      fireEvent.click(screen.getByRole('button', { name: '送出審稿報告' }));
+    } else {
+      const elimBoard = screen.getByTestId('soc4-s5-elimination');
+      const correctCardId = elimBoard.getAttribute('data-correct-card')!;
+      const wrongCard = container.querySelector(
+        '[data-testid^="soc4-s5-card-"][data-correct="false"]'
+      )!;
+      const wrongId = wrongCard.getAttribute('data-testid')!.replace('soc4-s5-card-', '');
+
+      fireEvent.click(screen.getByTestId(`soc4-s5-elim-${wrongId}`));
+      expect(screen.getByTestId(`soc4-s5-card-${wrongId}`)).toHaveAttribute('data-eliminated', 'true');
+      expect(screen.getByTestId(`soc4-s5-elim-badge-${wrongId}`)).toHaveTextContent('已排除');
+      expect(elimBoard.textContent).not.toMatch(/[❌✖✗]/);
+
+      fireEvent.click(screen.getByTestId(`soc4-s5-pick-${correctCardId}`));
+      fireEvent.click(screen.getByRole('button', { name: '揭曉神祕節日' }));
+    }
     fireEvent.click(screen.getByRole('button', { name: '進入下一道策展挑戰' }));
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
 
-    // (b) 神祕節日線索推理（排除法：驗證「標記排除」無紅叉）
-    const elimBoard = screen.getByTestId('soc4-s5-elimination');
-    const correctCardId = elimBoard.getAttribute('data-correct-card')!;
-    const wrongCard = container.querySelector(
-      '[data-testid^="soc4-s5-card-"][data-correct="false"]'
-    )!;
-    const wrongId = wrongCard.getAttribute('data-testid')!.replace('soc4-s5-card-', '');
-
-    fireEvent.click(screen.getByTestId(`soc4-s5-elim-${wrongId}`));
-    expect(screen.getByTestId(`soc4-s5-card-${wrongId}`)).toHaveAttribute('data-eliminated', 'true');
-    expect(screen.getByTestId(`soc4-s5-elim-badge-${wrongId}`)).toHaveTextContent('已排除');
-    expect(elimBoard.textContent).not.toMatch(/[❌✖✗]/);
-
-    fireEvent.click(screen.getByTestId(`soc4-s5-pick-${correctCardId}`));
-    fireEvent.click(screen.getByRole('button', { name: '揭曉神祕節日' }));
-    fireEvent.click(screen.getByRole('button', { name: '進入下一道策展挑戰' }));
-    fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-
-    // (c) 家鄉年度文化月曆總監：提交審查前絕不自動幫算總經費或總分！
+    // Phase 2：家鄉年度文化月曆總監（100% 保留）：提交審查前絕不自動幫算總經費或總分！
     const curatorBoard = screen.getByTestId('soc4-s5-curator');
     const spec: CalendarCuratorSpec = JSON.parse(curatorBoard.getAttribute('data-spec') ?? '{}');
     expect(screen.queryByTestId('soc4-s5-curator-eval')).not.toBeInTheDocument();
     expect(screen.getByTestId('soc4-s5-curator-standby')).toBeInTheDocument();
 
-    // 勾選紅線商業抽獎陷阱＋1 項活動 ➔ 提交前仍不可顯示總經費！
     fireEvent.click(screen.getByTestId('soc4-s5-prop-commercial_raffle_trap'));
     fireEvent.click(screen.getByTestId('soc4-s5-prop-indigenous_tour'));
     expect(screen.queryByTestId('soc4-s5-curator-eval')).not.toBeInTheDocument();
     expect(curatorBoard.textContent).not.toContain('總經費：');
 
-    // 提交審查 ➔ 退回商業抽獎陷阱
     fireEvent.click(screen.getByRole('button', { name: '提交文化委員會審查' }));
     expect(screen.getByTestId('soc4-s5-curator-eval')).toBeInTheDocument();
     expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('純抽獎商業特賣會');
 
-    // 變更勾選後舊審查結算立即消失（不代算）
     fireEvent.click(screen.getByTestId('soc4-s5-prop-commercial_raffle_trap'));
     fireEvent.click(screen.getByTestId('soc4-s5-prop-indigenous_tour'));
     expect(screen.queryByTestId('soc4-s5-curator-eval')).not.toBeInTheDocument();
 
-    // 選入其中一組合法多解方案提交過關
     const validPlans = findValidCalendarPlans(spec);
     expect(validPlans.length).toBeGreaterThanOrEqual(3);
     for (const eid of validPlans[0]) {
@@ -261,5 +268,13 @@ describe('康軒四上社會第 4 單元《家鄉的作息、節慶與節日》�
 
     const stored = loadProgressStore();
     expect(stored.units['social-4a-unit04']?.stages['stage-5']?.badgeUnlocked).toBe(true);
+
+    // 點「再挑戰一輪新題目」-> 驗證相鄰輪次自動切換不同款新思維題型
+    fireEvent.click(document.getElementById('btn-rule-replay-new')!);
+    const secondKind = screen.getByTestId('soc4-s5-root').getAttribute('data-new-kind');
+    expect(['causal_domino', 'contradiction_court']).toContain(secondKind);
+    expect(secondKind).not.toBe(firstKind);
+    expect(container.querySelectorAll('button button').length).toBe(0);
+    assertZeroSvgTooltips(container);
   });
 });

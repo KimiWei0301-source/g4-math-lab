@@ -20,7 +20,8 @@ export type ThinkingAccentTheme =
   | 'orange'
   | 'teal'
   | 'amber'
-  | 'indigo';
+  | 'indigo'
+  | 'rose';
 
 export type ThinkingTextSegment =
   | { kind: 'text'; text: string }
@@ -884,4 +885,329 @@ export function thinkingPickDistinct<T>(
     candidate = build();
   }
   return candidate;
+}
+
+/* ============================================================================
+ * 元件 C：因果骨牌排序（CausalDomino）型別與純邏輯
+ * ========================================================================== */
+
+export type CausalThinkingGameKind = 'contradiction_court' | 'causal_domino';
+export type Stage5AnyThinkingKind = ThinkingGameKind | 'causal_domino';
+
+export type CausalDominoSlots = [string | null, string | null, string | null, string | null];
+
+export interface CausalDominoStep {
+  id: string;
+  /** 洗牌後才指派的中性編號（A / B / C / D），絕不洩漏正確順序 */
+  code: ClueLetterCode;
+  /** 選填：中性主題標籤（嚴禁出現「起點／結果」破梗字眼） */
+  tag?: string;
+  text: string;
+  richSegments?: ThinkingTextSegment[];
+}
+
+export interface CausalDominoQuestion {
+  kind: 'causal_domino';
+  id: string;
+  signature: string;
+  templateId: string;
+  chainBadge: string;
+  chainTitle: string;
+  /** 防原序洗牌後的 4 張步驟卡（保證順序嚴格不等於 correctOrder） */
+  shuffledSteps: [CausalDominoStep, CausalDominoStep, CausalDominoStep, CausalDominoStep];
+  /** 唯一正確的 4 步因果順序 ID */
+  correctOrder: [string, string, string, string];
+  /** 對應第 1～4 步（索引 0..3）答錯時的溫和白話引導（答錯才顯示） */
+  slotHints: [string, string, string, string];
+  /** 全對推倒骨牌後顯示的 1 句白話總結 */
+  summaryText: string;
+  summarySegments?: ThinkingTextSegment[];
+}
+
+export type CausalDominoReasonKey = 'solved' | 'incomplete' | 'wrong_order';
+
+export interface CausalDominoEvaluation {
+  passed: boolean;
+  reasonKey: CausalDominoReasonKey;
+  filledCount: number;
+  missingCount: number;
+  correctCount: number;
+  firstWrongIndex: number | null;
+  wrongIndices: number[];
+  hintText: string | null;
+}
+
+/** 建立空白 4 格因果骨牌軌道 */
+export function createEmptyDominoSlots(): CausalDominoSlots {
+  return [null, null, null, null];
+}
+
+/**
+ * 防原序洗牌：優先保證至少 3 張卡片換位（最多 1 個固定點）且嚴格不等於原序；
+ * 若極端 RNG 連續 32 次未命中，則採確定性 0 固定點錯排 [1, 3, 0, 2]。
+ */
+export function shuffleNotMatchingOrder<T>(
+  orderedItems: readonly [T, T, T, T],
+  getId: (item: T) => string,
+  rng: ThinkingRngFn
+): [T, T, T, T] {
+  const correctIds = orderedItems.map(getId);
+
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const candidate = thinkingShuffle(orderedItems, rng) as [T, T, T, T];
+    let fixedPoints = 0;
+    for (let i = 0; i < 4; i++) {
+      if (getId(candidate[i]) === correctIds[i]) {
+        fixedPoints += 1;
+      }
+    }
+    if (fixedPoints <= 1) {
+      return candidate;
+    }
+  }
+
+  // 保底 0 固定點錯排（保證每張卡片都離開原本位置）
+  return [orderedItems[1], orderedItems[3], orderedItems[0], orderedItems[2]];
+}
+
+/** 由正確順序的 4 步原料建構防原序洗牌後的 CausalDominoQuestion（洗牌後才掛上 A–D） */
+export function buildShuffledCausalDominoQuestion(params: {
+  id: string;
+  signature: string;
+  templateId: string;
+  chainBadge: string;
+  chainTitle: string;
+  orderedSteps: readonly [
+    Omit<CausalDominoStep, 'code'>,
+    Omit<CausalDominoStep, 'code'>,
+    Omit<CausalDominoStep, 'code'>,
+    Omit<CausalDominoStep, 'code'>,
+  ];
+  slotHints: [string, string, string, string];
+  summaryText: string;
+  summarySegments?: ThinkingTextSegment[];
+  rng: ThinkingRngFn;
+}): CausalDominoQuestion {
+  const correctOrder = params.orderedSteps.map((s) => s.id) as [string, string, string, string];
+  const letters: readonly ClueLetterCode[] = ['A', 'B', 'C', 'D'];
+  const shuffledRaw = shuffleNotMatchingOrder(params.orderedSteps, (s) => s.id, params.rng);
+  const shuffledSteps = shuffledRaw.map((step, idx) => ({
+    ...step,
+    code: letters[idx],
+  })) as [CausalDominoStep, CausalDominoStep, CausalDominoStep, CausalDominoStep];
+
+  return {
+    kind: 'causal_domino',
+    id: params.id,
+    signature: params.signature,
+    templateId: params.templateId,
+    chainBadge: params.chainBadge,
+    chainTitle: params.chainTitle,
+    shuffledSteps,
+    correctOrder,
+    slotHints: params.slotHints,
+    summaryText: params.summaryText,
+    summarySegments: params.summarySegments,
+  };
+}
+
+/** 結構性與防原序檢驗因果骨牌題目 */
+export function validateCausalDominoQuestion(question: CausalDominoQuestion): ValidationResult {
+  const errors: string[] = [];
+  if (question.shuffledSteps.length !== 4) {
+    errors.push(`因果骨牌步驟卡必須為 4 張，目前 ${question.shuffledSteps.length} 張`);
+  }
+  if (question.correctOrder.length !== 4) {
+    errors.push(`correctOrder 長度必須為 4，目前 ${question.correctOrder.length}`);
+  }
+  const codes = question.shuffledSteps.map((s) => s.code).join('');
+  if (codes !== 'ABCD') {
+    errors.push(`洗牌後編號必須依序為 ABCD，目前為 ${codes}`);
+  }
+  const shIds = question.shuffledSteps.map((s) => s.id);
+  const uniqSh = new Set(shIds);
+  const uniqCor = new Set(question.correctOrder);
+  if (uniqSh.size !== 4 || uniqCor.size !== 4) {
+    errors.push('步驟卡 ID 或 correctOrder 出現重複');
+  }
+  for (const cid of question.correctOrder) {
+    if (!uniqSh.has(cid)) {
+      errors.push(`correctOrder 包含不存在的步驟 ID：${cid}`);
+    }
+  }
+  if (shIds.every((id, idx) => id === question.correctOrder[idx])) {
+    errors.push('初始洗牌順序不可等於正確答案');
+  }
+  if (question.slotHints.length !== 4 || question.slotHints.some((h) => h.trim().length === 0)) {
+    errors.push('slotHints 必須包含 4 句非空白話提示');
+  }
+  if (question.summaryText.trim().length === 0) {
+    errors.push('summaryText 不可為空');
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+/** 將待選步驟卡放入最前面的第 1 個空槽位（若已放入或已滿則不變） */
+export function placeCausalDominoStep(
+  slots: CausalDominoSlots,
+  stepId: string
+): CausalDominoSlots {
+  if (slots.includes(stepId)) return slots;
+  const emptyIdx = slots.indexOf(null);
+  if (emptyIdx < 0) return slots;
+  const next: CausalDominoSlots = [...slots] as CausalDominoSlots;
+  next[emptyIdx] = stepId;
+  return next;
+}
+
+/** 將指定槽位的卡片退回待選區，保留其餘槽位原位不左移（方便只對調兩張卡） */
+export function removeCausalDominoSlot(
+  slots: CausalDominoSlots,
+  slotIndex: number
+): CausalDominoSlots {
+  if (slotIndex < 0 || slotIndex >= 4 || slots[slotIndex] === null) return slots;
+  const next: CausalDominoSlots = [...slots] as CausalDominoSlots;
+  next[slotIndex] = null;
+  return next;
+}
+
+/** 檢驗因果骨牌 4 步排列（僅於按下「推倒骨牌驗證！」時呼叫） */
+export function evaluateCausalDominoOrder(
+  question: CausalDominoQuestion,
+  slots: readonly (string | null)[]
+): CausalDominoEvaluation {
+  const normalized: (string | null)[] = [0, 1, 2, 3].map((i) => slots[i] ?? null);
+  const filledCount = normalized.filter((id) => id !== null).length;
+  const missingCount = 4 - filledCount;
+
+  if (missingCount > 0) {
+    return {
+      passed: false,
+      reasonKey: 'incomplete',
+      filledCount,
+      missingCount,
+      correctCount: 0,
+      firstWrongIndex: null,
+      wrongIndices: [],
+      hintText: null,
+    };
+  }
+
+  const wrongIndices: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    if (normalized[i] !== question.correctOrder[i]) {
+      wrongIndices.push(i);
+    }
+  }
+
+  if (wrongIndices.length === 0) {
+    return {
+      passed: true,
+      reasonKey: 'solved',
+      filledCount: 4,
+      missingCount: 0,
+      correctCount: 4,
+      firstWrongIndex: null,
+      wrongIndices: [],
+      hintText: null,
+    };
+  }
+
+  const firstWrongIndex = wrongIndices[0];
+  return {
+    passed: false,
+    reasonKey: 'wrong_order',
+    filledCount: 4,
+    missingCount: 0,
+    correctCount: 4 - wrongIndices.length,
+    firstWrongIndex,
+    wrongIndices,
+    hintText: question.slotHints[firstWrongIndex],
+  };
+}
+
+/* ============================================================================
+ * 動態「5 選 3」輪替池：自然／社會版（矛盾法庭 ↔ 因果骨牌）
+ * ========================================================================== */
+
+export interface CausalStage5PoolOptions {
+  prevSignatures?: ReadonlySet<string>;
+  lastNewKind?: CausalThinkingGameKind;
+  lastClassicKind?: ClassicLogicSlot;
+  forceNewKind?: CausalThinkingGameKind;
+  forceClassicKind?: ClassicLogicSlot;
+}
+
+/** 決定自然／社會下一輪的新思維題型（矛盾法庭 ↔ 因果骨牌，相鄰輪次優先切換） */
+export function pickNextCausalPoolKinds(
+  rng: ThinkingRngFn,
+  options: CausalStage5PoolOptions = {}
+): { newKind: CausalThinkingGameKind; classicSlot: ClassicLogicSlot } {
+  const newKind: CausalThinkingGameKind = options.forceNewKind
+    ? options.forceNewKind
+    : options.lastNewKind
+      ? options.lastNewKind === 'contradiction_court'
+        ? 'causal_domino'
+        : 'contradiction_court'
+      : rng() < 0.5
+        ? 'contradiction_court'
+        : 'causal_domino';
+
+  const classicSlot: ClassicLogicSlot = options.forceClassicKind
+    ? options.forceClassicKind
+    : rng() < 0.5
+      ? 'detective'
+      : 'reverse_or_elim';
+
+  return { newKind, classicSlot };
+}
+
+/**
+ * 組成自然／社會第 5 關「動態 5 選 3」題組：
+ * 1. 第 1 題：新思維機制（矛盾法庭 ↔ 因果骨牌，相鄰輪次優先切換）
+ * 2. 第 2 題：既有經典邏輯題（抓錯偵探 或 逆推／排除 隨機抽）
+ * 3. 第 3 題（壓軸）：既有開放式多條件策略總監（100% 保留）
+ */
+export function composeCausalStage5DynamicRound<TCC, TCD, TDet, TRev, TStrat>(
+  rng: ThinkingRngFn,
+  builders: {
+    buildContradictionCourt: () => TCC;
+    buildCausalDomino: () => TCD;
+    buildClassicRound: () => readonly [TDet, TRev, TStrat];
+  },
+  options: CausalStage5PoolOptions = {}
+): [TCC | TCD, TDet | TRev, TStrat] {
+  const { newKind, classicSlot } = pickNextCausalPoolKinds(rng, options);
+  const newTask =
+    newKind === 'contradiction_court'
+      ? builders.buildContradictionCourt()
+      : builders.buildCausalDomino();
+  const [detectiveTask, reverseTask, strategyTask] = builders.buildClassicRound();
+  const classicTask = classicSlot === 'detective' ? detectiveTask : reverseTask;
+  return [newTask, classicTask, strategyTask];
+}
+
+/** 讀取自然／社會該單元上一輪新思維題型（共用 sessionStorage，不觸碰 localStorage 進度檔） */
+export function readLastCausalThinkingKind(unitId: string): CausalThinkingGameKind | undefined {
+  try {
+    const raw = window.sessionStorage.getItem(STAGE5_SESSION_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const val = parsed[unitId];
+    return val === 'contradiction_court' || val === 'causal_domino' ? val : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** 寫入自然／社會該單元本輪新思維題型至 sessionStorage */
+export function writeLastCausalThinkingKind(unitId: string, kind: CausalThinkingGameKind): void {
+  try {
+    const raw = window.sessionStorage.getItem(STAGE5_SESSION_KEY);
+    const parsed: Record<string, string> = raw ? JSON.parse(raw) : {};
+    parsed[unitId] = kind;
+    window.sessionStorage.setItem(STAGE5_SESSION_KEY, JSON.stringify(parsed));
+  } catch {
+    // 無痕或禁用儲存環境下靜默忽略
+  }
 }

@@ -1,7 +1,11 @@
 import { useCallback, useState } from 'react';
 import {
+  createEmptyDominoSlots,
   evaluateQuestionAnswer,
+  placeCausalDominoStep,
+  removeCausalDominoSlot,
   toggleContradictionClueSelection,
+  type CausalDominoSlots,
   type QuestionAskerLogEntry,
   type QuestionAskerQuestion,
 } from './thinkingGamesEngine';
@@ -10,6 +14,7 @@ import {
  * 跨科共用第 5 關高階思維遊戲互動狀態 Hook：
  * - 管理「3 問猜真相」之已問紀錄、孩子手動排除集合（絕不自動排除）與鎖定候選 ID
  * - 管理「矛盾法庭」之 FIFO 雙卡選取與理由選項 ID
+ * - 管理「因果骨牌排序」之 4 格固定槽位與答錯後溫和高亮索引（調整任一槽位即自動清除）
  */
 export function useThinkingGameState(solved: boolean) {
   const [qaAskedLog, setQaAskedLog] = useState<QuestionAskerLogEntry[]>([]);
@@ -19,12 +24,17 @@ export function useThinkingGameState(solved: boolean) {
   const [ccSelectedClues, setCcSelectedClues] = useState<string[]>([]);
   const [ccSelectedReasonId, setCcSelectedReasonId] = useState<string | null>(null);
 
+  const [dominoSlots, setDominoSlots] = useState<CausalDominoSlots>(() => createEmptyDominoSlots());
+  const [dominoFlaggedSlotIndex, setDominoFlaggedSlotIndex] = useState<number | null>(null);
+
   const resetThinkingState = useCallback(() => {
     setQaAskedLog([]);
     setQaEliminatedIds(new Set());
     setQaPickedId(null);
     setCcSelectedClues([]);
     setCcSelectedReasonId(null);
+    setDominoSlots(createEmptyDominoSlots());
+    setDominoFlaggedSlotIndex(null);
   }, []);
 
   const askQuestion = useCallback(
@@ -101,12 +111,39 @@ export function useThinkingGameState(solved: boolean) {
     setCcSelectedReasonId(null);
   }, [solved]);
 
+  const placeDominoStep = useCallback(
+    (stepId: string) => {
+      if (solved) return;
+      setDominoFlaggedSlotIndex(null);
+      setDominoSlots((prev) => placeCausalDominoStep(prev, stepId));
+    },
+    [solved]
+  );
+
+  const removeDominoSlot = useCallback(
+    (slotIndex: number) => {
+      if (solved) return;
+      setDominoFlaggedSlotIndex(null);
+      setDominoSlots((prev) => removeCausalDominoSlot(prev, slotIndex));
+    },
+    [solved]
+  );
+
+  const resetDomino = useCallback(() => {
+    if (solved) return;
+    setDominoSlots(createEmptyDominoSlots());
+    setDominoFlaggedSlotIndex(null);
+  }, [solved]);
+
   return {
     qaAskedLog,
     qaEliminatedIds,
     qaPickedId,
     ccSelectedClues,
     ccSelectedReasonId,
+    dominoSlots,
+    dominoFlaggedSlotIndex,
+    setDominoFlaggedSlotIndex,
     resetThinkingState,
     askQuestion,
     toggleQaEliminate,
@@ -115,5 +152,8 @@ export function useThinkingGameState(solved: boolean) {
     toggleCcClue,
     selectCcReason,
     resetCcSelection,
+    placeDominoStep,
+    removeDominoSlot,
+    resetDomino,
   };
 }

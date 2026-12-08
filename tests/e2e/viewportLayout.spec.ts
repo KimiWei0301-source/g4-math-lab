@@ -705,42 +705,65 @@ for (const vp of VIEWPORTS) {
       path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage4.png`),
     });
 
-    // 8. 社會第 4 單元關卡 5【家鄉策展總監邏輯挑戰室】（完整走訪 a / b / c 三大題型）
+    // 8. 社會第 4 單元關卡 5【家鄉策展總監邏輯挑戰室】（動態 5 選 3：新思維題 ➔ 既有邏輯題 ➔ 年度月曆總監）
     await page.goto('/?r=soc4s5#/unit/social-4a-unit04/stage/stage-5');
     await page.locator('#btn-mission-start').click();
+    await page.waitForTimeout(80);
 
-    // (a) 菜鳥編輯抓錯偵探
-    await expect(page.getByTestId('soc4-s5-myth')).toBeVisible();
-    await page.getByTestId('soc4-s5-verdict-wrong').click();
-    await page.locator('[data-testid^="soc4-s5-reason-"][data-correct="true"]').click();
-    await page.locator('#btn-submit-soc4-stage5').click();
-    await page.waitForTimeout(120);
+    // Phase 0：因果骨牌排序 或 矛盾法庭
+    const isSoc4Cd = (await page.getByTestId('cd-board').count()) > 0;
+    if (isSoc4Cd) {
+      const correctOrder = JSON.parse(
+        (await page.getByTestId('cd-board').getAttribute('data-correct-order'))!
+      ) as string[];
+      for (const sid of correctOrder) {
+        await page.locator(`[data-testid^="cd-card-"][data-step-id="${sid}"]`).click();
+      }
+      await page.locator('#btn-submit-soc4-stage5').click();
+    } else {
+      const [cA, cB] = JSON.parse(
+        (await page.getByTestId('cc-board').getAttribute('data-conflict-pair'))!
+      ) as [string, string];
+      await page.locator(`[data-testid^="cc-clue-"][data-clue-id="${cA}"]`).click();
+      await page.locator(`[data-testid^="cc-clue-"][data-clue-id="${cB}"]`).click();
+      await page.locator('[data-testid^="cc-reason-"][data-correct="true"]').click();
+      await page.locator('#btn-submit-soc4-stage5').click();
+    }
+    await page.waitForTimeout(160);
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 5 題型 1`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage5-myth.png`),
-    });
     await page.locator('#btn-next-soc4-stage5').click();
     await page.locator('#btn-mission-start').click();
 
-    // (b) 神祕節日線索推理（排除法）
-    const elimBoard = page.getByTestId('soc4-s5-elimination');
-    await expect(elimBoard).toBeVisible();
-    const correctCardId = await elimBoard.getAttribute('data-correct-card');
-    const firstWrongCard = page.locator('[data-testid^="soc4-s5-card-"][data-correct="false"]').first();
-    const wrongTestId = await firstWrongCard.getAttribute('data-testid');
-    const wrongId = wrongTestId!.replace('soc4-s5-card-', '');
-    await page.getByTestId(`soc4-s5-elim-${wrongId}`).click();
-    await page.getByTestId(`soc4-s5-pick-${correctCardId}`).click();
-    await page.waitForTimeout(120);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 5 題型 2`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage5-elim.png`),
-    });
-    await page.locator('#btn-submit-soc4-stage5').click();
+    // Phase 1：既有經典邏輯題（抓錯偵探 或 神祕節日排除法）
+    if ((await page.getByTestId('soc4-s5-myth').count()) > 0) {
+      await page.getByTestId('soc4-s5-verdict-wrong').click();
+      await page.locator('[data-testid^="soc4-s5-reason-"][data-correct="true"]').click();
+      await page.locator('#btn-submit-soc4-stage5').click();
+      await page.waitForTimeout(120);
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 5 題型 2`, true);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage5-myth.png`),
+      });
+    } else {
+      const elimBoard = page.getByTestId('soc4-s5-elimination');
+      await expect(elimBoard).toBeVisible();
+      const correctCardId = await elimBoard.getAttribute('data-correct-card');
+      const firstWrongCard = page.locator('[data-testid^="soc4-s5-card-"][data-correct="false"]').first();
+      const wrongTestId = await firstWrongCard.getAttribute('data-testid');
+      const wrongId = wrongTestId!.replace('soc4-s5-card-', '');
+      await page.getByTestId(`soc4-s5-elim-${wrongId}`).click();
+      await page.getByTestId(`soc4-s5-pick-${correctCardId}`).click();
+      await page.waitForTimeout(120);
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 社會第 4 單元關卡 5 題型 2`, true);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-soc4-stage5-elim.png`),
+      });
+      await page.locator('#btn-submit-soc4-stage5').click();
+    }
     await page.locator('#btn-next-soc4-stage5').click();
     await page.locator('#btn-mission-start').click();
 
-    // (c) 家鄉年度文化月曆總監（提交前確認無自動加總結算面板＋完整單屏）
+    // Phase 2：家鄉年度文化月曆總監（提交前確認無自動加總結算面板＋完整單屏）
     await expect(page.getByTestId('soc4-s5-curator')).toBeVisible();
     await expect(page.getByTestId('soc4-s5-curator-standby')).toBeVisible();
     await page.getByTestId('soc4-s5-prop-han_solar_craft').click();
@@ -947,6 +970,151 @@ for (const vp of VIEWPORTS) {
           expect(
             await page.locator(`[data-testid^="${u.short}-cc-clue-speak-"]`).count()
           ).toBeGreaterThanOrEqual(2);
+          await page.getByTestId('cc-clue-A').click();
+          await page.getByTestId('cc-clue-B').click();
+          await page.getByTestId('cc-reason-0').click();
+          await page.locator(`#${u.submitId}`).click();
+          await page.waitForTimeout(160);
+          await assertNoVerticalScrollTouchAndZeroTooltips(
+            page,
+            `${vp.name} ${u.label} 第 5 關【矛盾法庭】`,
+            true
+          );
+          await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.short}-stage5-cc.png`),
+          });
+        }
+      }
+
+      expect(
+        new Set(seenKinds).size,
+        `${vp.name} ${u.label} 兩次進入第 5 關應自動切換不同新思維題型，實際：${seenKinds.join(', ')}`
+      ).toBe(2);
+    }
+  });
+
+  test(`[${vp.name}] 自然 U3/U4 & 社會 U3/U4 第 5 關動態 5 選 3（因果骨牌↔矛盾法庭輪換、送出前零破梗、零英語語速鍵、單屏零捲動與零巢狀按鈕）`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.addInitScript(() => {
+      window.localStorage.clear();
+    });
+
+    const sciSocUnits = [
+      {
+        id: 'science-4a-unit03',
+        short: 'sci3',
+        label: '自然 U3',
+        submitId: 'btn-submit-sci3-stage5',
+        resetId: 'btn-reset-sci3-stage5',
+      },
+      {
+        id: 'science-4a-unit04',
+        short: 'sci4',
+        label: '自然 U4',
+        submitId: 'btn-submit-sci4-stage5',
+        resetId: 'btn-reset-sci4-stage5',
+      },
+      {
+        id: 'social-4a-unit03',
+        short: 'soc3',
+        label: '社會 U3',
+        submitId: 'btn-submit-soc3-stage5',
+        resetId: 'btn-reset-soc3-stage5',
+      },
+      {
+        id: 'social-4a-unit04',
+        short: 'soc4',
+        label: '社會 U4',
+        submitId: 'btn-submit-soc4-stage5',
+        resetId: 'btn-reset-soc4-stage5',
+      },
+    ] as const;
+
+    for (const u of sciSocUnits) {
+      const seenKinds: string[] = [];
+      for (const pass of ['a', 'b'] as const) {
+        await page.goto(`/?r=${u.short}s5${pass}#/unit/${u.id}/stage/stage-5`);
+        await page.locator('#btn-mission-start').click();
+        await page.waitForTimeout(80);
+
+        // 自然與社會科絕不出現英語語速切換鍵（中文零 TTS 守門）
+        await expect(page.getByTestId('english-speech-speed-toggle')).toHaveCount(0);
+
+        const isCd = (await page.getByTestId('cd-board').count()) > 0;
+        const kind = isCd ? 'causal_domino' : 'contradiction_court';
+        seenKinds.push(kind);
+
+        if (isCd) {
+          const cdBoard = page.getByTestId('cd-board');
+          await expect(cdBoard).toBeVisible();
+          await expect(page.locator(`#${u.resetId}`)).toContainText('全部重排');
+
+          const correctOrder = JSON.parse(
+            (await cdBoard.getAttribute('data-correct-order'))!
+          ) as [string, string, string, string];
+
+          // 依序點擊放入 4 格，驗證按下「推倒骨牌驗證！」前絕無提前標記
+          for (const sid of correctOrder) {
+            await page.locator(`[data-testid^="cd-card-"][data-step-id="${sid}"]`).click();
+          }
+          await expect(cdBoard).toHaveAttribute('data-solved', 'false');
+          for (let i = 0; i < 4; i++) {
+            await expect(page.getByTestId(`cd-slot-${i}`)).toHaveAttribute('data-flagged', 'false');
+            await expect(page.getByTestId(`cd-slot-${i}`)).toHaveAttribute('data-solved', 'false');
+          }
+
+          // 驗證點擊第 2 格退回且第 3 格不左移，再點回放滿
+          await page.getByTestId('cd-slot-1').click();
+          await expect(page.getByTestId('cd-slot-1')).toHaveAttribute('data-step-id', '');
+          await expect(page.getByTestId('cd-slot-2')).toHaveAttribute(
+            'data-step-id',
+            correctOrder[2]
+          );
+          await page.locator(`[data-testid^="cd-card-"][data-step-id="${correctOrder[1]}"]`).click();
+
+          // 自然 U3 / 社會 U3 截圖「破關連鎖亮燈態」，自然 U4 / 社會 U4 先檢查錯位琥珀框再破關截圖
+          if (u.short === 'sci4' || u.short === 'soc4') {
+            await page.getByTestId('cd-slot-1').click();
+            await page.getByTestId('cd-slot-2').click();
+            await page
+              .locator(`[data-testid^="cd-card-"][data-step-id="${correctOrder[2]}"]`)
+              .click();
+            await page
+              .locator(`[data-testid^="cd-card-"][data-step-id="${correctOrder[1]}"]`)
+              .click();
+            await page.locator(`#${u.submitId}`).click();
+            await expect(page.getByTestId('cd-slot-1')).toHaveAttribute('data-flagged', 'true');
+            await page.waitForTimeout(140);
+            await assertNoVerticalScrollTouchAndZeroTooltips(
+              page,
+              `${vp.name} ${u.label} 第 5 關【因果骨牌錯位引導】`,
+              true
+            );
+            // 改回正解
+            await page.locator(`#${u.resetId}`).click();
+            for (const sid of correctOrder) {
+              await page.locator(`[data-testid^="cd-card-"][data-step-id="${sid}"]`).click();
+            }
+          }
+
+          await page.locator(`#${u.submitId}`).click();
+          await expect(cdBoard).toHaveAttribute('data-solved', 'true');
+          for (let i = 0; i < 3; i++) {
+            await expect(page.getByTestId(`cd-link-${i}`)).toHaveAttribute('data-lit', 'true');
+          }
+          await page.waitForTimeout(260);
+          await assertNoVerticalScrollTouchAndZeroTooltips(
+            page,
+            `${vp.name} ${u.label} 第 5 關【因果骨牌排序】`,
+            true
+          );
+          await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.short}-stage5-cd.png`),
+          });
+        } else {
+          await expect(page.getByTestId('cc-board')).toBeVisible();
           await page.getByTestId('cc-clue-A').click();
           await page.getByTestId('cc-clue-B').click();
           await page.getByTestId('cc-reason-0').click();

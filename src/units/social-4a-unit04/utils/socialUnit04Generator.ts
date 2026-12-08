@@ -9,6 +9,18 @@ import {
   type MysteryFestivalCard,
   type RhythmCardItem,
 } from '../../../utils/socialUnit04Engine';
+import {
+  composeCausalStage5DynamicRound,
+  type CausalDominoQuestion,
+  type CausalStage5PoolOptions,
+  type CausalThinkingGameKind,
+  type ClassicLogicSlot,
+  type ContradictionCourtQuestion,
+} from '../../../components/thinking';
+import {
+  generateSoc4CausalDomino,
+  generateSoc4ContradictionCourt,
+} from './socialUnit04ThinkingGenerators';
 
 export type RngFn = () => number;
 
@@ -1710,4 +1722,64 @@ export function generateSocialU4Stage5Round(
   }
 
   return generateSocialU4Stage5Round(rng);
+}
+
+export type Soc4Stage5NewTask = ContradictionCourtQuestion | CausalDominoQuestion;
+export type Soc4Stage5ClassicTask =
+  | { kind: 'myth'; task: Stage5EditorMythTask }
+  | { kind: 'elimination'; task: Stage5MysteryEliminationTask };
+
+export interface Soc4Stage5DynamicRound {
+  signature: string;
+  newKind: CausalThinkingGameKind;
+  classicSlot: ClassicLogicSlot;
+  newTask: Soc4Stage5NewTask;
+  classicTask: Soc4Stage5ClassicTask;
+  curatorTask: Stage5CalendarCuratorTask;
+}
+
+/**
+ * 社會 U4《家鄉的作息、節慶與節日》第 5 關「動態 5 選 3」輪替池出題器：
+ * 1. 新思維題（矛盾法庭 ↔ 因果骨牌排序，相鄰輪次優先切換）
+ * 2. 既有經典邏輯題（菜鳥編輯抓錯偵探 或 神祕節日線索推理 隨機抽）
+ * 3. 既有開放式多解家鄉年度文化月曆總監壓軸（100% 保留）
+ */
+export function generateSocialUnit04Stage5DynamicRound(
+  rng: RngFn = Math.random,
+  options: CausalStage5PoolOptions = {}
+): Soc4Stage5DynamicRound {
+  const [newTask, classicTask, curatorTask] = composeCausalStage5DynamicRound<
+    ContradictionCourtQuestion,
+    CausalDominoQuestion,
+    { kind: 'myth'; task: Stage5EditorMythTask },
+    { kind: 'elimination'; task: Stage5MysteryEliminationTask },
+    Stage5CalendarCuratorTask
+  >(
+    rng,
+    {
+      buildContradictionCourt: () => generateSoc4ContradictionCourt(rng, options.prevSignatures),
+      buildCausalDomino: () => generateSoc4CausalDomino(rng, options.prevSignatures),
+      buildClassicRound: () => {
+        const classic = generateSocialU4Stage5Round(rng);
+        return [
+          { kind: 'myth', task: classic.mythTask },
+          { kind: 'elimination', task: classic.eliminationTask },
+          classic.curatorTask,
+        ] as const;
+      },
+    },
+    options
+  );
+
+  const classicSlot: ClassicLogicSlot =
+    classicTask.kind === 'myth' ? 'detective' : 'reverse_or_elim';
+
+  return {
+    signature: `${newTask.signature}||${classicTask.task.id}||${curatorTask.id}`,
+    newKind: newTask.kind,
+    classicSlot,
+    newTask,
+    classicTask,
+    curatorTask,
+  };
 }

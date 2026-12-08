@@ -147,6 +147,16 @@ const ACCENT_STYLES: Record<
     promptHover: 'hover:bg-indigo-50 hover:border-indigo-400',
     askTag: 'bg-indigo-600 text-white',
   },
+  rose: {
+    headerBg: 'bg-rose-950 text-white',
+    headerBorder: 'border-rose-800',
+    badgeBg: 'bg-rose-800 text-white',
+    pickActive: 'bg-rose-800 text-white border-rose-900 shadow-[0_2px_0_#4c0519]',
+    pickIdle: 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-400',
+    cardPicked: 'bg-rose-50 border-rose-700 ring-2 ring-rose-300',
+    promptHover: 'hover:bg-rose-50 hover:border-rose-400',
+    askTag: 'bg-rose-800 text-white',
+  },
 };
 
 /**

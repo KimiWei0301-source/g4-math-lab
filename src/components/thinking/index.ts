@@ -10,7 +10,12 @@ export {
   type ContradictionCourtGameProps,
 } from './ContradictionCourtGame';
 export {
+  CausalDominoGame,
+  type CausalDominoGameProps,
+} from './CausalDominoGame';
+export {
   buildQuestionAskerFeedback,
   buildContradictionCourtFeedback,
+  buildCausalDominoFeedback,
 } from './thinkingFeedback';
 export { useThinkingGameState } from './useThinkingGameState';

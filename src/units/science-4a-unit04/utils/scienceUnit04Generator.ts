@@ -13,6 +13,18 @@ import {
   type SideDir,
   type StadiumPowerSpec,
 } from '../../../utils/circuitEngine';
+import {
+  composeCausalStage5DynamicRound,
+  type CausalDominoQuestion,
+  type CausalStage5PoolOptions,
+  type CausalThinkingGameKind,
+  type ClassicLogicSlot,
+  type ContradictionCourtQuestion,
+} from '../../../components/thinking';
+import {
+  generateSci4CausalDomino,
+  generateSci4ContradictionCourt,
+} from './scienceUnit04ThinkingGenerators';
 
 export type RngFn = () => number;
 
@@ -1025,6 +1037,66 @@ export function generateScienceUnit04Stage5Round(
   }
 
   return generateScienceUnit04Stage5Round(rng);
+}
+
+export type Sci4Stage5NewTask = ContradictionCourtQuestion | CausalDominoQuestion;
+export type Sci4Stage5ClassicTask =
+  | { kind: 'myth'; task: Stage5CircuitMythTask }
+  | { kind: 'fault'; task: Stage5FaultInferTask };
+
+export interface Sci4Stage5DynamicRound {
+  signature: string;
+  newKind: CausalThinkingGameKind;
+  classicSlot: ClassicLogicSlot;
+  newTask: Sci4Stage5NewTask;
+  classicTask: Sci4Stage5ClassicTask;
+  directorTask: Stage5StadiumDirectorTask;
+}
+
+/**
+ * 自然 U4《電路好好玩》第 5 關「動態 5 選 3」輪替池出題器：
+ * 1. 新思維題（矛盾法庭 ↔ 因果骨牌排序，相鄰輪次優先切換）
+ * 2. 既有經典邏輯題（菜鳥技師抓錯偵探 或 故障電路除錯逆推 隨機抽）
+ * 3. 既有開放式多解棒球場配電總監壓軸（100% 保留）
+ */
+export function generateScienceUnit04Stage5DynamicRound(
+  rng: RngFn = Math.random,
+  options: CausalStage5PoolOptions = {}
+): Sci4Stage5DynamicRound {
+  const [newTask, classicTask, directorTask] = composeCausalStage5DynamicRound<
+    ContradictionCourtQuestion,
+    CausalDominoQuestion,
+    { kind: 'myth'; task: Stage5CircuitMythTask },
+    { kind: 'fault'; task: Stage5FaultInferTask },
+    Stage5StadiumDirectorTask
+  >(
+    rng,
+    {
+      buildContradictionCourt: () => generateSci4ContradictionCourt(rng, options.prevSignatures),
+      buildCausalDomino: () => generateSci4CausalDomino(rng, options.prevSignatures),
+      buildClassicRound: () => {
+        const classic = generateScienceUnit04Stage5Round(rng);
+        return [
+          { kind: 'myth', task: classic.mythTask },
+          { kind: 'fault', task: classic.faultTask },
+          classic.directorTask,
+        ] as const;
+      },
+    },
+    options
+  );
+
+  const classicSlot: ClassicLogicSlot =
+    classicTask.kind === 'myth' ? 'detective' : 'reverse_or_elim';
+
+  return {
+    signature: `${newTask.signature}||${classicTask.task.id}||${directorTask.id}`,
+    newKind: newTask.kind,
+    classicSlot,
+    newTask,
+    classicTask,
+    directorTask,
+  };
 }
 
 // 供型別引用確認
