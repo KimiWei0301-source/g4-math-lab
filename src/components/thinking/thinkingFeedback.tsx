@@ -1,6 +1,8 @@
 import React from 'react';
 import { ThinkingRichText } from './ThinkingRichText';
 import type {
+  CausalDominoEvaluation,
+  CausalDominoQuestion,
   ContradictionCourtEvaluation,
   ContradictionCourtQuestion,
   QuestionAskerGuessEvaluation,
@@ -145,6 +147,50 @@ export function buildContradictionCourtFeedback(
       <span>
         好眼力！你揪出互相打架的 <strong>{ev.conflictCodes[0]}</strong> 和{' '}
         <strong>{ev.conflictCodes[1]}</strong> 了！再細讀一次下面 3 句理由，選出真正講出矛盾原因的那一句！
+      </span>
+    ),
+  };
+}
+
+/** 產生「因果骨牌排序」按下「推倒骨牌驗證！」後的溫和診斷回饋（送出前絕不提前提示） */
+export function buildCausalDominoFeedback(
+  question: CausalDominoQuestion,
+  ev: CausalDominoEvaluation
+): { tone: 'hint' | 'success'; text: React.ReactNode } {
+  if (ev.passed) {
+    return {
+      tone: 'success',
+      text: (
+        <span>
+          骨牌全數漂亮推倒！
+          <ThinkingRichText
+            text={question.summaryText}
+            segments={question.summarySegments}
+            fractionSize="sm"
+            fractionTone="emerald"
+          />
+        </span>
+      ),
+    };
+  }
+
+  if (ev.reasonKey === 'incomplete') {
+    return {
+      tone: 'hint',
+      text: (
+        <span>
+          還有 <strong>{ev.missingCount} 張</strong>步驟卡還沒放進軌道喔！請排滿第 1～4 步再按「推倒骨牌驗證！」
+        </span>
+      ),
+    };
+  }
+
+  const stepNum = (ev.firstWrongIndex ?? 0) + 1;
+  return {
+    tone: 'hint',
+    text: (
+      <span>
+        骨牌在「<strong>第 {stepNum} 步</strong>」卡住囉（已亮起琥珀框）！{ev.hintText} 點擊骨牌即可退回對調！
       </span>
     ),
   };

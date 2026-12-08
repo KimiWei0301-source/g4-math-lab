@@ -21,6 +21,18 @@ import {
   type TownPowerChallengeSpec,
   type TownPowerCounts,
 } from '../../../utils/lightOpticsEngine';
+import {
+  composeCausalStage5DynamicRound,
+  type CausalDominoQuestion,
+  type CausalStage5PoolOptions,
+  type CausalThinkingGameKind,
+  type ClassicLogicSlot,
+  type ContradictionCourtQuestion,
+} from '../../../components/thinking';
+import {
+  generateSci3CausalDomino,
+  generateSci3ContradictionCourt,
+} from './scienceUnit03ThinkingGenerators';
 
 export type RngFn = () => number;
 
@@ -1540,4 +1552,64 @@ export function generateScienceStage5Round(
   }
 
   return generateScienceStage5Round(rng);
+}
+
+export type Sci3Stage5NewTask = ContradictionCourtQuestion | CausalDominoQuestion;
+export type Sci3Stage5ClassicTask =
+  | { kind: 'myth'; task: Stage5MythDetectiveTask }
+  | { kind: 'darkroom'; task: Stage5DarkroomTask };
+
+export interface Sci3Stage5DynamicRound {
+  signature: string;
+  newKind: CausalThinkingGameKind;
+  classicSlot: ClassicLogicSlot;
+  newTask: Sci3Stage5NewTask;
+  classicTask: Sci3Stage5ClassicTask;
+  powerTask: Stage5TownPowerDirectorTask;
+}
+
+/**
+ * 自然 U3《光和能源》第 5 關「動態 5 選 3」輪替池出題器：
+ * 1. 新思維題（矛盾法庭 ↔ 因果骨牌排序，相鄰輪次優先切換）
+ * 2. 既有經典邏輯題（菜鳥助手抓錯偵探 或 暗房光影逆向推理 隨機抽）
+ * 3. 既有開放式多解低碳小鎮供電總監壓軸（100% 保留）
+ */
+export function generateScienceUnit03Stage5DynamicRound(
+  rng: RngFn = Math.random,
+  options: CausalStage5PoolOptions = {}
+): Sci3Stage5DynamicRound {
+  const [newTask, classicTask, powerTask] = composeCausalStage5DynamicRound<
+    ContradictionCourtQuestion,
+    CausalDominoQuestion,
+    { kind: 'myth'; task: Stage5MythDetectiveTask },
+    { kind: 'darkroom'; task: Stage5DarkroomTask },
+    Stage5TownPowerDirectorTask
+  >(
+    rng,
+    {
+      buildContradictionCourt: () => generateSci3ContradictionCourt(rng, options.prevSignatures),
+      buildCausalDomino: () => generateSci3CausalDomino(rng, options.prevSignatures),
+      buildClassicRound: () => {
+        const classic = generateScienceStage5Round(rng);
+        return [
+          { kind: 'myth', task: classic.mythTask },
+          { kind: 'darkroom', task: classic.darkroomTask },
+          classic.powerTask,
+        ] as const;
+      },
+    },
+    options
+  );
+
+  const classicSlot: ClassicLogicSlot =
+    classicTask.kind === 'myth' ? 'detective' : 'reverse_or_elim';
+
+  return {
+    signature: `${newTask.signature}||${classicTask.task.id}||${powerTask.id}`,
+    newKind: newTask.kind,
+    classicSlot,
+    newTask,
+    classicTask,
+    powerTask,
+  };
 }

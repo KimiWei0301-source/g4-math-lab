@@ -7,6 +7,18 @@ import {
   type StreetPartId,
   type TownDistrictCard,
 } from '../../../utils/socialUnit03Engine';
+import {
+  composeCausalStage5DynamicRound,
+  type CausalDominoQuestion,
+  type CausalStage5PoolOptions,
+  type CausalThinkingGameKind,
+  type ClassicLogicSlot,
+  type ContradictionCourtQuestion,
+} from '../../../components/thinking';
+import {
+  generateSoc3CausalDomino,
+  generateSoc3ContradictionCourt,
+} from './socialUnit03ThinkingGenerators';
 
 export type RngFn = () => number;
 
@@ -1483,4 +1495,64 @@ export function generateSocialStage5Round(
   }
 
   return generateSocialStage5Round(rng);
+}
+
+export type Soc3Stage5NewTask = ContradictionCourtQuestion | CausalDominoQuestion;
+export type Soc3Stage5ClassicTask =
+  | { kind: 'myth'; task: Stage5GuideMythTask }
+  | { kind: 'elimination'; task: Stage5MapEliminationTask };
+
+export interface Soc3Stage5DynamicRound {
+  signature: string;
+  newKind: CausalThinkingGameKind;
+  classicSlot: ClassicLogicSlot;
+  newTask: Soc3Stage5NewTask;
+  classicTask: Soc3Stage5ClassicTask;
+  mayorTask: Stage5OldStreetMayorTask;
+}
+
+/**
+ * 社會 U3《家鄉的傳統信仰與老街》第 5 關「動態 5 選 3」輪替池出題器：
+ * 1. 新思維題（矛盾法庭 ↔ 因果骨牌排序，相鄰輪次優先切換）
+ * 2. 既有經典邏輯題（菜鳥導覽員抓錯偵探 或 老街地圖線索推理 隨機抽）
+ * 3. 既有開放式多解老街復興小鎮長壓軸（100% 保留）
+ */
+export function generateSocialUnit03Stage5DynamicRound(
+  rng: RngFn = Math.random,
+  options: CausalStage5PoolOptions = {}
+): Soc3Stage5DynamicRound {
+  const [newTask, classicTask, mayorTask] = composeCausalStage5DynamicRound<
+    ContradictionCourtQuestion,
+    CausalDominoQuestion,
+    { kind: 'myth'; task: Stage5GuideMythTask },
+    { kind: 'elimination'; task: Stage5MapEliminationTask },
+    Stage5OldStreetMayorTask
+  >(
+    rng,
+    {
+      buildContradictionCourt: () => generateSoc3ContradictionCourt(rng, options.prevSignatures),
+      buildCausalDomino: () => generateSoc3CausalDomino(rng, options.prevSignatures),
+      buildClassicRound: () => {
+        const classic = generateSocialStage5Round(rng);
+        return [
+          { kind: 'myth', task: classic.mythTask },
+          { kind: 'elimination', task: classic.eliminationTask },
+          classic.mayorTask,
+        ] as const;
+      },
+    },
+    options
+  );
+
+  const classicSlot: ClassicLogicSlot =
+    classicTask.kind === 'myth' ? 'detective' : 'reverse_or_elim';
+
+  return {
+    signature: `${newTask.signature}||${classicTask.task.id}||${mayorTask.id}`,
+    newKind: newTask.kind,
+    classicSlot,
+    newTask,
+    classicTask,
+    mayorTask,
+  };
 }

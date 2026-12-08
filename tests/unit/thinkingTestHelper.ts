@@ -2,8 +2,9 @@ import { fireEvent, screen } from '@testing-library/react';
 import { expect } from 'vitest';
 
 /**
- * 在第 5 關整合測試中通關目前畫面上的新思維題型（3 問猜真相 或 矛盾法庭）：
+ * 在第 5 關整合測試中通關目前畫面上的新思維題型（3 問猜真相、矛盾法庭 或 因果骨牌排序）：
  * - 若為 question_asker：驗證發問後絕不自動排除、手動標記排除無紅叉、可觸發 1 次試錯（選配）後鎖定真相
+ * - 若為 causal_domino：驗證送出前零對錯標記、點擊退回不左移、依正解順序排入後推倒過關
  * - 若為 contradiction_court：驗證 FIFO 雙卡選取、可觸發 1 次試錯（選配）後抓出矛盾對＋正確理由
  * 回傳該題實際題型，供驗證「再挑戰一輪新題目」相鄰輪次切換不同款！
  */
@@ -11,7 +12,7 @@ export function playNewThinkingStep(options: {
   submitBtnId: string;
   nextBtnId: string;
   triggerOneMistake?: boolean;
-}): 'question_asker' | 'contradiction_court' {
+}): 'question_asker' | 'contradiction_court' | 'causal_domino' {
   const { submitBtnId, nextBtnId, triggerOneMistake = false } = options;
 
   const qaBoard = screen.queryByTestId('qa-board');
@@ -53,6 +54,57 @@ export function playNewThinkingStep(options: {
     expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('成功鎖定真相');
     fireEvent.click(document.getElementById(nextBtnId)!);
     return 'question_asker';
+  }
+
+  const cdBoard = screen.queryByTestId('cd-board');
+  if (cdBoard) {
+    const correctOrder = JSON.parse(cdBoard.getAttribute('data-correct-order')!) as [
+      string,
+      string,
+      string,
+      string,
+    ];
+
+    // 初始送出前所有槽位皆不得提前標記對錯
+    for (let i = 0; i < 4; i++) {
+      expect(screen.getByTestId(`cd-slot-${i}`)).toHaveAttribute('data-flagged', 'false');
+      expect(screen.getByTestId(`cd-slot-${i}`)).toHaveAttribute('data-solved', 'false');
+    }
+
+    if (triggerOneMistake) {
+      // 未排滿先送出 -> 溫和提醒
+      fireEvent.click(document.getElementById(submitBtnId)!);
+      expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('還沒放進軌道');
+    }
+
+    // 依正解順序點擊待選卡排入 4 個槽位
+    const findCardByStepId = (stepId: string) => {
+      for (const code of ['A', 'B', 'C', 'D'] as const) {
+        const btn = screen.getByTestId(`cd-card-${code}`);
+        if (btn.getAttribute('data-step-id') === stepId) return btn;
+      }
+      throw new Error(`找不到步驟卡 ${stepId}`);
+    };
+
+    for (const stepId of correctOrder) {
+      fireEvent.click(findCardByStepId(stepId));
+    }
+
+    // 排滿但尚未按「推倒骨牌驗證！」前仍不可顯示 solved 或 flagged
+    expect(cdBoard).toHaveAttribute('data-solved', 'false');
+    for (let i = 0; i < 4; i++) {
+      expect(screen.getByTestId(`cd-slot-${i}`)).toHaveAttribute('data-flagged', 'false');
+      expect(screen.getByTestId(`cd-slot-${i}`)).toHaveAttribute('data-solved', 'false');
+    }
+
+    fireEvent.click(document.getElementById(submitBtnId)!);
+    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('骨牌全數漂亮推倒');
+    expect(cdBoard).toHaveAttribute('data-solved', 'true');
+    for (let i = 0; i < 3; i++) {
+      expect(screen.getByTestId(`cd-link-${i}`)).toHaveAttribute('data-lit', 'true');
+    }
+    fireEvent.click(document.getElementById(nextBtnId)!);
+    return 'causal_domino';
   }
 
   const ccBoard = screen.getByTestId('cc-board');

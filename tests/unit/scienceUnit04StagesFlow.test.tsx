@@ -12,6 +12,7 @@ import { Stage2ConductorLab } from '../../src/units/science-4a-unit04/stages/Sta
 import { Stage3StadiumWiring } from '../../src/units/science-4a-unit04/stages/Stage3StadiumWiring';
 import { Stage4SafetyRecycle } from '../../src/units/science-4a-unit04/stages/Stage4SafetyRecycle';
 import { Stage5ElectricalLogicLab } from '../../src/units/science-4a-unit04/stages/Stage5ElectricalLogicLab';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function assertZeroSvgTooltips(container: HTMLElement) {
   expect(container.querySelectorAll('svg title').length).toBe(0);
@@ -209,7 +210,7 @@ describe('南一四上自然第 4 單元《電路好好玩》五大關卡整合�
     expect(screen.getByTestId('rule-banner-overlay')).toBeInTheDocument();
   });
 
-  it('關卡 5【首席電機工程師邏輯挑戰室】：抓錯偵探、故障逆推、配電總監送電前不破梗與解鎖金盃', () => {
+  it('關卡 5【首席電機工程師邏輯挑戰室】：動態 5 選 3（因果骨牌↔矛盾法庭、既有邏輯題、配電總監不破梗）、解鎖金盃與重玩輪換', () => {
     const { container } = render(
       <ProgressProvider>
         <Stage5ElectricalLogicLab
@@ -222,28 +223,38 @@ describe('南一四上自然第 4 單元《電路好好玩》五大關卡整合�
 
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
     assertZeroSvgTooltips(container);
+    expect(container.querySelectorAll('button button').length).toBe(0);
 
-    // (a) 菜鳥技師抓錯偵探
-    expect(screen.getByTestId('sci4-s5-myth')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('sci4-s5-verdict-wrong'));
-    const correctReason = container.querySelector(
-      '[data-testid^="sci4-s5-reason-"][data-correct="true"]'
-    );
-    expect(correctReason).not.toBeNull();
-    fireEvent.click(correctReason!);
-    fireEvent.click(screen.getByRole('button', { name: '送出偵探報告' }));
+    // Phase 0：新思維題（因果骨牌排序 或 矛盾法庭）
+    const firstKind = screen.getByTestId('sci4-s5-root').getAttribute('data-new-kind');
+    expect(['causal_domino', 'contradiction_court']).toContain(firstKind);
+    const playedKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-sci4-stage5',
+      nextBtnId: 'btn-next-sci4-stage5',
+      triggerOneMistake: true,
+    });
+    expect(playedKind).toBe(firstKind);
+    fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
+
+    // Phase 1：既有經典邏輯題（抓錯偵探 或 故障電路除錯逆推）
+    if (screen.queryByTestId('sci4-s5-myth')) {
+      fireEvent.click(screen.getByTestId('sci4-s5-verdict-wrong'));
+      const correctReason = container.querySelector(
+        '[data-testid^="sci4-s5-reason-"][data-correct="true"]'
+      );
+      expect(correctReason).not.toBeNull();
+      fireEvent.click(correctReason!);
+      fireEvent.click(screen.getByRole('button', { name: '送出偵探報告' }));
+    } else {
+      const faultBoard = screen.getByTestId('sci4-s5-fault');
+      const correctProbe = faultBoard.getAttribute('data-correct-probe')!;
+      fireEvent.click(screen.getByTestId(`sci4-s5-probe-${correctProbe}`));
+      fireEvent.click(screen.getByRole('button', { name: '檢修驗證故障點' }));
+    }
     fireEvent.click(screen.getByRole('button', { name: '進入下一道電機挑戰' }));
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
 
-    // (b) 故障電路除錯逆推
-    const faultBoard = screen.getByTestId('sci4-s5-fault');
-    const correctProbe = faultBoard.getAttribute('data-correct-probe')!;
-    fireEvent.click(screen.getByTestId(`sci4-s5-probe-${correctProbe}`));
-    fireEvent.click(screen.getByRole('button', { name: '檢修驗證故障點' }));
-    fireEvent.click(screen.getByRole('button', { name: '進入下一道電機挑戰' }));
-    fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-
-    // (c) 棒球場配電總監：按驗收前絕不出現驗收燈號面板
+    // Phase 2：棒球場配電總監（100% 保留）：按驗收前絕不出現驗收燈號面板
     const directorBoard = screen.getByTestId('sci4-s5-director');
     const spec: StadiumPowerSpec = JSON.parse(directorBoard.getAttribute('data-spec') ?? '{}');
     expect(screen.queryByTestId('sci4-s5-director-eval')).not.toBeInTheDocument();
@@ -270,5 +281,13 @@ describe('南一四上自然第 4 單元《電路好好玩》五大關卡整合�
     expect(saved.units['science-4a-unit04'].stages['stage-5'].totalMistakes).toBeGreaterThanOrEqual(
       1
     );
+
+    // 點「再挑戰一輪新題目」-> 驗證相鄰輪次自動切換不同款新思維題型
+    fireEvent.click(document.getElementById('btn-rule-replay-new')!);
+    const secondKind = screen.getByTestId('sci4-s5-root').getAttribute('data-new-kind');
+    expect(['causal_domino', 'contradiction_court']).toContain(secondKind);
+    expect(secondKind).not.toBe(firstKind);
+    expect(container.querySelectorAll('button button').length).toBe(0);
+    assertZeroSvgTooltips(container);
   });
 });

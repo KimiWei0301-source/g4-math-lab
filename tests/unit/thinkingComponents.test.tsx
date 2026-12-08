@@ -3,13 +3,17 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Fraction } from '../../src/components/Fraction';
 import {
+  buildCausalDominoFeedback,
   buildContradictionCourtFeedback,
   buildQuestionAskerFeedback,
+  CausalDominoGame,
   ContradictionCourtGame,
+  evaluateCausalDominoOrder,
   evaluateContradictionCourt,
   evaluateQuestionAskerGuess,
   QuestionAskerGame,
   useThinkingGameState,
+  type CausalDominoQuestion,
   type ContradictionCourtQuestion,
   type ThinkingRngFn,
 } from '../../src/components/thinking';
@@ -18,6 +22,7 @@ import {
   generateUnit09QuestionAsker,
   type Unit09QuestionAskerQuestion,
 } from '../../src/units/math-4a-unit09/utils/unit09ThinkingGenerators';
+import { generateSoc4CausalDomino } from '../../src/units/social-4a-unit04/utils/socialUnit04ThinkingGenerators';
 
 function createSeededRng(seed: number): ThinkingRngFn {
   let state = seed >>> 0;
@@ -280,5 +285,135 @@ describe('跨科共用思維元件互動測試（QuestionAskerGame & Contradicti
     );
     expect(ccContainer.querySelectorAll('button button')).toHaveLength(0);
     expect(screen.getByTestId('slot-solved')).toBeInTheDocument();
+  });
+
+  it('CausalDominoGame：點擊依序放入、中間槽退回不左移、全部重排、送出前零對錯提示、錯位亮琥珀框與全對亮起因果連線（含 rose 主題與零巢狀按鈕）', () => {
+    const q = generateSoc4CausalDomino(createSeededRng(40999));
+
+    const CdHarness: React.FC<{ question: CausalDominoQuestion }> = ({ question }) => {
+      const [solved, setSolved] = useState(false);
+      const [fb, setFb] = useState<React.ReactNode>(null);
+      const st = useThinkingGameState(solved);
+
+      return (
+        <div>
+          <div data-testid="cd-fb">{fb}</div>
+          <CausalDominoGame
+            question={question}
+            slots={st.dominoSlots}
+            flaggedSlotIndex={st.dominoFlaggedSlotIndex}
+            solved={solved}
+            accentTheme="rose"
+            idPrefix="soc4test"
+            onPlaceStep={st.placeDominoStep}
+            onRemoveSlot={st.removeDominoSlot}
+            onResetAll={st.resetDomino}
+          />
+          <button
+            type="button"
+            data-testid="btn-cd-submit"
+            onClick={() => {
+              const ev = evaluateCausalDominoOrder(question, st.dominoSlots);
+              if (ev.passed) {
+                st.setDominoFlaggedSlotIndex(null);
+                setSolved(true);
+              } else if (ev.reasonKey === 'wrong_order') {
+                st.setDominoFlaggedSlotIndex(ev.firstWrongIndex);
+              }
+              setFb(buildCausalDominoFeedback(question, ev).text);
+            }}
+          >
+            推倒骨牌驗證！
+          </button>
+        </div>
+      );
+    };
+
+    const { container } = render(<CdHarness question={q} />);
+    expect(container.querySelectorAll('button button')).toHaveLength(0);
+    expect(container.textContent).not.toMatch(/[❌✖✗]/);
+    expect(container.querySelectorAll('svg title, svg [title]').length).toBe(0);
+    expect(screen.getByTestId('cd-placed-count')).toHaveTextContent('已排 0 ∕ 4 步');
+    expect(screen.getByTestId('cd-inline-reset')).toBeDisabled();
+
+    // 1. 依打亂順序（必定 !== 正解）點 A、B、C
+    const cardA = screen.getByTestId('cd-card-A');
+    const cardB = screen.getByTestId('cd-card-B');
+    const cardC = screen.getByTestId('cd-card-C');
+    const idA = cardA.getAttribute('data-step-id')!;
+    const idB = cardB.getAttribute('data-step-id')!;
+    const idC = cardC.getAttribute('data-step-id')!;
+
+    fireEvent.click(cardA);
+    fireEvent.click(cardB);
+    fireEvent.click(cardC);
+    expect(screen.getByTestId('cd-placed-count')).toHaveTextContent('已排 3 ∕ 4 步');
+    expect(screen.getByTestId('cd-slot-0')).toHaveAttribute('data-step-id', idA);
+    expect(screen.getByTestId('cd-slot-1')).toHaveAttribute('data-step-id', idB);
+    expect(screen.getByTestId('cd-slot-2')).toHaveAttribute('data-step-id', idC);
+
+    // 未排滿按驗證 -> 提醒缺少 1 張，不得提前亮琥珀框
+    fireEvent.click(screen.getByTestId('btn-cd-submit'));
+    expect(screen.getByTestId('cd-fb')).toHaveTextContent('1 張');
+    for (let i = 0; i < 4; i++) {
+      expect(screen.getByTestId(`cd-slot-${i}`)).toHaveAttribute('data-flagged', 'false');
+    }
+
+    // 2. 點中間槽位（index 1）退回，確認第 3 格（index 2）不左移！
+    fireEvent.click(screen.getByTestId('cd-slot-1'));
+    expect(screen.getByTestId('cd-slot-0')).toHaveAttribute('data-step-id', idA);
+    expect(screen.getByTestId('cd-slot-1')).toHaveAttribute('data-step-id', '');
+    expect(screen.getByTestId('cd-slot-2')).toHaveAttribute('data-step-id', idC);
+    expect(cardB).not.toBeDisabled();
+
+    // 3. 按「全部重排」清空 4 格
+    fireEvent.click(screen.getByTestId('cd-inline-reset'));
+    expect(screen.getByTestId('cd-placed-count')).toHaveTextContent('已排 0 ∕ 4 步');
+    for (let i = 0; i < 4; i++) {
+      expect(screen.getByTestId(`cd-slot-${i}`)).toHaveAttribute('data-step-id', '');
+    }
+
+    // 4. 排入保證錯誤順序（正解第 1 步對、第 2 步與第 3 步對調）
+    const findCard = (stepId: string) => {
+      for (const code of ['A', 'B', 'C', 'D'] as const) {
+        const el = screen.getByTestId(`cd-card-${code}`);
+        if (el.getAttribute('data-step-id') === stepId) return el;
+      }
+      throw new Error(`Missing step ${stepId}`);
+    };
+    const [s0, s1, s2, s3] = q.correctOrder;
+    fireEvent.click(findCard(s0));
+    fireEvent.click(findCard(s2));
+    fireEvent.click(findCard(s1));
+    fireEvent.click(findCard(s3));
+
+    // 送出前絕不顯示任何 flagged 或 solved 狀態
+    for (let i = 0; i < 4; i++) {
+      expect(screen.getByTestId(`cd-slot-${i}`)).toHaveAttribute('data-flagged', 'false');
+      expect(screen.getByTestId(`cd-slot-${i}`)).toHaveAttribute('data-solved', 'false');
+    }
+
+    // 按驗證 -> 僅最早出錯的第 2 步（index 1）亮起琥珀框
+    fireEvent.click(screen.getByTestId('btn-cd-submit'));
+    expect(screen.getByTestId('cd-fb')).toHaveTextContent('第 2 步');
+    expect(screen.getByTestId('cd-slot-0')).toHaveAttribute('data-flagged', 'false');
+    expect(screen.getByTestId('cd-slot-1')).toHaveAttribute('data-flagged', 'true');
+    expect(screen.getByTestId('cd-slot-2')).toHaveAttribute('data-flagged', 'false');
+
+    // 退回第 2、3 格時，琥珀框立即清除，再正確放回 s1、s2
+    fireEvent.click(screen.getByTestId('cd-slot-1'));
+    expect(screen.getByTestId('cd-slot-1')).toHaveAttribute('data-flagged', 'false');
+    fireEvent.click(screen.getByTestId('cd-slot-2'));
+    fireEvent.click(findCard(s1));
+    fireEvent.click(findCard(s2));
+
+    // 5. 送出正解 -> 骨牌全數推倒、3 個因果連線全亮、顯示總結句
+    fireEvent.click(screen.getByTestId('btn-cd-submit'));
+    expect(screen.getByTestId('cd-fb')).toHaveTextContent('骨牌全數漂亮推倒');
+    expect(screen.getByTestId('cd-board')).toHaveAttribute('data-solved', 'true');
+    for (let i = 0; i < 3; i++) {
+      expect(screen.getByTestId(`cd-link-${i}`)).toHaveAttribute('data-lit', 'true');
+    }
+    expect(screen.getByTestId('cd-summary-bar')).toHaveTextContent(q.summaryText);
   });
 });

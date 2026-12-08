@@ -76,7 +76,7 @@ export const SOCIAL_UNIT04_STAGES: StageMeta[] = [
     stageNumber: 5,
     sectionCode: '邏輯挑戰',
     title: '家鄉策展總監邏輯挑戰室',
-    subtitle: '菜鳥編輯抓錯偵探・神祕節日排除推理・家鄉年度文化月曆總監',
+    subtitle: '動態 5 選 3：因果骨牌・矛盾法庭・抓錯／排除推理・年度文化月曆總監',
     ruleSummary:
       '優秀的家鄉策展總監能揪出曆法與文化誤解、善用排除法鎖定神祕節日，並在有限預算內拒絕純商業抽獎，打造兼顧文化教育與多元包容的家鄉年度月曆！',
     badge: {

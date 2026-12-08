@@ -96,6 +96,13 @@ const COURT_ACCENTS: Record<
     reasonSelected: 'bg-indigo-50 border-indigo-600 ring-2 ring-indigo-300 text-indigo-950',
     reasonBadgeSelected: 'bg-indigo-600 text-white',
   },
+  rose: {
+    banner: 'bg-rose-950 text-white border-rose-800',
+    clueSelected: 'bg-amber-50 border-amber-500 ring-2 ring-amber-300 text-slate-950',
+    clueBadgeSelected: 'bg-amber-500 text-slate-950',
+    reasonSelected: 'bg-rose-50 border-rose-700 ring-2 ring-rose-300 text-rose-950',
+    reasonBadgeSelected: 'bg-rose-800 text-white',
+  },
 };
 
 /**

@@ -12,6 +12,7 @@ import { Stage2EcoRespectAdvisor } from '../../src/units/social-4a-unit03/stages
 import { Stage3OldStreetAnatomy } from '../../src/units/social-4a-unit03/stages/Stage3OldStreetAnatomy';
 import { Stage4TimeArchive } from '../../src/units/social-4a-unit03/stages/Stage4TimeArchive';
 import { Stage5CultureDirectorLab } from '../../src/units/social-4a-unit03/stages/Stage5CultureDirectorLab';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function assertZeroSvgTooltips(container: HTMLElement) {
   expect(container.querySelectorAll('svg title').length).toBe(0);
@@ -191,7 +192,7 @@ describe('康軒四上社會第 3 單元《家鄉的傳統信仰與老街》五�
     expect(screen.getByTestId('rule-banner-overlay')).toBeInTheDocument();
   });
 
-  it('關卡 5【家鄉文化總監邏輯挑戰室】：抓錯偵探、無紅叉標記排除、小鎮長提交前不代算與解鎖文化總監金盃', () => {
+  it('關卡 5【家鄉文化總監邏輯挑戰室】：動態 5 選 3（因果骨牌↔矛盾法庭、既有邏輯題、小鎮長不代算）、解鎖金盃與重玩輪換', () => {
     const { container } = render(
       <ProgressProvider>
         <Stage5CultureDirectorLab
@@ -204,62 +205,68 @@ describe('康軒四上社會第 3 單元《家鄉的傳統信仰與老街》五�
 
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
     assertZeroSvgTooltips(container);
+    expect(container.querySelectorAll('button button').length).toBe(0);
 
-    // (a) 菜鳥導覽員抓錯偵探
-    expect(screen.getByTestId('soc3-s5-myth')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('soc3-s5-verdict-wrong'));
-    const correctReason = container.querySelector(
-      '[data-testid^="soc3-s5-reason-"][data-correct="true"]'
-    );
-    fireEvent.click(correctReason!);
-    fireEvent.click(screen.getByRole('button', { name: '送出偵探報告' }));
+    // Phase 0：新思維題（因果骨牌排序 或 矛盾法庭）
+    const firstKind = screen.getByTestId('soc3-s5-root').getAttribute('data-new-kind');
+    expect(['causal_domino', 'contradiction_court']).toContain(firstKind);
+    const playedKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-soc3-stage5',
+      nextBtnId: 'btn-next-soc3-stage5',
+      triggerOneMistake: true,
+    });
+    expect(playedKind).toBe(firstKind);
+    fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
+
+    // Phase 1：既有經典邏輯題（抓錯偵探 或 老街地圖排除法）
+    if (screen.queryByTestId('soc3-s5-myth')) {
+      fireEvent.click(screen.getByTestId('soc3-s5-verdict-wrong'));
+      const correctReason = container.querySelector(
+        '[data-testid^="soc3-s5-reason-"][data-correct="true"]'
+      );
+      fireEvent.click(correctReason!);
+      fireEvent.click(screen.getByRole('button', { name: '送出偵探報告' }));
+    } else {
+      const elimBoard = screen.getByTestId('soc3-s5-elimination');
+      const correctDistrictId = elimBoard.getAttribute('data-correct-district')!;
+      const wrongCard = container.querySelector(
+        '[data-testid^="soc3-s5-district-"][data-correct="false"]'
+      )!;
+      const wrongId = wrongCard.getAttribute('data-testid')!.replace('soc3-s5-district-', '');
+
+      fireEvent.click(screen.getByTestId(`soc3-s5-elim-${wrongId}`));
+      expect(screen.getByTestId(`soc3-s5-district-${wrongId}`)).toHaveAttribute(
+        'data-eliminated',
+        'true'
+      );
+      expect(screen.getByTestId(`soc3-s5-elim-badge-${wrongId}`)).toHaveTextContent('已排除');
+      expect(elimBoard.textContent).not.toMatch(/[❌✖✗]/);
+
+      fireEvent.click(screen.getByTestId(`soc3-s5-pick-${correctDistrictId}`));
+      fireEvent.click(screen.getByRole('button', { name: '鎖定目標老街' }));
+    }
     fireEvent.click(screen.getByRole('button', { name: '進入下一道文化挑戰' }));
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
 
-    // (b) 老街地圖線索推理（排除法：驗證「標記排除」出現「已排除」且絕無紅叉符號）
-    const elimBoard = screen.getByTestId('soc3-s5-elimination');
-    const correctDistrictId = elimBoard.getAttribute('data-correct-district')!;
-    const wrongCard = container.querySelector(
-      '[data-testid^="soc3-s5-district-"][data-correct="false"]'
-    )!;
-    const wrongId = wrongCard.getAttribute('data-testid')!.replace('soc3-s5-district-', '');
-
-    fireEvent.click(screen.getByTestId(`soc3-s5-elim-${wrongId}`));
-    expect(screen.getByTestId(`soc3-s5-district-${wrongId}`)).toHaveAttribute(
-      'data-eliminated',
-      'true'
-    );
-    expect(screen.getByTestId(`soc3-s5-elim-badge-${wrongId}`)).toHaveTextContent('已排除');
-    expect(elimBoard.textContent).not.toMatch(/[❌✖✗]/);
-
-    fireEvent.click(screen.getByTestId(`soc3-s5-pick-${correctDistrictId}`));
-    fireEvent.click(screen.getByRole('button', { name: '鎖定目標老街' }));
-    fireEvent.click(screen.getByRole('button', { name: '進入下一道文化挑戰' }));
-    fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
-
-    // (c) 老街復興小鎮長：勾選提案後按下「提交鎮民大會表決」前絕不提前代算總經費或總分！
+    // Phase 2：老街復興小鎮長（100% 保留）：勾選提案後按下「提交鎮民大會表決」前絕不提前代算總經費或總分！
     const mayorBoard = screen.getByTestId('soc3-s5-mayor');
     const spec: MayorChallengeSpec = JSON.parse(mayorBoard.getAttribute('data-spec') ?? '{}');
     expect(screen.queryByTestId('soc3-s5-mayor-eval')).not.toBeInTheDocument();
     expect(screen.getByTestId('soc3-s5-mayor-standby')).toBeInTheDocument();
 
-    // 刻意先勾選「拆除百年老屋蓋大型停車場」＋1 項正向方案 ➔ 提交前仍不可顯示總經費！
     fireEvent.click(screen.getByTestId('soc3-s5-prop-demolish_parking'));
     fireEvent.click(screen.getByTestId('soc3-s5-prop-restore_archway'));
     expect(screen.queryByTestId('soc3-s5-mayor-eval')).not.toBeInTheDocument();
     expect(mayorBoard.textContent).not.toContain('總經費：');
 
-    // 提交表決 ➔ 觸發拆除老屋紅線警告
     fireEvent.click(screen.getByRole('button', { name: '提交鎮民大會表決' }));
     expect(screen.getByTestId('soc3-s5-mayor-eval')).toBeInTheDocument();
     expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('拆除百年老屋');
 
-    // 取消勾選後，舊表決總分面板應立即清除（不代算）
     fireEvent.click(screen.getByTestId('soc3-s5-prop-demolish_parking'));
     fireEvent.click(screen.getByTestId('soc3-s5-prop-restore_archway'));
     expect(screen.queryByTestId('soc3-s5-mayor-eval')).not.toBeInTheDocument();
 
-    // 選入其中一組開放式多解合法方案提交過關
     const validPlans = findValidMayorPlans(spec);
     expect(validPlans.length).toBeGreaterThanOrEqual(3);
     for (const pid of validPlans[0]) {
@@ -274,5 +281,13 @@ describe('康軒四上社會第 3 單元《家鄉的傳統信仰與老街》五�
 
     const stored = loadProgressStore();
     expect(stored.units['social-4a-unit03']?.stages['stage-5']?.badgeUnlocked).toBe(true);
+
+    // 點「再挑戰一輪新題目」-> 驗證相鄰輪次自動切換不同款新思維題型
+    fireEvent.click(document.getElementById('btn-rule-replay-new')!);
+    const secondKind = screen.getByTestId('soc3-s5-root').getAttribute('data-new-kind');
+    expect(['causal_domino', 'contradiction_court']).toContain(secondKind);
+    expect(secondKind).not.toBe(firstKind);
+    expect(container.querySelectorAll('button button').length).toBe(0);
+    assertZeroSvgTooltips(container);
   });
 });

@@ -254,6 +254,8 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
     expect(screen.getByTestId('misconception-card-stage-2')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-2')).toHaveTextContent('小彈珠');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('因果排序');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
     // 切換至自然第 4 單元《電路好好玩》分頁，驗證關卡 3 卡關熱點與電路陪聊句
     fireEvent.click(screen.getByTestId('parent-tab-science-4a-unit04'));
@@ -262,6 +264,8 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('並聯');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('因果排序');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
     // 切換至「社會（康軒四上）」科目分頁：同時顯示第 3、4 兩個社會單元分頁
     fireEvent.click(screen.getByTestId('parent-subject-tab-social'));
@@ -272,6 +276,8 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('騎樓');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('因果排序');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
     // 切換至社會第 4 單元《家鄉的作息、節慶與節日》分頁，驗證關卡 3 熱點與曆法陪聊句
     fireEvent.click(screen.getByTestId('parent-tab-social-4a-unit04'));
@@ -280,6 +286,8 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-stage-row-stage-3')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('開齋節');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('因果排序');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
     // 切換至「英語（康軒四上）」科目分頁，同時顯示 Unit 3 與 Unit 4 雙分頁
     fireEvent.click(screen.getByTestId('parent-subject-tab-english'));

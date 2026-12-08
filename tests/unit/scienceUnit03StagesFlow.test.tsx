@@ -14,6 +14,7 @@ import { Stage2MirrorTemple } from '../../src/units/science-4a-unit03/stages/Sta
 import { Stage3SolarRacer } from '../../src/units/science-4a-unit03/stages/Stage3SolarRacer';
 import { Stage4LowCarbonTown } from '../../src/units/science-4a-unit03/stages/Stage4LowCarbonTown';
 import { Stage5ScientistLogicLab } from '../../src/units/science-4a-unit03/stages/Stage5ScientistLogicLab';
+import { playNewThinkingStep } from './thinkingTestHelper';
 
 function assertZeroSvgTooltips(container: HTMLElement) {
   expect(container.querySelectorAll('svg title').length).toBe(0);
@@ -208,7 +209,7 @@ describe('南一四上自然第 3 單元《光和能源》五大關卡整合測�
     expect(screen.getByTestId('rule-banner-overlay')).toBeInTheDocument();
   });
 
-  it('關卡 5【首席科學家邏輯挑戰室】：抓錯偵探、暗房逆推、供電總監送出前絕不代算與解鎖金盃', () => {
+  it('關卡 5【首席科學家邏輯挑戰室】：動態 5 選 3（因果骨牌↔矛盾法庭、既有邏輯題、供電總監零代算）、解鎖金盃與重玩輪換', () => {
     const { container } = render(
       <ProgressProvider>
         <Stage5ScientistLogicLab
@@ -221,39 +222,50 @@ describe('南一四上自然第 3 單元《光和能源》五大關卡整合測�
 
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
     assertZeroSvgTooltips(container);
+    expect(container.querySelectorAll('button button').length).toBe(0);
 
-    // (a) 菜鳥助手抓錯偵探
-    expect(screen.getByTestId('sci3-s5-myth')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('sci3-s5-verdict-wrong'));
-    const correctReason = container.querySelector(
-      '[data-testid^="sci3-s5-reason-"][data-correct="true"]'
-    );
-    expect(correctReason).not.toBeNull();
-    fireEvent.click(correctReason!);
-    fireEvent.click(screen.getByRole('button', { name: '送出偵探報告' }));
-    expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('抓錯偵探成功破案');
-    fireEvent.click(screen.getByRole('button', { name: '進入下一道邏輯挑戰' }));
+    // Phase 0：新思維題（因果骨牌排序 或 矛盾法庭）
+    const root1 = screen.getByTestId('sci3-s5-root');
+    const firstKind = root1.getAttribute('data-new-kind');
+    expect(['causal_domino', 'contradiction_court']).toContain(firstKind);
+    const playedKind = playNewThinkingStep({
+      submitBtnId: 'btn-submit-sci3-stage5',
+      nextBtnId: 'btn-next-sci3-stage5',
+      triggerOneMistake: true,
+    });
+    expect(playedKind).toBe(firstKind);
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
 
-    // (b) 暗房光影逆向推理
-    const darkroom = screen.getByTestId('sci3-s5-darkroom');
-    const subKind = darkroom.getAttribute('data-subkind');
-    const expected = darkroom.getAttribute('data-expected')!;
-    if (subKind === 'mystery_box') {
-      expect(screen.getByTestId('mystery-box-cover')).toBeInTheDocument();
-      fireEvent.click(
-        screen.getByTestId(`sci3-s5-box-mirror-${expected === '/' ? 'slash' : 'backslash'}`)
+    // Phase 1：既有經典邏輯題（抓錯偵探 或 暗房光影逆向推理）
+    if (screen.queryByTestId('sci3-s5-myth')) {
+      fireEvent.click(screen.getByTestId('sci3-s5-verdict-wrong'));
+      const correctReason = container.querySelector(
+        '[data-testid^="sci3-s5-reason-"][data-correct="true"]'
       );
-      fireEvent.click(screen.getByRole('button', { name: '打開暗箱檢驗' }));
-      expect(screen.getByTestId('mystery-box-revealed')).toBeInTheDocument();
+      expect(correctReason).not.toBeNull();
+      fireEvent.click(correctReason!);
+      fireEvent.click(screen.getByRole('button', { name: '送出偵探報告' }));
+      expect(screen.getByTestId('engineer-feedback-bar')).toHaveTextContent('抓錯偵探成功破案');
     } else {
-      fireEvent.click(screen.getByTestId(`sci3-s5-shadow-${expected}`));
-      fireEvent.click(screen.getByRole('button', { name: '打開暗箱檢驗' }));
+      const darkroom = screen.getByTestId('sci3-s5-darkroom');
+      const subKind = darkroom.getAttribute('data-subkind');
+      const expected = darkroom.getAttribute('data-expected')!;
+      if (subKind === 'mystery_box') {
+        expect(screen.getByTestId('mystery-box-cover')).toBeInTheDocument();
+        fireEvent.click(
+          screen.getByTestId(`sci3-s5-box-mirror-${expected === '/' ? 'slash' : 'backslash'}`)
+        );
+        fireEvent.click(screen.getByRole('button', { name: '打開暗箱檢驗' }));
+        expect(screen.getByTestId('mystery-box-revealed')).toBeInTheDocument();
+      } else {
+        fireEvent.click(screen.getByTestId(`sci3-s5-shadow-${expected}`));
+        fireEvent.click(screen.getByRole('button', { name: '打開暗箱檢驗' }));
+      }
     }
     fireEvent.click(screen.getByRole('button', { name: '進入下一道邏輯挑戰' }));
     fireEvent.click(screen.getByRole('button', { name: '我讀懂任務了，出發！' }));
 
-    // (c) 低碳小鎮供電總監：按下「啟動小鎮供電檢驗」前絕不顯示總發電與總碳排加總
+    // Phase 2：低碳小鎮供電總監（100% 保留）：按下「啟動小鎮供電檢驗」前絕不顯示總發電與總碳排加總
     const powerBoard = screen.getByTestId('sci3-s5-power-director');
     const spec: TownPowerChallengeSpec = JSON.parse(powerBoard.getAttribute('data-spec') ?? '{}');
     expect(screen.queryByTestId('sci3-s5-power-eval-panel')).not.toBeInTheDocument();
@@ -261,7 +273,6 @@ describe('南一四上自然第 3 單元《光和能源》五大關卡整合測�
     // 先刻意只蓋太陽能觸發夜間限制失敗並記錄試錯
     fireEvent.click(screen.getByTestId('sci3-s5-inc-solar'));
     fireEvent.click(screen.getByTestId('sci3-s5-inc-solar'));
-    // 調整過程中仍不得出現自動加總結果
     expect(screen.queryByTestId('sci3-s5-power-eval-panel')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '啟動小鎮供電檢驗' }));
@@ -270,10 +281,8 @@ describe('南一四上自然第 3 單元《光和能源》五大關卡整合測�
 
     // 找一組真實合法解並調整至該座數
     const validPlan = findValidTownPlans(spec)[0];
-    // 先把太陽能歸零
     fireEvent.click(screen.getByTestId('sci3-s5-dec-solar'));
     fireEvent.click(screen.getByTestId('sci3-s5-dec-solar'));
-    // 修改座數後檢驗面板應立即隱藏（不殘留自動代算）
     expect(screen.queryByTestId('sci3-s5-power-eval-panel')).not.toBeInTheDocument();
 
     for (const facId of ['solar', 'wind', 'hydro', 'coal'] as const) {
@@ -292,5 +301,13 @@ describe('南一四上自然第 3 單元《光和能源》五大關卡整合測�
     expect(saved.units['science-4a-unit03'].stages['stage-5'].totalMistakes).toBeGreaterThanOrEqual(
       1
     );
+
+    // 點「再挑戰一輪新題目」-> 驗證相鄰輪次自動切換不同款新思維題型（因果骨牌 ↔ 矛盾法庭）
+    fireEvent.click(document.getElementById('btn-rule-replay-new')!);
+    const secondKind = screen.getByTestId('sci3-s5-root').getAttribute('data-new-kind');
+    expect(['causal_domino', 'contradiction_court']).toContain(secondKind);
+    expect(secondKind).not.toBe(firstKind);
+    expect(container.querySelectorAll('button button').length).toBe(0);
+    assertZeroSvgTooltips(container);
   });
 });
