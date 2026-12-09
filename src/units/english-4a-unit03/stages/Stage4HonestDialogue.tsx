@@ -5,6 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { SpeakButton } from '../../../components/SpeakButton';
 import { StageLayout } from '../../../components/StageLayout';
 import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
+import { EnglishStorybookFrame } from '../../english-shared/EnglishStorybookFrame';
 import { useProgress } from '../../../storage/ProgressContext';
 import { stopEnglishSpeech } from '../../../utils/englishSpeech';
 import { ITEM_COLORS, STATIONERY_MAP } from '../../../utils/englishUnit03Engine';
@@ -252,12 +253,20 @@ export const Stage4HonestDialogue: React.FC<StageProps> = ({
               />
             </div>
 
-            <ClassroomDistanceSvg
-              item={task.item}
-              colorId={task.foundColorId}
-              distance={task.distance}
-              className="w-[300px] max-w-full h-[138px]"
-            />
+            <div className="w-full my-auto flex items-center justify-center gap-3">
+              <ClassroomDistanceSvg
+                item={task.item}
+                colorId={task.foundColorId}
+                distance={task.distance}
+                className="w-[264px] xl:w-[292px] max-w-full h-[136px] shrink-0"
+              />
+              <EnglishStorybookFrame
+                testId="eng3-s4-scene-art"
+                assetKey="u3HonestReturn"
+                alt="走廊上同學誠實歸還藍色筆袋與鉛筆的水彩繪本插畫"
+                className="hidden lg:block w-[178px] xl:w-[220px] aspect-video rounded-2xl border-2 border-indigo-200 shadow-xs shrink-0"
+              />
+            </div>
           </section>
 
           <section className="bg-amber-50/90 rounded-3xl border-2 border-amber-400 p-4 flex flex-col items-center justify-center gap-2.5 shadow-xs">

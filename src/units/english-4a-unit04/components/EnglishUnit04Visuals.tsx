@@ -8,6 +8,7 @@ import type {
   TreasureItemId,
 } from '../../../utils/englishUnit04Engine';
 import { StationerySvg } from '../../english-4a-unit03/components/EnglishUnit03Visuals';
+import { ENGLISH_STORYBOOK_ASSETS } from '../../english-shared/englishStorybookAssets';
 
 // ==================== 1. 防災裝備 SVG（helmet / flashlight / water，零 Tooltip） ====================
 
@@ -578,13 +579,20 @@ export const InteractiveClassroomMap: React.FC<InteractiveClassroomMapProps> = (
   return (
     <div
       data-testid={`${idPrefix}-map`}
-      className="w-full rounded-3xl border-2 border-cyan-300 bg-gradient-to-b from-sky-100/80 via-cyan-50/70 to-slate-200/80 p-3 shadow-inner"
+      className="relative overflow-hidden w-full rounded-3xl border-2 border-cyan-300 bg-amber-50 p-3 shadow-inner"
     >
-      <div className="grid grid-cols-3 gap-2.5">
+      <img
+        src={ENGLISH_STORYBOOK_ASSETS.u4ClassroomMap}
+        alt="教室置物箱、椅子與課桌立體方位水彩繪本底圖"
+        draggable={false}
+        className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center opacity-70"
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-amber-50/32" />
+      <div className="relative z-10 grid grid-cols-3 gap-2.5">
         {COLUMNS.map((col, idx) => (
           <div
             key={col.titleZh}
-            className="rounded-2xl bg-white/75 border-2 border-slate-300/90 p-2 flex flex-col gap-1.5"
+            className="rounded-2xl bg-white/78 backdrop-blur-xs border-2 border-slate-300/90 p-2 flex flex-col gap-1.5 shadow-2xs"
           >
             {/* 上方熱區（on_box / on_chair / on_desk） */}
             {renderSlot(col.top)}

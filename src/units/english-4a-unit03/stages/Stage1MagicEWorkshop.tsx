@@ -5,6 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { SpeakButton } from '../../../components/SpeakButton';
 import { StageLayout } from '../../../components/StageLayout';
 import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
+import { EnglishStorybookFrame } from '../../english-shared/EnglishStorybookFrame';
 import { useProgress } from '../../../storage/ProgressContext';
 import { stopEnglishSpeech } from '../../../utils/englishSpeech';
 import {
@@ -254,33 +255,42 @@ export const Stage1MagicEWorkshop: React.FC<StageProps> = ({
         className="w-full max-w-5xl flex flex-col items-center gap-3"
       >
         {task.kind === 'magic_e' ? (
-          <div className="w-full grid grid-cols-1 md:grid-cols-[0.9fr_1.2fr] gap-4 items-stretch">
-            {/* 左：目標字線索卡（圖示＋中文詞義＋手動小喇叭，不提前露英文拼字！） */}
-            <section className="bg-white rounded-3xl border-2 border-indigo-300 p-5 flex flex-col items-center justify-center gap-3 shadow-xs">
-              <span className="text-xs font-black bg-indigo-100 text-indigo-900 px-3 py-1 rounded-full">
-                目標謎題單字（先聽聲音！）
-              </span>
-              <MagicEIconSvg icon={task.targetIcon} className="w-28 h-28" />
-              <div className="text-center">
-                <div className="text-xs font-bold text-slate-500">中文詞義提示</div>
-                <div className="text-2xl font-black text-slate-900">{task.targetZh}</div>
-              </div>
-              <SpeakButton
-                id="btn-eng3-s1-speak-target"
-                testId="eng3-s1-speak-target"
-                text={task.targetWord}
-                variant="pill"
-                label="點我聽目標字發音"
-                ariaLabel="聽目標英文單字發音"
-                tone="indigo"
-              />
-            </section>
+          <div className="w-full flex flex-col gap-2.5">
+            <EnglishStorybookFrame
+              testId="eng3-s1-magic-banner"
+              assetKey="u3MagicEForest"
+              alt="魔法 e 雙岸金色木橋與奇幻森林水彩繪本插畫"
+              caption="短母音森林 ➔ 跨過魔法 e 木橋"
+              objectPositionClass="object-center"
+              className="w-full h-[68px] xl:h-[94px] rounded-2xl border-2 border-indigo-300 shadow-xs"
+            />
+            <div className="w-full grid grid-cols-1 md:grid-cols-[0.9fr_1.2fr] gap-3.5 items-stretch">
+              {/* 左：目標字線索卡（圖示＋中文詞義＋手動小喇叭，不提前露英文拼字！） */}
+              <section className="bg-white rounded-3xl border-2 border-indigo-300 p-4 flex flex-col items-center justify-center gap-2 shadow-xs">
+                <span className="text-xs font-black bg-indigo-100 text-indigo-900 px-3 py-1 rounded-full">
+                  目標謎題單字（先聽聲音！）
+                </span>
+                <MagicEIconSvg icon={task.targetIcon} className="w-24 h-24 xl:w-28 xl:h-28" />
+                <div className="text-center">
+                  <div className="text-xs font-bold text-slate-500">中文詞義提示</div>
+                  <div className="text-2xl font-black text-slate-900">{task.targetZh}</div>
+                </div>
+                <SpeakButton
+                  id="btn-eng3-s1-speak-target"
+                  testId="eng3-s1-speak-target"
+                  text={task.targetWord}
+                  variant="pill"
+                  label="點我聽目標字發音"
+                  ariaLabel="聽目標英文單字發音"
+                  tone="indigo"
+                />
+              </section>
 
-            {/* 右：字母積木變身工坊 */}
-            <section className="bg-white rounded-3xl border-2 border-slate-300 p-5 flex flex-col items-center justify-center gap-4 shadow-xs">
-              <span className="text-xs font-black bg-slate-900 text-amber-300 px-3 py-1 rounded-full">
-                Phonics 字母積木台
-              </span>
+              {/* 右：字母積木變身工坊 */}
+              <section className="bg-white rounded-3xl border-2 border-slate-300 p-4 flex flex-col items-center justify-center gap-3 shadow-xs">
+                <span className="text-xs font-black bg-slate-900 text-amber-300 px-3 py-1 rounded-full">
+                  Phonics 字母積木台
+                </span>
 
               {/* 4 格積木展示（前 3 格固定底字 + 第 4 格魔法 e 槽） */}
               <div className="flex items-center justify-center gap-2.5 bg-slate-900 px-6 py-5 rounded-3xl border-2 border-indigo-400">
@@ -383,10 +393,11 @@ export const Stage1MagicEWorkshop: React.FC<StageProps> = ({
                 </div>
               )}
             </section>
+            </div>
           </div>
         ) : (
           /* 第 3 題：4 字雙籃分類 */
-          <div className="w-full bg-white rounded-3xl border-2 border-indigo-300 p-4 lg:p-5 space-y-3 shadow-xs">
+          <div className="w-full bg-white rounded-3xl border-2 border-indigo-300 p-3.5 lg:p-4 space-y-2.5 shadow-xs">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-black bg-indigo-600 text-white px-3 py-1 rounded-full">
@@ -405,6 +416,15 @@ export const Stage1MagicEWorkshop: React.FC<StageProps> = ({
                 </span>
               </div>
             </div>
+
+            <EnglishStorybookFrame
+              testId="eng3-s1-sort-banner"
+              assetKey="u3MagicEForest"
+              alt="魔法 e 雙岸木橋無字水彩插畫"
+              caption="短母音森林 ➔ 跨過魔法 e 木橋"
+              objectPositionClass="object-center"
+              className="w-full h-[54px] xl:h-[72px] rounded-2xl border-2 border-indigo-200 shadow-2xs"
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {task.words.map((item) => {

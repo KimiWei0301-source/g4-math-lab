@@ -5,6 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { SpeakButton } from '../../../components/SpeakButton';
 import { StageLayout } from '../../../components/StageLayout';
 import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
+import { EnglishStorybookFrame } from '../../english-shared/EnglishStorybookFrame';
 import { useProgress } from '../../../storage/ProgressContext';
 import { stopEnglishSpeech } from '../../../utils/englishSpeech';
 import { evaluateDrillSequence, type DrillStepId } from '../../../utils/englishUnit04Engine';
@@ -339,16 +340,24 @@ export const Stage4EarthquakeCommander: React.FC<StageProps> = ({
         className="w-full max-w-5xl flex flex-col items-center gap-3"
       >
         {task.mode === 'drill_order' && (
-          <div className="w-full space-y-3">
+          <div className="w-full space-y-2.5">
+            <EnglishStorybookFrame
+              testId="eng4-s4-drill-banner"
+              assetKey="u4EarthquakeDrill"
+              alt="教室地震防災演練與老師冷靜引導的無字水彩繪本插畫"
+              caption="冷靜演練・保護頭頸最重要"
+              objectPositionClass="object-[50%_76%]"
+              className="w-full h-[74px] xl:h-[100px] rounded-2xl border-2 border-cyan-300 shadow-xs"
+            />
             {/* 順序條 1 ➔ 2 ➔ 3 */}
-            <div className="bg-white rounded-3xl border-2 border-cyan-300 px-5 py-3 grid grid-cols-3 gap-3">
+            <div className="bg-white rounded-3xl border-2 border-cyan-300 px-4 py-2.5 grid grid-cols-3 gap-3">
               {[0, 1, 2].map((slotIdx) => {
                 const sid = pickedOrder[slotIdx];
                 const card = task.cards.find((c) => c.id === sid);
                 return (
                   <div
                     key={slotIdx}
-                    className={`rounded-2xl border-2 px-3 py-2 flex items-center justify-center gap-2 min-h-[56px] ${
+                    className={`rounded-2xl border-2 px-3 py-1.5 flex items-center justify-center gap-2 min-h-[50px] ${
                       card
                         ? 'bg-cyan-700 text-white border-cyan-950'
                         : 'bg-slate-50 border-dashed border-slate-300 text-slate-400'
@@ -373,7 +382,7 @@ export const Stage4EarthquakeCommander: React.FC<StageProps> = ({
                 return (
                   <div
                     key={card.id}
-                    className={`bg-white rounded-3xl border-2 p-4 flex flex-col items-center gap-2.5 transition-all ${
+                    className={`bg-white rounded-3xl border-2 p-3 xl:p-4 flex flex-col items-center gap-1.5 xl:gap-2.5 transition-all ${
                       isPicked
                         ? 'border-cyan-600 ring-2 ring-cyan-200 bg-cyan-50/40'
                         : 'border-slate-300'
@@ -396,7 +405,7 @@ export const Stage4EarthquakeCommander: React.FC<StageProps> = ({
                       />
                     </div>
 
-                    <DrillPoseSvg step={card.id} className="w-24 h-24" />
+                    <DrillPoseSvg step={card.id} className="w-20 h-20 xl:w-24 xl:h-24" />
 
                     <div className="text-center">
                       <div className="font-mono text-2xl font-black text-slate-950">{card.en}</div>
@@ -525,13 +534,21 @@ export const Stage4EarthquakeCommander: React.FC<StageProps> = ({
 
             {/* 右：選出對應英文防災口令 */}
             <section className="bg-white rounded-3xl border-2 border-cyan-300 p-4 flex flex-col justify-between gap-3 shadow-xs">
-              <div className="space-y-1">
-                <span className="inline-block text-xs font-black bg-cyan-100 text-cyan-900 px-3 py-1 rounded-full">
-                  步驟 2・下達正確英文防災口令
-                </span>
-                <p className="text-xs font-bold text-slate-600">
-                  可點右側小喇叭聽發音，選出最安全的英文指令！
-                </p>
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-1 min-w-0">
+                  <span className="inline-block text-xs font-black bg-cyan-100 text-cyan-900 px-3 py-1 rounded-full">
+                    步驟 2・下達正確英文防災口令
+                  </span>
+                  <p className="text-xs font-bold text-slate-600">
+                    可點右側小喇叭聽發音，選出最安全的英文指令！
+                  </p>
+                </div>
+                <EnglishStorybookFrame
+                  testId="eng4-s4-shelter-art"
+                  assetKey="u4EarthquakeDrill"
+                  alt="教室地震防災演練水彩縮圖"
+                  className="hidden sm:block w-[88px] xl:w-[104px] aspect-video rounded-xl border border-cyan-200 shrink-0"
+                />
               </div>
 
               <div className="flex flex-col gap-2.5 flex-1 justify-center">
@@ -577,64 +594,74 @@ export const Stage4EarthquakeCommander: React.FC<StageProps> = ({
         )}
 
         {task.mode === 'kit_aisle_check' && (
-          <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-3">
-            {task.cards.map((card) => {
-              const isSelected = selectedKitIds.includes(card.id);
-              return (
-                <div
-                  key={card.id}
-                  className={`bg-white rounded-3xl border-2 p-4 flex flex-col justify-between gap-3 transition-all ${
-                    solved && card.isSafe
-                      ? 'border-emerald-500 bg-emerald-50/50'
-                      : isSelected
-                        ? 'border-cyan-600 ring-2 ring-cyan-200 bg-cyan-50/40'
-                        : 'border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1 min-w-0">
-                      <div className="font-mono text-base lg:text-lg font-black text-slate-950 leading-snug">
-                        {card.en}
-                      </div>
-                      <p className="text-sm font-bold text-slate-700">{card.zh}</p>
-                    </div>
-                    <SpeakButton
-                      text={card.en}
-                      tone="light"
-                      testId={`eng4-s4-speak-kit-${card.id}`}
-                    />
-                  </div>
-
-                  {solved && (
-                    <div
-                      className={`text-xs font-extrabold px-3 py-1.5 rounded-xl border ${
-                        card.isSafe
-                          ? 'bg-emerald-100 border-emerald-300 text-emerald-950'
-                          : 'bg-amber-50 border-amber-300 text-amber-950'
-                      }`}
-                    >
-                      {card.reasonZh}
-                    </div>
-                  )}
-
-                  <button
-                    id={`eng4-s4-kit-${card.id}`}
-                    data-testid={`eng4-s4-kit-${card.id}`}
-                    data-safe={String(card.isSafe)}
-                    type="button"
-                    disabled={solved}
-                    onClick={() => handleToggleKitCard(card.id)}
-                    className={`pit-btn touch-target w-full min-h-[48px] rounded-2xl border-2 text-sm font-black cursor-pointer ${
-                      isSelected
-                        ? 'bg-cyan-700 text-white border-cyan-950 shadow-[0_2px_0_#164e63]'
-                        : 'bg-slate-100 hover:bg-cyan-100 text-slate-900 border-slate-300'
+          <div className="w-full space-y-2.5">
+            <EnglishStorybookFrame
+              testId="eng4-s4-kit-banner"
+              assetKey="u4EarthquakeDrill"
+              alt="教室地震防災演練與暢通走廊安全情境無字水彩插畫"
+              caption="平時做好準備・保持通道暢通"
+              objectPositionClass="object-[50%_76%]"
+              className="w-full h-[66px] xl:h-[90px] rounded-2xl border-2 border-cyan-300 shadow-2xs"
+            />
+            <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {task.cards.map((card) => {
+                const isSelected = selectedKitIds.includes(card.id);
+                return (
+                  <div
+                    key={card.id}
+                    className={`bg-white rounded-3xl border-2 p-3 xl:p-4 flex flex-col justify-between gap-2 xl:gap-3 transition-all ${
+                      solved && card.isSafe
+                        ? 'border-emerald-500 bg-emerald-50/50'
+                        : isSelected
+                          ? 'border-cyan-600 ring-2 ring-cyan-200 bg-cyan-50/40'
+                          : 'border-slate-300'
                     }`}
                   >
-                    {isSelected ? '✓ 已勾選為安全做法' : '勾選此項做法'}
-                  </button>
-                </div>
-              );
-            })}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-1 min-w-0">
+                        <div className="font-mono text-base lg:text-lg font-black text-slate-950 leading-snug">
+                          {card.en}
+                        </div>
+                        <p className="text-sm font-bold text-slate-700">{card.zh}</p>
+                      </div>
+                      <SpeakButton
+                        text={card.en}
+                        tone="light"
+                        testId={`eng4-s4-speak-kit-${card.id}`}
+                      />
+                    </div>
+
+                    {solved && (
+                      <div
+                        className={`text-xs font-extrabold px-3 py-1.5 rounded-xl border ${
+                          card.isSafe
+                            ? 'bg-emerald-100 border-emerald-300 text-emerald-950'
+                            : 'bg-amber-50 border-amber-300 text-amber-950'
+                        }`}
+                      >
+                        {card.reasonZh}
+                      </div>
+                    )}
+
+                    <button
+                      id={`eng4-s4-kit-${card.id}`}
+                      data-testid={`eng4-s4-kit-${card.id}`}
+                      data-safe={String(card.isSafe)}
+                      type="button"
+                      disabled={solved}
+                      onClick={() => handleToggleKitCard(card.id)}
+                      className={`pit-btn touch-target w-full min-h-[48px] rounded-2xl border-2 text-sm font-black cursor-pointer ${
+                        isSelected
+                          ? 'bg-cyan-700 text-white border-cyan-950 shadow-[0_2px_0_#164e63]'
+                          : 'bg-slate-100 hover:bg-cyan-100 text-slate-900 border-slate-300'
+                      }`}
+                    >
+                      {isSelected ? '✓ 已勾選為安全做法' : '勾選此項做法'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

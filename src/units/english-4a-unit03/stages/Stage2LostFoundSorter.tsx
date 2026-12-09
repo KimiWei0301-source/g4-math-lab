@@ -5,6 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { SpeakButton } from '../../../components/SpeakButton';
 import { StageLayout } from '../../../components/StageLayout';
 import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
+import { EnglishStorybookFrame } from '../../english-shared/EnglishStorybookFrame';
 import { useProgress } from '../../../storage/ProgressContext';
 import { stopEnglishSpeech } from '../../../utils/englishSpeech';
 import {
@@ -237,14 +238,21 @@ export const Stage2LostFoundSorter: React.FC<StageProps> = ({
         className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-[0.88fr_1.25fr] gap-4 items-stretch"
       >
         {/* 左：失物托盤卡 */}
-        <section className="bg-white rounded-3xl border-2 border-sky-300 p-5 flex flex-col items-center justify-center gap-3 shadow-xs">
-          <span className="text-xs font-black bg-sky-100 text-sky-900 px-3 py-1 rounded-full">
+        <section className="bg-white rounded-3xl border-2 border-sky-300 p-3.5 xl:p-4 flex flex-col items-center justify-center gap-2 shadow-xs">
+          <EnglishStorybookFrame
+            testId="eng3-s2-scene-art"
+            assetKey="u3HonestReturn"
+            alt="走廊上同學誠實歸還筆袋鉛筆與失物招領木桌的水彩繪本插畫"
+            objectPositionClass="object-[50%_36%]"
+            className="w-full h-[96px] xl:h-[118px] rounded-2xl border-2 border-sky-200 shadow-2xs"
+          />
+          <span className="text-xs font-black bg-sky-100 text-sky-900 px-3 py-0.5 rounded-full">
             失物編號 #{stepIdx + 1}・{colorMeta.zh}
           </span>
-          <div className="w-36 h-36 rounded-3xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center">
-            <StationerySvg item={task.spec.id} colorId={task.colorId} className="w-28 h-28" />
+          <div className="w-28 h-28 xl:w-32 xl:h-32 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center">
+            <StationerySvg item={task.spec.id} colorId={task.colorId} className="w-24 h-24 xl:w-28 xl:h-28" />
           </div>
-          <div className="text-xl font-black text-slate-900">{task.spec.zhLabel}</div>
+          <div className="text-lg xl:text-xl font-black text-slate-900">{task.spec.zhLabel}</div>
           <SpeakButton
             id="btn-eng3-s2-speak"
             testId="eng3-s2-speak"

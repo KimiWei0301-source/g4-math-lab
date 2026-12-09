@@ -3,10 +3,8 @@ import { CheckCircle2, ChevronRight, Volume2 } from 'lucide-react';
 import { useProgress } from '../../storage/ProgressContext';
 import type { UnitManifest } from '../../types/unit';
 import { EnglishSpeechSpeedToggle } from '../english-shared/EnglishSpeechSpeedToggle';
-import {
-  DetectiveClubEmblemGraphic,
-  EnglishUnit03Badges,
-} from './components/EnglishUnit03Badges';
+import { EnglishStorybookFrame } from '../english-shared/EnglishStorybookFrame';
+import { EnglishUnit03Badges } from './components/EnglishUnit03Badges';
 
 export interface EnglishUnit03HubProps {
   unit: UnitManifest;
@@ -51,8 +49,13 @@ export const EnglishUnit03Hub: React.FC<EnglishUnit03HubProps> = ({ unit, onSele
 
         <div className="flex items-center gap-3 shrink-0">
           <EnglishSpeechSpeedToggle variant="segmented" tone="indigo" />
-          <div className="hidden sm:flex flex-col items-end shrink-0">
-            <DetectiveClubEmblemGraphic className="w-16 h-16" />
+          <div className="hidden md:flex items-center shrink-0">
+            <EnglishStorybookFrame
+              testId="eng3-hub-hero-art"
+              assetKey="u3HonestReturn"
+              alt="走廊微笑歸還筆袋鉛筆與前排木桌文具的水彩繪本插畫"
+              className="w-[136px] xl:w-[168px] aspect-video rounded-2xl border-2 border-indigo-300/80 shadow-md"
+            />
           </div>
         </div>
       </section>

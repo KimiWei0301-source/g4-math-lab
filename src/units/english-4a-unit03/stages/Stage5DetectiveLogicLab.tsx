@@ -33,6 +33,7 @@ import {
   STATIONERY_MAP,
 } from '../../../utils/englishUnit03Engine';
 import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
+import { EnglishStorybookFrame } from '../../english-shared/EnglishStorybookFrame';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
 import { ClassroomDistanceSvg, StationerySvg } from '../components/EnglishUnit03Visuals';
 import { ENGLISH_UNIT03_STAGES } from '../data/stages';
@@ -681,6 +682,24 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
                     className="w-24 h-24"
                   />
                 )}
+              {round.classicTask.visualType === 'phonics_ie' && (
+                <EnglishStorybookFrame
+                  testId="eng3-s5-myth-art"
+                  assetKey="u3MagicEForest"
+                  alt="魔法 e 雙岸金色木橋無字水彩繪本插畫"
+                  className="w-full max-w-[260px] h-[96px] xl:h-[112px] rounded-2xl border-2 border-indigo-200 shadow-2xs"
+                />
+              )}
+              {round.classicTask.visualType !== 'far_this' &&
+                round.classicTask.visualType !== 'article_eraser' &&
+                round.classicTask.visualType !== 'phonics_ie' && (
+                  <EnglishStorybookFrame
+                    testId="eng3-s5-myth-art"
+                    assetKey="u3HonestReturn"
+                    alt="走廊上同學誠實對話歸還筆袋的水彩繪本插畫"
+                    className="w-full max-w-[260px] h-[96px] xl:h-[112px] rounded-2xl border-2 border-indigo-200 shadow-2xs"
+                  />
+                )}
 
               <div className="w-full bg-slate-900 text-amber-200 rounded-2xl px-4 py-3.5 border-2 border-amber-400 text-center">
                 <div className="text-[11px] font-bold text-slate-400 mb-0.5">菜鳥寫的內容</div>
@@ -779,10 +798,19 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
             {/* 左：英文短句線索列（皆附手動小喇叭） */}
             <section className="bg-white rounded-3xl border-2 border-indigo-300 p-4 flex flex-col justify-between gap-3 shadow-xs">
               <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-black bg-indigo-600 text-white px-3 py-1 rounded-full">
-                  <Search className="w-3.5 h-3.5" />
-                  <span>英文線索卡（共 {round.classicTask.clues.length} 條）</span>
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black bg-indigo-600 text-white px-3 py-1 rounded-full">
+                    <Search className="w-3.5 h-3.5" />
+                    <span>英文線索卡（共 {round.classicTask.clues.length} 條）</span>
+                  </span>
+                  <EnglishStorybookFrame
+                    testId="eng3-s5-elim-art"
+                    assetKey="u3LostFound"
+                    alt="教室失物招領現場水彩縮圖"
+                    objectPositionClass="object-top"
+                    className="hidden sm:block w-[76px] aspect-video rounded-xl border border-indigo-200 shrink-0"
+                  />
+                </div>
                 <p className="text-xs font-bold text-slate-600">
                   點小喇叭聽英文，逐條在右側灰化「標記排除」不符的失物！
                 </p>
@@ -904,10 +932,18 @@ export const Stage5DetectiveLogicLab: React.FC<StageProps> = ({
             {/* 上列：左（失物與近遠距離圖）＋ 右（3 位同學自述線索） */}
             <div className="grid grid-cols-1 md:grid-cols-[0.92fr_1.18fr] gap-3 items-stretch">
               <section className="bg-white rounded-3xl border-2 border-indigo-300 p-3 flex flex-col items-center justify-center gap-1.5 shadow-xs">
-                <span className="text-xs font-black bg-indigo-100 text-indigo-900 px-3 py-0.5 rounded-full">
-                  拾獲失物：{ITEM_COLORS[round.returnMission.colorId].zh}
-                  {STATIONERY_MAP[round.returnMission.item].zhLabel}
-                </span>
+                <div className="w-full flex items-center justify-between gap-2 px-1">
+                  <span className="text-xs font-black bg-indigo-100 text-indigo-900 px-3 py-0.5 rounded-full">
+                    拾獲失物：{ITEM_COLORS[round.returnMission.colorId].zh}
+                    {STATIONERY_MAP[round.returnMission.item].zhLabel}
+                  </span>
+                  <EnglishStorybookFrame
+                    testId="eng3-s5-return-art"
+                    assetKey="u3HonestReturn"
+                    alt="走廊上誠實歸還失物水彩縮圖"
+                    className="hidden sm:block w-[72px] aspect-video rounded-lg border border-indigo-200 shrink-0"
+                  />
+                </div>
                 <ClassroomDistanceSvg
                   item={round.returnMission.item}
                   colorId={round.returnMission.colorId}

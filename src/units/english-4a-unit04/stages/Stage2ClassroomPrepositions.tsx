@@ -5,6 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { SpeakButton } from '../../../components/SpeakButton';
 import { StageLayout } from '../../../components/StageLayout';
 import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
+import { EnglishStorybookFrame } from '../../english-shared/EnglishStorybookFrame';
 import { useProgress } from '../../../storage/ProgressContext';
 import { stopEnglishSpeech } from '../../../utils/englishSpeech';
 import { evaluateSpatialBuild, type PrepId } from '../../../utils/englishUnit04Engine';
@@ -259,8 +260,14 @@ export const Stage2ClassroomPrepositions: React.FC<StageProps> = ({
         className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-[0.95fr_1.25fr] gap-4 items-stretch"
       >
         {/* 左：方位近景特寫圖 */}
-        <section className="bg-white rounded-3xl border-2 border-cyan-300 p-4 flex flex-col items-center justify-center gap-3 shadow-xs">
-          <span className="text-xs font-black bg-cyan-100 text-cyan-900 px-3 py-1 rounded-full">
+        <section className="bg-white rounded-3xl border-2 border-cyan-300 p-3 xl:p-4 flex flex-col items-center justify-center gap-2 shadow-xs">
+          <EnglishStorybookFrame
+            testId="eng4-s2-scene-art"
+            assetKey="u4ClassroomMap"
+            alt="教室置物箱、課桌與椅子立體方位全景水彩繪本插畫"
+            className="w-full h-[80px] xl:h-[104px] rounded-2xl border-2 border-cyan-200 shadow-2xs"
+          />
+          <span className="text-xs font-black bg-cyan-100 text-cyan-900 px-3 py-0.5 rounded-full">
             現場特寫：{task.itemZh}在哪裡？
           </span>
 
@@ -269,7 +276,7 @@ export const Stage2ClassroomPrepositions: React.FC<StageProps> = ({
             item={task.item}
             colorId={task.colorId}
             showContactGlow={showGlow}
-            className="w-[240px] h-[180px]"
+            className="w-[216px] h-[160px] xl:w-[240px] xl:h-[180px]"
           />
 
           <div className="flex items-center gap-2.5 flex-wrap justify-center">
