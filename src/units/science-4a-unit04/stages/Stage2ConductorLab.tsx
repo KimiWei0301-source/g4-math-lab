@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Lightbulb, Zap } from 'lucide-react';
+import { ArrowRight, Check, Zap } from 'lucide-react';
 import { MissionCard } from '../../../components/MissionCard';
 import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
-import { ConductorTesterSvg } from '../components/CircuitVisuals';
+import { ConductorTesterSvg, MaterialItemSvg } from '../components/CircuitVisuals';
 import { SCIENCE_UNIT04_STAGES } from '../data/stages';
 import {
   generateScienceUnit04Stage2Round,
@@ -208,8 +208,8 @@ export const Stage2ConductorLab: React.FC<StageProps> = ({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-base font-black text-slate-900 flex items-center gap-1.5">
-                      <Lightbulb className="w-4 h-4 text-amber-500" />
+                    <span className="text-base font-black text-slate-900 flex items-center gap-2">
+                      <MaterialItemSvg materialId={item.id} className="w-12 h-7 shrink-0" />
                       {item.name}
                     </span>
                     <span className="text-xs font-bold text-slate-500">{item.hintDesc}</span>

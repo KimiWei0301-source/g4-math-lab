@@ -2,34 +2,144 @@ import React from 'react';
 import { Lock, Sun } from 'lucide-react';
 import type { StageMeta } from '../../../types/unit';
 
-/** 南一四上自然第 3 單元「光束神殿與太陽能賽道」原創 SVG 主標章（琥珀金光束＋青綠稜鏡太陽） */
+import {
+  Flashlight3D,
+  ScienceCircuitDefs,
+  SolarPanel3D,
+  SunOrb3D,
+  useSvgPrefix,
+} from '../../science-shared/ScienceSvgPrimitives';
+
+/** 南一四上自然第 3 單元「光束神殿與太陽能賽道」原創精繪 SVG 主標章（琥珀金光束＋青綠稜鏡太陽） */
 export const LightTempleEmblemGraphic: React.FC<{ className?: string }> = ({
   className = 'w-12 h-12',
-}) => (
-  <svg
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={className}
-    aria-hidden="true"
-  >
-    <rect x="5" y="5" width="54" height="54" rx="14" fill="#0F172A" stroke="#14B8A6" strokeWidth="3" />
-    {/* 太陽本體 */}
-    <circle cx="22" cy="22" r="8" fill="#FBBF24" stroke="#FEF08A" strokeWidth="2" />
-    {/* 反射光束路徑 */}
-    <path
-      d="M27 27L42 42L50 20"
-      stroke="#FDE047"
-      strokeWidth="3.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    {/* 45 度平面鏡 */}
-    <line x1="35" y1="48" x2="49" y2="36" stroke="#2DD4BF" strokeWidth="4.2" strokeLinecap="round" />
-    {/* 目標能量水晶 */}
-    <polygon points="50,12 55,19 50,26 45,19" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1.5" />
-  </svg>
-);
+}) => {
+  const p = useSvgPrefix('sci3-emb');
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={`${p}-bg`} cx="30%" cy="28%" r="78%">
+          <stop offset="0%" stopColor="#1e3a5f" />
+          <stop offset="65%" stopColor="#0f172a" />
+          <stop offset="100%" stopColor="#082f49" />
+        </radialGradient>
+        <radialGradient id={`${p}-sun`} cx="35%" cy="35%" r="68%">
+          <stop offset="0%" stopColor="#fef9c3" />
+          <stop offset="55%" stopColor="#fbbf24" />
+          <stop offset="100%" stopColor="#d97706" />
+        </radialGradient>
+        <linearGradient id={`${p}-crys`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#e0f2fe" />
+          <stop offset="50%" stopColor="#38bdf8" />
+          <stop offset="100%" stopColor="#0284c7" />
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="56" height="56" rx="15" fill={`url(#${p}-bg)`} stroke="#2dd4bf" strokeWidth="2.8" />
+      <circle cx="21" cy="21" r="13" fill="#fde047" fillOpacity="0.22" />
+      <circle cx="21" cy="21" r="8" fill={`url(#${p}-sun)`} stroke="#fef08a" strokeWidth="1.6" />
+      {/* 雙層發光反射光束 */}
+      <path d="M26 26L41 42L50 20" stroke="#fef08a" strokeWidth="6" strokeOpacity="0.32" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M26 26L41 42L50 20" stroke="#fde047" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      {/* 45 度立體反光平面鏡 */}
+      <line x1="34" y1="49" x2="49" y2="36" stroke="#0f766e" strokeWidth="6.2" strokeLinecap="round" />
+      <line x1="33" y1="47.5" x2="48" y2="34.5" stroke="#99f6e4" strokeWidth="3.2" strokeLinecap="round" />
+      {/* 目標多面能量水晶 */}
+      <circle cx="50" cy="19" r="9" fill="#38bdf8" fillOpacity="0.28" />
+      <polygon points="50,11 56,19 50,27 44,19" fill={`url(#${p}-crys)`} stroke="#f0f9ff" strokeWidth="1.4" />
+      <polygon points="50,14 53,19 50,24 47,19" fill="#ffffff" fillOpacity="0.6" />
+    </svg>
+  );
+};
+
+/** 自然 U3 大廳橫幅精繪微景主視覺（手電筒折射神殿水晶 ＋ 太陽能晶格板與風機） */
+export const ScienceUnit03HeroSvg: React.FC<{ className?: string }> = ({
+  className = 'w-[280px] xl:w-[340px] h-[86px]',
+}) => {
+  const p = useSvgPrefix('sci3-hero');
+  return (
+    <svg viewBox="0 0 340 88" className={className} aria-hidden="true">
+      <ScienceCircuitDefs prefix={p} />
+      <defs>
+        <linearGradient id={`${p}-frame`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#0f2544" />
+          <stop offset="56%" stopColor="#132c4e" />
+          <stop offset="100%" stopColor="#0f3d3e" />
+        </linearGradient>
+        <linearGradient id={`${p}-mirror`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ecfeff" />
+          <stop offset="50%" stopColor="#5eead4" />
+          <stop offset="100%" stopColor="#0d9488" />
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="336" height="84" rx="16" fill={`url(#${p}-frame)`} stroke="#2dd4bf" strokeOpacity="0.55" strokeWidth="1.6" />
+      {/* 左側：光學反射微景 */}
+      <polygon points="56,42 132,58 132,70 56,56" fill={`url(#${p}-beam-cone)`} />
+      <polyline
+        points="54,49 128,63 166,24"
+        fill="none"
+        stroke="#fef08a"
+        strokeWidth="7.5"
+        strokeOpacity="0.28"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <polyline
+        points="54,49 128,63 166,24"
+        fill="none"
+        stroke="#fde047"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <polyline
+        points="54,49 128,63 166,24"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="1.4"
+        strokeDasharray="6 6"
+        className="atlas-beam-flow"
+      />
+      <Flashlight3D prefix={p} x={38} y={46} angleDeg={11} scale={0.78} isLit />
+      {/* 立體斜鏡 */}
+      <g transform="translate(128, 63) rotate(-32)">
+        <rect x="-18" y="-2" width="36" height="5" rx="2.5" fill="#92400e" />
+        <rect x="-18" y="-5" width="36" height="4" rx="2" fill={`url(#${p}-mirror)`} stroke="#f0fdfa" strokeWidth="0.8" />
+      </g>
+      {/* 發光能量水晶 */}
+      <g transform="translate(166, 24)">
+        <circle cx="0" cy="0" r="14" fill="#38bdf8" fillOpacity="0.32" className="sci-crystal-halo" />
+        <polygon points="0,-11 9,0 0,11 -9,0" fill="#7dd3fc" stroke="#fef9c3" strokeWidth="1.5" />
+        <polygon points="0,-6 4.5,0 0,6 -4.5,0" fill="#ffffff" fillOpacity="0.85" />
+      </g>
+
+      {/* 分隔柔光線 */}
+      <line x1="196" y1="14" x2="196" y2="74" stroke="#5eead4" strokeOpacity="0.28" strokeDasharray="3 4" />
+
+      {/* 右側：太陽能晶格板與風機微景 */}
+      <path d="M 206 76 Q 266 56 330 76 L 330 82 Q 330 84 326 84 H 206 Z" fill="#065f46" fillOpacity="0.65" />
+      <SunOrb3D prefix={p} cx={228} cy={27} radius={11} />
+      <line x1="238" y1="36" x2="258" y2="52" stroke="#fde047" strokeWidth="2" strokeDasharray="4 4" className="atlas-beam-flow" />
+      <line x1="264" y1="62" x2="264" y2="76" stroke="#cbd5e1" strokeWidth="3" strokeLinecap="round" />
+      <g transform="translate(264, 57) rotate(-18)">
+        <SolarPanel3D prefix={p} width={44} height={18} energized />
+      </g>
+      {/* 風機剪影 */}
+      <polygon points="304,76 307,38 309,38 312,76" fill="#e2e8f0" />
+      <g fill="#f8fafc" stroke="#2dd4bf" strokeWidth="0.8">
+        <path d="M 308 38 L 294 23 Q 298 20 308 34 Z" />
+        <path d="M 308 38 L 328 34 Q 328 39 311 40 Z" />
+        <path d="M 308 38 L 301 58 Q 297 56 306 40 Z" />
+      </g>
+      <circle cx="308" cy="38" r="2.8" fill="#0d9488" />
+    </svg>
+  );
+};
 
 const ScienceBadgeGraphic: React.FC<{ stageNumber: number; accentColor: string }> = ({
   stageNumber,

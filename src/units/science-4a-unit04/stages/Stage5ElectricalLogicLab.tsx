@@ -37,6 +37,7 @@ import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
 import {
   ElectricMythSvg,
   FaultCircuitDiagramSvg,
+  MaterialItemSvg,
   StadiumLightingSvg,
 } from '../components/CircuitVisuals';
 import { SCIENCE_UNIT04_STAGES } from '../data/stages';
@@ -741,13 +742,14 @@ export const Stage5ElectricalLogicLab: React.FC<StageProps> = ({
                             setDirectorEval(null);
                             setFeedback(null);
                           }}
-                          className={`pit-btn px-2.5 py-2 rounded-xl border-2 text-xs lg:text-sm font-black cursor-pointer ${
+                          className={`pit-btn px-2.5 py-2 rounded-xl border-2 text-xs lg:text-sm font-black cursor-pointer flex items-center justify-center gap-1.5 ${
                             active
                               ? 'bg-amber-400 text-slate-950 border-amber-700'
                               : 'bg-slate-50 text-slate-800 border-slate-300 hover:bg-amber-50'
                           }`}
                         >
-                          {mat.name}
+                          <MaterialItemSvg materialId={matId} className="w-8 h-5 shrink-0" />
+                          <span>{mat.name}</span>
                         </button>
                       );
                     })}
