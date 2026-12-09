@@ -1172,19 +1172,70 @@ for (const vp of VIEWPORTS) {
       path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-hub.png`),
     });
 
-    // 3. 逐科驗證社會／自然／英語代表圖鑑之看圖記結構與考前拼圖雙模式
-    const samples = [
-      { id: 'social-u4-seasonal-wheel', short: 'soc-wheel', label: '社會四季節慶輪', isEnglish: false },
-      { id: 'science-u4-circuit-compare', short: 'sci-circuit', label: '自然串並聯電路圖', isEnglish: false },
-      { id: 'english-u4-classroom-map', short: 'eng-classroom', label: '英語教室防災藏寶圖', isEnglish: true },
+    const assertSlotsCleanGeometry = async (label: string, atlasId: string) => {
+      const result = await page.evaluate((id) => {
+        const mapEl = document.querySelector(`[data-testid="atlas-map-${id}"]`);
+        const frame = mapEl?.querySelector('.aspect-video');
+        if (!frame) return { ok: false, reason: '找不到 aspect-video 畫布容器' };
+        const fr = frame.getBoundingClientRect();
+        const btns = Array.from(frame.querySelectorAll<HTMLButtonElement>('[data-testid^="atlas-slot-"]'));
+        const rects = btns.map((b) => ({
+          id: b.getAttribute('data-testid') ?? '',
+          r: b.getBoundingClientRect(),
+        }));
+        const issues: string[] = [];
+        for (const item of rects) {
+          if (item.r.left < fr.left - 2 || item.r.right > fr.right + 2) {
+            issues.push(`${item.id} 水平超出畫布 (${Math.round(item.r.left - fr.left)}, ${Math.round(fr.right - item.r.right)})`);
+          }
+          if (item.r.top < fr.top - 2 || item.r.bottom > fr.bottom + 2) {
+            issues.push(`${item.id} 垂直超出畫布 (${Math.round(item.r.top - fr.top)}, ${Math.round(fr.bottom - item.r.bottom)})`);
+          }
+        }
+        for (let i = 0; i < rects.length; i++) {
+          for (let j = i + 1; j < rects.length; j++) {
+            const a = rects[i].r;
+            const b = rects[j].r;
+            const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (ox > 1 && oy > 1) {
+              issues.push(`${rects[i].id} 與 ${rects[j].id} 重疊 ${Math.round(ox)}×${Math.round(oy)}px`);
+            }
+          }
+        }
+        return { ok: issues.length === 0, reason: issues.join('；') };
+      }, atlasId);
+      expect(result.ok, `${label} 槽位幾何異常：${result.reason}`).toBe(true);
+    };
+
+    // 3. 完整驗證全部 7 張圖鑑（看圖記結構 ＋ 考前拼圖）底圖載入、發光回饋、無重疊與雙解析度截圖
+    const allAtlases = [
+      { id: 'social-u3-oldstreet', label: '社會 U3 老街與廟口', hasImg: true, isEnglish: false },
+      { id: 'social-u4-indigenous-map', label: '社會 U4 原住民族祭典', hasImg: true, isEnglish: false },
+      { id: 'social-u4-seasonal-wheel', label: '社會 U4 四季節慶輪', hasImg: true, isEnglish: false },
+      { id: 'science-u3-light-energy', label: '自然 U3 光束與能源', hasImg: false, isEnglish: false },
+      { id: 'science-u4-circuit-compare', label: '自然 U4 串並聯電路', hasImg: false, isEnglish: false },
+      { id: 'english-u3-lost-found', label: '英語 U3 失物招領桌', hasImg: true, isEnglish: true },
+      { id: 'english-u4-classroom-map', label: '英語 U4 教室防災圖', hasImg: true, isEnglish: true },
     ] as const;
 
-    for (let sIdx = 0; sIdx < samples.length; sIdx++) {
-      const sample = samples[sIdx];
-      await page.goto(`/?r=atlas-${sample.short}#/atlas/${sample.id}`);
+    for (const item of allAtlases) {
+      await page.goto(`/?r=atlas-${item.id}#/atlas/${item.id}`);
       await expect(page.getByTestId('visual-atlas-stage')).toBeVisible();
 
-      if (sample.isEnglish) {
+      if (item.hasImg) {
+        const img = page.getByTestId(`atlas-backdrop-img-${item.id}`);
+        await expect(img).toBeVisible();
+        await expect
+          .poll(async () =>
+            img.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0))
+          )
+          .toBeGreaterThan(0);
+      } else {
+        await expect(page.getByTestId(`svg-${item.id}`)).toHaveAttribute('data-lit', 'true');
+      }
+
+      if (item.isEnglish) {
         await expect(page.getByTestId('english-speech-speed-toggle')).toBeVisible();
         await expect(page.locator('[data-testid^="atlas-study-speak-"]')).toHaveCount(6);
       } else {
@@ -1192,20 +1243,24 @@ for (const vp of VIEWPORTS) {
       }
 
       await page.waitForTimeout(120);
+      await assertSlotsCleanGeometry(`${vp.name} ${item.label}（看圖）`, item.id);
       await assertNoVerticalScrollTouchAndZeroTooltips(
         page,
-        `${vp.name} ${sample.label}（看圖記結構）`,
+        `${vp.name} ${item.label}（看圖記結構）`,
         true
       );
       await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${sample.short}-study.png`),
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${item.id}-study.png`),
       });
 
       // 切換至考前拼圖模式
       await page.getByTestId('btn-atlas-start-quiz').click();
       await expect(page.getByTestId('atlas-quiz-tray')).toBeVisible();
 
-      // 取得槽位順序並於第一張先觸發錯位琥珀框檢查
+      if (!item.hasImg) {
+        await expect(page.getByTestId(`svg-${item.id}`)).toHaveAttribute('data-lit', 'false');
+      }
+
       const slotIds = await page
         .locator('[data-testid^="atlas-slot-"]')
         .evaluateAll((els) =>
@@ -1218,7 +1273,7 @@ for (const vp of VIEWPORTS) {
             .map((x) => x.id)
         );
 
-      if (sIdx === 0) {
+      if (item.id === 'social-u4-seasonal-wheel') {
         const wrongOrder = [slotIds[1], slotIds[0], ...slotIds.slice(2)];
         for (const id of wrongOrder) {
           await page.getByTestId(`atlas-card-choice-${id}`).click();
@@ -1232,12 +1287,24 @@ for (const vp of VIEWPORTS) {
           'data-flagged',
           'true'
         );
-        await page.waitForTimeout(100);
+        await page.waitForTimeout(80);
         await assertNoVerticalScrollTouchAndZeroTooltips(
           page,
-          `${vp.name} ${sample.label}（拼圖錯位琥珀框）`,
+          `${vp.name} ${item.label}（拼圖錯位琥珀框）`,
           true
         );
+        await page.getByTestId('btn-atlas-clear').click();
+      }
+
+      if (item.id === 'social-u3-oldstreet' || item.id === 'science-u3-light-energy') {
+        // 先截 1 張「拼圖作答中（未亮燈＋空槽毛玻璃）」檢視用圖（僅 1024），再完成拼對
+        await page.getByTestId(`atlas-card-choice-${slotIds[0]}`).click();
+        await assertSlotsCleanGeometry(`${vp.name} ${item.label}（作答中）`, item.id);
+        if (vp.name === 'tablet-1024x768') {
+          await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${item.id}-midquiz.png`),
+          });
+        }
         await page.getByTestId('btn-atlas-clear').click();
       }
 
@@ -1249,39 +1316,23 @@ for (const vp of VIEWPORTS) {
         'data-atlas-solved',
         'true'
       );
-      await page.waitForTimeout(140);
+      if (!item.hasImg) {
+        await expect(page.getByTestId(`svg-${item.id}`)).toHaveAttribute('data-lit', 'true');
+      }
+      await page.waitForTimeout(120);
+      await assertSlotsCleanGeometry(`${vp.name} ${item.label}（拼圖完成）`, item.id);
       await assertNoVerticalScrollTouchAndZeroTooltips(
         page,
-        `${vp.name} ${sample.label}（考前拼圖完成）`,
+        `${vp.name} ${item.label}（考前拼圖完成）`,
         true
       );
       await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${sample.short}-quiz.png`),
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${item.id}-quiz.png`),
       });
     }
 
-    // 4. 確認大廳進度更新為 3 ∕ 7 且 4 張其餘圖鑑亦單屏零捲動
+    // 4. 確認大廳跨頁持久化更新為 7 ∕ 7 且全站徽章維持 0 ∕ 60
     await page.goto('/?r=atlashubdone#/atlas');
-    await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 3 ∕ 7');
-
-    for (const extraId of [
-      'social-u3-oldstreet',
-      'social-u4-indigenous-map',
-      'science-u3-light-energy',
-      'english-u3-lost-found',
-    ] as const) {
-      await page.goto(`/?r=atlas-${extraId}#/atlas/${extraId}`);
-      await expect(page.getByTestId('visual-atlas-stage')).toBeVisible();
-      await assertNoVerticalScrollTouchAndZeroTooltips(
-        page,
-        `${vp.name} 圖鑑 ${extraId}（看圖）`,
-        true
-      );
-      if (vp.name === 'tablet-1024x768') {
-        await page.screenshot({
-          path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${extraId}-study.png`),
-        });
-      }
-    }
+    await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 7 ∕ 7');
   });
 }
