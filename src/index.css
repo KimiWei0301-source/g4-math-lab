@@ -96,3 +96,43 @@
 .animate-pack-pop {
   animation: pack-pop 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* 互動圖像記憶圖鑑：光束流動、燈泡光暈呼吸與錨點外圈脈衝 */
+@keyframes atlas-beam-dash {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes atlas-soft-pulse {
+  0%, 100% { opacity: 0.78; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes atlas-ring-pulse {
+  0% { opacity: 0.85; r: 12; }
+  70% { opacity: 0.12; r: 22; }
+  100% { opacity: 0; r: 24; }
+}
+
+.atlas-beam-flow {
+  animation: atlas-beam-dash 1.3s linear infinite;
+}
+
+.atlas-glow-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: atlas-soft-pulse 2.2s ease-in-out infinite;
+}
+
+.atlas-pin-pulse {
+  animation: atlas-ring-pulse 1.9s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-beam-flow,
+  .atlas-glow-pulse,
+  .atlas-pin-pulse {
+    animation: none;
+  }
+}
+

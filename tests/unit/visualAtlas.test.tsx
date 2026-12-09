@@ -114,6 +114,19 @@ describe('visualAtlasEngine 純邏輯引擎測試（7 張圖鑑、洗牌、槽�
     const classroom = getVisualAtlasById('english-u4-classroom-map')!;
     expect(collectStrings(classroom).join(' ')).not.toContain('It\'s in the chair');
     expect(getNextVisualAtlasId('english-u4-classroom-map')).toBe('social-u3-oldstreet');
+
+    // 路線 3 混搭底圖：社會 3 張＋英語 2 張對應 public/atlas/*.jpg 且自然 2 張維持精繪 SVG
+    const illustrated = VISUAL_ATLAS_CATALOG.filter((a) => Boolean(a.illustrationFile));
+    expect(illustrated.map((a) => a.illustrationFile)).toEqual([
+      'social-u3-oldstreet.jpg',
+      'social-u4-indigenous-map.jpg',
+      'social-u4-seasonal-wheel.jpg',
+      'english-u3-lost-found.jpg',
+      'english-u4-classroom-map.jpg',
+    ]);
+    for (const sciId of ['science-u3-light-energy', 'science-u4-circuit-compare'] as const) {
+      expect(getVisualAtlasById(sciId)?.illustrationFile).toBeUndefined();
+    }
   });
 
   it('shuffleAtlasCards 連續 100 輪與極端常數 RNG 皆絕不等於原始順序', () => {
@@ -389,5 +402,36 @@ describe('互動圖像記憶圖鑑 UI 與端對端整合測試（App 路由、�
       vi.advanceTimersByTime(120);
     });
     expect(speak).toHaveBeenCalledTimes(1);
+  });
+
+  it('路線 3：public/atlas 存在 5 張底圖 JPG，且自然 2 張精繪 SVG 於拼圖作答中熄滅微光並隱藏破梗字、拼對後點亮', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    for (const atlas of VISUAL_ATLAS_CATALOG) {
+      if (!atlas.illustrationFile) continue;
+      const filePath = path.resolve(process.cwd(), 'public', 'atlas', atlas.illustrationFile);
+      expect(fs.existsSync(filePath), `缺少繪本底圖 ${atlas.illustrationFile}`).toBe(true);
+      expect(fs.statSync(filePath).size).toBeGreaterThan(10000);
+    }
+
+    // 自然 U4 串並聯電路：看圖亮起且顯示輔助字 -> 拼圖中 data-lit="false" 且隱藏破梗字 -> 拼對亮起
+    window.location.hash = '#/atlas/science-u4-circuit-compare';
+    const { container } = render(<App />);
+    const circuitSvg = screen.getByTestId('svg-science-u4-circuit-compare');
+    expect(circuitSvg).toHaveAttribute('data-lit', 'true');
+    expect(container.textContent).toContain('單圈串聯微亮');
+    expect(container.querySelectorAll('svg title, svg [title], [data-tooltip]')).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId('btn-atlas-start-quiz'));
+    expect(screen.getByTestId('svg-science-u4-circuit-compare')).toHaveAttribute('data-lit', 'false');
+    expect(container.textContent).not.toContain('單圈串聯微亮');
+    expect(container.textContent).not.toContain('正接負成一排');
+
+    const sci4 = getVisualAtlasById('science-u4-circuit-compare')!;
+    for (const node of sci4.nodes) {
+      fireEvent.click(screen.getByTestId(`atlas-card-choice-${node.id}`));
+    }
+    fireEvent.click(screen.getByTestId('btn-atlas-check'));
+    expect(screen.getByTestId('svg-science-u4-circuit-compare')).toHaveAttribute('data-lit', 'true');
   });
 });

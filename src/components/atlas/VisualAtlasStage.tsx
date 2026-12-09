@@ -322,7 +322,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
       </div>
 
       {/* 中央雙欄主舞台：左空間記憶圖 ＋ 右記憶卡／待選拼圖卡 */}
-      <main className="flex-1 min-h-0 px-3 lg:px-5 py-2 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1.58fr)_minmax(310px,1fr)] gap-3">
+      <main className="flex-1 min-h-0 px-3 lg:px-4 py-2 max-w-[1380px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1.72fr)_minmax(296px,1fr)] gap-2.5 xl:gap-3">
         {/* 左欄：響應式 SVG 空間記憶圖 */}
         <section className="bg-white rounded-3xl border-2 border-slate-300 p-2.5 flex flex-col gap-1.5 min-h-0 shadow-xs">
           <div className="flex-1 min-h-0">
@@ -449,16 +449,16 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                         data-testid={`atlas-study-item-${node.id}`}
                         type="button"
                         onClick={() => handleSelectStudyNode(node.id)}
-                        className={`touch-target min-w-[48px] min-h-[48px] px-2.5 py-1.5 rounded-xl border-2 text-left flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`touch-target min-w-[48px] min-h-[48px] px-2 xl:px-2.5 py-1.5 rounded-xl border-2 text-left flex items-center gap-1 xl:gap-1.5 cursor-pointer transition-colors ${
                           active
                             ? ACTIVE_CARD_RING[atlas.theme]
                             : 'bg-slate-50 border-slate-300 text-slate-900 hover:bg-slate-100'
                         }`}
                       >
-                        <span className="text-xs font-black tabular-nums-mono shrink-0">
+                        <span className="text-[11px] xl:text-xs font-black tabular-nums-mono shrink-0">
                           {node.order}.
                         </span>
-                        <span className="text-[11.5px] xl:text-xs font-black truncate">
+                        <span className="text-[10.5px] xl:text-xs font-black tracking-tight truncate">
                           {node.label}
                         </span>
                       </button>
