@@ -5,6 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
+import { StorybookFrame } from '../../social-shared/StorybookFrame';
 import { SOCIAL_UNIT03_STAGES } from '../data/stages';
 import {
   generateSocialStage1Round,
@@ -180,32 +181,42 @@ export const Stage1TimeDetective: React.FC<StageProps> = ({
       <div
         data-testid="soc3-stage1-board"
         data-theme={task.theme}
-        className="w-full max-w-4xl bg-white rounded-3xl border-2 border-amber-300 p-4 shadow-sm space-y-3"
+        className="w-full max-w-5xl bg-white rounded-3xl border-2 border-amber-300 p-4 shadow-sm space-y-3"
       >
-        {/* 時空檔案卡片 */}
-        <div className="bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-3.5 space-y-2">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black bg-amber-800 text-white px-3 py-1 rounded-full">
-              <Compass className="w-3.5 h-3.5" />
-              <span>{task.themeBadge}</span>
-            </span>
-            <span className="text-sm font-black text-amber-950">{task.title}</span>
-          </div>
+        {/* 時空檔案繪本情境卡片 */}
+        <div className="bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-3 flex flex-col sm:flex-row items-center gap-4">
+          <StorybookFrame
+            testId="soc3-s1-scene-art"
+            assetKey="u3FaithTemple"
+            alt="家鄉廟口大榕樹下雙手合十、以鮮花與白米誠心敬神的水彩繪本場景"
+            caption="家鄉傳統信仰與生活日常"
+            className="w-[220px] xl:w-[272px] aspect-video rounded-2xl border-2 border-amber-300 shadow-xs shrink-0"
+          />
 
-          <p className="text-base lg:text-lg font-black text-slate-900 leading-snug">
-            {task.story}
-          </p>
-
-          {/* 預設不顯示線索；答錯時才點亮環境關鍵線索 */}
-          {showClue && (
-            <div
-              data-testid="soc3-s1-env-clue"
-              className="flex items-center gap-2 bg-amber-200/80 border-2 border-amber-500 text-amber-950 rounded-xl px-3 py-2 text-sm font-black"
-            >
-              <Search className="w-4 h-4 shrink-0 text-amber-900" />
-              <span>{task.envClue}</span>
+          <div className="flex-1 min-w-0 space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 text-xs font-black bg-amber-800 text-white px-3 py-1 rounded-full">
+                <Compass className="w-3.5 h-3.5" />
+                <span>{task.themeBadge}</span>
+              </span>
+              <span className="text-sm font-black text-amber-950">{task.title}</span>
             </div>
-          )}
+
+            <p className="text-base lg:text-lg font-black text-slate-900 leading-snug">
+              {task.story}
+            </p>
+
+            {/* 預設不顯示線索；答錯時才點亮環境關鍵線索 */}
+            {showClue && (
+              <div
+                data-testid="soc3-s1-env-clue"
+                className="flex items-center gap-2 bg-amber-200/80 border-2 border-amber-500 text-amber-950 rounded-xl px-3 py-1.5 text-sm font-black"
+              >
+                <Search className="w-4 h-4 shrink-0 text-amber-900" />
+                <span>{task.envClue}</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* 三選一生活因果選項 */}

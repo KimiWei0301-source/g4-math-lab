@@ -5,6 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
+import { StorybookFrame, type StorybookTone } from '../../social-shared/StorybookFrame';
 import { SOCIAL_UNIT03_STAGES } from '../data/stages';
 import {
   generateSocialStage4Round,
@@ -196,18 +197,29 @@ export const Stage4TimeArchive: React.FC<StageProps> = ({
         data-focus={task.focus}
         className="w-full max-w-5xl bg-white rounded-3xl border-2 border-amber-300 p-3.5 shadow-sm space-y-2.5"
       >
-        {/* 上方三時期老街歷史對照檔案表 */}
+        {/* 上方三時期老街歷史對照檔案表（以溫和時代色調呼應繁榮 ➔ 沒落 ➔ 活化） */}
         <div
           data-testid="soc3-s4-archive-table"
           className="grid grid-cols-1 md:grid-cols-3 gap-2.5"
         >
           {task.archive.map((era, idx) => {
             const st = ERA_STYLES[idx] ?? ERA_STYLES[0];
+            const eraTones: readonly StorybookTone[] = ['vintage', 'muted', 'bright'];
+            const eraPositions = ['object-left', 'object-center', 'object-right'] as const;
             return (
               <div
                 key={era.eraLabel}
                 className={`rounded-2xl border-2 p-2.5 flex flex-col justify-between gap-1.5 ${st.card}`}
               >
+                <StorybookFrame
+                  testId={`soc3-s4-era-art-${idx}`}
+                  assetKey="u3OldStreetRevival"
+                  alt={`${era.eraLabel}時期老街街景氛圍水彩插畫`}
+                  tone={eraTones[idx] ?? 'neutral'}
+                  objectPositionClass={eraPositions[idx] ?? 'object-center'}
+                  className="w-full h-[58px] xl:h-[82px] rounded-xl border border-amber-900/20"
+                />
+
                 <div className="flex items-center justify-between gap-1">
                   <span className={`inline-flex items-center gap-1 text-xs font-black px-2.5 py-0.5 rounded-full ${st.badge}`}>
                     <History className="w-3.5 h-3.5" />

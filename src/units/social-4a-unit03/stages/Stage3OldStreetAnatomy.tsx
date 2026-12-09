@@ -259,14 +259,14 @@ export const Stage3OldStreetAnatomy: React.FC<StageProps> = ({
             </div>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-3">
-            <div className="w-full flex items-center justify-between gap-2 flex-wrap bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2">
+          <div className="flex flex-col items-center gap-2">
+            <div className="w-full flex items-center justify-between gap-2 flex-wrap bg-amber-50 border border-amber-200 rounded-2xl px-4 py-1.5">
               <span className="inline-flex items-center gap-1.5 text-sm font-black text-amber-950">
                 <Landmark className="w-4 h-4 text-amber-800" />
                 <span>{task.title}</span>
               </span>
               <span className="text-xs font-extrabold text-amber-900">
-                點擊剖面圖上的「牌樓、騎樓、前店或後住」構造
+                直接點擊繪本剖面上的「牌樓、騎樓、前店或後住」熱點
               </span>
             </div>
 

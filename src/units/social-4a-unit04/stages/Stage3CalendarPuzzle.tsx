@@ -6,6 +6,7 @@ import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { CalendarTrack } from '../../../utils/socialUnit04Engine';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
+import { StorybookFrame } from '../../social-shared/StorybookFrame';
 import { DualTrackCalendarSvg } from '../components/CalendarVisuals';
 import { SOCIAL_UNIT04_STAGES } from '../data/stages';
 import {
@@ -226,7 +227,13 @@ export const Stage3CalendarPuzzle: React.FC<StageProps> = ({
       >
         {task.kind === 'calendar_sort' ? (
           <div className="space-y-2.5">
-            <div className="flex justify-center">
+            <div className="flex items-center justify-center gap-2.5">
+              <StorybookFrame
+                testId="soc4-s3-wheel-thumb"
+                assetKey="u4SeasonalWheel"
+                alt="家鄉四季節慶時鐘輪水彩繪本縮圖"
+                className="hidden sm:block w-[138px] h-[78px] rounded-2xl border-2 border-indigo-200 shadow-xs shrink-0"
+              />
               <DualTrackCalendarSvg />
             </div>
 
@@ -293,17 +300,26 @@ export const Stage3CalendarPuzzle: React.FC<StageProps> = ({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="bg-indigo-50/90 border-2 border-indigo-200 rounded-2xl p-3.5 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 text-xs font-black bg-indigo-700 text-white px-3 py-0.5 rounded-full">
-                  <Globe2 className="w-3.5 h-3.5" />
-                  <span>{task.badgeLabel}</span>
-                </span>
-                <span className="text-sm font-black text-indigo-950">{task.title}</span>
+            <div className="bg-indigo-50/90 border-2 border-indigo-200 rounded-2xl p-3 flex flex-col sm:flex-row items-center gap-4">
+              <StorybookFrame
+                testId="soc4-s3-festival-art"
+                assetKey="u4MulticulturalFestivals"
+                alt="新住民奧黛與星星燈籠、原住民族共舞與孩子獻花感恩長輩的多元文化節日水彩插畫"
+                caption="台灣多元族群共融與感恩節日"
+                className="w-[224px] xl:w-[276px] aspect-video rounded-2xl border-2 border-indigo-300 shadow-xs shrink-0"
+              />
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black bg-indigo-700 text-white px-3 py-0.5 rounded-full">
+                    <Globe2 className="w-3.5 h-3.5" />
+                    <span>{task.badgeLabel}</span>
+                  </span>
+                  <span className="text-sm font-black text-indigo-950">{task.title}</span>
+                </div>
+                <p className="text-base lg:text-lg font-black text-slate-900 leading-snug">
+                  {task.story}
+                </p>
               </div>
-              <p className="text-base lg:text-lg font-black text-slate-900 leading-snug">
-                {task.story}
-              </p>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5">

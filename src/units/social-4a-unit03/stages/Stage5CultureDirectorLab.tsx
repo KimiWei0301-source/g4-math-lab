@@ -33,6 +33,7 @@ import {
   type MayorProposalId,
 } from '../../../utils/socialUnit03Engine';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
+import { StorybookFrame, type StorybookTone } from '../../social-shared/StorybookFrame';
 import { GuideMythSvg, TownHallMeterSvg } from '../components/HeritageVisuals';
 import { SOCIAL_UNIT03_STAGES } from '../data/stages';
 import {
@@ -597,15 +598,22 @@ export const Stage5CultureDirectorLab: React.FC<StageProps> = ({
             className="w-full max-w-5xl bg-white rounded-3xl border-2 border-amber-300 p-3.5 shadow-sm space-y-2.5"
           >
             {/* 線索列 */}
-            <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl px-3.5 py-2 flex items-center gap-2 flex-wrap">
-              {round.classicTask.task.clues.map((clue) => (
-                <span
-                  key={clue.predicateKey}
-                  className="text-xs lg:text-sm font-black bg-white text-amber-950 border border-amber-300 px-3 py-1 rounded-xl"
-                >
-                  {clue.text}
-                </span>
-              ))}
+            <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap min-w-0">
+                {round.classicTask.task.clues.map((clue) => (
+                  <span
+                    key={clue.predicateKey}
+                    className="text-xs lg:text-sm font-black bg-white text-amber-950 border border-amber-300 px-3 py-1 rounded-xl"
+                  >
+                    {clue.text}
+                  </span>
+                ))}
+              </div>
+              <StorybookFrame
+                assetKey="u3OldStreetCrossSection"
+                alt="老街街屋與廟口小徽章"
+                className="hidden md:block w-[68px] h-[38px] rounded-lg border border-amber-400 shrink-0"
+              />
             </div>
 
             {/* 4 張家鄉區域卡（2x2 格網） */}
@@ -789,23 +797,48 @@ export const Stage5CultureDirectorLab: React.FC<StageProps> = ({
                 })}
               </div>
 
-              {/* 右側：鎮民大會表決儀表（按下表決前絕不顯示加總） */}
-              <div className="flex flex-col items-center gap-2 shrink-0">
+              {/* 右側：老街活化願景繪本（提交表決前維持待機中性濾鏡）＋表決儀表 */}
+              <div className="flex flex-col items-center gap-1.5 shrink-0">
+                {(() => {
+                  const visionTone: StorybookTone = !mayorEval
+                    ? 'neutral'
+                    : mayorEval.isValid
+                      ? 'bright'
+                      : 'muted';
+                  return (
+                    <StorybookFrame
+                      testId="soc3-s5-mayor-vision"
+                      assetKey="u3OldStreetRevival"
+                      alt="老街活化共生市集與紅磚牌樓願景水彩插畫"
+                      tone={visionTone}
+                      caption={
+                        !mayorEval
+                          ? '老街願景：等待表決'
+                          : mayorEval.isValid
+                            ? '暖陽再生・文化活力雙贏'
+                            : '願景未達標・調整提案'
+                      }
+                      className="w-[220px] h-[108px] xl:h-[124px] rounded-2xl border-2 border-amber-300 shadow-xs"
+                    />
+                  );
+                })()}
+
                 <TownHallMeterSvg
                   isValid={mayorEval ? mayorEval.isValid : null}
                   hitTrap={mayorEval?.hitHeritageTrap}
+                  className="w-[220px] h-[78px] xl:h-[88px]"
                 />
 
                 {mayorEval ? (
                   <div
                     data-testid="soc3-s5-mayor-eval"
-                    className={`w-full rounded-2xl border-2 p-2.5 text-xs font-black space-y-1 ${
+                    className={`w-full rounded-2xl border-2 p-2 text-xs font-black space-y-0.5 ${
                       mayorEval.isValid
                         ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
                         : 'bg-amber-50 border-amber-400 text-amber-950'
                     }`}
                   >
-                    <div className="flex items-center gap-1 text-sm">
+                    <div className="flex items-center gap-1 text-xs xl:text-sm">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
                       <span>本次表決結算：</span>
                     </div>
@@ -822,7 +855,7 @@ export const Stage5CultureDirectorLab: React.FC<StageProps> = ({
                 ) : (
                   <div
                     data-testid="soc3-s5-mayor-standby"
-                    className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-2.5 text-xs font-bold text-slate-600 leading-snug"
+                    className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-2 text-xs font-bold text-slate-600 leading-snug"
                   >
                     先自己加總所選提案的預算與分數，按下「提交鎮民大會表決」才會公布檢核結果喔！（有多種成功搭配）
                   </div>

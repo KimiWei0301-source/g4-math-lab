@@ -2,7 +2,8 @@ import React from 'react';
 import { CheckCircle2, ChevronRight, Landmark } from 'lucide-react';
 import { useProgress } from '../../storage/ProgressContext';
 import type { UnitManifest } from '../../types/unit';
-import { HeritageEmblemGraphic, SocialBadges } from './components/SocialBadges';
+import { StorybookFrame } from '../social-shared/StorybookFrame';
+import { SocialBadges } from './components/SocialBadges';
 
 export interface SocialUnit03HubProps {
   unit: UnitManifest;
@@ -27,7 +28,7 @@ export const SocialUnit03Hub: React.FC<SocialUnit03HubProps> = ({ unit, onSelect
     >
       {/* 家鄉文化館橫幅 */}
       <section className="bg-slate-900 text-white rounded-3xl px-6 py-3 border-2 border-orange-500/80 flex items-center justify-between gap-6">
-        <div className="space-y-0.5">
+        <div className="min-w-0 space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="text-xs font-black bg-orange-600 text-white px-2.5 py-0.5 rounded-md">
               {unit.gradeLabel}・{unit.unitCode}《{unit.title}》
@@ -41,8 +42,13 @@ export const SocialUnit03Hub: React.FC<SocialUnit03HubProps> = ({ unit, onSelect
           <p className="text-sm xl:text-base text-slate-200/95 font-medium max-w-4xl">{unit.description}</p>
         </div>
 
-        <div className="hidden sm:flex flex-col items-end shrink-0">
-          <HeritageEmblemGraphic className="w-16 h-16" />
+        <div className="hidden md:flex items-center shrink-0">
+          <StorybookFrame
+            testId="soc3-hub-hero-art"
+            assetKey="u3OldStreetRevival"
+            alt="紅磚巴洛克立面、傳統工坊與親子漫步的老街活化共生水彩繪本插畫"
+            className="w-[148px] xl:w-[172px] aspect-video rounded-2xl border-2 border-amber-300/85 shadow-[0_0_20px_rgba(251,146,60,0.35)]"
+          />
         </div>
       </section>
 

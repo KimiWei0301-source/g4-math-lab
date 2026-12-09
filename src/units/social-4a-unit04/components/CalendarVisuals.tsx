@@ -5,14 +5,16 @@ import type { EditorMythKind, SeasonSceneKind } from '../utils/socialUnit04Gener
 
 export interface ClockRhythmCompareSvgProps {
   focusHighlight: 'daylight' | 'night_active' | 'schedule';
+  className?: string;
 }
 
 export const ClockRhythmCompareSvg: React.FC<ClockRhythmCompareSvgProps> = ({
   focusHighlight,
+  className = 'w-full max-w-[430px] h-[215px]',
 }) => (
   <svg
     viewBox="0 0 430 215"
-    className="w-full max-w-[430px] h-[215px] rounded-2xl bg-slate-50 border-2 border-rose-300 overflow-hidden shrink-0"
+    className={`${className} rounded-2xl bg-slate-50 border-2 border-rose-300 overflow-hidden shrink-0`}
     role="img"
     aria-label="古今 24 小時作息圓盤對照圖"
   >
@@ -334,15 +336,17 @@ export interface CommitteeReviewMeterSvgProps {
   /** null 表示尚未提交文化委員會審查 */
   isValid: boolean | null;
   hitTrap?: boolean;
+  className?: string;
 }
 
 export const CommitteeReviewMeterSvg: React.FC<CommitteeReviewMeterSvgProps> = ({
   isValid,
   hitTrap = false,
+  className = 'w-[220px] h-[90px]',
 }) => (
   <svg
     viewBox="0 0 220 90"
-    className="w-[220px] h-[90px] rounded-2xl border-2 border-slate-300 overflow-hidden shrink-0"
+    className={`${className} rounded-2xl border-2 border-slate-300 overflow-hidden shrink-0`}
     role="img"
     aria-label="文化委員會審查儀表"
   >
