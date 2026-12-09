@@ -2,7 +2,7 @@ import React from 'react';
 import { CheckCircle2, ChevronRight, Sparkles } from 'lucide-react';
 import { useProgress } from '../../storage/ProgressContext';
 import type { UnitManifest } from '../../types/unit';
-import { LightTempleEmblemGraphic, ScienceBadges } from './components/ScienceBadges';
+import { ScienceBadges, ScienceUnit03HeroSvg } from './components/ScienceBadges';
 
 export interface ScienceUnit03HubProps {
   unit: UnitManifest;
@@ -27,7 +27,7 @@ export const ScienceUnit03Hub: React.FC<ScienceUnit03HubProps> = ({ unit, onSele
     >
       {/* 光能基地橫幅 */}
       <section className="bg-slate-900 text-white rounded-3xl px-6 py-3 border-2 border-teal-500/80 flex items-center justify-between gap-6">
-        <div className="space-y-0.5">
+        <div className="min-w-0 space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="text-xs font-black bg-teal-400 text-slate-950 px-2.5 py-0.5 rounded-md">
               {unit.gradeLabel}・{unit.unitCode}《{unit.title}》
@@ -41,8 +41,8 @@ export const ScienceUnit03Hub: React.FC<ScienceUnit03HubProps> = ({ unit, onSele
           <p className="text-sm xl:text-base text-slate-200/95 font-medium max-w-4xl">{unit.description}</p>
         </div>
 
-        <div className="hidden sm:flex flex-col items-end shrink-0">
-          <LightTempleEmblemGraphic className="w-16 h-16" />
+        <div className="hidden md:flex items-center shrink-0">
+          <ScienceUnit03HeroSvg className="w-[260px] lg:w-[290px] xl:w-[340px] h-[78px] xl:h-[86px]" />
         </div>
       </section>
 

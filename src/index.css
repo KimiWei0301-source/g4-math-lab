@@ -128,10 +128,45 @@
   animation: atlas-ring-pulse 1.9s ease-out infinite;
 }
 
+@keyframes sci-heat-ripple {
+  0% { opacity: 0.85; transform: scale(0.96); }
+  55% { opacity: 0.32; transform: scale(1.06); }
+  100% { opacity: 0.85; transform: scale(0.96); }
+}
+
+@keyframes sci-crystal-halo {
+  0%, 100% { opacity: 0.72; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+@keyframes sci-energy-shimmer {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.92; }
+}
+
+.sci-heat-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sci-heat-ripple 1.4s ease-in-out infinite;
+}
+
+.sci-crystal-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sci-crystal-halo 1.8s ease-in-out infinite;
+}
+
+.sci-energy-shimmer {
+  animation: sci-energy-shimmer 2.1s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .atlas-beam-flow,
   .atlas-glow-pulse,
-  .atlas-pin-pulse {
+  .atlas-pin-pulse,
+  .sci-heat-ripple,
+  .sci-crystal-halo,
+  .sci-energy-shimmer {
     animation: none;
   }
 }

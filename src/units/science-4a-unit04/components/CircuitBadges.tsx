@@ -2,28 +2,95 @@ import React from 'react';
 import { Lock, Zap } from 'lucide-react';
 import type { StageMeta } from '../../../types/unit';
 
-/** 南一四上自然第 4 單元「球場照明與電路實驗桌」原創 SVG 主標章（電光藍＋亮黃燈泡電路迴路） */
+import {
+  Battery3D,
+  GlassBulb3D,
+  ScienceCircuitDefs,
+  useSvgPrefix,
+} from '../../science-shared/ScienceSvgPrimitives';
+
+/** 南一四上自然第 4 單元「球場照明與電路實驗桌」原創精繪 SVG 主標章（紅黑立體電池＋亮黃玻璃燈泡迴路） */
 export const CircuitLabEmblemGraphic: React.FC<{ className?: string }> = ({
   className = 'w-12 h-12',
-}) => (
-  <svg
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={className}
-    aria-hidden="true"
-  >
-    <rect x="5" y="5" width="54" height="54" rx="14" fill="#0F172A" stroke="#3B82F6" strokeWidth="3" />
-    {/* 迴路導線 */}
-    <rect x="14" y="20" width="36" height="28" rx="8" stroke="#60A5FA" strokeWidth="2.8" />
-    {/* 上方發亮小燈泡 */}
-    <circle cx="32" cy="20" r="9.5" fill="#FDE047" stroke="#FEF9C3" strokeWidth="2" />
-    <path d="M29 20L31.5 16.5L32.5 20.5L35 17" stroke="#B45309" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    {/* 下方電池符號 */}
-    <rect x="22" y="42" width="20" height="10" rx="3" fill="#2563EB" stroke="#93C5FD" strokeWidth="1.8" />
-    <rect x="42" y="44.5" width="3" height="5" rx="1" fill="#FDE047" />
-  </svg>
-);
+}) => {
+  const p = useSvgPrefix('sci4-emb');
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <ScienceCircuitDefs prefix={p} />
+      <rect x="4" y="4" width="56" height="56" rx="15" fill={`url(#${p}-darkroom)`} stroke="#60a5fa" strokeWidth="2.8" />
+      {/* 迴路導線 */}
+      <rect x="13" y="21" width="38" height="27" rx="8" stroke="#38bdf8" strokeWidth="3.2" />
+      {/* 上方發亮立體小燈泡 */}
+      <circle cx="32" cy="19" r="14" fill={`url(#${p}-glow-normal)`} />
+      <circle cx="32" cy="19" r="8.5" fill={`url(#${p}-bulb-normal)`} stroke="#fef9c3" strokeWidth="1.6" />
+      <path d="M29.2 21L31.2 16.5L32.8 20L34.8 16.5" stroke="#b45309" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="28" y="26.5" width="8" height="4" rx="1.2" fill={`url(#${p}-screw)`} />
+      {/* 下方紅黑立體電池 */}
+      <rect x="19" y="41" width="23" height="11" rx="3" fill={`url(#${p}-batt-dark)`} stroke="#94a3b8" strokeWidth="1.3" />
+      <rect x="34" y="41.6" width="7.4" height="9.8" rx="1.8" fill={`url(#${p}-batt-red)`} />
+      <rect x="42" y="44" width="3.5" height="5" rx="1.2" fill={`url(#${p}-brass)`} />
+    </svg>
+  );
+};
+
+/** 自然 U4 大廳橫幅精繪微景主視覺（球場夜間聚光燈塔 ＋ 發光木紋電路實驗桌） */
+export const ScienceUnit04HeroSvg: React.FC<{ className?: string }> = ({
+  className = 'w-[280px] xl:w-[340px] h-[86px]',
+}) => {
+  const p = useSvgPrefix('sci4-hero');
+  return (
+    <svg viewBox="0 0 340 88" className={className} aria-hidden="true">
+      <ScienceCircuitDefs prefix={p} />
+      <defs>
+        <linearGradient id={`${p}-turf`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#10b981" />
+          <stop offset="100%" stopColor="#064e3b" />
+        </linearGradient>
+        <linearGradient id={`${p}-spot`} x1="0.5" y1="0" x2="0.5" y2="1">
+          <stop offset="0%" stopColor="#fef9c3" stopOpacity="0.46" />
+          <stop offset="100%" stopColor="#fde047" stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="336" height="84" rx="16" fill={`url(#${p}-darkroom)`} stroke="#60a5fa" strokeOpacity="0.55" strokeWidth="1.6" />
+
+      {/* 左側：夜間球場雙聚光燈塔 */}
+      <polygon points="38,24 10,80 96,80 50,24" fill={`url(#${p}-spot)`} />
+      <polygon points="132,24 88,80 172,80 144,24" fill={`url(#${p}-spot)`} />
+      <path d="M 8 68 Q 92 54 176 68 V 82 Q 176 84 172 84 H 12 Q 8 84 8 82 Z" fill={`url(#${p}-turf)`} />
+      <ellipse cx="92" cy="76" rx="46" ry="7" fill="#fef9c3" fillOpacity="0.22" />
+      {/* 雙燈塔桁架與燈盤 */}
+      {[42, 138].map((tx) => (
+        <g key={tx}>
+          <line x1={tx - 5} y1="68" x2={tx - 2} y2="25" stroke="#94a3b8" strokeWidth="2.2" />
+          <line x1={tx + 5} y1="68" x2={tx + 2} y2="25" stroke="#94a3b8" strokeWidth="2.2" />
+          <line x1={tx - 4} y1="54" x2={tx + 4} y2="44" stroke="#64748b" strokeWidth="1.3" />
+          <line x1={tx + 4} y1="54" x2={tx - 4} y2="44" stroke="#64748b" strokeWidth="1.3" />
+          <rect x={tx - 15} y="14" width="30" height="12" rx="3.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.3" />
+          {[-9, -3, 3, 9].map((dx) => (
+            <circle key={dx} cx={tx + dx} cy="20" r="2.2" fill="#fef9c3" className="atlas-glow-pulse" />
+          ))}
+        </g>
+      ))}
+
+      {/* 分隔線 */}
+      <line x1="186" y1="14" x2="186" y2="74" stroke="#60a5fa" strokeOpacity="0.3" strokeDasharray="3 4" />
+
+      {/* 右側：迷你發光木紋電路實驗桌 */}
+      <rect x="196" y="10" width="134" height="68" rx="11" fill={`url(#${p}-wood-bench)`} stroke="#92400e" strokeWidth="1.4" />
+      <path d="M 254 45 H 294 V 38" fill="none" stroke="#f87171" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M 210 53 V 64 H 302 V 45" fill="none" stroke="#60a5fa" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M 254 45 H 294 V 38" fill="none" stroke="#fef08a" strokeWidth="1.4" strokeDasharray="4 5" className="atlas-beam-flow" />
+      <Battery3D prefix={p} x={208} y={35} width={44} height={22} fontSize={10} />
+      <GlassBulb3D prefix={p} cx={300} cy={31} radius={10} brightness="bright" />
+    </svg>
+  );
+};
 
 const CircuitBadgeGraphic: React.FC<{ stageNumber: number; accentColor: string }> = ({
   stageNumber,

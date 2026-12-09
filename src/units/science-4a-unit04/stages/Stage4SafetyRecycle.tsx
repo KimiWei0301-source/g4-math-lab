@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, BatteryCharging, Check, Recycle } from 'lucide-react';
+import { ArrowRight, Check, Recycle } from 'lucide-react';
 import { MissionCard } from '../../../components/MissionCard';
 import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
-import { SafetyInspectionMeterSvg } from '../components/CircuitVisuals';
+import { RecycleItemSvg, SafetyInspectionMeterSvg } from '../components/CircuitVisuals';
 import { SCIENCE_UNIT04_STAGES } from '../data/stages';
 import {
   generateScienceUnit04Stage4Round,
@@ -245,8 +245,8 @@ export const Stage4SafetyRecycle: React.FC<StageProps> = ({
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-base lg:text-lg font-black text-slate-900 flex items-center gap-1.5">
-                        <BatteryCharging className="w-5 h-5 text-emerald-600" />
+                      <h3 className="text-base lg:text-lg font-black text-slate-900 flex items-center gap-2">
+                        <RecycleItemSvg itemId={item.id} className="w-11 h-9 shrink-0" />
                         {item.name}
                       </h3>
                       {isWrong && (
@@ -327,7 +327,7 @@ export const Stage4SafetyRecycle: React.FC<StageProps> = ({
             </div>
 
             <div className="shrink-0 flex flex-col items-center gap-1.5">
-              <SafetyInspectionMeterSvg safetyScore={safetyScore} />
+              <SafetyInspectionMeterSvg safetyScore={safetyScore} scenarioId={task.id} />
               <span className="text-xs font-extrabold text-slate-600">
                 送出巡檢後確認安全燈號
               </span>

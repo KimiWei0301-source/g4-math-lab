@@ -41,6 +41,7 @@ import {
 } from '../../../utils/lightOpticsEngine';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
 import {
+  EnergySourceSvg,
   MysteryBoxSvg,
   MythIllustrationSvg,
   ShadowBenchSvg,
@@ -755,31 +756,34 @@ export const Stage5ScientistLogicLab: React.FC<StageProps> = ({
                         : 'bg-slate-100 border-slate-300'
                     }`}
                   >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-base font-black text-slate-900">{fac.name}</span>
-                        <span
-                          className={`text-[11px] font-black px-2 py-0.5 rounded-full ${
-                            fac.isRenewable
-                              ? 'bg-emerald-200 text-emerald-950'
-                              : 'bg-slate-300 text-slate-900'
-                          }`}
-                        >
-                          {fac.isRenewable ? '再生能源' : '非再生'}
-                        </span>
-                        <span
-                          className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
-                            fac.nightCapable
-                              ? 'bg-sky-100 text-sky-900'
-                              : 'bg-amber-200 text-amber-950'
-                          }`}
-                        >
-                          {fac.nightCapable ? '日夜皆可' : '僅白天發電'}
-                        </span>
-                      </div>
-                      <div className="text-xs lg:text-sm font-bold text-slate-700">
-                        每座發電 <strong className="text-slate-950">{fac.powerPerUnit}</strong> 格 ｜ 每座碳排{' '}
-                        <strong className="text-slate-950">{fac.carbonPerUnit}</strong>（上限 {fac.maxCount} 座）
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <EnergySourceSvg energyId={fac.id} className="w-11 h-9 shrink-0" />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-base font-black text-slate-900">{fac.name}</span>
+                          <span
+                            className={`text-[11px] font-black px-2 py-0.5 rounded-full ${
+                              fac.isRenewable
+                                ? 'bg-emerald-200 text-emerald-950'
+                                : 'bg-slate-300 text-slate-900'
+                            }`}
+                          >
+                            {fac.isRenewable ? '再生能源' : '非再生'}
+                          </span>
+                          <span
+                            className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
+                              fac.nightCapable
+                                ? 'bg-sky-100 text-sky-900'
+                                : 'bg-amber-200 text-amber-950'
+                            }`}
+                          >
+                            {fac.nightCapable ? '日夜皆可' : '僅白天發電'}
+                          </span>
+                        </div>
+                        <div className="text-xs lg:text-sm font-bold text-slate-700">
+                          每座發電 <strong className="text-slate-950">{fac.powerPerUnit}</strong> 格 ｜ 每座碳排{' '}
+                          <strong className="text-slate-950">{fac.carbonPerUnit}</strong>（上限 {fac.maxCount} 座）
+                        </div>
                       </div>
                     </div>
 

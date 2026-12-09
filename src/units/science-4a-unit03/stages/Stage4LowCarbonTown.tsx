@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Leaf, Wind } from 'lucide-react';
+import { ArrowRight, Check, Leaf } from 'lucide-react';
 import { MissionCard } from '../../../components/MissionCard';
 import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
-import { LowCarbonTownMeterSvg } from '../components/OpticsVisuals';
+import { EnergySourceSvg, LowCarbonTownMeterSvg } from '../components/OpticsVisuals';
 import { SCIENCE_UNIT03_STAGES } from '../data/stages';
 import {
   generateScienceStage4Round,
@@ -247,8 +247,8 @@ export const Stage4LowCarbonTown: React.FC<StageProps> = ({
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-lg font-black text-slate-900 flex items-center gap-1.5">
-                        <Wind className="w-5 h-5 text-teal-600" />
+                      <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                        <EnergySourceSvg energyId={item.id} className="w-12 h-10 shrink-0" />
                         {item.name}
                       </h3>
                       {isWrong && (
