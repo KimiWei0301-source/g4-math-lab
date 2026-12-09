@@ -23,7 +23,7 @@ export const SocialUnit04Hub: React.FC<SocialUnit04HubProps> = ({ unit, onSelect
   return (
     <div
       data-testid="soc-unit04-hub-root"
-      className="w-full max-w-6xl mx-auto flex flex-col justify-between gap-2.5 h-full"
+      className="w-full max-w-[1440px] mx-auto flex flex-col justify-between gap-2.5 h-full"
     >
       {/* 時空行事曆策展室橫幅 */}
       <section className="bg-slate-900 text-white rounded-3xl px-6 py-3 border-2 border-rose-500/80 flex items-center justify-between gap-6">
@@ -38,7 +38,7 @@ export const SocialUnit04Hub: React.FC<SocialUnit04HubProps> = ({ unit, onSelect
             </span>
           </div>
           <h2 className="text-2xl lg:text-3xl font-black tracking-tight">{unit.themeTitle}</h2>
-          <p className="text-sm text-slate-200/95 font-medium max-w-2xl">{unit.description}</p>
+          <p className="text-sm xl:text-base text-slate-200/95 font-medium max-w-4xl">{unit.description}</p>
         </div>
 
         <div className="hidden sm:flex flex-col items-end shrink-0">
@@ -87,10 +87,10 @@ export const SocialUnit04Hub: React.FC<SocialUnit04HubProps> = ({ unit, onSelect
                   )}
                 </div>
 
-                <h3 className="text-lg lg:text-xl font-black text-slate-900 group-hover:text-rose-800 transition-colors">
+                <h3 className="text-lg lg:text-xl xl:text-2xl font-black text-slate-900 group-hover:text-rose-800 transition-colors">
                   {stage.title}
                 </h3>
-                <p className="text-sm font-bold text-slate-600 truncate">{stage.subtitle}</p>
+                <p className="text-sm xl:text-base font-bold text-slate-600 truncate">{stage.subtitle}</p>
               </div>
 
               <div

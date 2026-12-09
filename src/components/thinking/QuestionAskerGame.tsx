@@ -206,18 +206,18 @@ export function QuestionAskerGame<TPayload>({
         <div className="flex items-center justify-between gap-2 px-0.5 flex-wrap">
           <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`text-[11px] font-black px-2.5 py-0.5 rounded-full shrink-0 ${theme.badgeBg}`}
+              className={`text-xs xl:text-sm font-black px-2.5 py-0.5 rounded-full shrink-0 ${theme.badgeBg}`}
             >
               {question.themeBadge}
             </span>
-            <h2 className="text-xs xl:text-sm font-black text-slate-900 truncate">
+            <h2 className="text-sm xl:text-base font-black text-slate-900 truncate">
               {question.themeTitle}
             </h2>
           </div>
 
           <span
             data-testid="qa-eliminated-count"
-            className="text-[11px] xl:text-xs font-extrabold text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 tabular-nums-mono"
+            className="text-xs xl:text-sm font-extrabold text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 tabular-nums-mono"
           >
             已排除 {eliminatedIds.size} ∕ {question.candidates.length}
           </span>
@@ -244,7 +244,11 @@ export function QuestionAskerGame<TPayload>({
                 disabled={solved}
                 aria-pressed={isPicked}
                 onClick={() => onPickCandidate(cand.id)}
-                className={`touch-target ${candidateAction ? 'flex-1 min-w-0 px-1.5' : 'w-full px-2'} min-h-[48px] rounded-xl border-2 py-1 text-xs xl:text-sm font-black flex items-center justify-center gap-1 cursor-pointer disabled:cursor-default transition-colors duration-75 whitespace-nowrap ${
+                className={`touch-target ${
+                  candidateAction
+                    ? 'flex-1 min-w-0 px-1.5 text-xs xl:text-sm'
+                    : 'w-full px-2 text-xs lg:text-sm xl:text-base'
+                } min-h-[48px] rounded-xl border-2 py-1 font-black flex items-center justify-center gap-1 cursor-pointer disabled:cursor-default transition-colors duration-75 whitespace-nowrap ${
                   isWinner
                     ? 'bg-emerald-600 text-white border-emerald-700'
                     : isPicked
@@ -351,8 +355,8 @@ export function QuestionAskerGame<TPayload>({
           className={`rounded-xl border-2 px-3 py-2 flex items-center justify-between gap-2 shrink-0 ${theme.headerBg} ${theme.headerBorder}`}
         >
           <div className="flex items-center gap-1.5 min-w-0">
-            <MessageCircleQuestion className="w-4 h-4 text-amber-300 shrink-0" />
-            <span className="text-xs xl:text-sm font-black truncate">換你當發問者</span>
+            <MessageCircleQuestion className="w-4 h-4 xl:w-5 xl:h-5 text-amber-300 shrink-0" />
+            <span className="text-sm xl:text-base font-black truncate">換你當發問者</span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -373,7 +377,7 @@ export function QuestionAskerGame<TPayload>({
             </div>
             <span
               data-testid="qa-remaining"
-              className="text-xs font-black bg-white/15 text-amber-200 px-2 py-0.5 rounded-lg whitespace-nowrap tabular-nums-mono"
+              className="text-xs xl:text-sm font-black bg-white/15 text-amber-200 px-2.5 py-0.5 rounded-lg whitespace-nowrap tabular-nums-mono"
             >
               剩餘 {remaining} 問
             </span>
@@ -402,7 +406,7 @@ export function QuestionAskerGame<TPayload>({
                 type="button"
                 disabled={isDisabled}
                 onClick={() => onAskQuestion(prompt.id)}
-                className={`touch-target ${promptAction ? 'flex-1 min-w-0' : 'w-full'} min-h-[50px] xl:min-h-[58px] rounded-xl border-2 px-2.5 py-1.5 text-left flex items-center justify-between gap-2 transition-all ${
+                className={`touch-target ${promptAction ? 'flex-1 min-w-0' : 'w-full'} min-h-[50px] xl:min-h-[60px] rounded-xl border-2 px-2.5 xl:px-3 py-1.5 text-left flex items-center justify-between gap-2 transition-all ${
                   isAsked
                     ? record?.answer
                       ? 'bg-emerald-50 border-emerald-400 text-emerald-950 cursor-default'
@@ -414,7 +418,7 @@ export function QuestionAskerGame<TPayload>({
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`w-6 h-6 rounded-lg text-[11px] font-black flex items-center justify-center shrink-0 tabular-nums-mono ${
+                    className={`w-6 h-6 xl:w-7 xl:h-7 rounded-lg text-xs font-black flex items-center justify-center shrink-0 tabular-nums-mono ${
                       isAsked
                         ? record?.answer
                           ? 'bg-emerald-600 text-white'
@@ -426,7 +430,7 @@ export function QuestionAskerGame<TPayload>({
                   >
                     {idx + 1}
                   </span>
-                  <span className="text-xs xl:text-sm font-extrabold leading-snug min-w-0">
+                  <span className="text-xs lg:text-sm xl:text-base font-extrabold leading-snug min-w-0">
                     <ThinkingRichText
                       text={prompt.text}
                       segments={prompt.richSegments}
@@ -438,7 +442,7 @@ export function QuestionAskerGame<TPayload>({
                 {isAsked ? (
                   <span
                     data-testid={`qa-answer-badge-${idx}`}
-                    className={`text-xs font-black px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap ${
+                    className={`text-xs xl:text-sm font-black px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap ${
                       record?.answer
                         ? 'bg-emerald-600 text-white'
                         : 'bg-slate-700 text-white'
@@ -448,13 +452,13 @@ export function QuestionAskerGame<TPayload>({
                   </span>
                 ) : canAskMore ? (
                   <span
-                    className={`inline-flex items-center gap-1 text-[11px] font-black px-2 py-1 rounded-lg shrink-0 whitespace-nowrap ${theme.askTag}`}
+                    className={`inline-flex items-center gap-1 text-xs font-black px-2 py-1 rounded-lg shrink-0 whitespace-nowrap ${theme.askTag}`}
                   >
-                    <HelpCircle className="w-3 h-3" />
+                    <HelpCircle className="w-3.5 h-3.5" />
                     發問
                   </span>
                 ) : (
-                  <span className="text-[11px] font-bold text-slate-400 shrink-0 whitespace-nowrap">
+                  <span className="text-xs font-bold text-slate-400 shrink-0 whitespace-nowrap">
                     未問
                   </span>
                 )}
@@ -477,7 +481,7 @@ export function QuestionAskerGame<TPayload>({
         {/* 底部中性說明（預設零提示；破關後顯示真相總結） */}
         <div
           data-testid="qa-status-note"
-          className={`rounded-xl border px-3 py-1.5 text-[11px] xl:text-xs font-extrabold text-center shrink-0 ${
+          className={`rounded-xl border px-3 py-1.5 text-xs xl:text-sm font-extrabold text-center shrink-0 ${
             solved
               ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
               : 'bg-slate-50 border-slate-200 text-slate-600'

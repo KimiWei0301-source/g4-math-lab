@@ -141,11 +141,11 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
         className={`rounded-2xl border-2 px-4 py-2 flex items-center justify-between gap-3 flex-wrap ${theme.banner}`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center gap-1.5 text-xs font-black bg-amber-400 text-slate-950 px-2.5 py-1 rounded-xl shrink-0">
-            <Scale className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 text-xs xl:text-sm font-black bg-amber-400 text-slate-950 px-2.5 py-1 rounded-xl shrink-0">
+            <Scale className="w-3.5 h-3.5 xl:w-4 xl:h-4" />
             <span>{question.caseBadge}</span>
           </span>
-          <h2 className="text-sm xl:text-lg font-black leading-snug truncate">
+          <h2 className="text-base xl:text-xl font-black leading-snug truncate">
             {question.caseTitle}
           </h2>
         </div>
@@ -154,7 +154,7 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
           {renderCaseVisual && renderCaseVisual()}
           <span
             data-testid="cc-selected-count"
-            className="text-xs font-black bg-white/15 text-amber-200 px-2.5 py-1 rounded-lg whitespace-nowrap tabular-nums-mono"
+            className="text-xs xl:text-sm font-black bg-white/15 text-amber-200 px-2.5 py-1 rounded-lg whitespace-nowrap tabular-nums-mono"
           >
             已選 {selectedClueIds.length} ∕ 2 張線索
           </span>
@@ -164,13 +164,13 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
       {/* 第一步：4 張情境線索卡（A、B、C、D，2×2 格線） */}
       <section
         aria-label="四張情境線索卡"
-        className="bg-white rounded-2xl border-2 border-slate-300 p-2.5 xl:p-3 space-y-1.5"
+        className="bg-white rounded-2xl border-2 border-slate-300 p-2.5 xl:p-3.5 space-y-1.5"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs xl:text-sm font-black text-slate-900">
+          <h3 className="text-sm xl:text-base font-black text-slate-900">
             第一步｜點選出「互相打架、不可能同時成立」的 2 張線索卡
           </h3>
-          <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">
+          <span className="text-xs xl:text-sm font-bold text-slate-500 whitespace-nowrap">
             4 選 2（點第 3 張會自動換掉最早那張）
           </span>
         </div>
@@ -192,7 +192,7 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
                 disabled={solved}
                 aria-pressed={isSelected}
                 onClick={() => onToggleClue(clue.id)}
-                className={`touch-target ${clueAction ? 'flex-1 min-w-0' : 'w-full'} min-h-[68px] xl:min-h-[82px] rounded-xl border-2 px-3 py-2 text-left flex items-start gap-2.5 transition-all cursor-pointer disabled:cursor-default ${
+                className={`touch-target ${clueAction ? 'flex-1 min-w-0' : 'w-full'} min-h-[64px] xl:min-h-[82px] rounded-xl border-2 px-3 py-1.5 xl:py-2 text-left flex items-start gap-2.5 transition-all cursor-pointer disabled:cursor-default ${
                   isSolvedConflict
                     ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200 text-emerald-950'
                     : isSelected
@@ -201,7 +201,7 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
                 }`}
               >
                 <span
-                  className={`w-8 h-8 rounded-xl text-sm font-black flex items-center justify-center shrink-0 mt-0.5 ${
+                  className={`w-8 h-8 xl:w-9 xl:h-9 rounded-xl text-sm xl:text-base font-black flex items-center justify-center shrink-0 mt-0.5 ${
                     isSolvedConflict
                       ? 'bg-emerald-600 text-white'
                       : isSelected
@@ -214,26 +214,26 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
 
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-[11px] font-extrabold text-slate-600 truncate">
+                    <span className="text-xs xl:text-sm font-extrabold text-slate-600 truncate">
                       {clue.speaker ?? `線索 ${clue.code}`}
                     </span>
                     {isSolvedConflict ? (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-black bg-emerald-600 text-white px-2 py-0.5 rounded-full shrink-0">
+                      <span className="inline-flex items-center gap-0.5 text-[11px] font-black bg-emerald-600 text-white px-2 py-0.5 rounded-full shrink-0">
                         <Sparkles className="w-2.5 h-2.5" />
                         矛盾確認
                       </span>
                     ) : isSelected ? (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-black bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full shrink-0">
+                      <span className="inline-flex items-center gap-0.5 text-[11px] font-black bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full shrink-0">
                         <Check className="w-2.5 h-2.5 stroke-[3]" />
                         已選嫌疑卡
                       </span>
                     ) : clue.badgeText ? (
-                      <span className="text-[10px] font-bold bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded shrink-0">
+                      <span className="text-[11px] font-bold bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded shrink-0">
                         {clue.badgeText}
                       </span>
                     ) : null}
                   </div>
-                  <p className="text-xs xl:text-base font-bold text-slate-900 leading-snug">
+                  <p className="text-sm xl:text-lg font-bold text-slate-900 leading-snug">
                     <ThinkingRichText
                       text={clue.text}
                       segments={clue.richSegments}
@@ -261,15 +261,15 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
       {/* 第二步：3 句白話理由（全程展開，避免點擊時畫面高度跳動） */}
       <section
         aria-label="矛盾理由三選一"
-        className="bg-white rounded-2xl border-2 border-slate-300 p-2.5 xl:p-3 space-y-1.5"
+        className="bg-white rounded-2xl border-2 border-slate-300 p-2.5 xl:p-3.5 space-y-1.5"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs xl:text-sm font-black text-slate-900">
+          <h3 className="text-sm xl:text-base font-black text-slate-900">
             第二步｜選出「為什麼這 2 張不能同時存在」的白話理由（三選一）
           </h3>
           {solved && (
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs font-black text-emerald-700 whitespace-nowrap">
+              <span className="text-xs xl:text-sm font-black text-emerald-700 whitespace-nowrap">
                 法庭宣判成立！
               </span>
               {renderSolvedAction?.()}
@@ -293,7 +293,7 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
                 disabled={solved}
                 aria-pressed={isSelected}
                 onClick={() => onSelectReason(reason.id)}
-                className={`touch-target w-full min-h-[48px] xl:min-h-[54px] rounded-xl border-2 px-3 py-1.5 text-left flex items-center gap-2.5 transition-all cursor-pointer disabled:cursor-default ${
+                className={`touch-target w-full min-h-[48px] xl:min-h-[56px] rounded-xl border-2 px-3 py-1.5 text-left flex items-center gap-2.5 transition-all cursor-pointer disabled:cursor-default ${
                   isSolvedCorrect
                     ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200 text-emerald-950'
                     : isSelected
@@ -302,7 +302,7 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
                 }`}
               >
                 <span
-                  className={`w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center shrink-0 tabular-nums-mono ${
+                  className={`w-7 h-7 xl:w-8 xl:h-8 rounded-lg text-xs xl:text-sm font-black flex items-center justify-center shrink-0 tabular-nums-mono ${
                     isSolvedCorrect
                       ? 'bg-emerald-600 text-white'
                       : isSelected
@@ -312,7 +312,7 @@ export const ContradictionCourtGame: React.FC<ContradictionCourtGameProps> = ({
                 >
                   {idx + 1}
                 </span>
-                <span className="text-xs xl:text-sm font-bold leading-snug">
+                <span className="text-sm xl:text-base font-bold leading-snug">
                   <ThinkingRichText
                     text={reason.text}
                     segments={reason.richSegments}

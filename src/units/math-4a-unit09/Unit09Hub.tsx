@@ -22,7 +22,7 @@ export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => 
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto flex flex-col justify-between gap-2.5 h-full">
+    <div className="w-full max-w-[1440px] mx-auto flex flex-col justify-between gap-2.5 h-full">
       {/* 單元主題橫幅 */}
       <section className="bg-slate-900 text-white rounded-3xl px-6 py-3 border-2 border-slate-800 flex items-center justify-between gap-6">
         <div className="space-y-0.5">
@@ -38,7 +38,7 @@ export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => 
           <h2 className="text-2xl lg:text-3xl font-black tracking-tight">
             {unit.themeTitle}
           </h2>
-          <p className="text-sm text-slate-300 font-medium max-w-2xl">
+          <p className="text-sm xl:text-base text-slate-300 font-medium max-w-4xl">
             {unit.description}
           </p>
         </div>
@@ -89,10 +89,10 @@ export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => 
                   )}
                 </div>
 
-                <h3 className="text-lg lg:text-xl font-black text-slate-900 group-hover:text-red-700 transition-colors">
+                <h3 className="text-lg lg:text-xl xl:text-2xl font-black text-slate-900 group-hover:text-red-700 transition-colors">
                   {stage.title}
                 </h3>
-                <p className="text-sm font-bold text-slate-600 truncate">{stage.subtitle}</p>
+                <p className="text-sm xl:text-base font-bold text-slate-600 truncate">{stage.subtitle}</p>
               </div>
 
               <div

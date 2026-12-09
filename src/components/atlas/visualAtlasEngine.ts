@@ -792,7 +792,7 @@ export const VISUAL_ATLAS_CATALOG: readonly VisualAtlasSpec[] = [
         id: 'phonics_magic_oe',
         order: 6,
         label: 'o ➔ o_e（魔法 e）',
-        sublabel: 'not➔note · hop➔hope',
+        sublabel: 'not ➔ note',
         locationLabel: '⑥ 黑板右側・自然發音魔法 e',
         memoryStory: '短母音 o（如 not、hop、hot）字尾加上不發音的靜音 e，就變成長母音 o_e（note、hope、home）！',
         examTip: '看到 note、hope、home 尾端有 e，都是長母音 o_e，不是短母音 o！',

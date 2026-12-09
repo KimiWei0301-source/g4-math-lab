@@ -27,7 +27,7 @@ export const EnglishUnit03Hub: React.FC<EnglishUnit03HubProps> = ({ unit, onSele
   return (
     <div
       data-testid="eng-unit03-hub-root"
-      className="w-full max-w-6xl mx-auto flex flex-col justify-between gap-2.5 h-full"
+      className="w-full max-w-[1440px] mx-auto flex flex-col justify-between gap-2.5 h-full"
     >
       {/* 靛藍英語偵探社橫幅 */}
       <section className="bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-3xl px-6 py-3 border-2 border-indigo-400 flex items-center justify-between gap-4 shadow-sm">
@@ -44,7 +44,7 @@ export const EnglishUnit03Hub: React.FC<EnglishUnit03HubProps> = ({ unit, onSele
           <h2 className="text-2xl lg:text-3xl font-black tracking-tight text-indigo-100">
             {unit.themeTitle}
           </h2>
-          <p className="text-sm text-indigo-100/90 font-medium max-w-2xl truncate">
+          <p className="text-sm xl:text-base text-indigo-100/90 font-medium truncate">
             {unit.description}
           </p>
         </div>
@@ -98,10 +98,10 @@ export const EnglishUnit03Hub: React.FC<EnglishUnit03HubProps> = ({ unit, onSele
                   )}
                 </div>
 
-                <h3 className="text-lg lg:text-xl font-black text-slate-900 group-hover:text-indigo-800 transition-colors">
+                <h3 className="text-lg lg:text-xl xl:text-2xl font-black text-slate-900 group-hover:text-indigo-800 transition-colors">
                   {stage.title}
                 </h3>
-                <p className="text-sm font-bold text-slate-600 truncate">{stage.subtitle}</p>
+                <p className="text-sm xl:text-base font-bold text-slate-600 truncate">{stage.subtitle}</p>
               </div>
 
               <div
