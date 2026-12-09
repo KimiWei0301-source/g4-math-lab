@@ -5,6 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
+import { StorybookFrame, type StorybookTone } from '../../social-shared/StorybookFrame';
 import { CommunityAirHarmonyMeterSvg } from '../components/HeritageVisuals';
 import { SOCIAL_UNIT03_STAGES } from '../data/stages';
 import {
@@ -241,10 +242,38 @@ export const Stage2EcoRespectAdvisor: React.FC<StageProps> = ({
           </div>
         </div>
 
-        {/* 右側：社區空氣品質與多元和諧度雙儀表 */}
-        <div className="flex flex-col items-center gap-2 shrink-0">
-          <CommunityAirHarmonyMeterSvg airScore={airScore} harmonyScore={harmonyScore} />
-          <div className="text-xs font-extrabold text-slate-600 text-center">
+        {/* 右側：廟口環保敬神繪本情境（送出前中性待機）＋雙儀表 */}
+        <div className="flex flex-col items-center gap-1.5 shrink-0">
+          {(() => {
+            const ready = airScore !== null && harmonyScore !== null;
+            const tone: StorybookTone = !ready
+              ? 'neutral'
+              : airScore >= 75 && harmonyScore >= 75
+                ? 'bright'
+                : 'muted';
+            return (
+              <StorybookFrame
+                testId="soc3-s2-scene-art"
+                assetKey="u3FaithTemple"
+                alt="廟口雙手合十、以鮮花白米敬神與鄰里交流的環保社區水彩插畫"
+                tone={tone}
+                caption={
+                  !ready
+                    ? '社區實景：等待顧問決策'
+                    : tone === 'bright'
+                      ? '暖陽清新・誠心與永續並行'
+                      : '空氣或和諧受影響・再調整方案'
+                }
+                className="w-[244px] aspect-video rounded-2xl border-2 border-teal-300 shadow-xs"
+              />
+            );
+          })()}
+          <CommunityAirHarmonyMeterSvg
+            airScore={airScore}
+            harmonyScore={harmonyScore}
+            className="w-full max-w-[244px] h-[168px] xl:h-[188px]"
+          />
+          <div className="text-[11px] font-extrabold text-slate-600 text-center">
             {airScore === null
               ? '點選方案並送出，即時查看社區變化！'
               : '雙指標皆達 75 分以上才算兼顧永續與尊重喔！'}

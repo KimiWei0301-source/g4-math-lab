@@ -2,7 +2,8 @@ import React from 'react';
 import { CalendarDays, CheckCircle2, ChevronRight } from 'lucide-react';
 import { useProgress } from '../../storage/ProgressContext';
 import type { UnitManifest } from '../../types/unit';
-import { CalendarBadges, CalendarCuratorEmblemGraphic } from './components/CalendarBadges';
+import { StorybookFrame } from '../social-shared/StorybookFrame';
+import { CalendarBadges } from './components/CalendarBadges';
 
 export interface SocialUnit04HubProps {
   unit: UnitManifest;
@@ -27,7 +28,7 @@ export const SocialUnit04Hub: React.FC<SocialUnit04HubProps> = ({ unit, onSelect
     >
       {/* 時空行事曆策展室橫幅 */}
       <section className="bg-slate-900 text-white rounded-3xl px-6 py-3 border-2 border-rose-500/80 flex items-center justify-between gap-6">
-        <div className="space-y-0.5">
+        <div className="min-w-0 space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="text-xs font-black bg-rose-700 text-white px-2.5 py-0.5 rounded-md">
               {unit.gradeLabel}・{unit.unitCode}《{unit.title}》
@@ -41,8 +42,13 @@ export const SocialUnit04Hub: React.FC<SocialUnit04HubProps> = ({ unit, onSelect
           <p className="text-sm xl:text-base text-slate-200/95 font-medium max-w-4xl">{unit.description}</p>
         </div>
 
-        <div className="hidden sm:flex flex-col items-end shrink-0">
-          <CalendarCuratorEmblemGraphic className="w-16 h-16" />
+        <div className="hidden md:flex items-center shrink-0">
+          <StorybookFrame
+            testId="soc4-hub-hero-art"
+            assetKey="u4PastPresentClock"
+            alt="左側傳統三合院梯田農耕與右側現代學校捷運夜間超商診所對比水彩繪本插畫"
+            className="w-[148px] xl:w-[172px] aspect-video rounded-2xl border-2 border-rose-300/85 shadow-[0_0_20px_rgba(244,63,94,0.35)]"
+          />
         </div>
       </section>
 

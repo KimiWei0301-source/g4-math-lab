@@ -33,6 +33,7 @@ import {
   type CalendarPlanEvalResult,
 } from '../../../utils/socialUnit04Engine';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
+import { StorybookFrame, type StorybookTone } from '../../social-shared/StorybookFrame';
 import { CommitteeReviewMeterSvg, EditorMythSvg } from '../components/CalendarVisuals';
 import { SOCIAL_UNIT04_STAGES } from '../data/stages';
 import {
@@ -596,15 +597,22 @@ export const Stage5CuratorLogicLab: React.FC<StageProps> = ({
             data-correct-card={round.classicTask.task.correctCardId}
             className="w-full max-w-5xl bg-white rounded-3xl border-2 border-rose-300 p-3.5 shadow-sm space-y-2.5"
           >
-            <div className="bg-rose-50 border-2 border-rose-200 rounded-2xl px-3.5 py-2 flex items-center gap-2 flex-wrap">
-              {round.classicTask.task.clues.map((clue) => (
-                <span
-                  key={clue.predicateKey}
-                  className="text-xs lg:text-sm font-black bg-white text-rose-950 border border-rose-300 px-3 py-1 rounded-xl"
-                >
-                  {clue.text}
-                </span>
-              ))}
+            <div className="bg-rose-50 border-2 border-rose-200 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap min-w-0">
+                {round.classicTask.task.clues.map((clue) => (
+                  <span
+                    key={clue.predicateKey}
+                    className="text-xs lg:text-sm font-black bg-white text-rose-950 border border-rose-300 px-3 py-1 rounded-xl"
+                  >
+                    {clue.text}
+                  </span>
+                ))}
+              </div>
+              <StorybookFrame
+                assetKey="u4SeasonalWheel"
+                alt="四季節慶時鐘輪小徽章"
+                className="hidden md:block w-[68px] h-[38px] rounded-lg border border-rose-300 shrink-0"
+              />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -788,23 +796,48 @@ export const Stage5CuratorLogicLab: React.FC<StageProps> = ({
                 })}
               </div>
 
-              {/* 右側：文化委員會審查儀表（按下提交前絕不顯示加總） */}
-              <div className="flex flex-col items-center gap-2 shrink-0">
+              {/* 右側：多元節慶月曆願景繪本（送審前維持待機中性濾鏡）＋審查儀表 */}
+              <div className="flex flex-col items-center gap-1.5 shrink-0">
+                {(() => {
+                  const visionTone: StorybookTone = !curatorEval
+                    ? 'neutral'
+                    : curatorEval.isValid
+                      ? 'bright'
+                      : 'muted';
+                  return (
+                    <StorybookFrame
+                      testId="soc4-s5-curator-vision"
+                      assetKey="u4MulticulturalFestivals"
+                      alt="多元文化族群共融慶典與感恩聚會願景水彩插畫"
+                      tone={visionTone}
+                      caption={
+                        !curatorEval
+                          ? '策展願景：等待送審'
+                          : curatorEval.isValid
+                            ? '繽紛共融・教育包容雙贏'
+                            : '願景未達標・調整活動'
+                      }
+                      className="w-[220px] h-[108px] xl:h-[124px] rounded-2xl border-2 border-rose-300 shadow-xs"
+                    />
+                  );
+                })()}
+
                 <CommitteeReviewMeterSvg
                   isValid={curatorEval ? curatorEval.isValid : null}
                   hitTrap={curatorEval?.hitCultureTrap}
+                  className="w-[220px] h-[78px] xl:h-[88px]"
                 />
 
                 {curatorEval ? (
                   <div
                     data-testid="soc4-s5-curator-eval"
-                    className={`w-full rounded-2xl border-2 p-2.5 text-xs font-black space-y-1 ${
+                    className={`w-full rounded-2xl border-2 p-2 text-xs font-black space-y-0.5 ${
                       curatorEval.isValid
                         ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
                         : 'bg-amber-50 border-amber-400 text-amber-950'
                     }`}
                   >
-                    <div className="flex items-center gap-1 text-sm">
+                    <div className="flex items-center gap-1 text-xs xl:text-sm">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
                       <span>本次審查結算：</span>
                     </div>
@@ -822,7 +855,7 @@ export const Stage5CuratorLogicLab: React.FC<StageProps> = ({
                 ) : (
                   <div
                     data-testid="soc4-s5-curator-standby"
-                    className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-2.5 text-xs font-bold text-slate-600 leading-snug"
+                    className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 p-2 text-xs font-bold text-slate-600 leading-snug"
                   >
                     先自己加總所選活動的預算與分數，按下「提交文化委員會審查」才會公布檢核結果喔！（有多種成功搭配）
                   </div>

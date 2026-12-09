@@ -5,7 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
-import { FestivalSeasonSceneSvg } from '../components/CalendarVisuals';
+import { StorybookFrame } from '../../social-shared/StorybookFrame';
 import { SOCIAL_UNIT04_STAGES } from '../data/stages';
 import {
   generateSocialU4Stage2Round,
@@ -182,11 +182,33 @@ export const Stage2FestivalCausality: React.FC<StageProps> = ({
         data-testid="soc4-stage2-board"
         data-group={task.group}
         data-festival={task.festivalId}
-        className="w-full max-w-4xl bg-white rounded-3xl border-2 border-teal-300 p-4 shadow-sm space-y-3"
+        className="w-full max-w-5xl bg-white rounded-3xl border-2 border-teal-300 p-4 shadow-sm space-y-3"
       >
-        {/* 上方：季節環境插圖＋情境檔案 */}
+        {/* 上方：復用圖鑑全景水彩繪本（依既顯露的族群題組呈現完整地圖或季節輪，絕不破梗） */}
         <div className="bg-teal-50/85 border-2 border-teal-200 rounded-2xl p-3 flex flex-col sm:flex-row items-center gap-4">
-          <FestivalSeasonSceneSvg scene={task.seasonScene} />
+          {(() => {
+            const seasonCaptions = {
+              spring_bloom: '冬盡春來・氣溫回暖草木新芽',
+              summer_sea: '春夏黑潮・海洋洄游生態',
+              summer_harvest: '盛夏陽光・作物成熟與保健',
+              autumn_moon: '秋夜月圓・收成感恩團圓時節',
+              mountain_ritual: '中央山林・部落祖靈與傳承',
+            } as const;
+            const isIndigenous = task.group === 'indigenous';
+            return (
+              <StorybookFrame
+                testId="soc4-s2-scene-art"
+                assetKey={isIndigenous ? 'u4IndigenousMap' : 'u4SeasonalWheel'}
+                alt={
+                  isIndigenous
+                    ? '直立朝正北的台灣原住民族歲時祭儀水彩繪本地圖'
+                    : '家鄉春夏秋冬四季節慶時鐘輪水彩繪本插畫'
+                }
+                caption={seasonCaptions[task.seasonScene]}
+                className="w-[228px] xl:w-[288px] aspect-video rounded-2xl border-2 border-teal-300 shadow-xs shrink-0"
+              />
+            );
+          })()}
 
           <div className="flex-1 space-y-1.5 min-w-0">
             <div className="flex items-center justify-between gap-2 flex-wrap">

@@ -6,6 +6,7 @@ import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { RhythmEra } from '../../../utils/socialUnit04Engine';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
+import { StorybookFrame } from '../../social-shared/StorybookFrame';
 import { ClockRhythmCompareSvg } from '../components/CalendarVisuals';
 import { SOCIAL_UNIT04_STAGES } from '../data/stages';
 import {
@@ -226,9 +227,19 @@ export const Stage1ClockCompare: React.FC<StageProps> = ({
       >
         {task.kind === 'clock_read' && (
           <div className="flex flex-col md:flex-row items-center gap-4">
-            <div className="flex flex-col items-center gap-1.5 shrink-0">
-              <ClockRhythmCompareSvg focusHighlight={task.focusHighlight} />
-              <span className="inline-flex items-center gap-1 text-xs font-black bg-rose-100 text-rose-950 border border-rose-300 px-3 py-0.5 rounded-full">
+            <div className="flex flex-col items-center gap-1.5 shrink-0 w-full md:w-[360px] xl:w-[430px]">
+              <StorybookFrame
+                testId="soc4-s1-panorama-art"
+                assetKey="u4PastPresentClock"
+                alt="左半部傳統農耕梯田三合院與右半部現代學校捷運夜間超商診所全景水彩插畫"
+                caption="左：早期農村日出而作 ↔ 右：現代 24 小時城鎮"
+                className="w-full h-[116px] xl:h-[154px] rounded-2xl border-2 border-rose-300 shadow-xs"
+              />
+              <ClockRhythmCompareSvg
+                focusHighlight={task.focusHighlight}
+                className="w-full h-[178px] xl:h-[212px]"
+              />
+              <span className="inline-flex items-center gap-1 text-[11px] font-black bg-rose-100 text-rose-950 border border-rose-300 px-3 py-0.5 rounded-full">
                 <Clock className="w-3.5 h-3.5 text-rose-800" />
                 <span>左盤看太陽天色・右盤看時鐘與燈火</span>
               </span>
@@ -268,17 +279,27 @@ export const Stage1ClockCompare: React.FC<StageProps> = ({
 
         {task.kind === 'night_shift' && (
           <div className="space-y-3">
-            <div className="bg-slate-900 text-white rounded-2xl p-4 space-y-2 border-2 border-sky-400/60">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 text-xs font-black bg-sky-400 text-slate-950 px-3 py-0.5 rounded-full">
-                  <MoonStar className="w-3.5 h-3.5" />
-                  <span>{task.workerBadge}</span>
-                </span>
-                <span className="text-sm font-black text-amber-300">{task.title}</span>
+            <div className="bg-slate-900 text-white rounded-2xl p-3.5 border-2 border-sky-400/60 flex flex-col sm:flex-row items-center gap-4">
+              <div className="flex-1 min-w-0 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black bg-sky-400 text-slate-950 px-3 py-0.5 rounded-full">
+                    <MoonStar className="w-3.5 h-3.5" />
+                    <span>{task.workerBadge}</span>
+                  </span>
+                  <span className="text-sm font-black text-amber-300">{task.title}</span>
+                </div>
+                <p className="text-base lg:text-lg font-bold text-slate-100 leading-snug">
+                  {task.story}
+                </p>
               </div>
-              <p className="text-base lg:text-lg font-bold text-slate-100 leading-snug">
-                {task.story}
-              </p>
+              <StorybookFrame
+                testId="soc4-s1-night-art"
+                assetKey="u4PastPresentClock"
+                alt="現代城鎮傍晚至夜間的捷運、亮燈超商與診所護理師水彩繪本場景"
+                objectPositionClass="object-right"
+                caption="現代夜間燈火與輪班守護"
+                className="w-[215px] xl:w-[260px] aspect-video rounded-xl border-2 border-sky-300/80 shrink-0"
+              />
             </div>
 
             <div className="grid grid-cols-1 gap-2.5">
@@ -313,7 +334,15 @@ export const Stage1ClockCompare: React.FC<StageProps> = ({
         )}
 
         {task.kind === 'rhythm_sort' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="space-y-2.5">
+            <StorybookFrame
+              testId="soc4-s1-sort-banner"
+              assetKey="u4PastPresentClock"
+              alt="早期傳統農村作息與現代多元城鎮作息對比橫幅水彩插畫"
+              caption="傳統農業作息（左） vs. 現代多元作息（右）"
+              className="w-full h-[58px] xl:h-[78px] rounded-2xl border-2 border-rose-200"
+            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {task.items.map((item) => {
               const picked = sortChoices[item.id];
               const isWrong = wrongIds.includes(item.id);
@@ -369,6 +398,7 @@ export const Stage1ClockCompare: React.FC<StageProps> = ({
                 </div>
               );
             })}
+            </div>
           </div>
         )}
       </div>

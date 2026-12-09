@@ -1,5 +1,6 @@
 import React from 'react';
 import type { StreetPartId } from '../../../utils/socialUnit03Engine';
+import { SOCIAL_STORYBOOK_ASSETS } from '../../social-shared/socialStorybookAssets';
 import type { GuideMythKind, MapSiteId } from '../utils/socialUnit03Generator';
 
 // ==================== 1. 關卡 2：社區空氣品質與多元和諧度雙儀表 SVG ====================
@@ -7,11 +8,13 @@ import type { GuideMythKind, MapSiteId } from '../utils/socialUnit03Generator';
 export interface CommunityAirHarmonyMeterSvgProps {
   airScore: number | null;
   harmonyScore: number | null;
+  className?: string;
 }
 
 export const CommunityAirHarmonyMeterSvg: React.FC<CommunityAirHarmonyMeterSvgProps> = ({
   airScore,
   harmonyScore,
+  className = 'w-full max-w-[250px] h-[196px]',
 }) => {
   const ready = airScore !== null && harmonyScore !== null;
   const airGood = ready && airScore >= 75;
@@ -21,7 +24,7 @@ export const CommunityAirHarmonyMeterSvg: React.FC<CommunityAirHarmonyMeterSvgPr
   return (
     <svg
       viewBox="0 0 250 205"
-      className="w-full max-w-[250px] h-[196px] rounded-2xl border-2 border-slate-300"
+      className={`${className} rounded-2xl border-2 border-slate-300`}
       role="img"
       aria-label="社區空氣品質與和諧度儀表"
     >
@@ -215,126 +218,85 @@ export interface StreetHouseAnatomyPanelProps {
   onSelectPart: (part: StreetPartId) => void;
 }
 
+interface AnatomyHotspotSpec {
+  id: StreetPartId;
+  buttonId: string;
+  label: string;
+  /** 百分比定位對齊 16:9 social-u3-oldstreet.jpg 建築構造並錯落避免 1024×768 重疊 */
+  leftPct: string;
+  topPct: string;
+}
+
+const STREET_ANATOMY_HOTSPOTS: readonly AnatomyHotspotSpec[] = [
+  { id: 'archway', buttonId: 'btn-anatomy-archway', label: '牌樓（立面）', leftPct: '13.5%', topPct: '16%' },
+  { id: 'arcade', buttonId: 'btn-anatomy-arcade', label: '騎樓（走廊）', leftPct: '13%', topPct: '79%' },
+  { id: 'front_shop', buttonId: 'btn-anatomy-front_shop', label: '前店（店面）', leftPct: '35.5%', topPct: '60%' },
+  { id: 'back_home', buttonId: 'btn-anatomy-back_home', label: '後住（住宅）', leftPct: '64.5%', topPct: '69%' },
+];
+
 export const StreetHouseAnatomyPanel: React.FC<StreetHouseAnatomyPanelProps> = ({
   selectedPart,
   locked = false,
   onSelectPart,
 }) => {
   const activeClass =
-    'bg-amber-400 text-slate-950 border-amber-900 shadow-[0_3px_0_#78350f] scale-[1.02]';
+    'bg-amber-400/95 text-slate-950 border-amber-950 ring-4 ring-amber-300/75 shadow-[0_3px_0_#78350f] scale-[1.03] z-20';
   const idleClass =
-    'bg-white/95 hover:bg-amber-100 text-slate-900 border-amber-700/80 shadow-sm';
+    'bg-white/82 hover:bg-amber-100/95 text-slate-950 border-amber-800/80 shadow-md z-10';
 
   return (
     <div
       data-testid="street-house-anatomy"
-      className="relative w-full max-w-[660px] h-[252px] rounded-2xl border-2 border-amber-800/70 bg-gradient-to-b from-sky-100 via-amber-50 to-stone-200 overflow-hidden select-none"
+      className="relative w-full max-w-[660px] xl:max-w-[780px] aspect-video rounded-2xl border-2 border-amber-800/75 bg-amber-50 overflow-hidden select-none shadow-sm"
     >
-      {/* 背景自繪老街長條街屋剖面 SVG（零 Tooltip） */}
-      <svg
-        viewBox="0 0 660 252"
-        className="w-full h-full pointer-events-none"
-        role="img"
-        aria-label="台灣傳統老街街屋剖面解剖圖"
-      >
-        {/* 天空太陽與陣雨意象（左上方） */}
-        <circle cx="52" cy="36" r="18" fill="#FBBF24" stroke="#FEF08A" strokeWidth="3" />
-        <line x1="86" y1="24" x2="78" y2="42" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" />
-        <line x1="100" y1="24" x2="92" y2="42" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" />
+      {/* 直接復用既有 16:9 台灣傳統老街街屋剖面繪本底圖（零 Tooltip、零重複圖檔） */}
+      <img
+        src={SOCIAL_STORYBOOK_ASSETS.u3OldStreetCrossSection}
+        alt="台灣傳統老街街屋剖面與廟埕廣場水彩繪本圖，由左至右呈現牌樓、騎樓、前店、採光天井、後宅與廟埕"
+        draggable={false}
+        className="block w-full h-full object-cover pointer-events-none"
+      />
 
-        {/* 街道柏油／石板路面 */}
-        <rect x="0" y="216" width="660" height="36" fill="#57534E" />
-        <text x="58" y="238" fill="#FEF3C7" fontSize="13" fontWeight="900" textAnchor="middle">
-          ← 熱鬧街道
-        </text>
-        <text x="545" y="238" fill="#E7E5E4" fontSize="12" fontWeight="800" textAnchor="middle">
-          越往街屋深處越安靜 →
-        </text>
+      {/* 底部極淡漸層提升方位提示條可讀性 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-slate-950/55 to-transparent"
+      />
+      <span className="pointer-events-none absolute bottom-1.5 left-3 text-[11px] font-black text-amber-50 drop-shadow-xs">
+        ← 熱鬧街道
+      </span>
+      <span className="pointer-events-none absolute bottom-1.5 right-3 text-[11px] font-black text-amber-50 drop-shadow-xs">
+        採光天井・後宅・廟埕廣場 →
+      </span>
 
-        {/* 1. 牌樓（立面山牆） */}
-        <path
-          d="M 118 76 Q 152 24 186 76 Z"
-          fill="#B45309"
-          stroke="#78350F"
-          strokeWidth="3"
-        />
-        <rect x="122" y="76" width="60" height="34" fill="#9A3412" stroke="#78350F" strokeWidth="2.5" />
-        <rect x="134" y="84" width="36" height="16" rx="3" fill="#FEF3C7" />
-
-        {/* 2. 騎樓（一樓臨街遮雨廊道） */}
-        <rect x="122" y="110" width="84" height="106" fill="#FDE68A" fillOpacity="0.65" stroke="#92400E" strokeWidth="2.5" />
-        {/* 騎樓紅磚柱與拱門 */}
-        <rect x="122" y="110" width="14" height="106" fill="#9A3412" />
-        <path d="M 136 144 Q 168 118 206 144" fill="none" stroke="#9A3412" strokeWidth="4" />
-
-        {/* 3. 前店（臨街店面） */}
-        <rect x="206" y="88" width="194" height="128" fill="#FFFBEB" stroke="#78350F" strokeWidth="3" />
-        <polygon points="186,88 400,88 386,62 198,62" fill="#9A3412" stroke="#78350F" strokeWidth="2.5" />
-        {/* 櫃檯與貨架意象 */}
-        <rect x="226" y="182" width="64" height="34" rx="4" fill="#D97706" stroke="#78350F" strokeWidth="2" />
-        <rect x="316" y="158" width="64" height="58" rx="4" fill="#FDE68A" stroke="#B45309" strokeWidth="2" />
-
-        {/* 4. 後住（後方家庭起居與天井） */}
-        <rect x="400" y="92" width="232" height="124" fill="#FEF3C7" stroke="#78350F" strokeWidth="3" />
-        <polygon points="400,92 638,92 622,66 414,66" fill="#7C2D12" stroke="#451A03" strokeWidth="2.5" />
-        {/* 天井採光線與起居桌椅意象 */}
-        <line x1="418" y1="92" x2="418" y2="216" stroke="#78350F" strokeWidth="2" strokeDasharray="5 4" />
-        <rect x="458" y="180" width="54" height="36" rx="4" fill="#A16207" />
-        <rect x="536" y="188" width="76" height="28" rx="6" fill="#0F766E" />
-      </svg>
-
-      {/* 四個直接對齊於建築構造上的 >= 48x48px 互動點擊按鈕 */}
-      <button
-        id="btn-anatomy-archway"
-        data-testid="soc3-s3-part-archway"
-        type="button"
-        disabled={locked}
-        onClick={() => onSelectPart('archway')}
-        className={`touch-target absolute top-3 left-[112px] px-3 py-2 rounded-2xl border-2 font-black text-sm cursor-pointer transition-transform ${
-          selectedPart === 'archway' ? activeClass : idleClass
-        }`}
-      >
-        牌樓（立面）
-      </button>
-
-      <button
-        id="btn-anatomy-arcade"
-        data-testid="soc3-s3-part-arcade"
-        type="button"
-        disabled={locked}
-        onClick={() => onSelectPart('arcade')}
-        className={`touch-target absolute bottom-11 left-[112px] px-3 py-2 rounded-2xl border-2 font-black text-sm cursor-pointer transition-transform ${
-          selectedPart === 'arcade' ? activeClass : idleClass
-        }`}
-      >
-        騎樓（走廊）
-      </button>
-
-      <button
-        id="btn-anatomy-front_shop"
-        data-testid="soc3-s3-part-front_shop"
-        type="button"
-        disabled={locked}
-        onClick={() => onSelectPart('front_shop')}
-        className={`touch-target absolute top-[104px] left-[242px] px-4 py-2 rounded-2xl border-2 font-black text-sm cursor-pointer transition-transform ${
-          selectedPart === 'front_shop' ? activeClass : idleClass
-        }`}
-      >
-        前店（店面）
-      </button>
-
-      <button
-        id="btn-anatomy-back_home"
-        data-testid="soc3-s3-part-back_home"
-        type="button"
-        disabled={locked}
-        onClick={() => onSelectPart('back_home')}
-        className={`touch-target absolute top-[104px] left-[456px] px-4 py-2 rounded-2xl border-2 font-black text-sm cursor-pointer transition-transform ${
-          selectedPart === 'back_home' ? activeClass : idleClass
-        }`}
-      >
-        後住（住宅）
-      </button>
+      {/* 四個對齊建築構造上的毛玻璃透明互動按鈕（嚴格 >= 48×48px、零破梗） */}
+      {STREET_ANATOMY_HOTSPOTS.map((spot) => {
+        const isSelected = selectedPart === spot.id;
+        return (
+          <button
+            key={spot.id}
+            id={spot.buttonId}
+            data-testid={`soc3-s3-part-${spot.id}`}
+            type="button"
+            disabled={locked}
+            onClick={() => onSelectPart(spot.id)}
+            style={{ left: spot.leftPct, top: spot.topPct }}
+            className={`touch-target -translate-x-1/2 -translate-y-1/2 absolute backdrop-blur-sm px-2.5 xl:px-3.5 py-2 rounded-2xl border-2 font-black text-xs xl:text-sm whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer motion-safe:transition-all ${
+              isSelected ? activeClass : idleClass
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`w-2.5 h-2.5 rounded-full shrink-0 border ${
+                isSelected
+                  ? 'bg-amber-950 border-white'
+                  : 'bg-amber-600 border-amber-950/60'
+              }`}
+            />
+            <span>{spot.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 };
@@ -406,16 +368,18 @@ export interface TownHallMeterSvgProps {
   isValid: boolean | null;
   hitTrap?: boolean;
   label?: string;
+  className?: string;
 }
 
 export const TownHallMeterSvg: React.FC<TownHallMeterSvgProps> = ({
   isValid,
   hitTrap = false,
   label,
+  className = 'w-[220px] h-[90px]',
 }) => (
   <svg
     viewBox="0 0 220 90"
-    className="w-[220px] h-[90px] rounded-2xl border-2 border-slate-300 overflow-hidden shrink-0"
+    className={`${className} rounded-2xl border-2 border-slate-300 overflow-hidden shrink-0`}
     role="img"
     aria-label="鎮民大會滿意度儀表"
   >
