@@ -109,7 +109,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       className="min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex flex-col bg-slate-100 select-none"
     >
       {/* 頂部全站導覽列 */}
-      <header className="h-[68px] shrink-0 bg-slate-900 text-white px-3 lg:px-4 xl:px-5 flex items-center justify-between gap-2 border-b-2 border-slate-800">
+      <header className="h-[68px] shrink-0 bg-slate-900 text-white px-3 lg:px-4 xl:px-6 flex items-center justify-between gap-2 border-b-2 border-slate-800">
         <div className="flex items-center gap-2 min-w-0">
           {currentEntry ? (
             <button
@@ -117,9 +117,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               data-testid="btn-back-lobby"
               type="button"
               onClick={onBackToLobby}
-              className="touch-target px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
+              className="touch-target px-3 xl:px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm xl:text-base font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 xl:w-5 xl:h-5" />
               <span>學習大廳</span>
             </button>
           ) : (
@@ -129,10 +129,10 @@ export const HomePage: React.FC<HomePageProps> = ({
           )}
 
           <div className="min-w-0">
-            <h1 className="text-sm xl:text-lg font-black tracking-wide leading-tight truncate">
+            <h1 className="text-sm xl:text-xl font-black tracking-wide leading-tight truncate">
               小四跨科互動學習網
             </h1>
-            <p className="text-[10.5px] xl:text-[11px] text-slate-300 font-bold truncate">
+            <p className="text-[10.5px] xl:text-xs text-slate-300 font-bold truncate">
               108 課綱四科探究・動手不死背
             </p>
           </div>
@@ -157,7 +157,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   data-testid={`subject-tab-${subj.id}`}
                   type="button"
                   onClick={() => onSelectSubject(subj.id)}
-                  className={`touch-target px-2.5 xl:px-3.5 py-2 rounded-xl text-[11.5px] xl:text-sm font-black flex items-center gap-1 xl:gap-1.5 cursor-pointer border-2 whitespace-nowrap ${
+                  className={`touch-target px-2 xl:px-4 py-2 rounded-xl text-xs xl:text-base font-black flex items-center gap-1 xl:gap-1.5 cursor-pointer border-2 whitespace-nowrap ${
                     isActive
                       ? isEnglish
                         ? 'bg-indigo-400 text-slate-950 border-indigo-200 shadow-xs'
@@ -191,7 +191,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             aria-label="同科單元快速切換"
             data-testid="unit-quick-switch-nav"
             className={`hidden md:flex items-center shrink-0 ${
-              currentSubjectUnits.length >= 6 ? 'gap-1 xl:gap-1.5' : 'gap-1.5'
+              currentSubjectUnits.length >= 6 ? 'gap-1 xl:gap-1.5' : 'gap-1.5 xl:gap-2'
             }`}
           >
             {currentSubjectUnits.map((entry) => {
@@ -209,8 +209,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                   onClick={() => onSelectUnit(entry.manifest.id)}
                   className={`touch-target rounded-xl font-black flex items-center gap-1 cursor-pointer border whitespace-nowrap ${
                     isCompactNav
-                      ? 'px-2 py-1.5 text-[11px] xl:px-2.5 xl:text-xs'
-                      : 'px-2.5 py-1.5 text-xs'
+                      ? 'px-2 py-1.5 text-[11px] xl:px-3 xl:text-sm'
+                      : 'px-3 py-1.5 text-xs xl:px-4 xl:text-sm'
                   } ${
                     active
                       ? 'bg-amber-400 text-slate-950 border-amber-300'
@@ -237,7 +237,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       </header>
 
       {/* 中央主舞台：四科學習大廳 或 單一單元大廳 */}
-      <main className="flex-1 min-h-0 px-4 lg:px-5 py-2 flex items-center justify-center">
+      <main className="flex-1 min-h-0 px-4 lg:px-5 py-2.5 flex items-center justify-center">
         {currentEntry ? (
           <currentEntry.HubComponent
             unit={currentEntry.manifest}
@@ -247,11 +247,11 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div
             data-testid="multi-unit-lobby"
             data-active-subject={activeSubject}
-            className="w-full max-w-6xl mx-auto h-full flex flex-col justify-between gap-2"
+            className="w-full max-w-[1440px] mx-auto h-full flex flex-col justify-between gap-2.5 xl:gap-3"
           >
             {/* 歡迎大廳橫幅（依目前科目動態切換主題） */}
             <section
-              className={`bg-slate-900 text-white rounded-3xl px-5 py-2 border-2 flex items-center justify-between gap-3 shrink-0 ${
+              className={`bg-slate-900 text-white rounded-3xl px-5 xl:px-7 py-2.5 xl:py-3.5 border-2 flex items-center justify-between gap-3 xl:gap-5 shrink-0 ${
                 activeSubject === 'english'
                   ? 'border-indigo-500/85'
                   : activeSubject === 'social'
@@ -261,9 +261,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                       : 'border-slate-800'
               }`}
             >
-              <div className="space-y-0.5 min-w-0 flex-1">
+              <div className="space-y-0.5 xl:space-y-1 min-w-0 flex-1">
                 <div
-                  className={`inline-flex items-center gap-1.5 text-xs font-black px-3 py-0.5 rounded-full ${
+                  className={`inline-flex items-center gap-1.5 text-xs xl:text-sm font-black px-3 py-0.5 rounded-full ${
                     activeSubject === 'english'
                       ? 'bg-indigo-400 text-slate-950'
                       : activeSubject === 'social'
@@ -273,10 +273,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                           : 'bg-amber-400 text-slate-950'
                   }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3.5 h-3.5 xl:w-4 xl:h-4" />
                   <span>{activeSubjectMeta.bannerTagline}</span>
                 </div>
-                <h2 className="text-xl lg:text-2xl font-black tracking-tight truncate">
+                <h2 className="text-xl xl:text-3xl font-black tracking-tight truncate">
                   {activeSubject === 'english'
                     ? 'Welcome! 歡迎來到英語雙單元互動基地！'
                     : activeSubject === 'social'
@@ -285,30 +285,30 @@ export const HomePage: React.FC<HomePageProps> = ({
                         ? '歡迎來到自然科學探索基地！'
                         : '今天想挑戰哪一座學習基地？'}
                 </h2>
-                <p className="text-xs lg:text-sm text-slate-300 font-medium truncate">
+                <p className="text-[11px] xl:text-base text-slate-200/95 font-medium truncate">
                   {activeSubjectMeta.bannerDescription}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 xl:gap-3 shrink-0">
                 {onOpenVisualAtlas && (
                   <button
                     id="btn-open-visual-atlas"
                     data-testid="btn-open-visual-atlas"
                     type="button"
                     onClick={onOpenVisualAtlas}
-                    className="min-h-[52px] px-3.5 py-1.5 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98] text-white border border-emerald-300/60 shadow-sm transition flex items-center gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                    className="min-h-[52px] xl:min-h-[60px] px-3 xl:px-5 py-1.5 xl:py-2 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98] text-white border border-emerald-300/60 shadow-sm transition flex items-center gap-2 xl:gap-2.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                   >
-                    <span className="text-xl leading-none shrink-0" aria-hidden="true">
+                    <span className="text-xl xl:text-3xl leading-none shrink-0" aria-hidden="true">
                       🗺️
                     </span>
                     <span className="flex flex-col leading-tight whitespace-nowrap">
-                      <span className="text-xs lg:text-sm font-black tracking-tight">
+                      <span className="text-[12.5px] xl:text-base font-black tracking-tight">
                         考前 3 分鐘：圖像記憶圖鑑
                       </span>
                       <span
                         data-testid="home-atlas-progress"
-                        className="text-[11px] font-bold text-emerald-50/95 tabular-nums-mono"
+                        className="text-[11px] xl:text-sm font-bold text-emerald-50/95 tabular-nums-mono"
                       >
                         已完成 {atlasMasteredCount} ∕ {atlasTotalCount}
                       </span>
@@ -316,12 +316,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 )}
 
-                <div className="bg-slate-800 border border-slate-700 rounded-2xl px-4 py-1.5 text-center shrink-0">
-                  <div className="text-xs font-bold text-slate-300 flex items-center justify-center gap-1">
+                <div className="bg-slate-800 border border-slate-700 rounded-2xl px-4 xl:px-5 py-1.5 xl:py-2 text-center shrink-0">
+                  <div className="text-xs xl:text-sm font-bold text-slate-300 flex items-center justify-center gap-1">
                     <Award className="w-4 h-4 text-amber-400" />
                     <span>全站榮譽收集</span>
                   </div>
-                  <div className="text-2xl font-black text-amber-300 tabular-nums-mono">
+                  <div className="text-2xl xl:text-3xl font-black text-amber-300 tabular-nums-mono">
                     {unlockedBadgesAllUnits} ∕ {totalBadgesAllUnits}
                   </div>
                 </div>
@@ -331,7 +331,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* 科目單元格網：數學對稱 3+3；自然雙單元；社會雙單元；英語雙單元（Unit 3 + Unit 4） */}
             <section
               aria-label={`${activeSubjectMeta.label}已開放學習單元`}
-              className={`grid grid-cols-1 md:grid-cols-6 gap-2.5 flex-1 min-h-0 ${
+              className={`grid grid-cols-1 md:grid-cols-6 gap-2.5 xl:gap-4 flex-1 min-h-0 ${
                 activeSubject === 'math' ? 'md:grid-rows-2' : ''
               }`}
             >
@@ -414,15 +414,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                     onClick={() => onSelectUnit(manifest.id)}
                     className={`${spanClass} pit-btn min-h-0 overflow-hidden text-left rounded-3xl border-2 ${
                       isSpaciousCard
-                        ? 'px-5 py-4 gap-2.5'
-                        : 'px-3.5 py-1.5 gap-1'
+                        ? 'px-6 xl:px-8 py-5 xl:py-7 gap-3 xl:gap-5'
+                        : 'px-3.5 xl:px-5 py-2 xl:py-2.5 gap-1 xl:gap-1.5'
                     } flex flex-col justify-between cursor-pointer group ${themeStyle.card}`}
                   >
-                    <div className={isSpaciousCard ? 'space-y-2' : 'space-y-0.5'}>
+                    <div className={isSpaciousCard ? 'space-y-2.5 xl:space-y-3.5 shrink-0' : 'space-y-0.5 xl:space-y-1 shrink-0'}>
                       <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-0.5 min-w-0">
+                        <div className={isSpaciousCard ? 'space-y-1.5 min-w-0' : 'space-y-0.5 min-w-0'}>
                           <span
-                            className="inline-block text-[11px] font-black text-white px-2 py-0.5 rounded-lg"
+                            className={`inline-block font-black text-white ${
+                              isSpaciousCard
+                                ? 'text-xs xl:text-sm px-3 py-1 rounded-xl'
+                                : 'text-[11px] xl:text-xs px-2 xl:px-2.5 py-0.5 rounded-lg'
+                            }`}
                             style={{ backgroundColor: manifest.accentColor ?? '#0f172a' }}
                           >
                             {isSpaciousCard
@@ -431,82 +435,116 @@ export const HomePage: React.FC<HomePageProps> = ({
                                 ? `★ ${manifest.unitCode}《${manifest.title}》`
                                 : `${manifest.unitCode}《${manifest.title}》`}
                           </span>
-                          <h3 className="text-base xl:text-lg font-black text-slate-950 tracking-tight leading-tight whitespace-nowrap truncate">
+                          <h3
+                            className={`font-black text-slate-950 tracking-tight leading-tight ${
+                              isSpaciousCard
+                                ? 'text-2xl xl:text-3xl'
+                                : 'text-[17px] xl:text-2xl whitespace-nowrap'
+                            }`}
+                          >
                             {manifest.themeTitle}
                           </h3>
                         </div>
 
                         <div className="shrink-0">
                           {manifest.themeKey === 'earthquake' ? (
-                            <EarthquakeDrillEmblemGraphic className="w-14 h-14" />
+                            <EarthquakeDrillEmblemGraphic className="w-16 h-16 xl:w-20 xl:h-20" />
                           ) : manifest.themeKey === 'detective' ? (
-                            <DetectiveClubEmblemGraphic className="w-14 h-14" />
+                            <DetectiveClubEmblemGraphic className="w-16 h-16 xl:w-20 xl:h-20" />
                           ) : manifest.themeKey === 'deepthink' ? (
-                            <DeepThinkingEmblemGraphic className="w-9 h-9" />
+                            <DeepThinkingEmblemGraphic className="w-8 h-8 xl:w-11 xl:h-11" />
                           ) : manifest.themeKey === 'shield' ? (
-                            <SpiritShieldEmblemGraphic className="w-9 h-9" />
+                            <SpiritShieldEmblemGraphic className="w-8 h-8 xl:w-11 xl:h-11" />
                           ) : manifest.themeKey === 'timing' ? (
-                            <TimingTowerEmblemGraphic className="w-9 h-9" />
+                            <TimingTowerEmblemGraphic className="w-8 h-8 xl:w-11 xl:h-11" />
                           ) : manifest.themeKey === 'baseball' ? (
-                            <BaseballEmblemGraphic className="w-9 h-9" />
+                            <BaseballEmblemGraphic className="w-8 h-8 xl:w-11 xl:h-11" />
                           ) : manifest.themeKey === 'charts' ? (
-                            <DataRoomEmblemGraphic className="w-9 h-9" />
+                            <DataRoomEmblemGraphic className="w-8 h-8 xl:w-11 xl:h-11" />
                           ) : manifest.themeKey === 'optics' ? (
-                            <LightTempleEmblemGraphic className="w-14 h-14" />
+                            <LightTempleEmblemGraphic className="w-16 h-16 xl:w-20 xl:h-20" />
                           ) : manifest.themeKey === 'circuits' ? (
-                            <CircuitLabEmblemGraphic className="w-14 h-14" />
+                            <CircuitLabEmblemGraphic className="w-16 h-16 xl:w-20 xl:h-20" />
                           ) : manifest.themeKey === 'heritage' ? (
-                            <HeritageEmblemGraphic className="w-14 h-14" />
+                            <HeritageEmblemGraphic className="w-16 h-16 xl:w-20 xl:h-20" />
                           ) : manifest.themeKey === 'calendar' ? (
-                            <CalendarCuratorEmblemGraphic className="w-14 h-14" />
+                            <CalendarCuratorEmblemGraphic className="w-16 h-16 xl:w-20 xl:h-20" />
                           ) : (
                             <F1CarGraphic
                               bodyColor="#dc2626"
                               numberLabel="09"
-                              className="w-16 h-8 mt-0.5"
+                              className="w-16 h-8 xl:w-20 xl:h-10 mt-0.5"
                             />
                           )}
                         </div>
                       </div>
 
                       <p
-                        className={`font-bold text-slate-700 leading-snug ${
-                          isSpaciousCard ? 'text-sm' : 'text-[11.5px] line-clamp-2'
+                        className={`font-bold text-slate-700 ${
+                          isSpaciousCard
+                            ? 'text-base xl:text-lg leading-relaxed'
+                            : 'text-[12px] xl:text-[15px] leading-snug line-clamp-2'
                         }`}
                       >
                         {manifest.description}
                       </p>
+                    </div>
 
-                      {/* 5 關卡預覽標籤 */}
-                      <div className="flex items-center gap-1 flex-wrap">
+                    {/* 5 關卡預覽標籤：由 justify-between 自然置中分配間距，絕不壓到上方說明 */}
+                    {isSpaciousCard ? (
+                      <div className="flex-1 min-h-0 flex flex-col justify-center gap-2.5 xl:gap-3.5 py-2">
+                        <div className="text-xs xl:text-sm font-black text-slate-500 tracking-wide">
+                          本單元 5 大互動探究關卡
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 xl:gap-2.5">
+                          {manifest.stages.map((st, stIdx) => (
+                            <span
+                              key={st.id}
+                              className={`text-[13px] xl:text-base px-2.5 xl:px-4 py-1.5 xl:py-2.5 font-extrabold bg-white/95 text-slate-800 border border-slate-200/90 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] leading-snug ${
+                                stIdx === manifest.stages.length - 1 ? 'sm:col-span-2' : ''
+                              }`}
+                            >
+                              {st.stageNumber}. {st.title}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="shrink-0 flex items-center gap-1 xl:gap-1.5 flex-wrap">
                         {manifest.stages.map((st) => (
                           <span
                             key={st.id}
-                            className={`${
-                              isSpaciousCard
-                                ? 'text-xs px-2.5 py-1'
-                                : 'text-[10px] px-1.5 py-0.5 leading-tight'
-                            } font-extrabold bg-white/90 text-slate-700 border border-slate-200 rounded-full`}
+                            className="text-[11px] xl:text-[13.5px] px-2 xl:px-2.5 py-0.5 leading-snug font-extrabold bg-white/95 text-slate-700 border border-slate-200 rounded-full"
                           >
                             {st.stageNumber}. {st.title}
                           </span>
                         ))}
                       </div>
-                    </div>
+                    )}
 
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/80 shrink-0">
-                      <span className="inline-flex items-center gap-1 text-xs font-black text-slate-800 bg-white px-2.5 py-0.5 rounded-xl border border-slate-200 whitespace-nowrap">
-                        <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <div className="flex items-center justify-between gap-2 pt-1 xl:pt-2 border-t border-slate-200/80 shrink-0">
+                      <span
+                        className={`inline-flex items-center gap-1.5 font-black text-slate-800 bg-white rounded-xl border border-slate-200 whitespace-nowrap ${
+                          isSpaciousCard
+                            ? 'text-sm xl:text-base px-3.5 py-1'
+                            : 'text-xs xl:text-sm px-2.5 xl:px-3 py-0.5 xl:py-1'
+                        }`}
+                      >
+                        <Award className="w-4 h-4 text-amber-600 shrink-0" />
                         <span>
                           {unlockedCount} ∕ {manifest.stages.length} 徽章
                         </span>
                       </span>
 
                       <span
-                        className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-xl text-white font-black text-xs xl:text-sm whitespace-nowrap ${themeStyle.cta}`}
+                        className={`inline-flex items-center gap-1 rounded-xl text-white font-black whitespace-nowrap ${
+                          isSpaciousCard
+                            ? 'px-4 xl:px-5 py-1.5 xl:py-2 text-sm xl:text-base'
+                            : 'px-3 xl:px-4 py-0.5 xl:py-1 text-xs xl:text-sm'
+                        } ${themeStyle.cta}`}
                       >
                         <span>進入{manifest.hubLabel ?? '單元'}</span>
-                        <ChevronRight className="w-4 h-4" />
+                        <ChevronRight className="w-4 h-4 xl:w-5 xl:h-5" />
                       </span>
                     </div>
                   </button>
@@ -517,17 +555,17 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* 未來擴充預留列 */}
             <section
               aria-label="即將推出的未來單元"
-              className="bg-white rounded-2xl border-2 border-slate-200 px-4 py-1.5 flex items-center justify-between gap-2 flex-wrap shrink-0"
+              className="bg-white rounded-2xl border-2 border-slate-200 px-3 xl:px-4 py-1 xl:py-1.5 flex items-center justify-between gap-1.5 xl:gap-2 flex-nowrap overflow-hidden shrink-0"
             >
-              <span className="text-[11px] xl:text-xs font-black text-slate-600 flex items-center gap-1.5 whitespace-nowrap">
-                <Layers className="w-4 h-4 text-slate-500 shrink-0" />
+              <span className="text-[11px] xl:text-sm font-black text-slate-600 flex items-center gap-1 xl:gap-1.5 whitespace-nowrap shrink-0">
+                <Layers className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-slate-500 shrink-0" />
                 <span>未來擴充預留：</span>
               </span>
-              <div className="flex items-center gap-1.5 xl:gap-2 flex-wrap">
+              <div className="flex items-center gap-1 xl:gap-2 flex-nowrap min-w-0">
                 {UPCOMING_UNITS.map((slot) => (
                   <span
                     key={slot.id}
-                    className="text-[11px] xl:text-xs font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full whitespace-nowrap"
+                    className="text-[11px] xl:text-sm font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2 xl:px-2.5 py-0.5 rounded-full whitespace-nowrap"
                   >
                     {slot.subjectLabel}｜{slot.title}（籌備中）
                   </span>

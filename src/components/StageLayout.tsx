@@ -72,21 +72,21 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
     >
       {/* 1. 頂部任務與導覽列 */}
       <header className="h-[68px] shrink-0 bg-slate-900 text-white px-4 lg:px-6 flex items-center justify-between gap-3 border-b-2 border-slate-800">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 xl:gap-3 min-w-0">
           <button
             id="btn-stage-back"
             type="button"
             onClick={onBackToHub}
-            className="touch-target px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
+            className="touch-target px-3 xl:px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm xl:text-base font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 xl:w-5 xl:h-5" />
             <span>{unit.hubLabel ?? '車庫'}</span>
           </button>
 
           <div className="min-w-0 flex items-center gap-2 xl:gap-3 flex-nowrap">
             <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
               <span
-                className={`text-xs font-black text-white px-2.5 py-1 rounded-lg shrink-0 ${
+                className={`text-xs xl:text-sm font-black text-white px-2.5 py-1 rounded-lg shrink-0 ${
                   isEarthquake
                     ? 'bg-cyan-700'
                     : isDetective
@@ -106,14 +106,14 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
               >
                 關卡 {stageNumber}
               </span>
-              <h1 className="text-base xl:text-xl font-black tracking-tight truncate">
+              <h1 className="text-base lg:text-lg xl:text-2xl font-black tracking-tight truncate">
                 {stageTitle}
               </h1>
             </div>
 
             {/* 小題進度點 */}
             <div
-              className="flex items-center gap-1.5 bg-slate-800 px-2.5 xl:px-3 py-1 rounded-full border border-slate-700 whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 bg-slate-800 px-2.5 xl:px-3.5 py-1 rounded-full border border-slate-700 whitespace-nowrap shrink-0"
               aria-label={`第 ${stepIndex + 1} 題，共 ${totalSteps} 題`}
             >
               {Array.from({ length: totalSteps }).map((_, idx) => (
@@ -128,7 +128,7 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
                   }`}
                 />
               ))}
-              <span className="text-xs text-slate-200 font-bold ml-1">
+              <span className="text-xs xl:text-sm text-slate-200 font-bold ml-1">
                 任務 {stepIndex + 1} ∕ {totalSteps}
               </span>
             </div>
@@ -142,7 +142,7 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             id="btn-reopen-mission"
             type="button"
             onClick={onReopenMission}
-            className="touch-target px-3 xl:px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs xl:text-sm font-black shrink-0 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="touch-target px-2.5 xl:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs lg:text-sm xl:text-base font-black shrink-0 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <FileText className="w-4 h-4 shrink-0" />
             <span>重看任務卡</span>
@@ -153,13 +153,13 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
       </header>
 
       {/* 2. 中央視覺互動操弄區 */}
-      <main className="relative flex-1 min-h-0 flex flex-col px-4 py-2.5 gap-2">
+      <main className="relative flex-1 min-h-0 flex flex-col px-4 py-2 xl:py-2.5 gap-2">
         {/* 溫暖情境回饋列（絕無紅叉或扣分） */}
         <div className="shrink-0 flex justify-center">
           <div
             role="status"
             data-testid="engineer-feedback-bar"
-            className={`w-full max-w-4xl rounded-2xl border-2 px-4 py-2 flex items-center gap-3 transition-colors ${FEEDBACK_STYLES[feedbackTone]}`}
+            className={`w-full max-w-6xl xl:max-w-[1440px] rounded-2xl border-2 px-4 xl:px-5 py-2 flex items-center gap-3 transition-colors ${FEEDBACK_STYLES[feedbackTone]}`}
           >
             <span className="w-9 h-9 rounded-xl bg-white/90 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
               {isEarthquake ? (
@@ -180,14 +180,14 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
                 <Wrench className="w-5 h-5 text-red-600" />
               )}
             </span>
-            <div className="text-base lg:text-lg font-bold leading-snug">
+            <div className="text-base lg:text-lg xl:text-xl font-bold leading-snug">
               {feedbackMessage ?? compactPrompt}
             </div>
           </div>
         </div>
 
         {/* 視覺模型主舞台 */}
-        <div className="flex-1 min-h-0 w-full max-w-6xl mx-auto flex items-center justify-center">
+        <div className="flex-1 min-h-0 w-full max-w-[1440px] mx-auto flex items-center justify-center">
           {children}
         </div>
 
@@ -198,9 +198,9 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
       {/* 3. 下方固定控制與作答列 */}
       <footer
         data-testid="stage-bottom-controls"
-        className="shrink-0 min-h-[96px] bg-white border-t-2 border-slate-300 px-5 py-2.5 flex items-center justify-center"
+        className="shrink-0 min-h-[92px] xl:min-h-[96px] bg-white border-t-2 border-slate-300 px-5 py-2 xl:py-2.5 flex items-center justify-center"
       >
-        <div className="w-full max-w-6xl flex items-center justify-between gap-4 flex-wrap">
+        <div className="w-full max-w-[1440px] flex items-center justify-between gap-4 flex-wrap">
           {bottomControls}
         </div>
       </footer>

@@ -280,6 +280,12 @@ describe('互動圖像記憶圖鑑 UI 與端對端整合測試（App 路由、�
     expect(container.querySelectorAll('[data-testid^="atlas-card-"]').length).toBe(2);
     fireEvent.click(screen.getByTestId('atlas-filter-all'));
     expect(container.querySelectorAll('[data-testid^="atlas-card-"]').length).toBe(7);
+    expect(container.querySelectorAll('[data-testid^="atlas-thumb-img-"]').length).toBe(5);
+    expect(container.querySelectorAll('[data-testid^="atlas-thumb-svg-"]').length).toBe(2);
+    expect(
+      getVisualAtlasById('english-u4-classroom-map')?.nodes.find((n) => n.id === 'phonics_magic_oe')
+        ?.sublabel
+    ).toBe('not ➔ note');
 
     // 進入社會 U4 四季節慶時鐘輪
     fireEvent.click(screen.getByTestId('atlas-card-social-u4-seasonal-wheel'));

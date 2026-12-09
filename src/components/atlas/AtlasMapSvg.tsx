@@ -344,12 +344,12 @@ export const AtlasMapSvg: React.FC<AtlasMapSvgProps> = ({
               <div className="min-w-0 flex-1 leading-tight">
                 {isStudy ? (
                   <>
-                    <div className="text-[10.5px] xl:text-xs font-black tracking-tight truncate">
+                    <div className="text-[10.5px] xl:text-[13px] font-black tracking-tight truncate">
                       {node.label}
                     </div>
                     {node.calendarKind ? (
                       <span
-                        className={`inline-flex items-center gap-0.5 text-[9.5px] font-black ${
+                        className={`inline-flex items-center gap-0.5 text-[9.5px] xl:text-[11px] font-black ${
                           isSelectedStudy
                             ? 'text-amber-200'
                             : node.calendarKind === 'solar_term'
@@ -358,9 +358,9 @@ export const AtlasMapSvg: React.FC<AtlasMapSvgProps> = ({
                         }`}
                       >
                         {node.calendarKind === 'solar_term' ? (
-                          <Sun className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                          <Sun className="w-2.5 h-2.5 xl:w-3 xl:h-3 shrink-0" aria-hidden="true" />
                         ) : (
-                          <Moon className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                          <Moon className="w-2.5 h-2.5 xl:w-3 xl:h-3 shrink-0" aria-hidden="true" />
                         )}
                         <span className="truncate">
                           {node.calendarKind === 'solar_term' ? '國曆節氣' : '農曆'}
@@ -368,7 +368,7 @@ export const AtlasMapSvg: React.FC<AtlasMapSvgProps> = ({
                       </span>
                     ) : node.sublabel ? (
                       <div
-                        className={`text-[9.5px] xl:text-[10px] font-bold truncate ${
+                        className={`text-[9.5px] xl:text-[11px] font-bold truncate ${
                           isSelectedStudy ? 'text-white/90' : 'text-slate-600'
                         }`}
                       >
@@ -378,7 +378,7 @@ export const AtlasMapSvg: React.FC<AtlasMapSvgProps> = ({
                   </>
                 ) : placedNode ? (
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10.5px] xl:text-xs font-black tracking-tight truncate">
+                    <span className="text-[10.5px] xl:text-[13px] font-black tracking-tight truncate">
                       {placedNode.label}
                     </span>
                     {!solved && (
@@ -389,7 +389,7 @@ export const AtlasMapSvg: React.FC<AtlasMapSvgProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="text-[10.5px] xl:text-[11px] font-black truncate">
+                  <div className="text-[10.5px] xl:text-xs font-black truncate">
                     {isTarget ? `放入第 ${node.order} 格` : `第 ${node.order} 格`}
                   </div>
                 )}

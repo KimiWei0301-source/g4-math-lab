@@ -236,18 +236,20 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
             data-testid="btn-atlas-back-hub"
             type="button"
             onClick={onBackToHub}
-            className="touch-target min-w-[48px] min-h-[48px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs xl:text-sm font-extrabold flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
+            className="touch-target min-w-[48px] min-h-[48px] px-3 xl:px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs lg:text-sm xl:text-base font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>圖鑑大廳</span>
           </button>
 
           <span
-            className={`hidden sm:inline-block text-[11px] font-black px-2 py-0.5 rounded-lg shrink-0 whitespace-nowrap ${BADGE_BG[atlas.theme]}`}
+            className={`hidden sm:inline-block text-[11px] xl:text-xs font-black px-2 xl:px-2.5 py-0.5 rounded-lg shrink-0 whitespace-nowrap ${BADGE_BG[atlas.theme]}`}
           >
             {atlas.subjectLabel}・{atlas.unitTag}
           </span>
-          <h1 className="text-sm xl:text-lg font-black leading-tight truncate">{atlas.title}</h1>
+          <h1 className="text-sm lg:text-base xl:text-xl font-black leading-tight truncate">
+            {atlas.title}
+          </h1>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -264,7 +266,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
               type="button"
               aria-pressed={mode === 'study'}
               onClick={() => handleSwitchMode('study')}
-              className={`touch-target min-w-[48px] min-h-[48px] px-3 rounded-lg text-xs xl:text-sm font-black inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
+              className={`touch-target min-w-[48px] min-h-[48px] px-2.5 xl:px-4 rounded-lg text-xs lg:text-sm xl:text-base font-black inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
                 mode === 'study'
                   ? 'bg-amber-400 text-slate-950'
                   : 'text-slate-200 hover:bg-slate-700'
@@ -279,7 +281,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
               type="button"
               aria-pressed={mode === 'quiz'}
               onClick={() => handleSwitchMode('quiz')}
-              className={`touch-target min-w-[48px] min-h-[48px] px-3 rounded-lg text-xs xl:text-sm font-black inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
+              className={`touch-target min-w-[48px] min-h-[48px] px-2.5 xl:px-4 rounded-lg text-xs lg:text-sm xl:text-base font-black inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
                 mode === 'quiz'
                   ? 'bg-emerald-400 text-slate-950'
                   : 'text-slate-200 hover:bg-slate-700'
@@ -303,28 +305,28 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
       </header>
 
       {/* 上方固定高度提示／批改回饋橫幅 */}
-      <div className="px-3 lg:px-5 pt-2 shrink-0 max-w-7xl w-full mx-auto">
+      <div className="px-3 lg:px-4 pt-2 shrink-0 max-w-[1440px] w-full mx-auto">
         <div
           data-testid="atlas-feedback-bar"
-          className={`rounded-2xl border-2 px-4 py-2 text-xs xl:text-sm font-black flex items-center gap-2 min-h-[44px] leading-snug ${bannerToneClass}`}
+          className={`rounded-2xl border-2 px-4 py-1.5 xl:py-2 text-xs lg:text-sm xl:text-base font-black flex items-center gap-2 min-h-[44px] leading-snug ${bannerToneClass}`}
         >
           {feedback?.tone === 'success' ? (
-            <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+            <Sparkles className="w-4 h-4 xl:w-5 xl:h-5 text-emerald-600 shrink-0" aria-hidden="true" />
           ) : feedback?.tone === 'hint' ? (
-            <Lightbulb className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+            <Lightbulb className="w-4 h-4 xl:w-5 xl:h-5 text-amber-600 shrink-0" aria-hidden="true" />
           ) : mode === 'study' ? (
-            <Eye className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
+            <Eye className="w-4 h-4 xl:w-5 xl:h-5 text-slate-600 shrink-0" aria-hidden="true" />
           ) : (
-            <Puzzle className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
+            <Puzzle className="w-4 h-4 xl:w-5 xl:h-5 text-slate-600 shrink-0" aria-hidden="true" />
           )}
           <span>{bannerText}</span>
         </div>
       </div>
 
       {/* 中央雙欄主舞台：左空間記憶圖 ＋ 右記憶卡／待選拼圖卡 */}
-      <main className="flex-1 min-h-0 px-3 lg:px-4 py-2 max-w-[1380px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1.72fr)_minmax(296px,1fr)] gap-2.5 xl:gap-3">
+      <main className="flex-1 min-h-0 px-3 lg:px-4 py-2 max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1.76fr)_minmax(316px,1fr)] xl:grid-cols-[minmax(0,1.88fr)_minmax(440px,1fr)] gap-2.5 xl:gap-3">
         {/* 左欄：響應式 SVG 空間記憶圖 */}
-        <section className="bg-white rounded-3xl border-2 border-slate-300 p-2.5 flex flex-col gap-1.5 min-h-0 shadow-xs">
+        <section className="bg-white rounded-3xl border-2 border-slate-300 p-2 xl:p-2.5 flex flex-col gap-1.5 xl:gap-2 min-h-0 shadow-xs">
           <div className="flex-1 min-h-0">
             <AtlasMapSvg
               atlas={atlas}
@@ -339,44 +341,64 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
               onClickQuizSlot={handleClickQuizSlot}
             />
           </div>
-          <p className="text-[11px] xl:text-xs font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 leading-snug shrink-0">
+          <p className="text-xs xl:text-[15px] font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 leading-snug shrink-0">
             {atlas.footnote}
           </p>
         </section>
 
-        {/* 右欄：看圖生活關聯卡 OR 打亂待選拼圖卡 */}
-        <aside className="bg-white rounded-3xl border-2 border-slate-300 p-2.5 xl:p-3 flex flex-col justify-between gap-1.5 xl:gap-2 min-h-0 shadow-xs">
+        {/* 右欄：看圖生活關聯卡 OR 打亂待選拼圖卡（自然緊接排版，消滅中段白洞） */}
+        <aside
+          className={`bg-white rounded-3xl border-2 border-slate-300 flex flex-col justify-start min-h-0 overflow-hidden shadow-xs ${
+            isEnglishAtlas ? 'p-2 xl:p-3 gap-1.5 xl:gap-2' : 'p-2.5 xl:p-3.5 gap-2.5 xl:gap-4'
+          }`}
+        >
           {mode === 'study' ? (
             <>
               <div
                 data-testid="atlas-study-detail"
-                className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-2.5 xl:p-3 space-y-1 xl:space-y-1.5 shrink-0"
+                className={`rounded-2xl border-2 border-slate-200 bg-slate-50 shrink-0 ${
+                  isEnglishAtlas
+                    ? 'p-2 xl:p-3 space-y-0.5 xl:space-y-1.5'
+                    : 'p-3 xl:p-4 space-y-1.5 xl:space-y-3'
+                }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="text-[11px] font-black text-slate-500 leading-tight">
+                  <div className="min-w-0 space-y-0.5 xl:space-y-1">
+                    <div
+                      className={`font-black text-slate-500 leading-tight ${
+                        isEnglishAtlas ? 'text-[11px] xl:text-xs' : 'text-xs xl:text-sm'
+                      }`}
+                    >
                       {selectedNode.locationLabel}
                     </div>
-                    <h2 className="text-base xl:text-xl font-black text-slate-950 leading-tight">
+                    <h2
+                      className={`font-black text-slate-950 leading-tight ${
+                        isEnglishAtlas ? 'text-base xl:text-2xl' : 'text-2xl xl:text-3xl'
+                      }`}
+                    >
                       {selectedNode.label}
                     </h2>
                     {selectedNode.calendarKind ? (
                       <span
-                        className={`inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-full border ${
+                        className={`inline-flex items-center gap-1 text-xs xl:text-sm font-black px-2.5 py-0.5 rounded-full border ${
                           selectedNode.calendarKind === 'solar_term'
                             ? 'bg-amber-100 text-amber-950 border-amber-400'
                             : 'bg-indigo-100 text-indigo-950 border-indigo-300'
                         }`}
                       >
                         {selectedNode.calendarKind === 'solar_term' ? (
-                          <Sun className="w-3 h-3" aria-hidden="true" />
+                          <Sun className="w-3.5 h-3.5" aria-hidden="true" />
                         ) : (
-                          <Moon className="w-3 h-3" aria-hidden="true" />
+                          <Moon className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
                         <span>{selectedNode.sublabel}</span>
                       </span>
                     ) : selectedNode.sublabel ? (
-                      <div className="text-xs font-extrabold text-slate-600 leading-tight">
+                      <div
+                        className={`font-extrabold text-slate-600 leading-tight ${
+                          isEnglishAtlas ? 'text-[11px] xl:text-sm' : 'text-xs xl:text-sm'
+                        }`}
+                      >
                         {selectedNode.sublabel}
                       </div>
                     ) : null}
@@ -393,17 +415,29 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                     : null}
                 </div>
 
-                <p className="text-[11.5px] xl:text-sm font-bold text-slate-800 leading-snug xl:leading-relaxed">
+                <p
+                  className={`font-bold text-slate-800 ${
+                    isEnglishAtlas
+                      ? 'text-[11.5px] xl:text-[16px] leading-snug xl:leading-relaxed'
+                      : 'text-base xl:text-lg leading-relaxed'
+                  }`}
+                >
                   {selectedNode.memoryStory}
                 </p>
 
-                <div className="rounded-xl bg-amber-50 border border-amber-300 px-2.5 py-1 xl:py-1.5 text-[11px] xl:text-xs font-black text-amber-950 leading-snug">
+                <div
+                  className={`rounded-xl bg-amber-50 border border-amber-300 font-black text-amber-950 leading-snug ${
+                    isEnglishAtlas
+                      ? 'px-2 py-1 xl:px-3 xl:py-1.5 text-[11px] xl:text-sm'
+                      : 'px-3 py-1.5 xl:px-3.5 xl:py-2 text-sm xl:text-base'
+                  }`}
+                >
                   💡 考前提醒：{selectedNode.examTip}
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1 xl:gap-1.5 shrink-0">
-                <div className="flex items-center justify-between text-xs font-black text-slate-700 shrink-0">
+              <div className={`flex flex-col shrink-0 ${isEnglishAtlas ? 'gap-1 xl:gap-1.5' : 'gap-1.5 xl:gap-2'}`}>
+                <div className="flex items-center justify-between text-xs xl:text-sm font-black text-slate-700 shrink-0">
                   <span>快速切換重點熱點</span>
                   <span className="text-slate-500 tabular-nums-mono">
                     已看 {inspectedIds.size} ∕ {totalSlots}
@@ -411,7 +445,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                 </div>
 
                 <div
-                  className={`grid ${isEnglishAtlas ? 'grid-cols-1 gap-1 xl:gap-1.5' : 'grid-cols-2 gap-1.5'}`}
+                  className={`grid ${isEnglishAtlas ? 'grid-cols-1 gap-1' : 'grid-cols-2 gap-1.5 xl:gap-2'}`}
                 >
                   {atlas.nodes.map((node) => {
                     const active = node.id === selectedNode.id;
@@ -422,16 +456,18 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                             data-testid={`atlas-study-item-${node.id}`}
                             type="button"
                             onClick={() => handleSelectStudyNode(node.id)}
-                            className={`touch-target flex-1 min-w-0 min-h-[48px] px-2.5 py-1 rounded-xl border-2 text-left flex items-center gap-2 cursor-pointer transition-colors ${
+                            className={`touch-target flex-1 min-w-0 min-h-[48px] px-2.5 xl:px-3 py-0.5 rounded-xl border-2 text-left flex items-center gap-2 cursor-pointer transition-colors ${
                               active
                                 ? ACTIVE_CARD_RING[atlas.theme]
                                 : 'bg-slate-50 border-slate-300 text-slate-900 hover:bg-slate-100'
                             }`}
                           >
-                            <span className="text-xs font-black tabular-nums-mono shrink-0">
+                            <span className="text-xs xl:text-sm font-black tabular-nums-mono shrink-0">
                               {node.order}.
                             </span>
-                            <span className="text-xs font-black truncate">{node.label}</span>
+                            <span className="text-xs xl:text-base font-black truncate">
+                              {node.label}
+                            </span>
                           </button>
                           {renderNodeAudio({
                             text: node.speechText,
@@ -449,16 +485,16 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                         data-testid={`atlas-study-item-${node.id}`}
                         type="button"
                         onClick={() => handleSelectStudyNode(node.id)}
-                        className={`touch-target min-w-[48px] min-h-[48px] px-2 xl:px-2.5 py-1.5 rounded-xl border-2 text-left flex items-center gap-1 xl:gap-1.5 cursor-pointer transition-colors ${
+                        className={`touch-target min-w-[48px] min-h-[48px] xl:min-h-[54px] px-2 xl:px-3 py-1.5 rounded-xl border-2 text-left flex items-center gap-1 xl:gap-1.5 cursor-pointer transition-colors ${
                           active
                             ? ACTIVE_CARD_RING[atlas.theme]
                             : 'bg-slate-50 border-slate-300 text-slate-900 hover:bg-slate-100'
                         }`}
                       >
-                        <span className="text-[11px] xl:text-xs font-black tabular-nums-mono shrink-0">
+                        <span className="text-xs xl:text-sm font-black tabular-nums-mono shrink-0">
                           {node.order}.
                         </span>
-                        <span className="text-[10.5px] xl:text-xs font-black tracking-tight truncate">
+                        <span className="text-[12.5px] xl:text-base font-black tracking-tight truncate">
                           {node.label}
                         </span>
                       </button>
@@ -474,18 +510,18 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
               className="flex-1 min-h-0 flex flex-col gap-2"
             >
               <div className="flex items-center justify-between gap-2 shrink-0">
-                <h2 className="text-xs xl:text-sm font-black text-slate-900">
+                <h2 className="text-sm xl:text-base font-black text-slate-900">
                   待選概念卡（順序已打亂）
                 </h2>
                 <span
                   data-testid="atlas-placed-count"
-                  className="text-xs font-black bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-0.5 rounded-full tabular-nums-mono whitespace-nowrap"
+                  className="text-xs xl:text-sm font-black bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-0.5 rounded-full tabular-nums-mono whitespace-nowrap"
                 >
                   已放 {filledCount} ∕ {totalSlots}
                 </span>
               </div>
 
-              <div className="flex-1 min-h-0 flex flex-col justify-center gap-2">
+              <div className="flex-1 min-h-0 flex flex-col justify-center gap-2 xl:gap-2.5">
                 {shuffledCards.map((card) => {
                   const placedOrder = findPlacedOrderForCard(atlas, slots, card.id);
                   const isPlaced = placedOrder !== null;
@@ -505,17 +541,17 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                           : `放入「${card.label}」`
                       }
                       onClick={() => handlePickQuizCard(card.id)}
-                      className={`touch-target flex-1 w-full min-w-0 min-h-[52px] xl:min-h-[60px] px-3 py-1.5 rounded-2xl border-2 text-left flex items-center justify-between gap-2 transition-colors duration-75 ${
+                      className={`touch-target flex-1 w-full min-w-0 min-h-[52px] xl:min-h-[62px] px-3.5 py-1.5 rounded-2xl border-2 text-left flex items-center justify-between gap-2 transition-colors duration-75 ${
                         isPlaced
                           ? 'bg-slate-100 border-dashed border-slate-300 text-slate-400 cursor-default'
                           : 'bg-slate-50 border-slate-300 text-slate-950 hover:bg-amber-50 hover:border-amber-500 cursor-pointer shadow-[0_2px_0_#cbd5e1]'
                       }`}
                     >
                       <div className="min-w-0 leading-tight">
-                        <div className="text-xs xl:text-sm font-black truncate">{card.label}</div>
+                        <div className="text-sm xl:text-base font-black truncate">{card.label}</div>
                         {card.sublabel && (
                           <div
-                            className={`text-[10.5px] xl:text-xs font-bold truncate ${
+                            className={`text-xs xl:text-sm font-bold truncate ${
                               isPlaced ? 'text-slate-400' : 'text-slate-600'
                             }`}
                           >
@@ -524,7 +560,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                         )}
                       </div>
                       {isPlaced && (
-                        <span className="text-[10.5px] font-black bg-slate-600 text-white px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap tabular-nums-mono">
+                        <span className="text-[11px] xl:text-xs font-black bg-slate-600 text-white px-2.5 py-0.5 rounded-full shrink-0 whitespace-nowrap tabular-nums-mono">
                           已放 #{placedOrder}
                         </span>
                       )}
@@ -555,7 +591,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
 
       {/* 底部操作列 */}
       <footer className="h-[64px] shrink-0 bg-white border-t-2 border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-3">
-        <div className="text-xs xl:text-sm font-black text-slate-600 tabular-nums-mono">
+        <div className="text-xs lg:text-sm xl:text-base font-black text-slate-600 tabular-nums-mono">
           {mode === 'study'
             ? `已檢視 ${inspectedIds.size} ∕ ${totalSlots} 個空間重點`
             : solved
@@ -583,7 +619,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                 data-testid="btn-atlas-shuffle"
                 type="button"
                 onClick={startFreshQuiz}
-                className="pit-btn min-h-[48px] px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 font-black text-xs xl:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="pit-btn min-h-[48px] px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 font-black text-sm xl:text-base flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Shuffle className="w-4 h-4" aria-hidden="true" />
                 <span>重新洗牌</span>
@@ -594,7 +630,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                 type="button"
                 disabled={filledCount === 0}
                 onClick={handleClearSlots}
-                className="pit-btn min-h-[48px] px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 border-2 border-slate-300 text-slate-800 font-black text-xs xl:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="pit-btn min-h-[48px] px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 border-2 border-slate-300 text-slate-800 font-black text-sm xl:text-base flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 <span>全部重排</span>
@@ -617,7 +653,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                 data-testid="btn-atlas-replay"
                 type="button"
                 onClick={startFreshQuiz}
-                className="pit-btn min-h-[48px] px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 font-black text-xs xl:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="pit-btn min-h-[48px] px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 font-black text-sm xl:text-base flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Shuffle className="w-4 h-4" aria-hidden="true" />
                 <span>再洗牌拼一次</span>

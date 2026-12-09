@@ -147,18 +147,18 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
       data-question-signature={question.signature}
       data-correct-order={JSON.stringify(question.correctOrder)}
       data-solved={solved ? 'true' : 'false'}
-      className="w-full flex flex-col gap-2 xl:gap-3"
+      className="w-full flex flex-col gap-1.5 xl:gap-3"
     >
       {/* 1. 頂部因果鏈標題橫幅 */}
       <div
-        className={`rounded-2xl border-2 px-4 py-2 flex items-center justify-between gap-3 flex-wrap ${theme.banner}`}
+        className={`rounded-2xl border-2 px-4 py-1.5 xl:py-2 flex items-center justify-between gap-3 flex-wrap ${theme.banner}`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center gap-1.5 text-xs font-black bg-amber-400 text-slate-950 px-2.5 py-1 rounded-xl shrink-0">
-            <GitBranch className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 text-xs xl:text-sm font-black bg-amber-400 text-slate-950 px-2.5 py-1 rounded-xl shrink-0">
+            <GitBranch className="w-3.5 h-3.5 xl:w-4 xl:h-4" />
             <span>{question.chainBadge}</span>
           </span>
-          <h2 className="text-sm xl:text-lg font-black leading-snug truncate">
+          <h2 className="text-base xl:text-xl font-black leading-snug truncate">
             {question.chainTitle}
           </h2>
         </div>
@@ -171,7 +171,7 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
               type="button"
               disabled={solved || filledCount === 0}
               onClick={onResetAll}
-              className="touch-target min-w-[48px] min-h-[48px] px-3 rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-40 text-white border border-white/30 text-xs font-black inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="touch-target min-w-[48px] min-h-[48px] px-3 rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-40 text-white border border-white/30 text-xs xl:text-sm font-black inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>全部重排</span>
@@ -179,7 +179,7 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
           )}
           <span
             data-testid="cd-placed-count"
-            className="text-xs font-black bg-white/15 text-amber-200 px-2.5 py-1 rounded-lg whitespace-nowrap tabular-nums-mono"
+            className="text-xs xl:text-sm font-black bg-white/15 text-amber-200 px-2.5 py-1 rounded-lg whitespace-nowrap tabular-nums-mono"
           >
             已排 {filledCount} ∕ 4 步
           </span>
@@ -189,13 +189,13 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
       {/* 2. 中央 4 格依序相連骨牌軌道（1 ➔ 2 ➔ 3 ➔ 4） */}
       <section
         aria-label="因果骨牌排序軌道"
-        className="bg-white rounded-2xl border-2 border-slate-300 p-2.5 xl:p-3.5 flex flex-col gap-2"
+        className="bg-white rounded-2xl border-2 border-slate-300 p-2 xl:p-3.5 flex flex-col gap-1.5 xl:gap-2"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs xl:text-sm font-black text-slate-900">
+          <h3 className="text-sm xl:text-base font-black text-slate-900">
             因果骨牌軌道（1 ➔ 2 ➔ 3 ➔ 4）
           </h3>
-          <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">
+          <span className="text-xs xl:text-sm font-bold text-slate-500 whitespace-nowrap">
             {solved
               ? '骨牌連鎖成功推倒！'
               : '點已放入的骨牌可退回重排（送出驗證前不顯示對錯）'}
@@ -226,7 +226,7 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
                       : `第 ${slotIdx + 1} 步空槽位`
                   }
                   onClick={() => onRemoveSlot(slotIdx)}
-                  className={`touch-target w-full min-h-[132px] xl:min-h-[164px] rounded-2xl border-2 p-2.5 text-left flex flex-col justify-between gap-1.5 transition-all duration-300 ${
+                  className={`touch-target w-full min-h-[116px] xl:min-h-[164px] rounded-2xl border-2 p-2 xl:p-3 text-left flex flex-col justify-between gap-1 transition-all duration-300 ${
                     solved
                       ? `${SOLVED_DELAYS[slotIdx]} bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200 text-emerald-950 shadow-[0_3px_0_#059669] cursor-default`
                       : isFlagged
@@ -238,7 +238,7 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
                 >
                   <div className="w-full flex items-center justify-between gap-1">
                     <span
-                      className={`inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-lg tabular-nums-mono ${
+                      className={`inline-flex items-center gap-1 text-xs font-black px-2 py-0.5 rounded-lg tabular-nums-mono ${
                         solved
                           ? 'bg-emerald-600 text-white'
                           : isFlagged
@@ -253,27 +253,27 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
                     </span>
 
                     {solved ? (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-black text-emerald-700">
+                      <span className="inline-flex items-center gap-0.5 text-[11px] font-black text-emerald-700">
                         <Sparkles className="w-3 h-3" />
                         連通
                       </span>
                     ) : isFlagged ? (
-                      <span className="text-[10px] font-black bg-amber-200 text-amber-950 px-1.5 py-0.5 rounded-full whitespace-nowrap">
+                      <span className="text-[11px] font-black bg-amber-200 text-amber-950 px-1.5 py-0.5 rounded-full whitespace-nowrap">
                         檢查看看
                       </span>
                     ) : placedStep ? (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-slate-600">
+                      <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-slate-600">
                         <Undo2 className="w-3 h-3" />
                         退回
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold text-slate-400">待放入</span>
+                      <span className="text-[11px] font-bold text-slate-400">待放入</span>
                     )}
                   </div>
 
                   {placedStep ? (
                     <div className="flex-1 flex flex-col justify-center gap-1 min-w-0">
-                      <p className="text-xs xl:text-sm font-extrabold leading-snug text-slate-900">
+                      <p className="text-sm xl:text-base font-extrabold leading-snug text-slate-900">
                         <ThinkingRichText
                           text={placedStep.text}
                           segments={placedStep.richSegments}
@@ -283,12 +283,14 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
                     </div>
                   ) : (
                     <div className="flex-1 flex items-center justify-center text-center px-1">
-                      <span className="text-xs font-bold text-slate-400">點下方卡片放入</span>
+                      <span className="text-xs xl:text-sm font-bold text-slate-400">
+                        點下方卡片放入
+                      </span>
                     </div>
                   )}
 
                   {/* 骨牌底部裝飾圓點（不透露正確順序） */}
-                  <div className="w-full flex items-center justify-between text-[10px] font-bold pt-1 border-t border-black/10">
+                  <div className="w-full flex items-center justify-between text-[11px] xl:text-xs font-bold pt-1 border-t border-black/10">
                     <span className={placedStep ? 'text-slate-600' : 'text-slate-400'}>
                       {placedStep ? `卡片 ${placedStep.code}` : `槽位 ${slotIdx + 1}`}
                     </span>
@@ -329,7 +331,7 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
         {/* 固定高度說明／破關總結列（破關前後零高度跳動） */}
         <div
           data-testid="cd-summary-bar"
-          className={`rounded-xl border px-3 py-1.5 text-xs xl:text-sm font-extrabold text-center transition-colors ${
+          className={`rounded-xl border px-3 py-1.5 text-xs lg:text-sm xl:text-base font-extrabold text-center transition-colors ${
             solved
               ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
               : 'bg-slate-50 border-slate-200 text-slate-600'
@@ -354,18 +356,18 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
       {/* 3. 下方 4 張打亂待選步驟卡（2×2 格線，原地停用防版面跳動） */}
       <section
         aria-label="打亂的因果步驟卡"
-        className="bg-white rounded-2xl border-2 border-slate-300 p-2.5 xl:p-3 space-y-1.5"
+        className="bg-white rounded-2xl border-2 border-slate-300 p-2 xl:p-3.5 space-y-1 xl:space-y-1.5"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs xl:text-sm font-black text-slate-900">
+          <h3 className="text-sm xl:text-base font-black text-slate-900">
             待選步驟卡（順序已打亂・點卡片依序放入最前空位）
           </h3>
-          <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">
+          <span className="text-xs xl:text-sm font-bold text-slate-500 whitespace-nowrap">
             剩餘 {4 - filledCount} 張未放入
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 xl:gap-2">
           {question.shuffledSteps.map((step) => {
             const placedSlotIdx = slots.indexOf(step.id);
             const isPlaced = placedSlotIdx >= 0;
@@ -385,14 +387,14 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
                     : `放入卡片 ${step.code}：${step.text}`
                 }
                 onClick={() => onPlaceStep(step.id)}
-                className={`touch-target w-full min-h-[68px] xl:min-h-[82px] rounded-xl border-2 px-3 py-2 text-left flex items-center gap-2.5 transition-colors duration-75 ${
+                className={`touch-target w-full min-h-[58px] xl:min-h-[82px] rounded-xl border-2 px-3 py-1 xl:py-2 text-left flex items-center gap-2.5 transition-colors duration-75 ${
                   isPlaced
                     ? 'bg-slate-100 border-dashed border-slate-300 text-slate-400 cursor-default'
                     : `bg-slate-50 border-slate-300 text-slate-900 cursor-pointer ${theme.cardHover}`
                 }`}
               >
                 <span
-                  className={`w-8 h-8 rounded-xl text-sm font-black flex items-center justify-center shrink-0 ${
+                  className={`w-8 h-8 xl:w-9 xl:h-9 rounded-xl text-sm xl:text-base font-black flex items-center justify-center shrink-0 ${
                     isPlaced ? 'bg-slate-300 text-slate-600' : theme.cardBadgeIdle
                   }`}
                 >
@@ -401,17 +403,17 @@ export const CausalDominoGame: React.FC<CausalDominoGameProps> = ({
 
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-[11px] font-extrabold text-slate-500">
+                    <span className="text-xs font-extrabold text-slate-500">
                       {step.tag ? `卡片 ${step.code}・${step.tag}` : `卡片 ${step.code}`}
                     </span>
                     {isPlaced && (
-                      <span className="text-[10px] font-black bg-slate-600 text-white px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap">
+                      <span className="text-[11px] font-black bg-slate-600 text-white px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap">
                         已放入第 {placedSlotIdx + 1} 步
                       </span>
                     )}
                   </div>
                   <p
-                    className={`text-xs xl:text-sm font-bold leading-snug ${
+                    className={`text-sm xl:text-base font-bold leading-snug ${
                       isPlaced ? 'text-slate-400' : 'text-slate-900'
                     }`}
                   >
