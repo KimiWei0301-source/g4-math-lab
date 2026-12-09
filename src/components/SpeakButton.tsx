@@ -11,7 +11,7 @@ export interface SpeakButtonProps {
   label?: string;
   /** 無障礙標籤（若不想洩漏目標字拼字，例如關卡 1 聽音辨字，請傳自訂 ariaLabel） */
   ariaLabel?: string;
-  /** 朗讀語速（未指定時自動套用英語語速切換鍵之標準 1.0 ／ 慢速 0.78） */
+  /** 朗讀語速（未指定時自動套用英語語速切換鍵之標準 0.90 ／ 慢速 0.65） */
   rate?: number;
   tone?: 'indigo' | 'amber' | 'light' | 'emerald';
   id?: string;
@@ -82,8 +82,8 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
 
     if (started) {
       setStatus('speaking');
-      // 保護計時：若瀏覽器未觸發 onend 事件，仍能恢復待機外觀（慢速模式預留較長秒數）
-      const fallbackMs = getEnglishSpeechSpeed() === 'slow' ? 5500 : 4000;
+      // 保護計時：若瀏覽器未觸發 onend 事件，仍能恢復待機外觀（慢速 0.65 模式預留較長秒數）
+      const fallbackMs = getEnglishSpeechSpeed() === 'slow' ? 7000 : 4000;
       timerRef.current = window.setTimeout(() => {
         setStatus('idle');
       }, fallbackMs);

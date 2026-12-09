@@ -196,8 +196,8 @@ describe('englishSpeech、SpeakButton 與 EnglishSpeechSpeedToggle（穩速優�
   it('cancel() 後緩衝 50ms 再 speak()、保留 activeUtterance 防 GC，且連點或 stop 會取消舊排程', () => {
     vi.useFakeTimers();
     const { speak, cancel } = installMockSpeech();
-    expect(DEFAULT_ENGLISH_RATE).toBe(1.0);
-    expect(ENGLISH_SPEECH_RATES).toEqual({ normal: 1.0, slow: 0.78 });
+    expect(DEFAULT_ENGLISH_RATE).toBe(0.9);
+    expect(ENGLISH_SPEECH_RATES).toEqual({ normal: 0.9, slow: 0.65 });
 
     const ok = speakEnglish('Is this your eraser?');
     expect(ok).toBe(true);
@@ -214,7 +214,7 @@ describe('englishSpeech、SpeakButton 與 EnglishSpeechSpeedToggle（穩速優�
     const utter = speak.mock.calls[0][0] as MockUtterance;
     expect(utter.text).toBe("Where's the book?");
     expect(utter.lang).toBe('en-US');
-    expect(utter.rate).toBe(1.0);
+    expect(utter.rate).toBe(0.9);
     expect(utter.voice?.name).toBe('Samantha');
 
     // 播放中保留 activeUtterance 參考；onend 後自動釋放
@@ -229,16 +229,16 @@ describe('englishSpeech、SpeakButton 與 EnglishSpeechSpeedToggle（穩速優�
     expect(speak).toHaveBeenCalledTimes(1);
   });
 
-  it('雙檔語速（normal 1.0 / slow 0.78）切換並持久化於 localStorage', () => {
+  it('雙檔語速（normal 0.90 / slow 0.65）切換並持久化於 localStorage', () => {
     vi.useFakeTimers();
     const { speak } = installMockSpeech();
 
     expect(getEnglishSpeechSpeed()).toBe('normal');
-    expect(getEnglishSpeechRate()).toBe(1.0);
+    expect(getEnglishSpeechRate()).toBe(0.9);
 
     setEnglishSpeechSpeed('slow');
     expect(getEnglishSpeechSpeed()).toBe('slow');
-    expect(getEnglishSpeechRate()).toBe(0.78);
+    expect(getEnglishSpeechRate()).toBe(0.65);
     expect(window.localStorage.getItem(ENGLISH_SPEECH_SPEED_STORAGE_KEY)).toBe('slow');
 
     // 模擬重新載入（清除記憶體快取後仍可自 localStorage 還原 slow）
@@ -247,7 +247,7 @@ describe('englishSpeech、SpeakButton 與 EnglishSpeechSpeedToggle（穩速優�
 
     speakEnglish("It's under the desk.");
     vi.advanceTimersByTime(SPEECH_CANCEL_BUFFER_MS);
-    expect((speak.mock.calls[0][0] as MockUtterance).rate).toBe(0.78);
+    expect((speak.mock.calls[0][0] as MockUtterance).rate).toBe(0.65);
 
     expect(toggleEnglishSpeechSpeed()).toBe('normal');
     expect(window.localStorage.getItem(ENGLISH_SPEECH_SPEED_STORAGE_KEY)).toBe('normal');
@@ -267,7 +267,7 @@ describe('englishSpeech、SpeakButton 與 EnglishSpeechSpeedToggle（穩速優�
     expect(speak).not.toHaveBeenCalled();
   });
 
-  it('SpeakButton 掛載零自動播放、手動點擊依即時語速檔位發音，且不含 title Tooltip', () => {
+  it('SpeakButton 掛載零自動播放、手動點擊依即時語速檔位發音、慢速保護計時為 7000ms，且不含 title Tooltip', () => {
     vi.useFakeTimers();
     const { speak } = installMockSpeech();
 
@@ -299,7 +299,7 @@ describe('englishSpeech、SpeakButton 與 EnglishSpeechSpeedToggle（穩速優�
     });
     expect(speak).toHaveBeenCalledTimes(0);
 
-    // 手動點擊小喇叭後才觸發 1 次 en-US 慢速（0.78）發音
+    // 手動點擊小喇叭後才觸發 1 次 en-US 慢速（0.65）發音
     fireEvent.click(btn);
     act(() => {
       vi.advanceTimersByTime(SPEECH_CANCEL_BUFFER_MS);
@@ -308,7 +308,17 @@ describe('englishSpeech、SpeakButton 與 EnglishSpeechSpeedToggle（穩速優�
     const utter = speak.mock.calls[0][0] as MockUtterance;
     expect(utter.lang).toBe('en-US');
     expect(utter.text).toBe('Yes, it is.');
-    expect(utter.rate).toBe(0.78);
+    expect(utter.rate).toBe(0.65);
+
+    // 若瀏覽器未觸發 onend：5500ms 時仍維持 speaking，滿 7000ms 才恢復 idle
+    act(() => {
+      vi.advanceTimersByTime(5500);
+    });
+    expect(btn).toHaveAttribute('data-speech-status', 'speaking');
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(btn).toHaveAttribute('data-speech-status', 'idle');
   });
 
   it('EnglishSpeechSpeedToggle segmented 模式可雙鍵切換並同步持久化，且無自動播放', () => {

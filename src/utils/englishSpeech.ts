@@ -7,7 +7,7 @@
  * 3. 嚴禁於 useEffect 或元件掛載時自動播放。
  * 4. 不支援語音引擎之環境（如無頭瀏覽器、舊裝置、jsdom）優雅降級回傳 false，絕不拋出錯誤。
  * 5. 穩速優化：監聽 voiceschanged 並鎖定單一高品質本地 en-US 語音、cancel() 後緩衝 50ms 再 speak()、
- *    保留 activeUtterance 參考避免瀏覽器提早 GC 截斷，並提供標準（1.0）／慢速（0.78）雙檔持久化語速。
+ *    保留 activeUtterance 參考避免瀏覽器提早 GC 截斷，並提供標準（0.90）／慢速（0.65）雙檔持久化語速。
  */
 
 export const ENGLISH_SPEECH_LANG = 'en-US' as const;
@@ -17,8 +17,8 @@ export type EnglishSpeechSpeed = 'normal' | 'slow';
 export const ENGLISH_SPEECH_SPEED_STORAGE_KEY = 'g4_math_lab_english_speech_speed_v1' as const;
 
 export const ENGLISH_SPEECH_RATES: Record<EnglishSpeechSpeed, number> = {
-  normal: 1.0,
-  slow: 0.78,
+  normal: 0.9,
+  slow: 0.65,
 };
 
 export const DEFAULT_ENGLISH_SPEED: EnglishSpeechSpeed = 'normal';
@@ -226,7 +226,7 @@ export function getLockedEnglishVoice(): SpeechSynthesisVoice | null {
   }
 }
 
-/** 讀取已儲存的英語朗讀語速檔位（預設 normal = 1.0） */
+/** 讀取已儲存的英語朗讀語速檔位（預設 normal = 0.90） */
 export function getEnglishSpeechSpeed(): EnglishSpeechSpeed {
   if (cachedSpeed !== null) return cachedSpeed;
   try {
@@ -244,7 +244,7 @@ export function getEnglishSpeechSpeed(): EnglishSpeechSpeed {
   return cachedSpeed;
 }
 
-/** 設定並持久化英語朗讀語速檔位（normal = 1.0 / slow = 0.78，不觸發自動播放） */
+/** 設定並持久化英語朗讀語速檔位（normal = 0.90 / slow = 0.65，不觸發自動播放） */
 export function setEnglishSpeechSpeed(speed: EnglishSpeechSpeed): void {
   if (speed !== 'normal' && speed !== 'slow') return;
   const prev = getEnglishSpeechSpeed();
@@ -263,7 +263,7 @@ export function setEnglishSpeechSpeed(speed: EnglishSpeechSpeed): void {
   }
 }
 
-/** 在標準（1.0）與慢速（0.78）之間切換並回傳新檔位 */
+/** 在標準（0.90）與慢速（0.65）之間切換並回傳新檔位 */
 export function toggleEnglishSpeechSpeed(): EnglishSpeechSpeed {
   const next: EnglishSpeechSpeed = getEnglishSpeechSpeed() === 'normal' ? 'slow' : 'normal';
   setEnglishSpeechSpeed(next);

@@ -16,7 +16,7 @@ export interface EnglishSpeechSpeedToggleProps {
 }
 
 /**
- * 英語科專屬語速切換鍵（🔊 標準 1.0 ／ 🐢 慢速 0.78）：
+ * 英語科專屬語速切換鍵（🔊 標準 0.90 ／ 🐢 慢速 0.65）：
  * - 僅供英語單元（src/units/english-*）使用，嚴格維持數／自／社零 TTS 隔離
  * - 切換時僅持久化至 localStorage，絕不觸發自動播放
  * - 觸控熱區嚴格 >= 48×48px，不設 title 屬性
@@ -50,7 +50,7 @@ export const EnglishSpeechSpeedToggle: React.FC<EnglishSpeechSpeedToggleProps> =
           data-testid="english-speech-speed-normal"
           type="button"
           aria-pressed={!isSlow}
-          aria-label="英文語速：標準（1.0 倍）"
+          aria-label="英文語速：標準（0.90 倍）"
           onClick={() => setEnglishSpeechSpeed('normal')}
           className={`touch-target min-w-[48px] min-h-[48px] px-3 rounded-xl text-xs xl:text-sm font-black inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors duration-75 border ${
             !isSlow
@@ -67,7 +67,7 @@ export const EnglishSpeechSpeedToggle: React.FC<EnglishSpeechSpeedToggleProps> =
           data-testid="english-speech-speed-slow"
           type="button"
           aria-pressed={isSlow}
-          aria-label="英文語速：慢速（0.78 倍）"
+          aria-label="英文語速：慢速（0.65 倍）"
           onClick={() => setEnglishSpeechSpeed('slow')}
           className={`touch-target min-w-[48px] min-h-[48px] px-3 rounded-xl text-xs xl:text-sm font-black inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors duration-75 border ${
             isSlow
@@ -91,8 +91,8 @@ export const EnglishSpeechSpeedToggle: React.FC<EnglishSpeechSpeedToggleProps> =
       aria-pressed={isSlow}
       aria-label={
         isSlow
-          ? '切換英文語音速度：目前慢速（0.78 倍），點一下改為標準（1.0 倍）'
-          : '切換英文語音速度：目前標準（1.0 倍），點一下改為慢速（0.78 倍）'
+          ? '切換英文語音速度：目前慢速（0.65 倍），點一下改為標準（0.90 倍）'
+          : '切換英文語音速度：目前標準（0.90 倍），點一下改為慢速（0.65 倍）'
       }
       onClick={() => toggleEnglishSpeechSpeed()}
       className={`touch-target min-w-[48px] min-h-[48px] px-3 py-2 rounded-xl border text-xs xl:text-sm font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-75 ${

@@ -1137,4 +1137,151 @@ for (const vp of VIEWPORTS) {
       ).toBe(2);
     }
   });
+
+  test(`[${vp.name}] 考前 3 分鐘互動圖像記憶圖鑑（首頁入口、圖鑑大廳與社／自／英看圖＋拼圖模式單屏零捲動、熱區與語音隔離）`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.addInitScript(() => {
+      if (!window.sessionStorage.getItem('__atlas_e2e_cleared')) {
+        window.localStorage.clear();
+        window.sessionStorage.setItem('__atlas_e2e_cleared', '1');
+      }
+    });
+
+    // 1. 首頁大廳入口按鈕可見（0 ∕ 7）且不破壞 0 ∕ 60 與單屏零捲動
+    await page.goto('/?r=atlashome#/');
+    const entryBtn = page.getByTestId('btn-open-visual-atlas');
+    await expect(entryBtn).toBeVisible();
+    await expect(entryBtn).toContainText('已完成 0 ∕ 7');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 60');
+    await page.waitForTimeout(100);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 首頁大廳（含圖像記憶圖鑑入口）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-home-with-atlas-entry.png`),
+    });
+
+    // 2. 進入圖鑑大廳（7 張全顯、零英語語速鍵、單屏零捲動）
+    await entryBtn.click();
+    await expect(page.getByTestId('visual-atlas-hub')).toBeVisible();
+    await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 0 ∕ 7');
+    await expect(page.getByTestId('english-speech-speed-toggle')).toHaveCount(0);
+    await page.waitForTimeout(120);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 圖像記憶圖鑑大廳`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-hub.png`),
+    });
+
+    // 3. 逐科驗證社會／自然／英語代表圖鑑之看圖記結構與考前拼圖雙模式
+    const samples = [
+      { id: 'social-u4-seasonal-wheel', short: 'soc-wheel', label: '社會四季節慶輪', isEnglish: false },
+      { id: 'science-u4-circuit-compare', short: 'sci-circuit', label: '自然串並聯電路圖', isEnglish: false },
+      { id: 'english-u4-classroom-map', short: 'eng-classroom', label: '英語教室防災藏寶圖', isEnglish: true },
+    ] as const;
+
+    for (let sIdx = 0; sIdx < samples.length; sIdx++) {
+      const sample = samples[sIdx];
+      await page.goto(`/?r=atlas-${sample.short}#/atlas/${sample.id}`);
+      await expect(page.getByTestId('visual-atlas-stage')).toBeVisible();
+
+      if (sample.isEnglish) {
+        await expect(page.getByTestId('english-speech-speed-toggle')).toBeVisible();
+        await expect(page.locator('[data-testid^="atlas-study-speak-"]')).toHaveCount(6);
+      } else {
+        await expect(page.getByTestId('english-speech-speed-toggle')).toHaveCount(0);
+      }
+
+      await page.waitForTimeout(120);
+      await assertNoVerticalScrollTouchAndZeroTooltips(
+        page,
+        `${vp.name} ${sample.label}（看圖記結構）`,
+        true
+      );
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${sample.short}-study.png`),
+      });
+
+      // 切換至考前拼圖模式
+      await page.getByTestId('btn-atlas-start-quiz').click();
+      await expect(page.getByTestId('atlas-quiz-tray')).toBeVisible();
+
+      // 取得槽位順序並於第一張先觸發錯位琥珀框檢查
+      const slotIds = await page
+        .locator('[data-testid^="atlas-slot-"]')
+        .evaluateAll((els) =>
+          els
+            .map((el) => ({
+              id: el.getAttribute('data-testid')!.replace('atlas-slot-', ''),
+              order: Number(el.getAttribute('data-slot-order') ?? '0'),
+            }))
+            .sort((a, b) => a.order - b.order)
+            .map((x) => x.id)
+        );
+
+      if (sIdx === 0) {
+        const wrongOrder = [slotIds[1], slotIds[0], ...slotIds.slice(2)];
+        for (const id of wrongOrder) {
+          await page.getByTestId(`atlas-card-choice-${id}`).click();
+        }
+        await expect(page.getByTestId(`atlas-slot-${slotIds[0]}`)).toHaveAttribute(
+          'data-flagged',
+          'false'
+        );
+        await page.getByTestId('btn-atlas-check').click();
+        await expect(page.getByTestId(`atlas-slot-${slotIds[0]}`)).toHaveAttribute(
+          'data-flagged',
+          'true'
+        );
+        await page.waitForTimeout(100);
+        await assertNoVerticalScrollTouchAndZeroTooltips(
+          page,
+          `${vp.name} ${sample.label}（拼圖錯位琥珀框）`,
+          true
+        );
+        await page.getByTestId('btn-atlas-clear').click();
+      }
+
+      for (const id of slotIds) {
+        await page.getByTestId(`atlas-card-choice-${id}`).click();
+      }
+      await page.getByTestId('btn-atlas-check').click();
+      await expect(page.getByTestId('visual-atlas-stage')).toHaveAttribute(
+        'data-atlas-solved',
+        'true'
+      );
+      await page.waitForTimeout(140);
+      await assertNoVerticalScrollTouchAndZeroTooltips(
+        page,
+        `${vp.name} ${sample.label}（考前拼圖完成）`,
+        true
+      );
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${sample.short}-quiz.png`),
+      });
+    }
+
+    // 4. 確認大廳進度更新為 3 ∕ 7 且 4 張其餘圖鑑亦單屏零捲動
+    await page.goto('/?r=atlashubdone#/atlas');
+    await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 3 ∕ 7');
+
+    for (const extraId of [
+      'social-u3-oldstreet',
+      'social-u4-indigenous-map',
+      'science-u3-light-energy',
+      'english-u3-lost-found',
+    ] as const) {
+      await page.goto(`/?r=atlas-${extraId}#/atlas/${extraId}`);
+      await expect(page.getByTestId('visual-atlas-stage')).toBeVisible();
+      await assertNoVerticalScrollTouchAndZeroTooltips(
+        page,
+        `${vp.name} 圖鑑 ${extraId}（看圖）`,
+        true
+      );
+      if (vp.name === 'tablet-1024x768') {
+        await page.screenshot({
+          path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${extraId}-study.png`),
+        });
+      }
+    }
+  });
 }

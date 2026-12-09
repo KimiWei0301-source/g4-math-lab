@@ -36,6 +36,9 @@ export interface HomePageProps {
   onBackToLobby: () => void;
   onSelectUnit: (unitId: string) => void;
   onSelectStage: (unitId: string, stageId: string) => void;
+  atlasMasteredCount?: number;
+  atlasTotalCount?: number;
+  onOpenVisualAtlas?: () => void;
 }
 
 const SHORT_UNIT_LABELS: Record<string, string> = {
@@ -66,6 +69,9 @@ export const HomePage: React.FC<HomePageProps> = ({
   onBackToLobby,
   onSelectUnit,
   onSelectStage,
+  atlasMasteredCount = 0,
+  atlasTotalCount = 7,
+  onOpenVisualAtlas,
 }) => {
   const { getStage } = useProgress();
   const currentEntry = activeUnitId
@@ -245,7 +251,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           >
             {/* 歡迎大廳橫幅（依目前科目動態切換主題） */}
             <section
-              className={`bg-slate-900 text-white rounded-3xl px-5 py-2 border-2 flex items-center justify-between gap-4 shrink-0 ${
+              className={`bg-slate-900 text-white rounded-3xl px-5 py-2 border-2 flex items-center justify-between gap-3 shrink-0 ${
                 activeSubject === 'english'
                   ? 'border-indigo-500/85'
                   : activeSubject === 'social'
@@ -255,7 +261,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       : 'border-slate-800'
               }`}
             >
-              <div className="space-y-0.5">
+              <div className="space-y-0.5 min-w-0 flex-1">
                 <div
                   className={`inline-flex items-center gap-1.5 text-xs font-black px-3 py-0.5 rounded-full ${
                     activeSubject === 'english'
@@ -270,7 +276,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{activeSubjectMeta.bannerTagline}</span>
                 </div>
-                <h2 className="text-xl lg:text-2xl font-black tracking-tight">
+                <h2 className="text-xl lg:text-2xl font-black tracking-tight truncate">
                   {activeSubject === 'english'
                     ? 'Welcome! 歡迎來到英語雙單元互動基地！'
                     : activeSubject === 'social'
@@ -279,18 +285,45 @@ export const HomePage: React.FC<HomePageProps> = ({
                         ? '歡迎來到自然科學探索基地！'
                         : '今天想挑戰哪一座學習基地？'}
                 </h2>
-                <p className="text-xs lg:text-sm text-slate-300 font-medium">
+                <p className="text-xs lg:text-sm text-slate-300 font-medium truncate">
                   {activeSubjectMeta.bannerDescription}
                 </p>
               </div>
 
-              <div className="bg-slate-800 border border-slate-700 rounded-2xl px-4 py-1.5 text-center shrink-0">
-                <div className="text-xs font-bold text-slate-300 flex items-center justify-center gap-1">
-                  <Award className="w-4 h-4 text-amber-400" />
-                  <span>全站榮譽收集</span>
-                </div>
-                <div className="text-2xl font-black text-amber-300 tabular-nums-mono">
-                  {unlockedBadgesAllUnits} ∕ {totalBadgesAllUnits}
+              <div className="flex items-center gap-2 shrink-0">
+                {onOpenVisualAtlas && (
+                  <button
+                    id="btn-open-visual-atlas"
+                    data-testid="btn-open-visual-atlas"
+                    type="button"
+                    onClick={onOpenVisualAtlas}
+                    className="min-h-[52px] px-3.5 py-1.5 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98] text-white border border-emerald-300/60 shadow-sm transition flex items-center gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                  >
+                    <span className="text-xl leading-none shrink-0" aria-hidden="true">
+                      🗺️
+                    </span>
+                    <span className="flex flex-col leading-tight whitespace-nowrap">
+                      <span className="text-xs lg:text-sm font-black tracking-tight">
+                        考前 3 分鐘：圖像記憶圖鑑
+                      </span>
+                      <span
+                        data-testid="home-atlas-progress"
+                        className="text-[11px] font-bold text-emerald-50/95 tabular-nums-mono"
+                      >
+                        已完成 {atlasMasteredCount} ∕ {atlasTotalCount}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
+                <div className="bg-slate-800 border border-slate-700 rounded-2xl px-4 py-1.5 text-center shrink-0">
+                  <div className="text-xs font-bold text-slate-300 flex items-center justify-center gap-1">
+                    <Award className="w-4 h-4 text-amber-400" />
+                    <span>全站榮譽收集</span>
+                  </div>
+                  <div className="text-2xl font-black text-amber-300 tabular-nums-mono">
+                    {unlockedBadgesAllUnits} ∕ {totalBadgesAllUnits}
+                  </div>
                 </div>
               </div>
             </section>
