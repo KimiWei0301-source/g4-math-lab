@@ -5,6 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { SpeakButton } from '../../../components/SpeakButton';
 import { StageLayout } from '../../../components/StageLayout';
 import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
+import { EnglishStorybookFrame } from '../../english-shared/EnglishStorybookFrame';
 import { useProgress } from '../../../storage/ProgressContext';
 import { stopEnglishSpeech } from '../../../utils/englishSpeech';
 import {
@@ -227,16 +228,16 @@ export const Stage3DistanceRadar: React.FC<StageProps> = ({
         data-expected-tokens={JSON.stringify(task.expectedTokens)}
         className="w-full max-w-5xl bg-white rounded-3xl border-2 border-teal-300 p-4 lg:p-5 flex flex-col items-center gap-3.5 shadow-xs"
       >
-        {/* 1. 教室距離示意圖 ＋ 任務說明 */}
-        <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-5">
+        {/* 1. 教室距離示意圖 ＋ 任務說明 ＋ 繪本場景參考 */}
+        <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-4">
           <ClassroomDistanceSvg
             item={task.item}
             colorId={task.colorId}
             distance={task.distance}
-            className="w-[330px] max-w-full h-[154px]"
+            className="w-[310px] xl:w-[330px] max-w-full h-[150px] shrink-0"
           />
 
-          <div className="flex flex-col items-start gap-2.5 max-w-sm">
+          <div className="flex flex-col items-start gap-2.5 max-w-sm min-w-0">
             <span className="text-xs font-black bg-teal-100 text-teal-900 px-3 py-1 rounded-full">
               單數物品：{spec.zhLabel}（{task.item}）
             </span>
@@ -262,6 +263,14 @@ export const Stage3DistanceRadar: React.FC<StageProps> = ({
               )}
             </div>
           </div>
+
+          <EnglishStorybookFrame
+            testId="eng3-s3-scene-art"
+            assetKey="u3LostFound"
+            alt="教室近處課桌與遠處課桌失物招領情境水彩繪本插畫"
+            objectPositionClass="object-top"
+            className="hidden lg:block w-[184px] xl:w-[228px] aspect-video rounded-2xl border-2 border-teal-200 shadow-xs shrink-0"
+          />
         </div>
 
         {/* 2. 問句組裝槽（5 格，送出前零代檢） */}

@@ -3,10 +3,8 @@ import { CheckCircle2, ChevronRight, Volume2 } from 'lucide-react';
 import { useProgress } from '../../storage/ProgressContext';
 import type { UnitManifest } from '../../types/unit';
 import { EnglishSpeechSpeedToggle } from '../english-shared/EnglishSpeechSpeedToggle';
-import {
-  EarthquakeDrillEmblemGraphic,
-  EnglishUnit04Badges,
-} from './components/EnglishUnit04Badges';
+import { EnglishStorybookFrame } from '../english-shared/EnglishStorybookFrame';
+import { EnglishUnit04Badges } from './components/EnglishUnit04Badges';
 
 export interface EnglishUnit04HubProps {
   unit: UnitManifest;
@@ -51,8 +49,13 @@ export const EnglishUnit04Hub: React.FC<EnglishUnit04HubProps> = ({ unit, onSele
 
         <div className="flex items-center gap-3 shrink-0">
           <EnglishSpeechSpeedToggle variant="segmented" tone="cyan" />
-          <div className="hidden sm:flex flex-col items-end shrink-0">
-            <EarthquakeDrillEmblemGraphic className="w-16 h-16" />
+          <div className="hidden md:flex items-center shrink-0">
+            <EnglishStorybookFrame
+              testId="eng4-hub-hero-art"
+              assetKey="u4EarthquakeDrill"
+              alt="教室地震防災演練與老師冷靜引導的水彩繪本插畫"
+              className="w-[136px] xl:w-[168px] aspect-video rounded-2xl border-2 border-cyan-300/80 shadow-md"
+            />
           </div>
         </div>
       </section>

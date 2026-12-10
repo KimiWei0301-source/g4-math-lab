@@ -38,6 +38,7 @@ import {
   type SupplyItemId,
 } from '../../../utils/englishUnit04Engine';
 import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
+import { EnglishStorybookFrame } from '../../english-shared/EnglishStorybookFrame';
 import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
 import {
   InteractiveClassroomMap,
@@ -691,20 +692,32 @@ export const Stage5SafetyLogicLab: React.FC<StageProps> = ({
                   className="w-[210px] h-[145px]"
                 />
               ) : round.classicTask.task.visualType === 'phonics_oe' ? (
-                <div className="w-full max-w-[260px] rounded-2xl bg-cyan-50 border-2 border-cyan-200 p-4 text-center space-y-1.5">
-                  <Sparkles className="w-8 h-8 text-amber-500 mx-auto" />
-                  <div className="font-mono text-3xl font-black text-slate-950">
-                    {round.classicTask.task.speakText}
+                <div className="w-full max-w-[268px] rounded-2xl bg-cyan-50 border-2 border-cyan-200 p-3 text-center space-y-1.5">
+                  <EnglishStorybookFrame
+                    testId="eng4-s5-myth-art"
+                    assetKey="u3MagicEForest"
+                    alt="魔法 e 雙岸金色木橋無字水彩繪本插畫"
+                    className="w-full h-[64px] rounded-xl border border-cyan-200"
+                  />
+                  <div className="font-mono text-2xl xl:text-3xl font-black text-slate-950 flex items-center justify-center gap-1.5">
+                    <Sparkles className="w-5 h-5 text-amber-500 shrink-0" />
+                    <span>{round.classicTask.task.speakText}</span>
                   </div>
                   <div className="text-xs font-bold text-cyan-900">
                     被放進「短母音 o（像 box）」籃子
                   </div>
                 </div>
               ) : (
-                <div className="w-full max-w-[260px] rounded-2xl bg-sky-50 border-2 border-sky-300 p-4 text-center space-y-1.5">
-                  <ShieldAlert className="w-8 h-8 text-amber-600 mx-auto" />
-                  <div className="text-base font-black text-slate-900">
-                    地震警報大響 ➔ 站玻璃窗邊？
+                <div className="w-full max-w-[268px] rounded-2xl bg-sky-50 border-2 border-sky-300 p-3 text-center space-y-1.5">
+                  <EnglishStorybookFrame
+                    testId="eng4-s5-myth-art"
+                    assetKey="u4EarthquakeDrill"
+                    alt="教室地震防災演練無字水彩繪本插畫"
+                    className="w-full h-[64px] rounded-xl border border-sky-200"
+                  />
+                  <div className="text-sm xl:text-base font-black text-slate-900 flex items-center justify-center gap-1">
+                    <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>地震警報大響 ➔ 站玻璃窗邊？</span>
                   </div>
                   <div className="text-xs font-bold text-slate-600">請檢查這個避難口令安不安全！</div>
                 </div>
@@ -808,16 +821,24 @@ export const Stage5SafetyLogicLab: React.FC<StageProps> = ({
           >
             {/* 左：3 條英文否定線索 */}
             <section className="bg-white rounded-3xl border-2 border-cyan-300 p-4 flex flex-col justify-between gap-2.5 shadow-xs">
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 text-xs font-black bg-cyan-100 text-cyan-900 px-3 py-1 rounded-full">
-                  <Search className="w-3.5 h-3.5" />
-                  <span>
-                    尋找：{round.classicTask.task.itemZh}（{round.classicTask.task.item}）
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-1 min-w-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-black bg-cyan-100 text-cyan-900 px-3 py-1 rounded-full">
+                    <Search className="w-3.5 h-3.5" />
+                    <span>
+                      尋找：{round.classicTask.task.itemZh}（{round.classicTask.task.item}）
+                    </span>
                   </span>
-                </span>
-                <p className="text-xs font-bold text-slate-600">
-                  逐句讀線索（not = 不是），把不可能的位置灰化排除！
-                </p>
+                  <p className="text-xs font-bold text-slate-600">
+                    逐句讀線索（not = 不是），把不可能的位置灰化排除！
+                  </p>
+                </div>
+                <EnglishStorybookFrame
+                  testId="eng4-s5-elim-art"
+                  assetKey="u4ClassroomMap"
+                  alt="教室尋寶立體方位水彩縮圖"
+                  className="hidden sm:block w-[76px] aspect-video rounded-xl border border-cyan-200 shrink-0"
+                />
               </div>
 
               <div className="flex flex-col gap-2.5 flex-1 justify-center">
@@ -945,14 +966,22 @@ export const Stage5SafetyLogicLab: React.FC<StageProps> = ({
           >
             {/* 左：3 條英文部署指令（送出前純中立外觀，絕無即時通過勾勾！） */}
             <section className="bg-white rounded-3xl border-2 border-cyan-300 p-4 flex flex-col justify-between gap-2.5 shadow-xs">
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 text-xs font-black bg-cyan-100 text-cyan-900 px-3 py-1 rounded-full">
-                  <PackageCheck className="w-3.5 h-3.5" />
-                  <span>總監指令（多解開放任務）</span>
-                </span>
-                <p className="text-xs font-bold text-slate-600">
-                  全部擺好後，按下「啟動地震演練驗收」統一檢查！
-                </p>
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-1 min-w-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-black bg-cyan-100 text-cyan-900 px-3 py-1 rounded-full">
+                    <PackageCheck className="w-3.5 h-3.5" />
+                    <span>總監指令（多解開放任務）</span>
+                  </span>
+                  <p className="text-xs font-bold text-slate-600">
+                    全部擺好後，按下「啟動地震演練驗收」統一檢查！
+                  </p>
+                </div>
+                <EnglishStorybookFrame
+                  testId="eng4-s5-deploy-art"
+                  assetKey="u4EarthquakeDrill"
+                  alt="教室地震防災演練水彩縮圖"
+                  className="hidden sm:block w-[76px] aspect-video rounded-xl border border-cyan-200 shrink-0"
+                />
               </div>
 
               <div className="flex flex-col gap-2.5 flex-1 justify-center">

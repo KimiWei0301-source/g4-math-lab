@@ -5,6 +5,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { SpeakButton } from '../../../components/SpeakButton';
 import { StageLayout } from '../../../components/StageLayout';
 import { EnglishSpeechSpeedToggle } from '../../english-shared/EnglishSpeechSpeedToggle';
+import { EnglishStorybookFrame } from '../../english-shared/EnglishStorybookFrame';
 import { useProgress } from '../../../storage/ProgressContext';
 import { stopEnglishSpeech } from '../../../utils/englishSpeech';
 import {
@@ -305,7 +306,13 @@ export const Stage3WhereTreasureRadar: React.FC<StageProps> = ({
       >
         {task.mode === 'build_question' && (
           <div className="w-full bg-white rounded-3xl border-2 border-cyan-300 p-5 flex flex-col items-center gap-4 shadow-xs">
-            <div className="flex items-center gap-4 bg-cyan-50 border-2 border-cyan-200 rounded-2xl px-5 py-3">
+            <div className="flex items-center gap-4 bg-cyan-50 border-2 border-cyan-200 rounded-2xl px-4 py-2.5">
+              <EnglishStorybookFrame
+                testId="eng4-s3-q-scene-art"
+                assetKey="u4ClassroomMap"
+                alt="教室尋寶立體方位全景水彩繪本插畫"
+                className="hidden sm:block w-[176px] xl:w-[218px] aspect-video rounded-xl border-2 border-cyan-300/80 shadow-2xs shrink-0"
+              />
               <TreasureItemSvg item={task.item} colorId={task.colorId} className="w-16 h-16 shrink-0" />
               <div>
                 <div className="text-xs font-black text-cyan-800 flex items-center gap-1">
