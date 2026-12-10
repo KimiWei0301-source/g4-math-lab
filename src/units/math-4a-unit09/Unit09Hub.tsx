@@ -1,8 +1,9 @@
 import React from 'react';
 import { CheckCircle2, ChevronRight, Gauge } from 'lucide-react';
+import { BaseStorybookFrame } from '../../components/StorybookFrame';
 import { useProgress } from '../../storage/ProgressContext';
 import type { UnitManifest } from '../../types/unit';
-import { F1CarGraphic } from './components/F1CarTrack';
+import { MATH_STORYBOOK_META } from '../math-shared/mathStorybookAssets';
 import { GarageBadges } from './components/GarageBadges';
 
 export interface Unit09HubProps {
@@ -15,6 +16,7 @@ export interface Unit09HubProps {
  */
 export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => {
   const { getStage } = useProgress();
+  const heroArt = MATH_STORYBOOK_META.u9F1PitGarage;
 
   const unlockedMap: Record<string, boolean> = {};
   for (const stage of unit.stages) {
@@ -25,7 +27,7 @@ export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => 
     <div className="w-full max-w-[1440px] mx-auto flex flex-col justify-between gap-2.5 h-full">
       {/* 單元主題橫幅 */}
       <section className="bg-slate-900 text-white rounded-3xl px-6 py-3 border-2 border-slate-800 flex items-center justify-between gap-6">
-        <div className="space-y-0.5">
+        <div className="min-w-0 space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="text-xs font-black bg-red-600 text-white px-2.5 py-0.5 rounded-md">
               {unit.gradeLabel}・{unit.unitCode}《{unit.title}》
@@ -43,8 +45,14 @@ export const Unit09Hub: React.FC<Unit09HubProps> = ({ unit, onSelectStage }) => 
           </p>
         </div>
 
-        <div className="hidden sm:flex flex-col items-end shrink-0">
-          <F1CarGraphic bodyColor="#dc2626" numberLabel="09" className="w-36 h-14" />
+        <div className="hidden md:flex items-center shrink-0">
+          <BaseStorybookFrame
+            testId="math-u9-hub-hero-art"
+            dataAssetKey={heroArt.key}
+            src={heroArt.src}
+            alt={heroArt.alt}
+            className="w-[148px] xl:w-[172px] aspect-video rounded-2xl border-2 border-amber-300/85 shadow-[0_0_20px_rgba(248,113,113,0.35)]"
+          />
         </div>
       </section>
 

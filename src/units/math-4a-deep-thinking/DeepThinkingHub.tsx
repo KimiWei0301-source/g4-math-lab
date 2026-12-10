@@ -1,8 +1,10 @@
 import React from 'react';
 import { CheckCircle2, ChevronRight, Sparkles } from 'lucide-react';
+import { BaseStorybookFrame } from '../../components/StorybookFrame';
 import { useProgress } from '../../storage/ProgressContext';
 import type { UnitManifest } from '../../types/unit';
-import { DeepThinkingBadges, DeepThinkingEmblemGraphic } from './components/DeepThinkingBadges';
+import { MATH_STORYBOOK_META } from '../math-shared/mathStorybookAssets';
+import { DeepThinkingBadges } from './components/DeepThinkingBadges';
 
 export interface DeepThinkingHubProps {
   unit: UnitManifest;
@@ -14,6 +16,7 @@ export interface DeepThinkingHubProps {
  */
 export const DeepThinkingHub: React.FC<DeepThinkingHubProps> = ({ unit, onSelectStage }) => {
   const { getStage } = useProgress();
+  const heroArt = MATH_STORYBOOK_META.deepThinkingLab;
 
   const unlockedMap: Record<string, boolean> = {};
   for (const stage of unit.stages) {
@@ -27,7 +30,7 @@ export const DeepThinkingHub: React.FC<DeepThinkingHubProps> = ({ unit, onSelect
     >
       {/* 金色特別館橫幅 */}
       <section className="bg-gradient-to-r from-slate-900 via-amber-950 to-slate-900 text-white rounded-3xl px-6 py-3 border-2 border-amber-400 flex items-center justify-between gap-6 shadow-sm">
-        <div className="space-y-0.5">
+        <div className="min-w-0 space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="text-xs font-black bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-md">
               ★ {unit.gradeLabel}・{unit.unitCode}《{unit.title}》
@@ -43,8 +46,14 @@ export const DeepThinkingHub: React.FC<DeepThinkingHubProps> = ({ unit, onSelect
           <p className="text-sm xl:text-base text-amber-100/90 font-medium max-w-4xl">{unit.description}</p>
         </div>
 
-        <div className="hidden sm:flex flex-col items-end shrink-0">
-          <DeepThinkingEmblemGraphic className="w-16 h-16" />
+        <div className="hidden md:flex items-center shrink-0">
+          <BaseStorybookFrame
+            testId="dt-hub-hero-art"
+            dataAssetKey={heroArt.key}
+            src={heroArt.src}
+            alt={heroArt.alt}
+            className="w-[148px] xl:w-[172px] aspect-video rounded-2xl border-2 border-amber-300/90 shadow-[0_0_20px_rgba(251,191,36,0.4)]"
+          />
         </div>
       </section>
 
