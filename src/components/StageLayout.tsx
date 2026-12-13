@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BookOpenText,
   CalendarDays,
+  Crown,
   FileText,
   Landmark,
   Lightbulb,
@@ -68,6 +69,7 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
   const isEarthquake = unit.themeKey === 'earthquake';
   const isBakery = unit.themeKey === 'bakery';
   const isHero = unit.themeKey === 'hero';
+  const isPalace = unit.themeKey === 'palace';
 
   return (
     <div
@@ -91,25 +93,27 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
               <span
                 className={`text-xs xl:text-sm font-black text-white px-2.5 py-1 rounded-lg shrink-0 ${
-                  isHero
-                    ? 'bg-rose-700'
-                    : isBakery
-                      ? 'bg-amber-700'
-                      : isEarthquake
-                        ? 'bg-cyan-700'
-                        : isDetective
-                          ? 'bg-indigo-600'
-                          : isDeepThink
-                            ? 'bg-amber-600'
-                            : isCalendar
-                              ? 'bg-rose-800'
-                              : isHeritage
-                                ? 'bg-amber-800'
-                                : isCircuits
-                                  ? 'bg-blue-600'
-                                  : isScience
-                                    ? 'bg-teal-600'
-                                    : 'bg-red-600'
+                  isPalace
+                    ? 'bg-indigo-700'
+                    : isHero
+                      ? 'bg-rose-700'
+                      : isBakery
+                        ? 'bg-amber-700'
+                        : isEarthquake
+                          ? 'bg-cyan-700'
+                          : isDetective
+                            ? 'bg-indigo-600'
+                            : isDeepThink
+                              ? 'bg-amber-600'
+                              : isCalendar
+                                ? 'bg-rose-800'
+                                : isHeritage
+                                  ? 'bg-amber-800'
+                                  : isCircuits
+                                    ? 'bg-blue-600'
+                                    : isScience
+                                      ? 'bg-teal-600'
+                                      : 'bg-red-600'
                 }`}
               >
                 關卡 {stageNumber}
@@ -170,7 +174,9 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             className={`w-full max-w-6xl xl:max-w-[1440px] rounded-2xl border-2 px-4 xl:px-5 py-2 flex items-center gap-3 transition-colors ${FEEDBACK_STYLES[feedbackTone]}`}
           >
             <span className="w-9 h-9 rounded-xl bg-white/90 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
-              {isHero ? (
+              {isPalace ? (
+                <Crown className="w-5 h-5 text-indigo-700" />
+              ) : isHero ? (
                 <Umbrella className="w-5 h-5 text-rose-700" />
               ) : isBakery ? (
                 <BookOpenText className="w-5 h-5 text-amber-800" />
