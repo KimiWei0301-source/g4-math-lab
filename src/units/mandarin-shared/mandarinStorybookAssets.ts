@@ -1,11 +1,13 @@
 /**
  * 翰林四上國語「一課一館」繪本主視覺資產清單
  * 一律經由 Vite `import.meta.env.BASE_URL` 組合路徑，確保 GitHub Pages 子路徑（/g4-math-lab/）零破圖。
- * 無字水彩繪本插畫位於 public/mandarin/。
+ * 無字水彩繪本插畫皆位於 public/mandarin/。
  */
 export const MANDARIN_STORYBOOK_ASSETS = {
   /** 第 7 課《松鼠先生的麵包》｜麵包樹上的烘焙屋（松鼠先生、貓小姐揉麵與狗先生試吃） */
   l07SquirrelBakery: `${import.meta.env.BASE_URL}mandarin/mandarin-l07-squirrel-bakery.jpg`,
+  /** 第 8 課《平凡的大俠》｜雨天騎樓贈紅傘（熱心大姐姐折返遞出紅色折疊傘給躲雨小男孩） */
+  l08OrdinaryHero: `${import.meta.env.BASE_URL}mandarin/mandarin-l08-ordinary-hero.jpg`,
 } as const;
 
 export type MandarinStorybookAssetKey = keyof typeof MANDARIN_STORYBOOK_ASSETS;
@@ -14,6 +16,7 @@ export interface MandarinStorybookMeta {
   readonly key: MandarinStorybookAssetKey;
   readonly src: string;
   readonly alt: string;
+  readonly objectPositionClass: string;
 }
 
 export const MANDARIN_STORYBOOK_META: Record<MandarinStorybookAssetKey, MandarinStorybookMeta> = {
@@ -21,5 +24,12 @@ export const MANDARIN_STORYBOOK_META: Record<MandarinStorybookAssetKey, Mandarin
     key: 'l07SquirrelBakery',
     src: MANDARIN_STORYBOOK_ASSETS.l07SquirrelBakery,
     alt: '麵包樹樹屋烘焙坊裡松鼠先生端出熱騰騰麵包籃、貓小姐擀麵團與狗先生開心試吃的水彩繪本插畫',
+    objectPositionClass: 'object-center',
+  },
+  l08OrdinaryHero: {
+    key: 'l08OrdinaryHero',
+    src: MANDARIN_STORYBOOK_ASSETS.l08OrdinaryHero,
+    alt: '傍晚大雨傾盆的騎樓下，撐傘微笑的大姐姐從背包遞出紅色折疊傘給背書包躲雨小男孩的水彩繪本插畫',
+    objectPositionClass: 'object-[50%_42%]',
   },
 };
