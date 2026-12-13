@@ -85,6 +85,13 @@ import { Stage2FestivalCausality } from './social-4a-unit04/stages/Stage2Festiva
 import { Stage3CalendarPuzzle } from './social-4a-unit04/stages/Stage3CalendarPuzzle';
 import { Stage4ExhibitionTable } from './social-4a-unit04/stages/Stage4ExhibitionTable';
 import { Stage5CuratorLogicLab } from './social-4a-unit04/stages/Stage5CuratorLogicLab';
+import { mandarinL07Manifest } from './mandarin-4a-l07';
+import { MandarinL07Hub } from './mandarin-4a-l07/MandarinL07Hub';
+import { Stage1WordDetective } from './mandarin-4a-l07/stages/Stage1WordDetective';
+import { Stage2IdiomSeasoning } from './mandarin-4a-l07/stages/Stage2IdiomSeasoning';
+import { Stage3EmotionCurve } from './mandarin-4a-l07/stages/Stage3EmotionCurve';
+import { Stage4NoticeEditor } from './mandarin-4a-l07/stages/Stage4NoticeEditor';
+import { Stage5StoryLogicLab } from './mandarin-4a-l07/stages/Stage5StoryLogicLab';
 
 export interface UnitHubProps {
   unit: UnitManifest;
@@ -98,10 +105,12 @@ export interface RegisteredUnitEntry {
 }
 
 /**
- * 全站三科模組化單元註冊中心（共 10 大館、50 枚榮譽徽章）：
+ * 全站五科模組化單元註冊中心（共 13 大館、65 枚榮譽徽章）：
  * - 數學（康軒四上）：第 6、7、8、9、10 五大單元 ＋ 特別館《數學深度思考館》
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
+ * - 英語（康軒四上）：Unit 3《Be Honest》、Unit 4《Earthquake Drill》
+ * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》
  */
 export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
   {
@@ -236,6 +245,17 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-5': Stage5SafetyLogicLab,
     },
   },
+  {
+    manifest: mandarinL07Manifest,
+    HubComponent: MandarinL07Hub,
+    stageComponents: {
+      'stage-1': Stage1WordDetective,
+      'stage-2': Stage2IdiomSeasoning,
+      'stage-3': Stage3EmotionCurve,
+      'stage-4': Stage4NoticeEditor,
+      'stage-5': Stage5StoryLogicLab,
+    },
+  },
 ];
 
 export interface UpcomingUnitSlot {
@@ -250,6 +270,7 @@ export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
   { id: 'science-4b-water', subject: 'science', subjectLabel: '自然', title: '水的移動' },
   { id: 'social-4b-industry', subject: 'social', subjectLabel: '社會', title: '家鄉產業與交通' },
   { id: 'english-4b-future', subject: 'english', subjectLabel: '英語', title: '四下單元' },
+  { id: 'mandarin-4a-l08', subject: 'mandarin', subjectLabel: '國語', title: 'L8 平凡的大俠' },
 ];
 
 export function getRegisteredUnit(unitId: string): RegisteredUnitEntry | undefined {

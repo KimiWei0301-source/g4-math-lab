@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type SubjectId = 'math' | 'science' | 'social' | 'english';
+export type SubjectId = 'math' | 'science' | 'social' | 'english' | 'mandarin';
 
 export interface SubjectMeta {
   id: SubjectId;
@@ -27,7 +27,8 @@ export interface BadgeMeta {
     | 'charts'
     | 'science'
     | 'social'
-    | 'english';
+    | 'english'
+    | 'mandarin';
   accentColor: string;
 }
 
@@ -46,7 +47,7 @@ export interface MisconceptionMeta {
 export interface StageMeta {
   id: string;
   stageNumber: number;
-  sectionCode: string; // 例如 '6-1', '7-1', '8-1', '9-1', '10-1', '3-1', 'Phonics'
+  sectionCode: string; // 例如 '6-1', '7-1', '8-1', '9-1', '10-1', '3-1', 'Phonics', '字音部件'
   title: string;
   subtitle: string;
   ruleSummary: string;
@@ -57,12 +58,12 @@ export interface UnitManifest {
   id: string;
   subject: SubjectId;
   subjectLabel: string;
-  gradeLabel: string; // 例如 '康軒四上'、'南一四上'
-  unitCode: string;   // 例如 '第 6 單元'～'第 10 單元'、'Unit 3'
+  gradeLabel: string; // 例如 '康軒四上'、'南一四上'、'翰林四上'
+  unitCode: string;   // 例如 '第 6 單元'～'第 10 單元'、'Unit 3'、'第 7 課'
   title: string;
   themeTitle: string;
   description: string;
-  /** 該單元大廳簡稱（顯示於關卡左上返回鍵，例如「鍛造所」、「計時塔」、「偵探社」） */
+  /** 該單元大廳簡稱（顯示於關卡左上返回鍵，例如「鍛造所」、「計時塔」、「烘焙屋」） */
   hubLabel?: string;
   /** 單元代表色（用於學習大廳與分頁徽章） */
   accentColor?: string;
@@ -79,7 +80,8 @@ export interface UnitManifest {
     | 'calendar'
     | 'deepthink'
     | 'detective'
-    | 'earthquake';
+    | 'earthquake'
+    | 'bakery';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }

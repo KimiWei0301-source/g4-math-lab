@@ -1,4 +1,3 @@
-import type { SubjectId } from '../../types/unit';
 import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 
 /**
@@ -13,7 +12,7 @@ import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 export const FEYNMAN_STORAGE_KEY = 'g4_math_lab_feynman_v1' as const;
 export const FEYNMAN_SCHEMA_VERSION = 1 as const;
 
-export type FeynmanSubject = SubjectId;
+export type FeynmanSubject = 'math' | 'science' | 'social' | 'english';
 
 export type FeynmanTheme =
   | 'violet'
