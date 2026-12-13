@@ -13,6 +13,21 @@ import {
   type VisualAtlasId,
   type VisualAtlasStore,
 } from './components/atlas';
+import {
+  FEYNMAN_LESSONS,
+  FeynmanHub,
+  FeynmanStage,
+  getFeynmanLessonById,
+  getNextFeynmanLessonId,
+  getTaughtFeynmanCount,
+  loadFeynmanStore,
+  markFeynmanParentStamped,
+  markFeynmanTaught,
+  resetFeynmanStore,
+  saveFeynmanStore,
+  type FeynmanLessonId,
+  type FeynmanStore,
+} from './components/feynman';
 import { HomePage } from './pages/HomePage';
 import { ProgressProvider } from './storage/ProgressContext';
 import type { SubjectId } from './types/unit';
@@ -20,12 +35,17 @@ import {
   renderEnglishAtlasHeaderAudio,
   renderEnglishAtlasSpeakSlot,
 } from './units/english-shared/EnglishAtlasAudio';
+import {
+  renderEnglishFeynmanHeaderAudio,
+  renderEnglishFeynmanSpeakSlot,
+} from './units/english-shared/EnglishFeynmanAudio';
 import { getRegisteredUnit } from './units/registry';
 
 interface RouteState {
-  /** 'atlas' 表示考前 3 分鐘互動圖像記憶圖鑑；'main' 表示原有四科學習網 */
-  view: 'main' | 'atlas';
+  /** 'atlas' 表示圖像記憶圖鑑；'feynman' 表示星狐小老師費曼特訓室；'main' 表示原有四科學習網 */
+  view: 'main' | 'atlas' | 'feynman';
   atlasId: string | null;
+  feynmanId: string | null;
   /** null 表示位於跨科學習大廳 */
   unitId: string | null;
   stageId: string | null;
@@ -40,6 +60,17 @@ function parseHashRoute(hash: string): RouteState {
     return {
       view: 'atlas',
       atlasId: parts[1] ?? null,
+      feynmanId: null,
+      unitId: null,
+      stageId: null,
+    };
+  }
+  // 獨立費曼特訓室路由：#/feynman、#/feynman/<lessonId>
+  if (parts[0] === 'feynman') {
+    return {
+      view: 'feynman',
+      atlasId: null,
+      feynmanId: parts[1] ?? null,
       unitId: null,
       stageId: null,
     };
@@ -52,7 +83,14 @@ function parseHashRoute(hash: string): RouteState {
       parts[1] === 'social' ||
       parts[1] === 'english')
   ) {
-    return { view: 'main', atlasId: null, unitId: null, stageId: null, subjectHint: parts[1] };
+    return {
+      view: 'main',
+      atlasId: null,
+      feynmanId: null,
+      unitId: null,
+      stageId: null,
+      subjectHint: parts[1],
+    };
   }
   if (parts[0] === 'unit' && parts[1]) {
     const unitId = parts[1];
@@ -61,6 +99,7 @@ function parseHashRoute(hash: string): RouteState {
       return {
         view: 'main',
         atlasId: null,
+        feynmanId: null,
         unitId,
         stageId: parts[3],
         subjectHint: entry?.manifest.subject,
@@ -69,6 +108,7 @@ function parseHashRoute(hash: string): RouteState {
     return {
       view: 'main',
       atlasId: null,
+      feynmanId: null,
       unitId,
       stageId: null,
       subjectHint: entry?.manifest.subject,
@@ -77,6 +117,7 @@ function parseHashRoute(hash: string): RouteState {
   return {
     view: 'main',
     atlasId: null,
+    feynmanId: null,
     unitId: null,
     stageId: null,
   };
@@ -88,6 +129,7 @@ export const AppContent: React.FC = () => {
     () => parseHashRoute(window.location.hash).subjectHint ?? 'math'
   );
   const [atlasStore, setAtlasStore] = useState<VisualAtlasStore>(() => loadVisualAtlasStore());
+  const [feynmanStore, setFeynmanStore] = useState<FeynmanStore>(() => loadFeynmanStore());
 
   useEffect(() => {
     const onHashChange = () => {
@@ -97,6 +139,7 @@ export const AppContent: React.FC = () => {
         setActiveSubject(next.subjectHint);
       }
       setAtlasStore(loadVisualAtlasStore());
+      setFeynmanStore(loadFeynmanStore());
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -104,17 +147,17 @@ export const AppContent: React.FC = () => {
 
   const navigateLobby = useCallback(() => {
     window.location.hash = '/';
-    setRoute({ view: 'main', atlasId: null, unitId: null, stageId: null });
+    setRoute({ view: 'main', atlasId: null, feynmanId: null, unitId: null, stageId: null });
   }, []);
 
   const navigateAtlasHub = useCallback(() => {
     window.location.hash = '/atlas';
-    setRoute({ view: 'atlas', atlasId: null, unitId: null, stageId: null });
+    setRoute({ view: 'atlas', atlasId: null, feynmanId: null, unitId: null, stageId: null });
   }, []);
 
   const navigateAtlasStage = useCallback((atlasId: VisualAtlasId) => {
     window.location.hash = `/atlas/${atlasId}`;
-    setRoute({ view: 'atlas', atlasId, unitId: null, stageId: null });
+    setRoute({ view: 'atlas', atlasId, feynmanId: null, unitId: null, stageId: null });
   }, []);
 
   const handleAtlasMastered = useCallback((atlasId: VisualAtlasId, attempts: number) => {
@@ -129,10 +172,47 @@ export const AppContent: React.FC = () => {
     setAtlasStore(resetVisualAtlasStore());
   }, []);
 
+  const navigateFeynmanHub = useCallback(() => {
+    window.location.hash = '/feynman';
+    setRoute({ view: 'feynman', atlasId: null, feynmanId: null, unitId: null, stageId: null });
+  }, []);
+
+  const navigateFeynmanStage = useCallback((lessonId: FeynmanLessonId) => {
+    window.location.hash = `/feynman/${lessonId}`;
+    setRoute({ view: 'feynman', atlasId: null, feynmanId: lessonId, unitId: null, stageId: null });
+  }, []);
+
+  const handleFeynmanTaught = useCallback((lessonId: FeynmanLessonId) => {
+    setFeynmanStore((prev) => {
+      const next = markFeynmanTaught(prev, lessonId);
+      saveFeynmanStore(next);
+      return next;
+    });
+  }, []);
+
+  const handleFeynmanParentStamped = useCallback((lessonId: FeynmanLessonId) => {
+    setFeynmanStore((prev) => {
+      const next = markFeynmanParentStamped(prev, lessonId);
+      saveFeynmanStore(next);
+      return next;
+    });
+  }, []);
+
+  const handleResetFeynmanProgress = useCallback(() => {
+    setFeynmanStore(resetFeynmanStore());
+  }, []);
+
   const handleSelectSubject = useCallback((subj: SubjectId) => {
     setActiveSubject(subj);
     window.location.hash = subj === 'math' ? '/' : `/subject/${subj}`;
-    setRoute({ view: 'main', atlasId: null, unitId: null, stageId: null, subjectHint: subj });
+    setRoute({
+      view: 'main',
+      atlasId: null,
+      feynmanId: null,
+      unitId: null,
+      stageId: null,
+      subjectHint: subj,
+    });
   }, []);
 
   const navigateUnitHub = useCallback((unitId: string) => {
@@ -144,6 +224,7 @@ export const AppContent: React.FC = () => {
     setRoute({
       view: 'main',
       atlasId: null,
+      feynmanId: null,
       unitId,
       stageId: null,
       subjectHint: entry?.manifest.subject,
@@ -159,11 +240,43 @@ export const AppContent: React.FC = () => {
     setRoute({
       view: 'main',
       atlasId: null,
+      feynmanId: null,
       unitId,
       stageId,
       subjectHint: entry?.manifest.subject,
     });
   }, []);
+
+  if (route.view === 'feynman') {
+    const lesson = getFeynmanLessonById(route.feynmanId);
+    if (lesson) {
+      const isEnglish = lesson.subject === 'english';
+      const entry = feynmanStore.lessons[lesson.id];
+      return (
+        <FeynmanStage
+          key={lesson.id}
+          lesson={lesson}
+          isTaught={entry?.taught === true}
+          isParentStamped={entry?.parentStamped === true}
+          onBackToHub={navigateFeynmanHub}
+          onNextLesson={() => navigateFeynmanStage(getNextFeynmanLessonId(lesson.id))}
+          onMarkTaught={handleFeynmanTaught}
+          onMarkParentStamped={handleFeynmanParentStamped}
+          renderHeaderAudio={isEnglish ? renderEnglishFeynmanHeaderAudio : undefined}
+          renderAudioSlot={isEnglish ? renderEnglishFeynmanSpeakSlot : undefined}
+        />
+      );
+    }
+
+    return (
+      <FeynmanHub
+        store={feynmanStore}
+        onBackToLobby={navigateLobby}
+        onSelectLesson={navigateFeynmanStage}
+        onResetProgress={handleResetFeynmanProgress}
+      />
+    );
+  }
 
   if (route.view === 'atlas') {
     const atlas = getVisualAtlasById(route.atlasId);
@@ -229,6 +342,9 @@ export const AppContent: React.FC = () => {
       atlasMasteredCount={getMasteredAtlasCount(atlasStore)}
       atlasTotalCount={VISUAL_ATLAS_CATALOG.length}
       onOpenVisualAtlas={navigateAtlasHub}
+      feynmanTaughtCount={getTaughtFeynmanCount(feynmanStore)}
+      feynmanTotalCount={FEYNMAN_LESSONS.length}
+      onOpenFeynmanLab={navigateFeynmanHub}
     />
   );
 };

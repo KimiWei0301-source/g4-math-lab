@@ -1336,3 +1336,227 @@ for (const vp of VIEWPORTS) {
     await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 7 ∕ 7');
   });
 }
+
+for (const vp of VIEWPORTS) {
+  test(`星狐小老師：費曼特訓室（首頁入口、大廳四科篩選與四科代表題 Step 1➔2➔3）單屏零捲動與零裁切：${vp.name} (${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+
+    // 清除費曼進度，並塞入主進度哨兵驗證隔離
+    await page.addInitScript(() => {
+      if (!window.sessionStorage.getItem('feynman_e2e_initialized')) {
+        window.localStorage.removeItem('g4_math_lab_feynman_v1');
+        window.sessionStorage.setItem('feynman_e2e_initialized', '1');
+      }
+    });
+
+    const assertNoOverflowOrClip = async (label: string, selectors: string[]) => {
+      const issues = await page.evaluate((sels) => {
+        const problems: string[] = [];
+        for (const sel of sels) {
+          const els = Array.from(document.querySelectorAll<HTMLElement>(sel));
+          for (const el of els) {
+            const style = window.getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden') continue;
+            const dy = el.scrollHeight - el.clientHeight;
+            const dx = el.scrollWidth - el.clientWidth;
+            if (dy > 2) {
+              problems.push(`${sel}(${el.dataset.testid ?? el.tagName}) 垂直裁切/溢出 ${dy}px`);
+            }
+            if (dx > 2) {
+              problems.push(`${sel}(${el.dataset.testid ?? el.tagName}) 水平裁切/溢出 ${dx}px`);
+            }
+          }
+        }
+        return problems;
+      }, selectors);
+      expect(issues, `${label}: 偵測到內部容器裁切或溢出`).toEqual([]);
+    };
+
+    // 1. 首頁歡迎橫幅新入口：與圖鑑按鈕、榮譽收集框零重疊、不溢出，且下方卡片封面不受壓縮
+    await page.goto('/?r=feynmanhome#/');
+    const feynmanEntry = page.getByTestId('btn-open-feynman-lab');
+    const atlasEntry = page.getByTestId('btn-open-visual-atlas');
+    await expect(feynmanEntry).toBeVisible();
+    await expect(atlasEntry).toBeVisible();
+    await expect(feynmanEntry).toContainText('已教懂 0 ∕ 16');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 60');
+
+    const bannerCheck = await page.evaluate(() => {
+      const feynman = document.querySelector<HTMLElement>('[data-testid="btn-open-feynman-lab"]');
+      const atlas = document.querySelector<HTMLElement>('[data-testid="btn-open-visual-atlas"]');
+      const banner = feynman?.closest('section');
+      const card6 = document.querySelector<HTMLElement>('[data-testid="lobby-unit-card-math-4a-unit06"]');
+      if (!feynman || !atlas || !banner || !card6) return { ok: false, detail: 'missing elements' };
+      const br = banner.getBoundingClientRect();
+      const ar = atlas.getBoundingClientRect();
+      const fr = feynman.getBoundingClientRect();
+      const c6 = card6.getBoundingClientRect();
+      const noOverlap = ar.right <= fr.left + 1;
+      const insideBanner =
+        fr.right <= br.right + 1 &&
+        fr.bottom <= br.bottom + 1 &&
+        banner.scrollWidth <= banner.clientWidth + 1;
+      const coverOk = c6.height >= 200;
+      return {
+        ok: noOverlap && insideBanner && coverOk,
+        detail: `banner=${Math.round(br.width)}x${Math.round(br.height)}, atlasRight=${Math.round(ar.right)}, feynmanLeft=${Math.round(fr.left)}, feynmanRight=${Math.round(fr.right)}, bannerRight=${Math.round(br.right)}, card6H=${Math.round(c6.height)}`,
+      };
+    });
+    expect(bannerCheck.ok, `${vp.name} 首頁歡迎橫幅與費曼入口幾何檢查失敗: ${bannerCheck.detail}`).toBe(
+      true
+    );
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 首頁（含星狐費曼入口）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-home-with-feynman-entry.png`),
+    });
+
+    // 2. 進入星狐特訓室大廳（全部 16 題 4×4 單屏 ＋ 數學篩選 3×2）
+    await feynmanEntry.click();
+    await expect(page.getByTestId('feynman-hub')).toBeVisible();
+    await expect(page.getByTestId('feynman-hub-taught-count')).toContainText('0');
+    await expect(page.getByTestId('english-speech-speed-toggle')).toHaveCount(0);
+    await expect(page.locator('[data-testid^="feynman-lesson-card-"]')).toHaveCount(16);
+    await page.waitForTimeout(100);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 費曼特訓室大廳（全部 16 題）`, true);
+    await assertNoOverflowOrClip(`${vp.name} 費曼特訓室大廳（全部 16 題）`, [
+      '[data-testid="feynman-lesson-grid"]',
+      '[data-testid^="feynman-lesson-card-"]',
+    ]);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-feynman-hub-all.png`),
+    });
+
+    await page.getByTestId('feynman-filter-math').click();
+    await expect(page.locator('[data-testid^="feynman-lesson-card-"]')).toHaveCount(5);
+    await expect(page.getByTestId('btn-feynman-math-next')).toBeVisible();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 費曼特訓室大廳（數學篩選）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-feynman-hub-math.png`),
+    });
+
+    // 3. 四科代表題完整 Step 1（選錯琥珀提示）➔ Step 2（為什麼卡總結）➔ Step 3（展開檢核點＋口說蓋章）
+    const representativeLessons = [
+      { id: 'math-u9-fraction-denom', label: '數學U9分數', isEnglish: false, hasFraction: true },
+      { id: 'sci-u4-series-bulb', label: '自然U4串聯燈泡', isEnglish: false, hasFraction: false },
+      { id: 'soc-u4-qingming-calendar', label: '社會U4清明曆法', isEnglish: false, hasFraction: false },
+      { id: 'eng-u3-this-that', label: '英語U3遠近指示詞', isEnglish: true, hasFraction: false },
+    ] as const;
+
+    for (const item of representativeLessons) {
+      await page.goto(`/?r=feynman-${item.id}#/feynman/${item.id}`);
+      const stage = page.getByTestId('feynman-stage');
+      await expect(stage).toBeVisible();
+      await expect(stage).toHaveAttribute('data-step', '1');
+
+      if (item.isEnglish) {
+        await expect(page.getByTestId('english-speech-speed-toggle')).toBeVisible();
+        await expect(page.locator('[data-testid^="feynman-stmt-audio-"]')).toHaveCount(3);
+      } else {
+        await expect(page.getByTestId('english-speech-speed-toggle')).toHaveCount(0);
+        await expect(page.locator('[data-testid*="-audio-"]')).toHaveCount(0);
+      }
+      if (item.hasFraction) {
+        expect(await page.locator('[data-testid="vertical-fraction"]').count()).toBeGreaterThan(0);
+      }
+
+      // Step 1：先點 1 句非迷思 -> 送出看琥珀提示（保留選取、零紅叉、零裁切）
+      const wrongStmt = page
+        .locator('button[data-testid^="feynman-stmt-"][data-is-misconception="false"]')
+        .first();
+      await wrongStmt.click();
+      await page.getByTestId('btn-feynman-step1-submit').click();
+      await expect(page.getByTestId('feynman-step1-feedback')).toBeVisible();
+      await expect(stage).toHaveAttribute('data-step', '1');
+      await page.waitForTimeout(80);
+      await assertNoVerticalScrollTouchAndZeroTooltips(
+        page,
+        `${vp.name} ${item.label} Step1 琥珀提示`,
+        true
+      );
+      await assertNoOverflowOrClip(`${vp.name} ${item.label} Step1 琥珀提示`, [
+        '[data-testid="feynman-stage"] section',
+        '[data-testid="feynman-stage"] aside',
+      ]);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-feynman-${item.id}-step1-hint.png`),
+      });
+
+      // Step 1 抓對迷思 -> 進入 Step 2
+      await page
+        .locator('button[data-testid^="feynman-stmt-"][data-is-misconception="true"]')
+        .click();
+      await page.getByTestId('btn-feynman-step1-submit').click();
+      await expect(stage).toHaveAttribute('data-step', '2');
+
+      // Step 2：先點錯 1 張理由檢查琥珀提示零裁切，再選對顯示總結
+      await page
+        .locator('button[data-testid^="feynman-reason-"][data-is-correct="false"]')
+        .first()
+        .click();
+      await page.getByTestId('btn-feynman-step2-submit').click();
+      await expect(page.getByTestId('feynman-step2-feedback')).toBeVisible();
+      await assertNoVerticalScrollTouchAndZeroTooltips(
+        page,
+        `${vp.name} ${item.label} Step2 琥珀提示`,
+        true
+      );
+      await assertNoOverflowOrClip(`${vp.name} ${item.label} Step2 琥珀提示`, [
+        '[data-testid="feynman-stage"] section',
+        '[data-testid="feynman-stage"] aside',
+      ]);
+
+      await page
+        .locator('button[data-testid^="feynman-reason-"][data-is-correct="true"]')
+        .click();
+      await page.getByTestId('btn-feynman-step2-submit').click();
+      await expect(page.getByTestId('feynman-step2-summary')).toContainText(
+        '✨ 你的理由和老師的理由一樣嗎？'
+      );
+      await page.waitForTimeout(80);
+      await assertNoVerticalScrollTouchAndZeroTooltips(
+        page,
+        `${vp.name} ${item.label} Step2 教懂總結`,
+        true
+      );
+      await assertNoOverflowOrClip(`${vp.name} ${item.label} Step2 教懂總結`, [
+        '[data-testid="feynman-stage"] section',
+        '[data-testid="feynman-stage"] aside',
+      ]);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-feynman-${item.id}-step2-solved.png`),
+      });
+
+      // Step 3：進入親子 30 秒口說任務卡，展開爸媽聽講檢核點並蓋小老師章
+      await page.getByTestId('btn-feynman-step2-submit').click();
+      await expect(stage).toHaveAttribute('data-step', '3');
+      await page.getByTestId('btn-feynman-toggle-parent-check').click();
+      await expect(page.getByTestId('feynman-parent-check-content')).toBeVisible();
+      await page.getByTestId('btn-feynman-stamp-parent').click();
+      await expect(stage).toHaveAttribute('data-parent-stamped', 'true');
+      await expect(page.getByTestId('starfox-stage-avatar')).toHaveAttribute('data-mood', 'cheer');
+      await page.waitForTimeout(80);
+      await assertNoVerticalScrollTouchAndZeroTooltips(
+        page,
+        `${vp.name} ${item.label} Step3 親子口說蓋章`,
+        true
+      );
+      await assertNoOverflowOrClip(`${vp.name} ${item.label} Step3 親子口說蓋章`, [
+        '[data-testid="feynman-stage"] section',
+        '[data-testid="feynman-stage"] aside',
+      ]);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-feynman-${item.id}-step3-stamped.png`),
+      });
+    }
+
+    // 4. 確認回首頁進度持久化為 4 ∕ 16，且全站徽章維持 0 ∕ 60
+    await page.goto('/?r=feynmanhomedone#/');
+    await expect(page.getByTestId('home-feynman-progress')).toContainText('已教懂 4 ∕ 16');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 60');
+  });
+}
+
