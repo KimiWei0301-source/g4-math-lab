@@ -2,7 +2,9 @@ import React from 'react';
 import {
   ArrowLeft,
   Award,
+  BookOpenText,
   ChevronRight,
+  Clock,
   Compass,
   FlaskConical,
   Landmark,
@@ -19,6 +21,8 @@ import type { SubjectId } from '../types/unit';
 import { DetectiveClubEmblemGraphic } from '../units/english-4a-unit03/components/EnglishUnit03Badges';
 import { EarthquakeDrillEmblemGraphic } from '../units/english-4a-unit04/components/EnglishUnit04Badges';
 import { ENGLISH_STORYBOOK_ASSETS } from '../units/english-shared/englishStorybookAssets';
+import { BakeryEmblemGraphic } from '../units/mandarin-4a-l07/components/MandarinL07Badges';
+import { MANDARIN_STORYBOOK_META } from '../units/mandarin-shared/mandarinStorybookAssets';
 import { SUBJECT_CATALOG } from '../units/manifests';
 import { DeepThinkingEmblemGraphic } from '../units/math-4a-deep-thinking/components/DeepThinkingBadges';
 import { SpiritShieldEmblemGraphic } from '../units/math-4a-unit06/components/ShieldBadges';
@@ -38,7 +42,7 @@ import { CalendarCuratorEmblemGraphic } from '../units/social-4a-unit04/componen
 import { SOCIAL_STORYBOOK_ASSETS } from '../units/social-shared/socialStorybookAssets';
 
 export interface HomePageProps {
-  /** null 表示位於四科全能學習大廳；指定 unitId 時顯示該單元專屬大廳 */
+  /** null 表示位於五科全能學習大廳；指定 unitId 時顯示該單元專屬大廳 */
   activeUnitId: string | null;
   activeSubject: SubjectId;
   onSelectSubject: (subject: SubjectId) => void;
@@ -77,6 +81,11 @@ const DUAL_STORYBOOK_COVERS: Record<
     src: ENGLISH_STORYBOOK_ASSETS.u4EarthquakeDrill,
     alt: '教室地震防災演練與老師冷靜引導的水彩繪本插畫',
   },
+  'mandarin-4a-l07': {
+    assetKey: MANDARIN_STORYBOOK_META.l07SquirrelBakery.key,
+    src: MANDARIN_STORYBOOK_META.l07SquirrelBakery.src,
+    alt: MANDARIN_STORYBOOK_META.l07SquirrelBakery.alt,
+  },
 };
 
 /** 首頁數學 3×2 卡片專屬精簡單行短標（確保 1024×768 零省略號，完整說明仍保留於各單元大廳橫幅） */
@@ -102,13 +111,14 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   'social-4a-unit04': '4. 作息與節慶',
   'english-4a-unit03': 'U3. Be Honest',
   'english-4a-unit04': 'U4. Earthquake',
+  'mandarin-4a-l07': 'L7. 松鼠先生的麵包',
 };
 
 /**
- * 國小四年級三科跨科互動學習網首頁：
- * - activeUnitId === null：三科全能學習大廳，頂部清楚切換「數學（康軒四上）｜自然（南一四上）｜社會（康軒四上）」
+ * 國小四年級五科跨科互動學習網首頁：
+ * - activeUnitId === null：五科全能學習大廳，頂部清楚切換「數學｜自然｜社會｜英語｜國語」
  * - activeUnitId !== null：對應單元大廳（單屏鎖高，1024×768 與 1440×900 零垂直捲動）
- * - 右上角整合三科雙層分頁「家長小筆記」
+ * - 右上角整合五科雙層分頁「家長小筆記」
  */
 export const HomePage: React.FC<HomePageProps> = ({
   activeUnitId,
@@ -152,7 +162,10 @@ export const HomePage: React.FC<HomePageProps> = ({
   );
 
   const isSpaciousCard =
-    activeSubject === 'science' || activeSubject === 'social' || activeSubject === 'english';
+    activeSubject === 'science' ||
+    activeSubject === 'social' ||
+    activeSubject === 'english' ||
+    activeSubject === 'mandarin';
 
   return (
     <div
@@ -184,23 +197,26 @@ export const HomePage: React.FC<HomePageProps> = ({
               小四跨科互動學習網
             </h1>
             <p className="text-[10.5px] xl:text-xs text-slate-300 font-bold truncate">
-              108 課綱四科探究・動手不死背
+              108 課綱五科探究・動手不死背
             </p>
           </div>
         </div>
 
-        {/* 學習大廳時：頂部顯示「數學｜自然｜社會｜英語」四科切換分頁（確保 1024px 零水平溢出） */}
+        {/* 學習大廳時：頂部顯示「數學｜自然｜社會｜英語｜國語」五科切換分頁（1024px 緊湊雙行膠囊、1440px 單行全名，皆單列零溢出） */}
         {!currentEntry && (
           <nav
             aria-label="跨科學習分頁"
             data-testid="lobby-subject-tabs"
-            className="flex items-center gap-1 xl:gap-2 shrink-0"
+            className="flex items-center gap-1.5 xl:gap-2 shrink-0"
           >
             {SUBJECT_CATALOG.map((subj) => {
               const isActive = subj.id === activeSubject;
               const isScience = subj.id === 'science';
               const isSocial = subj.id === 'social';
               const isEnglish = subj.id === 'english';
+              const isMandarin = subj.id === 'mandarin';
+              const subjectMain = subj.shortTabLabel.split('（')[0];
+              const subjectSub = subj.shortTabLabel.match(/（(.+)）/)?.[1] ?? '';
               return (
                 <button
                   key={subj.id}
@@ -208,19 +224,23 @@ export const HomePage: React.FC<HomePageProps> = ({
                   data-testid={`subject-tab-${subj.id}`}
                   type="button"
                   onClick={() => onSelectSubject(subj.id)}
-                  className={`touch-target px-2 xl:px-4 py-2 rounded-xl text-xs xl:text-base font-black flex items-center gap-1 xl:gap-1.5 cursor-pointer border-2 whitespace-nowrap ${
+                  className={`touch-target px-2.5 xl:px-3 2xl:px-4 py-1.5 xl:py-2 rounded-xl font-black flex items-center gap-1.5 cursor-pointer border-2 whitespace-nowrap ${
                     isActive
-                      ? isEnglish
-                        ? 'bg-indigo-400 text-slate-950 border-indigo-200 shadow-xs'
-                        : isSocial
-                          ? 'bg-orange-400 text-slate-950 border-orange-200 shadow-xs'
-                          : isScience
-                            ? 'bg-teal-400 text-slate-950 border-teal-200 shadow-xs'
-                            : 'bg-amber-400 text-slate-950 border-amber-200 shadow-xs'
+                      ? isMandarin
+                        ? 'bg-emerald-400 text-slate-950 border-emerald-200 shadow-xs'
+                        : isEnglish
+                          ? 'bg-indigo-400 text-slate-950 border-indigo-200 shadow-xs'
+                          : isSocial
+                            ? 'bg-orange-400 text-slate-950 border-orange-200 shadow-xs'
+                            : isScience
+                              ? 'bg-teal-400 text-slate-950 border-teal-200 shadow-xs'
+                              : 'bg-amber-400 text-slate-950 border-amber-200 shadow-xs'
                       : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
                   }`}
                 >
-                  {isEnglish ? (
+                  {isMandarin ? (
+                    <BookOpenText className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
+                  ) : isEnglish ? (
                     <Languages className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                   ) : isSocial ? (
                     <Landmark className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
@@ -229,7 +249,16 @@ export const HomePage: React.FC<HomePageProps> = ({
                   ) : (
                     <Layers className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                   )}
-                  <span>{subj.shortTabLabel}</span>
+                  <span className="flex flex-col xl:flex-row items-start xl:items-center leading-tight text-left">
+                    <span className="text-xs xl:text-sm 2xl:text-base font-black">{subjectMain}</span>
+                    {subjectSub && (
+                      <span className="text-[10px] xl:text-sm 2xl:text-base font-bold xl:font-black opacity-90 xl:opacity-100">
+                        <span className="hidden xl:inline">（</span>
+                        {subjectSub}
+                        <span className="hidden xl:inline">）</span>
+                      </span>
+                    )}
+                  </span>
                 </button>
               );
             })}
@@ -283,11 +312,11 @@ export const HomePage: React.FC<HomePageProps> = ({
           </nav>
         )}
 
-        {/* 右上角四科雙層「家長小筆記」按鈕 */}
+        {/* 右上角五科雙層「家長小筆記」按鈕 */}
         <ParentNotesDrawer unit={defaultDrawerManifest} />
       </header>
 
-      {/* 中央主舞台：四科學習大廳 或 單一單元大廳 */}
+      {/* 中央主舞台：五科學習大廳 或 單一單元大廳 */}
       <main className="flex-1 min-h-0 px-4 lg:px-5 py-[8px] flex items-center justify-center">
         {currentEntry ? (
           <currentEntry.HubComponent
@@ -303,38 +332,44 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* 歡迎大廳橫幅（依目前科目動態切換主題） */}
             <section
               className={`bg-slate-900 text-white rounded-3xl px-5 xl:px-7 py-[8px] xl:py-[10px] border-2 flex items-center justify-between gap-3 xl:gap-5 shrink-0 ${
-                activeSubject === 'english'
-                  ? 'border-indigo-500/85'
-                  : activeSubject === 'social'
-                    ? 'border-orange-500/80'
-                    : activeSubject === 'science'
-                      ? 'border-teal-500/80'
-                      : 'border-slate-800'
+                activeSubject === 'mandarin'
+                  ? 'border-emerald-500/85'
+                  : activeSubject === 'english'
+                    ? 'border-indigo-500/85'
+                    : activeSubject === 'social'
+                      ? 'border-orange-500/80'
+                      : activeSubject === 'science'
+                        ? 'border-teal-500/80'
+                        : 'border-slate-800'
               }`}
             >
               <div className="space-y-0.5 xl:space-y-1 min-w-0 flex-1">
                 <div
                   className={`inline-flex items-center gap-1.5 text-xs xl:text-sm font-black px-3 py-0.5 rounded-full ${
-                    activeSubject === 'english'
-                      ? 'bg-indigo-400 text-slate-950'
-                      : activeSubject === 'social'
-                        ? 'bg-orange-400 text-slate-950'
-                        : activeSubject === 'science'
-                          ? 'bg-teal-400 text-slate-950'
-                          : 'bg-amber-400 text-slate-950'
+                    activeSubject === 'mandarin'
+                      ? 'bg-emerald-400 text-slate-950'
+                      : activeSubject === 'english'
+                        ? 'bg-indigo-400 text-slate-950'
+                        : activeSubject === 'social'
+                          ? 'bg-orange-400 text-slate-950'
+                          : activeSubject === 'science'
+                            ? 'bg-teal-400 text-slate-950'
+                            : 'bg-amber-400 text-slate-950'
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5 xl:w-4 xl:h-4" />
                   <span>{activeSubjectMeta.bannerTagline}</span>
                 </div>
                 <h2 className="text-xl xl:text-3xl font-black tracking-tight truncate">
-                  {activeSubject === 'english'
-                    ? 'Welcome! 歡迎來到英語雙單元互動基地！'
-                    : activeSubject === 'social'
-                      ? '歡迎來到家鄉文化時空探索館！'
-                      : activeSubject === 'science'
-                        ? '歡迎來到自然科學探索基地！'
-                        : '今天想挑戰哪一座學習基地？'}
+                  {activeSubject === 'mandarin'
+                    ? '歡迎來到國語互動閱讀館！'
+                    : activeSubject === 'english'
+                      ? 'Welcome! 歡迎來到英語雙單元互動基地！'
+                      : activeSubject === 'social'
+                        ? '歡迎來到家鄉文化時空探索館！'
+                        : activeSubject === 'science'
+                          ? '歡迎來到自然科學探索基地！'
+                          : '今天想挑戰哪一座學習基地？'}
                 </h2>
                 <p className="text-[11px] xl:text-base text-slate-200/95 font-medium truncate">
                   {activeSubjectMeta.bannerDescription}
@@ -426,77 +461,83 @@ export const HomePage: React.FC<HomePageProps> = ({
                   manifest.id === 'science-4a-unit03' || manifest.id === 'science-4a-unit04';
 
                 const themeStyle =
-                  manifest.themeKey === 'earthquake'
+                  manifest.themeKey === 'bakery'
                     ? {
-                        card: 'bg-gradient-to-br from-white via-cyan-50/65 to-sky-100/60 border-cyan-600 hover:border-cyan-950 shadow-[0_5px_0_#0e7490]',
-                        coverBorder: 'border-cyan-300/90',
-                        cta: 'bg-cyan-700 group-hover:bg-cyan-600',
+                        card: 'bg-gradient-to-br from-white via-amber-50/70 to-emerald-50/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#b45309]',
+                        coverBorder: 'border-amber-300/95',
+                        cta: 'bg-amber-800 group-hover:bg-amber-700',
                       }
-                    : manifest.themeKey === 'detective'
+                    : manifest.themeKey === 'earthquake'
                       ? {
-                          card: 'bg-gradient-to-br from-white via-indigo-50/60 to-violet-100/55 border-indigo-500 hover:border-indigo-900 shadow-[0_5px_0_#4338ca]',
-                          coverBorder: 'border-indigo-300/90',
-                          cta: 'bg-indigo-700 group-hover:bg-indigo-600',
+                          card: 'bg-gradient-to-br from-white via-cyan-50/65 to-sky-100/60 border-cyan-600 hover:border-cyan-950 shadow-[0_5px_0_#0e7490]',
+                          coverBorder: 'border-cyan-300/90',
+                          cta: 'bg-cyan-700 group-hover:bg-cyan-600',
                         }
-                      : manifest.themeKey === 'deepthink'
+                      : manifest.themeKey === 'detective'
                         ? {
-                            card: 'bg-gradient-to-br from-amber-50 via-yellow-50/90 to-amber-200/75 border-amber-500 hover:border-amber-800 shadow-[0_4px_0_#b45309] ring-1 ring-amber-300/80',
-                            coverBorder: 'border-amber-400/90',
-                            cta: 'bg-amber-700 group-hover:bg-amber-600',
+                            card: 'bg-gradient-to-br from-white via-indigo-50/60 to-violet-100/55 border-indigo-500 hover:border-indigo-900 shadow-[0_5px_0_#4338ca]',
+                            coverBorder: 'border-indigo-300/90',
+                            cta: 'bg-indigo-700 group-hover:bg-indigo-600',
                           }
-                        : manifest.themeKey === 'shield'
+                        : manifest.themeKey === 'deepthink'
                           ? {
-                              card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
-                              coverBorder: 'border-violet-300/90',
-                              cta: 'bg-violet-700 group-hover:bg-violet-600',
+                              card: 'bg-gradient-to-br from-amber-50 via-yellow-50/90 to-amber-200/75 border-amber-500 hover:border-amber-800 shadow-[0_4px_0_#b45309] ring-1 ring-amber-300/80',
+                              coverBorder: 'border-amber-400/90',
+                              cta: 'bg-amber-700 group-hover:bg-amber-600',
                             }
-                          : manifest.themeKey === 'timing'
+                          : manifest.themeKey === 'shield'
                             ? {
-                                card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
-                                coverBorder: 'border-sky-300/90',
-                                cta: 'bg-sky-700 group-hover:bg-sky-600',
+                                card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
+                                coverBorder: 'border-violet-300/90',
+                                cta: 'bg-violet-700 group-hover:bg-violet-600',
                               }
-                            : manifest.themeKey === 'baseball'
+                            : manifest.themeKey === 'timing'
                               ? {
-                                  card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
-                                  coverBorder: 'border-emerald-300/90',
-                                  cta: 'bg-emerald-700 group-hover:bg-emerald-600',
+                                  card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
+                                  coverBorder: 'border-sky-300/90',
+                                  cta: 'bg-sky-700 group-hover:bg-sky-600',
                                 }
-                              : manifest.themeKey === 'charts'
+                              : manifest.themeKey === 'baseball'
                                 ? {
-                                    card: 'bg-gradient-to-br from-white via-orange-50/45 to-amber-100/55 border-orange-400 hover:border-orange-700 shadow-[0_4px_0_#c2410c]',
-                                    coverBorder: 'border-orange-300/90',
-                                    cta: 'bg-orange-600 group-hover:bg-orange-500',
+                                    card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
+                                    coverBorder: 'border-emerald-300/90',
+                                    cta: 'bg-emerald-700 group-hover:bg-emerald-600',
                                   }
-                                : manifest.themeKey === 'optics'
+                                : manifest.themeKey === 'charts'
                                   ? {
-                                      card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
-                                      coverBorder: 'border-teal-300/90',
-                                      cta: 'bg-teal-700 group-hover:bg-teal-600',
+                                      card: 'bg-gradient-to-br from-white via-orange-50/45 to-amber-100/55 border-orange-400 hover:border-orange-700 shadow-[0_4px_0_#c2410c]',
+                                      coverBorder: 'border-orange-300/90',
+                                      cta: 'bg-orange-600 group-hover:bg-orange-500',
                                     }
-                                  : manifest.themeKey === 'circuits'
+                                  : manifest.themeKey === 'optics'
                                     ? {
-                                        card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
-                                        coverBorder: 'border-blue-300/90',
-                                        cta: 'bg-blue-700 group-hover:bg-blue-600',
+                                        card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
+                                        coverBorder: 'border-teal-300/90',
+                                        cta: 'bg-teal-700 group-hover:bg-teal-600',
                                       }
-                                    : manifest.themeKey === 'heritage'
+                                    : manifest.themeKey === 'circuits'
                                       ? {
-                                          card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
-                                          coverBorder: 'border-amber-300/95',
-                                          cta: 'bg-amber-800 group-hover:bg-amber-700',
+                                          card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
+                                          coverBorder: 'border-blue-300/90',
+                                          cta: 'bg-blue-700 group-hover:bg-blue-600',
                                         }
-                                      : manifest.themeKey === 'calendar'
+                                      : manifest.themeKey === 'heritage'
                                         ? {
-                                            card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
-                                            coverBorder: 'border-rose-300/95',
-                                            cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                            card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
+                                            coverBorder: 'border-amber-300/95',
+                                            cta: 'bg-amber-800 group-hover:bg-amber-700',
                                           }
-                                        : {
-                                            card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
-                                            coverBorder: 'border-red-300/90',
-                                            cta: 'bg-red-600 group-hover:bg-red-500',
-                                          };
+                                        : manifest.themeKey === 'calendar'
+                                          ? {
+                                              card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
+                                              coverBorder: 'border-rose-300/95',
+                                              cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                            }
+                                          : {
+                                              card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
+                                              coverBorder: 'border-red-300/90',
+                                              cta: 'bg-red-600 group-hover:bg-red-500',
+                                            };
 
                 return (
                   <button
@@ -540,7 +581,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                         </div>
 
                         <div className="shrink-0">
-                          {manifest.themeKey === 'earthquake' ? (
+                          {manifest.themeKey === 'bakery' ? (
+                            <BakeryEmblemGraphic className="w-11 h-11 xl:w-14 xl:h-14" />
+                          ) : manifest.themeKey === 'earthquake' ? (
                             <EarthquakeDrillEmblemGraphic className="w-11 h-11 xl:w-14 xl:h-14" />
                           ) : manifest.themeKey === 'detective' ? (
                             <DetectiveClubEmblemGraphic className="w-11 h-11 xl:w-14 xl:h-14" />
@@ -585,7 +628,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </p>
                     </div>
 
-                    {/* 中段精裝封面預覽：自然 2 館（動態亮燈 SVG）、社會／英語 4 館（16∶9 繪本）、數學 6 館（響應式寬幅繪本） */}
+                    {/* 中段精裝封面預覽：自然 2 館（動態亮燈 SVG）、社會／英語／國語 5 館（16∶9 繪本）、數學 6 館（響應式寬幅繪本） */}
                     {isSpaciousCard ? (
                       <div className="flex-1 min-h-0 w-full flex items-center justify-center">
                         <div
@@ -690,22 +733,49 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 );
               })}
+
+              {/* 國語分頁右側預留：L8《平凡的大俠》預告虛線槽 */}
+              {activeSubject === 'mandarin' && (
+                <div
+                  data-testid="mandarin-upcoming-card"
+                  aria-label="即將推出：第 8 課《平凡的大俠》"
+                  className="md:col-span-3 rounded-3xl border-2 border-dashed border-emerald-400 bg-white/80 px-6 py-5 flex flex-col items-center justify-center text-center gap-3"
+                >
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center border-2 border-emerald-200">
+                    <Clock className="w-7 h-7" />
+                  </div>
+                  <div className="space-y-1.5 max-w-md">
+                    <span className="inline-block text-xs xl:text-sm font-black bg-emerald-100 text-emerald-900 px-3 py-0.5 rounded-full">
+                      即將推出・翰林四上「一課一館」預告槽
+                    </span>
+                    <h3 className="text-xl xl:text-2xl font-black text-slate-800">
+                      L8《平凡的大俠》籌備中
+                    </h3>
+                    <p className="text-sm xl:text-base font-bold text-slate-600 leading-relaxed">
+                      下一座國語閱讀館正在籌備中！將持續秉持重理解、零罰寫、零中文朗讀的精神，帶孩子從人物特質與事件脈絡讀懂日常裡的大俠精神。
+                    </p>
+                  </div>
+                  <span className="text-xs xl:text-sm font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full">
+                    敬請期待（籌備中）
+                  </span>
+                </div>
+              )}
             </section>
 
             {/* 未來擴充預留列 */}
             <section
               aria-label="即將推出的未來單元"
-              className="bg-white rounded-2xl border-2 border-slate-200 px-3 xl:px-4 py-1 xl:py-1.5 flex items-center justify-between gap-1.5 xl:gap-2 flex-nowrap overflow-hidden shrink-0"
+              className="bg-white rounded-2xl border-2 border-slate-200 px-2.5 xl:px-4 py-1 xl:py-1.5 flex items-center justify-between gap-1.5 xl:gap-2 flex-nowrap overflow-hidden shrink-0"
             >
-              <span className="text-[11px] xl:text-sm font-black text-slate-600 flex items-center gap-1 xl:gap-1.5 whitespace-nowrap shrink-0">
+              <span className="text-[10.5px] xl:text-sm font-black text-slate-600 flex items-center gap-1 xl:gap-1.5 whitespace-nowrap shrink-0">
                 <Layers className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-slate-500 shrink-0" />
                 <span>未來擴充預留：</span>
               </span>
-              <div className="flex items-center gap-1 xl:gap-2 flex-nowrap min-w-0">
+              <div className="flex items-center gap-1 xl:gap-1.5 flex-nowrap min-w-0">
                 {UPCOMING_UNITS.map((slot) => (
                   <span
                     key={slot.id}
-                    className="text-[11px] xl:text-sm font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2 xl:px-2.5 py-0.5 rounded-full whitespace-nowrap"
+                    className="text-[10px] xl:text-xs 2xl:text-sm font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 xl:px-2.5 py-0.5 rounded-full whitespace-nowrap"
                   >
                     {slot.subjectLabel}｜{slot.title}（籌備中）
                   </span>

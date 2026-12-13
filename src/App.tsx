@@ -81,7 +81,8 @@ function parseHashRoute(hash: string): RouteState {
     (parts[1] === 'math' ||
       parts[1] === 'science' ||
       parts[1] === 'social' ||
-      parts[1] === 'english')
+      parts[1] === 'english' ||
+      parts[1] === 'mandarin')
   ) {
     return {
       view: 'main',

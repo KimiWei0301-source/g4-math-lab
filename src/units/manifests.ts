@@ -1,6 +1,7 @@
 import type { SubjectMeta, UnitManifest } from '../types/unit';
 import { englishUnit03Manifest } from './english-4a-unit03';
 import { englishUnit04Manifest } from './english-4a-unit04';
+import { mandarinL07Manifest } from './mandarin-4a-l07';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { unit06Manifest } from './math-4a-unit06';
 import { unit07Manifest } from './math-4a-unit07';
@@ -13,7 +14,7 @@ import { socialUnit03Manifest } from './social-4a-unit03';
 import { socialUnit04Manifest } from './social-4a-unit04';
 
 /**
- * 全站四科跨科科目清單（數學｜自然｜社會｜英語，模組化結構可隨時擴充新單元）
+ * 全站五科跨科科目清單（數學｜自然｜社會｜英語｜國語，模組化結構可隨時擴充新單元）
  */
 export const SUBJECT_CATALOG: SubjectMeta[] = [
   {
@@ -52,14 +53,24 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
     bannerDescription: '搭配手動英文小喇叭（不自動播放），動手玩懂靜音 i_e ∕ o_e、誠實招領、教室方位與地震防災！',
     accentColor: '#4f46e5',
   },
+  {
+    id: 'mandarin',
+    label: '國語（翰林四上）',
+    publisherLabel: '翰林四上國語',
+    shortTabLabel: '國語（翰林四上）',
+    bannerTagline: '翰林四上國語・「一課一館」閱讀與語文互動基地',
+    bannerDescription: '重理解不死背、零罰寫零中文朗讀！動手玩懂語文脈絡！',
+    accentColor: '#15803d',
+  },
 ];
 
 /**
- * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 12 大館／60 枚榮譽徽章）：
+ * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 13 大館／65 枚榮譽徽章）：
  * - 數學（康軒四上）：第 6、7、8、9、10 單元 ＋ 特別館《數學深度思考館》
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
  * - 英語（康軒四上）：Unit 3《Be Honest》、Unit 4《Earthquake Drill》（Wonder World 3）
+ * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》（一課一館首發）
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -74,4 +85,5 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   socialUnit04Manifest,
   englishUnit03Manifest,
   englishUnit04Manifest,
+  mandarinL07Manifest,
 ];
