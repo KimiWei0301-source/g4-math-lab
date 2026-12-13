@@ -48,6 +48,9 @@ export interface HomePageProps {
   atlasMasteredCount?: number;
   atlasTotalCount?: number;
   onOpenVisualAtlas?: () => void;
+  feynmanTaughtCount?: number;
+  feynmanTotalCount?: number;
+  onOpenFeynmanLab?: () => void;
 }
 
 const DUAL_STORYBOOK_COVERS: Record<
@@ -117,6 +120,9 @@ export const HomePage: React.FC<HomePageProps> = ({
   atlasMasteredCount = 0,
   atlasTotalCount = 7,
   onOpenVisualAtlas,
+  feynmanTaughtCount = 0,
+  feynmanTotalCount = 16,
+  onOpenFeynmanLab,
 }) => {
   const { getStage } = useProgress();
   const currentEntry = activeUnitId
@@ -361,7 +367,32 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 )}
 
-                <div className="bg-slate-800 border border-slate-700 rounded-2xl px-4 xl:px-5 py-1.5 xl:py-2 text-center shrink-0">
+                {onOpenFeynmanLab && (
+                  <button
+                    id="btn-open-feynman-lab"
+                    data-testid="btn-open-feynman-lab"
+                    type="button"
+                    onClick={onOpenFeynmanLab}
+                    className="min-h-[52px] xl:min-h-[60px] px-3 xl:px-5 py-1.5 xl:py-2 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 active:scale-[0.98] text-white border border-sky-300/60 shadow-sm transition flex items-center gap-2 xl:gap-2.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                  >
+                    <span className="text-xl xl:text-3xl leading-none shrink-0" aria-hidden="true">
+                      🦊
+                    </span>
+                    <span className="flex flex-col leading-tight whitespace-nowrap">
+                      <span className="text-[12.5px] xl:text-base font-black tracking-tight">
+                        星狐小老師：費曼特訓室
+                      </span>
+                      <span
+                        data-testid="home-feynman-progress"
+                        className="text-[11px] xl:text-sm font-bold text-sky-50/95 tabular-nums-mono"
+                      >
+                        已教懂 {feynmanTaughtCount} ∕ {feynmanTotalCount}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
+                <div className="bg-slate-800 border border-slate-700 rounded-2xl px-3 xl:px-5 py-1.5 xl:py-2 text-center shrink-0">
                   <div className="text-xs xl:text-sm font-bold text-slate-300 flex items-center justify-center gap-1">
                     <Award className="w-4 h-4 text-amber-400" />
                     <span>全站榮譽收集</span>

@@ -4,6 +4,16 @@ import { useProgress } from '../storage/ProgressContext';
 import type { StageStatus } from '../types/progress';
 import type { SubjectId, UnitManifest } from '../types/unit';
 import { ALL_UNIT_MANIFESTS, SUBJECT_CATALOG } from '../units/manifests';
+import {
+  createEmptyFeynmanStore,
+  FEYNMAN_LESSONS,
+  getFeynmanParentSummaryItems,
+  getParentStampedFeynmanCount,
+  getTaughtFeynmanCount,
+  loadFeynmanStore,
+  type FeynmanStore,
+} from './feynman/feynmanEngine';
+import { ThinkingRichText } from './thinking/ThinkingRichText';
 
 export interface ParentNotesProps {
   /** 目前所在單元（開啟抽屜時預設聚焦於此科目與單元） */
@@ -44,6 +54,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
   const [holdProgress, setHoldProgress] = useState(0);
   const [showTapHint, setShowTapHint] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [feynmanStore, setFeynmanStore] = useState<FeynmanStore>(() => createEmptyFeynmanStore());
 
   const unitList = useMemo(
     () =>
@@ -65,6 +76,12 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
     setSelectedSubject(unit.subject);
     setSelectedUnitId(unit.id);
   }, [unit.id, unit.subject]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setFeynmanStore(loadFeynmanStore());
+    }
+  }, [isOpen]);
 
   const unitsInSelectedSubject = useMemo(
     () => unitList.filter((u) => u.subject === selectedSubject),
@@ -424,6 +441,76 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                       );
                     })}
                 </div>
+              </section>
+
+              {/* 3. 星狐小老師・親子口說檢核（獨立讀取 g4_math_lab_feynman_v1，不影響上方紀錄） */}
+              <section
+                aria-label="星狐小老師親子口說檢核"
+                data-testid="parent-feynman-section"
+                className="space-y-3 rounded-2xl border-2 border-sky-300 bg-sky-50/70 p-4"
+              >
+                <h3 className="text-base font-black text-slate-900">🦊 星狐小老師・親子口說檢核</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  <div
+                    data-testid="parent-feynman-taught"
+                    className="rounded-xl bg-white border border-sky-200 px-3 py-2 text-sm font-black text-sky-900 tabular-nums-mono"
+                  >
+                    已教懂 {getTaughtFeynmanCount(feynmanStore)} ∕ {FEYNMAN_LESSONS.length}
+                  </div>
+                  <div
+                    data-testid="parent-feynman-stamped"
+                    className="rounded-xl bg-white border border-amber-200 px-3 py-2 text-sm font-black text-amber-900 tabular-nums-mono"
+                  >
+                    口說已蓋章 {getParentStampedFeynmanCount(feynmanStore)} ∕ {FEYNMAN_LESSONS.length}
+                  </div>
+                </div>
+
+                {getFeynmanParentSummaryItems(feynmanStore).length === 0 ? (
+                  <p className="text-sm font-bold text-slate-600">
+                    孩子還沒在費曼特訓室教懂任何主題，可以邀請他從首頁「🦊 星狐小老師」開始挑戰！
+                  </p>
+                ) : (
+                  <ul className="space-y-2">
+                    {getFeynmanParentSummaryItems(feynmanStore).map((item) => (
+                      <li
+                        key={item.lesson.id}
+                        data-testid={`parent-feynman-item-${item.lesson.id}`}
+                        data-status={item.status}
+                        className="rounded-xl bg-white border border-slate-200 px-3 py-2 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-slate-500">
+                            {item.lesson.subjectLabel}・{item.lesson.unitTag}
+                          </span>
+                          <span
+                            className={`text-xs font-extrabold px-2 py-0.5 rounded-full border shrink-0 ${
+                              item.status === 'stamped'
+                                ? 'bg-amber-100 text-amber-900 border-amber-300'
+                                : 'bg-sky-100 text-sky-900 border-sky-300'
+                            }`}
+                          >
+                            {item.status === 'stamped' ? '🏅 已蓋章' : '待口說蓋章'}
+                          </span>
+                        </div>
+                        <div className="text-sm font-black text-slate-900 leading-snug">
+                          <ThinkingRichText
+                            text={item.lesson.title}
+                            segments={item.lesson.titleSegments}
+                            fractionSize="sm"
+                          />
+                        </div>
+                        <p className="text-sm text-slate-700 leading-relaxed">
+                          <strong className="text-emerald-800">爸媽聽講檢核：</strong>
+                          <ThinkingRichText
+                            text={item.lesson.parentCheckPoint}
+                            segments={item.lesson.parentCheckSegments}
+                            fractionSize="sm"
+                          />
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             </div>
 
