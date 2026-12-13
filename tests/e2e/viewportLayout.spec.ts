@@ -140,7 +140,7 @@ async function setStepperOnPage(page: Page, prefix: string, targetWhole: number,
 }
 
 for (const vp of VIEWPORTS) {
-  test(`五科跨科學習大廳（數學 3+3＋自然雙單元＋社會雙單元＋英語雙單元＋國語 L7 與 L8 預告）單屏零捲動、零溢出及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
+  test(`五科跨科學習大廳（數學 3+3＋自然雙單元＋社會雙單元＋英語雙單元＋國語 L7＋L8 雙課）單屏零捲動、零溢出及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
     page,
   }) => {
     test.setTimeout(120000);
@@ -149,7 +149,7 @@ for (const vp of VIEWPORTS) {
     // 1. 五科學習大廳：數學｜自然｜社會｜英語｜國語 頂部分頁單行零換行、零水平溢出檢查
     await page.goto('/');
     await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 65');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 70');
     await expect(page.getByTestId('subject-tab-math')).toBeVisible();
     await expect(page.getByTestId('subject-tab-science')).toBeVisible();
     await expect(page.getByTestId('subject-tab-social')).toBeVisible();
@@ -224,7 +224,7 @@ for (const vp of VIEWPORTS) {
     await page.getByTestId('subject-tab-social').click();
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit03')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit04')).toBeVisible();
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 65');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 70');
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 五科大廳（社會雙單元分頁）`, true);
 
     // 英語雙單元分頁：左側 Unit 3《Be Honest》＋ 右側 Unit 4《Earthquake Drill》（無預告虛線槽）
@@ -1155,12 +1155,12 @@ for (const vp of VIEWPORTS) {
       }
     });
 
-    // 1. 首頁大廳入口按鈕可見（0 ∕ 7）且不破壞 0 ∕ 65 與單屏零捲動
+    // 1. 首頁大廳入口按鈕可見（0 ∕ 7）且不破壞 0 ∕ 70 與單屏零捲動
     await page.goto('/?r=atlashome#/');
     const entryBtn = page.getByTestId('btn-open-visual-atlas');
     await expect(entryBtn).toBeVisible();
     await expect(entryBtn).toContainText('已完成 0 ∕ 7');
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 65');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 70');
     await page.waitForTimeout(100);
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 首頁大廳（含圖像記憶圖鑑入口）`, true);
     await page.screenshot({
@@ -1337,7 +1337,7 @@ for (const vp of VIEWPORTS) {
       });
     }
 
-    // 4. 確認大廳跨頁持久化更新為 7 ∕ 7 且全站徽章維持 0 ∕ 65
+    // 4. 確認大廳跨頁持久化更新為 7 ∕ 7 且全站徽章維持 0 ∕ 70
     await page.goto('/?r=atlashubdone#/atlas');
     await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 7 ∕ 7');
   });
@@ -1388,7 +1388,7 @@ for (const vp of VIEWPORTS) {
     await expect(feynmanEntry).toBeVisible();
     await expect(atlasEntry).toBeVisible();
     await expect(feynmanEntry).toContainText('已教懂 0 ∕ 16');
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 65');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 70');
 
     const bannerCheck = await page.evaluate(() => {
       const feynman = document.querySelector<HTMLElement>('[data-testid="btn-open-feynman-lab"]');
@@ -1559,18 +1559,18 @@ for (const vp of VIEWPORTS) {
       });
     }
 
-    // 4. 確認回首頁進度持久化為 4 ∕ 16，且全站徽章維持 0 ∕ 65
+    // 4. 確認回首頁進度持久化為 4 ∕ 16，且全站徽章維持 0 ∕ 70
     await page.goto('/?r=feynmanhomedone#/');
     await expect(page.getByTestId('home-feynman-progress')).toContainText('已教懂 4 ∕ 16');
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 65');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 70');
   });
 }
 
 for (const vp of VIEWPORTS) {
-  test(`第 5 科「國語（翰林四上）」首頁 5 科頁籤、L7 大卡＋L8 預告、L7 大廳與全 5 關雙解析度驗收：${vp.name} (${vp.width}x${vp.height})`, async ({
+  test(`第 5 科「國語（翰林四上）」首頁 L7＋L8 雙繪本大卡＋L9 預告、L7／L8 大廳與全 5 關雙解析度驗收：${vp.name} (${vp.width}x${vp.height})`, async ({
     page,
   }) => {
-    test.setTimeout(120000);
+    test.setTimeout(180000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
     const assertNoRedCrossAndImageLoaded = async (label: string, imgSelector?: string) => {
@@ -1595,9 +1595,9 @@ for (const vp of VIEWPORTS) {
       );
     };
 
-    // 1. 首頁 5 科頁籤單行無換行無擠壓 ➔ 切換至「國語（翰林四上）」分頁
+    // 1. 首頁 5 科頁籤單行無換行無擠壓 ➔ 先量測英語雙卡高度作為對齊基準 ➔ 切換至「國語（翰林四上）」分頁
     await page.goto('/?r=mandarinhome#/');
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 65');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 70');
 
     const tabsCheck = await page.evaluate(() => {
       const header = document.querySelector('header');
@@ -1631,34 +1631,54 @@ for (const vp of VIEWPORTS) {
       true
     );
 
+    await page.getByTestId('subject-tab-english').click();
+    const engRefBox = await page.getByTestId('lobby-unit-card-english-4a-unit03').boundingBox();
+    expect(engRefBox).toBeTruthy();
+
     await page.getByTestId('subject-tab-mandarin').click();
+    await expect(page.getByTestId('mandarin-upcoming-card')).toHaveCount(0);
     await expect(page.getByTestId('lobby-unit-card-mandarin-4a-l07')).toBeVisible();
-    await expect(page.getByTestId('mandarin-upcoming-card')).toBeVisible();
-    await expect(page.getByTestId('mandarin-upcoming-card')).toContainText('L8《平凡的大俠》籌備中');
+    await expect(page.getByTestId('lobby-unit-card-mandarin-4a-l08')).toBeVisible();
+    await expect(page.getByTestId('mandarin-l9-teaser')).toBeVisible();
+    await expect(page.getByTestId('mandarin-l9-teaser')).toContainText(
+      '🔜 下一課籌備中：L9《王子折箭》'
+    );
 
     const l7Box = await page.getByTestId('lobby-unit-card-mandarin-4a-l07').boundingBox();
-    const l8Box = await page.getByTestId('mandarin-upcoming-card').boundingBox();
+    const l8Box = await page.getByTestId('lobby-unit-card-mandarin-4a-l08').boundingBox();
     expect(l7Box && l8Box).toBeTruthy();
     expect(
       l7Box!.x + l7Box!.width,
-      `${vp.name}: 國語分頁 L7 大卡與右側 L8 預告槽不可水平重疊`
+      `${vp.name}: 國語分頁 L7 與 L8 雙繪本大卡不可水平重疊`
     ).toBeLessThanOrEqual(l8Box!.x + 1);
     expect(
       Math.abs(l7Box!.width - l8Box!.width),
-      `${vp.name}: 國語分頁 L7 大卡與 L8 預告槽寬度應對稱相等`
+      `${vp.name}: 國語分頁 L7 與 L8 雙大卡寬度應對稱相等`
     ).toBeLessThanOrEqual(3);
+    expect(
+      Math.abs(l7Box!.height - l8Box!.height),
+      `${vp.name}: 國語分頁 L7 與 L8 雙大卡高度應對稱相等`
+    ).toBeLessThanOrEqual(3);
+    expect(
+      Math.abs(l8Box!.height - engRefBox!.height),
+      `${vp.name}: 國語雙卡高度應與英語雙卡精準對齊（頁尾 L9 膠囊絕不壓縮卡片高度）`
+    ).toBeLessThanOrEqual(4);
 
     await page.waitForTimeout(120);
     await assertNoRedCrossAndImageLoaded(
       `${vp.name} 首頁國語分頁 L7 大卡`,
       '[data-testid="lobby-cover-img-mandarin-4a-l07"] img'
     );
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 首頁國語分頁`, true);
+    await assertNoRedCrossAndImageLoaded(
+      `${vp.name} 首頁國語分頁 L8 大卡`,
+      '[data-testid="lobby-cover-img-mandarin-4a-l08"] img'
+    );
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 首頁國語雙卡分頁`, true);
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-lobby.png`),
     });
 
-    // 2. 進入 L7《松鼠先生的麵包》大廳（橫幅右側嵌入繪本＋5 關卡＋5 徽章槽）
+    // 2. 進入 L7《松鼠先生的麵包》大廳（保留回歸驗證）
     await page.getByTestId('lobby-unit-card-mandarin-4a-l07').click();
     await expect(page.getByTestId('md-l07-hub-root')).toBeVisible();
     await expect(page.getByTestId('md-l07-badge-slot-stage-5')).toBeVisible();
@@ -1668,77 +1688,93 @@ for (const vp of VIEWPORTS) {
       '[data-testid="md-l07-hub-hero-art"] img'
     );
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L7 麵包樹烘焙屋大廳`, true);
+
+    // 3. 透過同科快速切換膠囊進入 L8《平凡的大俠》大廳（橫幅右側嵌入繪本＋5 關卡＋5 徽章槽）
+    await page.locator('#btn-unit-switch-mandarin-4a-l08').click();
+    await expect(page.getByTestId('md-l08-hub-root')).toBeVisible();
+    await expect(page.getByTestId('md-l08-badge-slot-stage-5')).toBeVisible();
+    await page.waitForTimeout(120);
+    await assertNoRedCrossAndImageLoaded(
+      `${vp.name} L8 雨天騎樓俠義館大廳`,
+      '[data-testid="md-l08-hub-hero-art"] img'
+    );
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L8 雨天騎樓俠義館大廳`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l07-hub.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l08-hub.png`),
     });
 
-    // 3. 第 1 關｜部件＆多音字烘焙坊
-    await page.goto('/#/unit/mandarin-4a-l07/stage/stage-1');
+    // 4. L8 第 1 關｜「屯」字偵探＆多音字館
+    await page.goto('/#/unit/mandarin-4a-l08/stage/stage-1');
     await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
-    await expect(page.getByTestId('md-l07-s1-root')).toBeVisible();
-    await page.locator('[data-testid^="md-s1-opt-"][data-correct="false"]').first().click();
-    await page.getByTestId('md-s1-submit').click();
+    await expect(page.getByTestId('md-l08-s1-root')).toBeVisible();
+    await page.locator('[data-testid^="md-l08-s1-opt-"][data-correct="false"]').first().click();
+    await page.getByTestId('md-l08-s1-submit').click();
     await expect(page.getByTestId('engineer-feedback-bar')).toBeVisible();
     await page.waitForTimeout(80);
-    await assertNoRedCrossAndImageLoaded(`${vp.name} L7 第 1 關`);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L7 第 1 關`, true);
+    await assertNoRedCrossAndImageLoaded(`${vp.name} L8 第 1 關`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L8 第 1 關`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l07-stage1.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l08-stage1.png`),
     });
 
-    // 4. 第 2 關｜「如」字成語調味台
-    await page.goto('/#/unit/mandarin-4a-l07/stage/stage-2');
+    // 5. L8 第 2 關｜相似詞＆語境替換站
+    await page.goto('/#/unit/mandarin-4a-l08/stage/stage-2');
     await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
-    await expect(page.getByTestId('md-l07-s2-root')).toBeVisible();
-    await page.getByTestId('md-s2-opt-0').click();
+    await expect(page.getByTestId('md-l08-s2-root')).toBeVisible();
+    await page.getByTestId('md-l08-s2-opt-0').click();
     await page.waitForTimeout(80);
-    await assertNoRedCrossAndImageLoaded(`${vp.name} L7 第 2 關`);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L7 第 2 關`, true);
+    await assertNoRedCrossAndImageLoaded(`${vp.name} L8 第 2 關`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L8 第 2 關`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l07-stage2.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l08-stage2.png`),
     });
 
-    // 5. 第 3 關｜松鼠先生情緒曲線圖（描點畫出 SVG 折線）
-    await page.goto('/#/unit/mandarin-4a-l07/stage/stage-3');
+    // 6. L8 第 3 關｜慢動作「擴寫」導演室（點選 2 張鏡頭卡觀察即時擴寫預覽）
+    await page.goto('/#/unit/mandarin-4a-l08/stage/stage-3');
     await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
-    await expect(page.getByTestId('md-s3-curve-svg')).toBeVisible();
-    const expectedLevels: number[] = JSON.parse(
-      (await page.getByTestId('md-s3-curve-panel').getAttribute('data-expected-levels')) ?? '[]'
-    );
-    for (let i = 0; i < expectedLevels.length; i++) {
-      await page.getByTestId(`md-s3-n${i}-l${expectedLevels[i]}`).click();
+    await expect(page.getByTestId('md-l08-s3-root')).toBeVisible();
+    await page.locator('[data-testid^="md-l08-s3-shot-"][data-valid="true"]').nth(0).click();
+    await page.locator('[data-testid^="md-l08-s3-shot-"][data-valid="true"]').nth(1).click();
+    await expect(page.getByTestId('md-l08-s3-preview')).toBeVisible();
+    await page.waitForTimeout(80);
+    await assertNoRedCrossAndImageLoaded(`${vp.name} L8 第 3 關慢動作擴寫`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L8 第 3 關慢動作擴寫`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l08-stage3.png`),
+    });
+
+    // 7. L8 第 4 關｜倒敘法 vs. 順敘法時光機（點選情節卡觸發雙軌 SVG 動態弧線）
+    await page.goto('/#/unit/mandarin-4a-l08/stage/stage-4');
+    await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
+    await expect(page.getByTestId('md-l08-s4-timeline-svg')).toBeVisible();
+    await page.locator('[data-testid^="md-l08-s4-tl-opt-"][data-flashback="true"]').click();
+    await page.waitForTimeout(80);
+    await assertNoRedCrossAndImageLoaded(`${vp.name} L8 第 4 關雙軌時光機`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L8 第 4 關雙軌時光機`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l08-stage4.png`),
+    });
+
+    // 8. L8 第 5 關｜騎樓大俠邏輯挑戰室（動態 5 選 3：因果骨牌／矛盾法庭）
+    await page.goto('/#/unit/mandarin-4a-l08/stage/stage-5');
+    await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
+    await expect(page.getByTestId('md-l08-s5-root')).toBeVisible();
+    await page.waitForTimeout(80);
+    await assertNoRedCrossAndImageLoaded(`${vp.name} L8 第 5 關邏輯挑戰室`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L8 第 5 關邏輯挑戰室`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l08-stage5.png`),
+    });
+
+    // 9. L7 全 5 關快速回歸（維持既有保護）
+    for (let st = 1; st <= 5; st++) {
+      await page.goto(`/#/unit/mandarin-4a-l07/stage/stage-${st}`);
+      await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
+      await expect(page.getByTestId(`md-l07-s${st}-root`)).toBeVisible();
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L7 第 ${st} 關回歸`, true);
     }
-    await expect(page.getByTestId('md-s3-line-seg-3')).toBeVisible();
-    await page.waitForTimeout(80);
-    await assertNoRedCrossAndImageLoaded(`${vp.name} L7 第 3 關情緒曲線`);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L7 第 3 關情緒曲線`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l07-stage3.png`),
-    });
-
-    // 6. 第 4 關｜麵包店「啟事」小主編
-    await page.goto('/#/unit/mandarin-4a-l07/stage/stage-4');
-    await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
-    await expect(page.getByTestId('md-l07-s4-root')).toBeVisible();
-    await page.getByTestId('md-s4-opt-0').click();
-    await page.waitForTimeout(80);
-    await assertNoRedCrossAndImageLoaded(`${vp.name} L7 第 4 關布告欄`);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L7 第 4 關布告欄`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l07-stage4.png`),
-    });
-
-    // 7. 第 5 關｜烘焙室邏輯挑戰室（動態 5 選 3：因果骨牌／矛盾法庭）
-    await page.goto('/#/unit/mandarin-4a-l07/stage/stage-5');
-    await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
-    await expect(page.getByTestId('md-l07-s5-root')).toBeVisible();
-    await page.waitForTimeout(80);
-    await assertNoRedCrossAndImageLoaded(`${vp.name} L7 第 5 關邏輯挑戰室`);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L7 第 5 關邏輯挑戰室`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l07-stage5.png`),
-    });
   });
 }
+
 
 

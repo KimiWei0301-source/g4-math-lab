@@ -2,6 +2,7 @@ import type { SubjectMeta, UnitManifest } from '../types/unit';
 import { englishUnit03Manifest } from './english-4a-unit03';
 import { englishUnit04Manifest } from './english-4a-unit04';
 import { mandarinL07Manifest } from './mandarin-4a-l07';
+import { mandarinL08Manifest } from './mandarin-4a-l08';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { unit06Manifest } from './math-4a-unit06';
 import { unit07Manifest } from './math-4a-unit07';
@@ -65,12 +66,12 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
 ];
 
 /**
- * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 13 大館／65 枚榮譽徽章）：
+ * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 14 大館／70 枚榮譽徽章）：
  * - 數學（康軒四上）：第 6、7、8、9、10 單元 ＋ 特別館《數學深度思考館》
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
  * - 英語（康軒四上）：Unit 3《Be Honest》、Unit 4《Earthquake Drill》（Wonder World 3）
- * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》（一課一館首發）
+ * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》、第 8 課《平凡的大俠》
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -86,4 +87,5 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   englishUnit03Manifest,
   englishUnit04Manifest,
   mandarinL07Manifest,
+  mandarinL08Manifest,
 ];

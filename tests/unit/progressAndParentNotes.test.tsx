@@ -228,6 +228,11 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     initial = recordStageMistake(initial, 'mandarin-4a-l07', 'stage-4', 'md_l07_s4_qishi_wrong');
     initial = recordStageEnter(initial, 'mandarin-4a-l07', 'stage-5');
     initial = recordStageComplete(initial, 'mandarin-4a-l07', 'stage-5');
+    initial = recordStageEnter(initial, 'mandarin-4a-l08', 'stage-4');
+    initial = recordStageMistake(initial, 'mandarin-4a-l08', 'stage-4', 'md_l08_s4_tl_wrong');
+    initial = recordStageMistake(initial, 'mandarin-4a-l08', 'stage-4', 'md_l08_s4_tl_wrong');
+    initial = recordStageEnter(initial, 'mandarin-4a-l08', 'stage-5');
+    initial = recordStageComplete(initial, 'mandarin-4a-l08', 'stage-5');
     saveProgressStore(initial);
 
     render(
@@ -317,15 +322,25 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('二分排除');
     expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
-    // 切換至第 5 科「國語（翰林四上）」科目分頁，驗證 L7《松鼠先生的麵包》進度、熱點與親子陪聊句
+    // 切換至第 5 科「國語（翰林四上）」科目分頁，同時顯示 L7 與 L8 雙課分頁並驗證進度、熱點與親子陪聊句
     fireEvent.click(screen.getByTestId('parent-subject-tab-mandarin'));
     expect(screen.getByTestId('parent-tab-mandarin-4a-l07')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-mandarin-4a-l08')).toBeInTheDocument();
     expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('麵包店「啟事」小主編');
     expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
     expect(screen.getByTestId('misconception-card-stage-4')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-4')).toHaveTextContent('啟事');
     expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('失敗是一種必要的調味');
+
+    // 切換至國語 L8《平凡的大俠》分頁，驗證關卡 4 熱點、關卡 5 已過關與專屬親子陪聊句
+    fireEvent.click(screen.getByTestId('parent-tab-mandarin-4a-l08'));
+    expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('倒敘法 vs. 順敘法時光機');
+    expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('累計試錯：2 次');
+    expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
+    expect(screen.getByTestId('misconception-card-stage-4')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-4')).toHaveTextContent('倒敘法');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('熱心的平凡大俠');
 
     // 切回「數學（康軒四上）」完整顯示 6 個分頁（第 6～10 單元 ＋ 數學深度思考館）
     fireEvent.click(screen.getByTestId('parent-subject-tab-math'));

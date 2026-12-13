@@ -81,7 +81,8 @@ export interface UnitManifest {
     | 'deepthink'
     | 'detective'
     | 'earthquake'
-    | 'bakery';
+    | 'bakery'
+    | 'hero';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }
