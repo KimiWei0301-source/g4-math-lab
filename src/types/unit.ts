@@ -84,7 +84,8 @@ export interface UnitManifest {
     | 'bakery'
     | 'hero'
     | 'palace'
-    | 'coral';
+    | 'coral'
+    | 'island';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }
