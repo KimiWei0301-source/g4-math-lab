@@ -8,6 +8,8 @@ export const MANDARIN_STORYBOOK_ASSETS = {
   l07SquirrelBakery: `${import.meta.env.BASE_URL}mandarin/mandarin-l07-squirrel-bakery.jpg`,
   /** 第 8 課《平凡的大俠》｜雨天騎樓贈紅傘（熱心大姐姐折返遞出紅色折疊傘給躲雨小男孩） */
   l08OrdinaryHero: `${import.meta.env.BASE_URL}mandarin/mandarin-l08-ordinary-hero.jpg`,
+  /** 第 9 課《王子折箭》｜王宮折箭團結劇本（國王與王后見證四位王子合力挑戰十枝箭） */
+  l09PrinceArrows: `${import.meta.env.BASE_URL}mandarin/mandarin-l09-prince-arrows.jpg`,
 } as const;
 
 export type MandarinStorybookAssetKey = keyof typeof MANDARIN_STORYBOOK_ASSETS;
@@ -31,5 +33,11 @@ export const MANDARIN_STORYBOOK_META: Record<MandarinStorybookAssetKey, Mandarin
     src: MANDARIN_STORYBOOK_ASSETS.l08OrdinaryHero,
     alt: '傍晚大雨傾盆的騎樓下，撐傘微笑的大姐姐從背包遞出紅色折疊傘給背書包躲雨小男孩的水彩繪本插畫',
     objectPositionClass: 'object-[50%_42%]',
+  },
+  l09PrinceArrows: {
+    key: 'l09PrinceArrows',
+    src: MANDARIN_STORYBOOK_ASSETS.l09PrinceArrows,
+    alt: '古風木造王宮裡國王與王后微笑注視四位王子輪流挑戰折斷十枝箭、前方托盤放著已折斷一枝箭的水彩繪本插畫',
+    objectPositionClass: 'object-[50%_45%]',
   },
 };

@@ -99,6 +99,13 @@ import { Stage2SynonymSwap } from './mandarin-4a-l08/stages/Stage2SynonymSwap';
 import { Stage3ActionExpansion } from './mandarin-4a-l08/stages/Stage3ActionExpansion';
 import { Stage4FlashbackTimeline } from './mandarin-4a-l08/stages/Stage4FlashbackTimeline';
 import { Stage5HeroLogicLab } from './mandarin-4a-l08/stages/Stage5HeroLogicLab';
+import { mandarinL09Manifest } from './mandarin-4a-l09';
+import { MandarinL09Hub } from './mandarin-4a-l09/MandarinL09Hub';
+import { Stage1WordDetective as MandarinL09Stage1WordDetective } from './mandarin-4a-l09/stages/Stage1WordDetective';
+import { Stage2ToneAndIdioms } from './mandarin-4a-l09/stages/Stage2ToneAndIdioms';
+import { Stage3ScriptDirector } from './mandarin-4a-l09/stages/Stage3ScriptDirector';
+import { Stage4CharacterAndActs } from './mandarin-4a-l09/stages/Stage4CharacterAndActs';
+import { Stage5PalaceLogicLab } from './mandarin-4a-l09/stages/Stage5PalaceLogicLab';
 
 export interface UnitHubProps {
   unit: UnitManifest;
@@ -112,12 +119,12 @@ export interface RegisteredUnitEntry {
 }
 
 /**
- * 全站五科模組化單元註冊中心（共 14 大館、70 枚榮譽徽章）：
+ * 全站五科模組化單元註冊中心（共 15 大館、75 枚榮譽徽章）：
  * - 數學（康軒四上）：第 6、7、8、9、10 五大單元 ＋ 特別館《數學深度思考館》
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
  * - 英語（康軒四上）：Unit 3《Be Honest》、Unit 4《Earthquake Drill》
- * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》、第 8 課《平凡的大俠》
+ * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》、第 8 課《平凡的大俠》、第 9 課《王子折箭》
  */
 export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
   {
@@ -274,6 +281,17 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-5': Stage5HeroLogicLab,
     },
   },
+  {
+    manifest: mandarinL09Manifest,
+    HubComponent: MandarinL09Hub,
+    stageComponents: {
+      'stage-1': MandarinL09Stage1WordDetective,
+      'stage-2': Stage2ToneAndIdioms,
+      'stage-3': Stage3ScriptDirector,
+      'stage-4': Stage4CharacterAndActs,
+      'stage-5': Stage5PalaceLogicLab,
+    },
+  },
 ];
 
 export interface UpcomingUnitSlot {
@@ -288,7 +306,7 @@ export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
   { id: 'science-4b-water', subject: 'science', subjectLabel: '自然', title: '水的移動' },
   { id: 'social-4b-industry', subject: 'social', subjectLabel: '社會', title: '家鄉產業與交通' },
   { id: 'english-4b-future', subject: 'english', subjectLabel: '英語', title: '四下單元' },
-  { id: 'mandarin-4a-l09', subject: 'mandarin', subjectLabel: '國語', title: 'L9 王子折箭' },
+  { id: 'mandarin-4a-u4', subject: 'mandarin', subjectLabel: '國語', title: 'L10–L12 第肆單元' },
 ];
 
 export function getRegisteredUnit(unitId: string): RegisteredUnitEntry | undefined {
