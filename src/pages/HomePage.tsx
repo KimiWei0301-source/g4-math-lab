@@ -11,7 +11,6 @@ import {
   Layers,
   Music,
   Sparkles,
-  UtensilsCrossed,
 } from 'lucide-react';
 import { ParentNotesDrawer } from '../components/ParentNotesDrawer';
 import { BaseStorybookFrame } from '../components/StorybookFrame';
@@ -26,6 +25,7 @@ import { BakeryEmblemGraphic } from '../units/mandarin-4a-l07/components/Mandari
 import { HeroUmbrellaEmblemGraphic } from '../units/mandarin-4a-l08/components/MandarinL08Badges';
 import { PalaceArrowsEmblemGraphic } from '../units/mandarin-4a-l09/components/MandarinL09Badges';
 import { CoralReefEmblemGraphic } from '../units/mandarin-4a-l10/components/MandarinL10Badges';
+import { FoodIslandEmblemGraphic } from '../units/mandarin-4a-l11/components/MandarinL11Badges';
 import {
   MANDARIN_STORYBOOK_META,
   MANDARIN_UNIT_STORYBOOK_KEY,
@@ -107,24 +107,16 @@ const COMPACT_CARD_SHORT_DESCRIPTIONS: Record<string, string> = {
   'mandarin-4a-l08': '屯字多音字、相似詞、慢動作擴寫與倒敘',
   'mandarin-4a-l09': '囪囟辨字、語氣溫度計、讀劇本與三幕結構',
   'mandarin-4a-l10': '艹敬辨字、息字成語、長句縮寫與珊瑚白化',
+  'mandarin-4a-l11': '刀刁多音字、破折號短語、透視鏡與海浪線',
 };
 
 const MANDARIN_UPCOMING_SLOTS = [
-  {
-    id: 'l11',
-    code: '第 11 課《美食島》',
-    title: 'L11《美食島》籌備中',
-    subtitle: '第肆單元飲食文化・重理解五大關卡籌備中',
-    themeLabel: '台灣家鄉飲食探索',
-    icon: 'food' as const,
-  },
   {
     id: 'l12',
     code: '第 12 課《寧靜的音樂會》',
     title: 'L12《寧靜的音樂會》籌備中',
     subtitle: '第肆單元自然聆聽・壓軸五大關卡籌備中',
     themeLabel: '大自然聲景美學館',
-    icon: 'music' as const,
   },
 ] as const;
 
@@ -145,6 +137,7 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   'mandarin-4a-l08': 'L8. 平凡大俠',
   'mandarin-4a-l09': 'L9. 王子折箭',
   'mandarin-4a-l10': 'L10. 熱帶雨林',
+  'mandarin-4a-l11': 'L11. 美食島',
 };
 
 /**
@@ -469,7 +462,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </section>
 
-            {/* 科目單元格網：數學與國語對稱 3×2 寬幅繪本網格（國語 L7–L10 ＋ L11／L12 預告槽）；自然／社會／英語雙欄大卡 */}
+            {/* 科目單元格網：數學與國語對稱 3×2 寬幅繪本網格（國語 L7–L11 ＋ 最後 1 格 L12 預告槽）；自然／社會／英語雙欄大卡 */}
             <section
               aria-label={`${activeSubjectMeta.label}已開放學習單元`}
               className={`grid grid-cols-1 md:grid-cols-6 gap-2.5 xl:gap-3.5 flex-1 min-h-0 ${
@@ -496,101 +489,107 @@ export const HomePage: React.FC<HomePageProps> = ({
                   manifest.id === 'science-4a-unit03' || manifest.id === 'science-4a-unit04';
 
                 const themeStyle =
-                  manifest.themeKey === 'coral'
+                  manifest.themeKey === 'island'
                     ? {
-                        card: 'bg-gradient-to-br from-white via-cyan-50/75 to-teal-50/65 border-cyan-600 hover:border-cyan-950 shadow-[0_4px_0_#0e7490]',
-                        coverBorder: 'border-cyan-300/95',
-                        cta: 'bg-cyan-700 group-hover:bg-cyan-600',
+                        card: 'bg-gradient-to-br from-white via-blue-50/75 to-sky-50/65 border-blue-600 hover:border-blue-950 shadow-[0_4px_0_#1d4ed8]',
+                        coverBorder: 'border-blue-300/95',
+                        cta: 'bg-blue-700 group-hover:bg-blue-600',
                       }
-                    : manifest.themeKey === 'palace'
+                    : manifest.themeKey === 'coral'
                       ? {
-                          card: 'bg-gradient-to-br from-white via-indigo-50/75 to-amber-50/60 border-indigo-600 hover:border-indigo-950 shadow-[0_4px_0_#3730a3]',
-                          coverBorder: 'border-indigo-300/95',
-                          cta: 'bg-indigo-700 group-hover:bg-indigo-600',
+                          card: 'bg-gradient-to-br from-white via-cyan-50/75 to-teal-50/65 border-cyan-600 hover:border-cyan-950 shadow-[0_4px_0_#0e7490]',
+                          coverBorder: 'border-cyan-300/95',
+                          cta: 'bg-cyan-700 group-hover:bg-cyan-600',
                         }
-                      : manifest.themeKey === 'hero'
+                      : manifest.themeKey === 'palace'
                         ? {
-                            card: 'bg-gradient-to-br from-white via-rose-50/70 to-sky-50/65 border-rose-600 hover:border-rose-900 shadow-[0_4px_0_#9f1239]',
-                            coverBorder: 'border-rose-300/95',
-                            cta: 'bg-rose-700 group-hover:bg-rose-600',
+                            card: 'bg-gradient-to-br from-white via-indigo-50/75 to-amber-50/60 border-indigo-600 hover:border-indigo-950 shadow-[0_4px_0_#3730a3]',
+                            coverBorder: 'border-indigo-300/95',
+                            cta: 'bg-indigo-700 group-hover:bg-indigo-600',
                           }
-                        : manifest.themeKey === 'bakery'
+                        : manifest.themeKey === 'hero'
                           ? {
-                              card: 'bg-gradient-to-br from-white via-amber-50/70 to-emerald-50/55 border-amber-600 hover:border-amber-900 shadow-[0_4px_0_#b45309]',
-                              coverBorder: 'border-amber-300/95',
-                              cta: 'bg-amber-800 group-hover:bg-amber-700',
+                              card: 'bg-gradient-to-br from-white via-rose-50/70 to-sky-50/65 border-rose-600 hover:border-rose-900 shadow-[0_4px_0_#9f1239]',
+                              coverBorder: 'border-rose-300/95',
+                              cta: 'bg-rose-700 group-hover:bg-rose-600',
                             }
-                          : manifest.themeKey === 'earthquake'
+                          : manifest.themeKey === 'bakery'
                             ? {
-                                card: 'bg-gradient-to-br from-white via-cyan-50/65 to-sky-100/60 border-cyan-600 hover:border-cyan-950 shadow-[0_5px_0_#0e7490]',
-                                coverBorder: 'border-cyan-300/90',
-                                cta: 'bg-cyan-700 group-hover:bg-cyan-600',
+                                card: 'bg-gradient-to-br from-white via-amber-50/70 to-emerald-50/55 border-amber-600 hover:border-amber-900 shadow-[0_4px_0_#b45309]',
+                                coverBorder: 'border-amber-300/95',
+                                cta: 'bg-amber-800 group-hover:bg-amber-700',
                               }
-                            : manifest.themeKey === 'detective'
+                            : manifest.themeKey === 'earthquake'
                               ? {
-                                  card: 'bg-gradient-to-br from-white via-indigo-50/60 to-violet-100/55 border-indigo-500 hover:border-indigo-900 shadow-[0_5px_0_#4338ca]',
-                                  coverBorder: 'border-indigo-300/90',
-                                  cta: 'bg-indigo-700 group-hover:bg-indigo-600',
+                                  card: 'bg-gradient-to-br from-white via-cyan-50/65 to-sky-100/60 border-cyan-600 hover:border-cyan-950 shadow-[0_5px_0_#0e7490]',
+                                  coverBorder: 'border-cyan-300/90',
+                                  cta: 'bg-cyan-700 group-hover:bg-cyan-600',
                                 }
-                              : manifest.themeKey === 'deepthink'
+                              : manifest.themeKey === 'detective'
                                 ? {
-                                    card: 'bg-gradient-to-br from-amber-50 via-yellow-50/90 to-amber-200/75 border-amber-500 hover:border-amber-800 shadow-[0_4px_0_#b45309] ring-1 ring-amber-300/80',
-                                    coverBorder: 'border-amber-400/90',
-                                    cta: 'bg-amber-700 group-hover:bg-amber-600',
+                                    card: 'bg-gradient-to-br from-white via-indigo-50/60 to-violet-100/55 border-indigo-500 hover:border-indigo-900 shadow-[0_5px_0_#4338ca]',
+                                    coverBorder: 'border-indigo-300/90',
+                                    cta: 'bg-indigo-700 group-hover:bg-indigo-600',
                                   }
-                                : manifest.themeKey === 'shield'
+                                : manifest.themeKey === 'deepthink'
                                   ? {
-                                      card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
-                                      coverBorder: 'border-violet-300/90',
-                                      cta: 'bg-violet-700 group-hover:bg-violet-600',
+                                      card: 'bg-gradient-to-br from-amber-50 via-yellow-50/90 to-amber-200/75 border-amber-500 hover:border-amber-800 shadow-[0_4px_0_#b45309] ring-1 ring-amber-300/80',
+                                      coverBorder: 'border-amber-400/90',
+                                      cta: 'bg-amber-700 group-hover:bg-amber-600',
                                     }
-                                  : manifest.themeKey === 'timing'
+                                  : manifest.themeKey === 'shield'
                                     ? {
-                                        card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
-                                        coverBorder: 'border-sky-300/90',
-                                        cta: 'bg-sky-700 group-hover:bg-sky-600',
+                                        card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
+                                        coverBorder: 'border-violet-300/90',
+                                        cta: 'bg-violet-700 group-hover:bg-violet-600',
                                       }
-                                    : manifest.themeKey === 'baseball'
+                                    : manifest.themeKey === 'timing'
                                       ? {
-                                          card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
-                                          coverBorder: 'border-emerald-300/90',
-                                          cta: 'bg-emerald-700 group-hover:bg-emerald-600',
+                                          card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
+                                          coverBorder: 'border-sky-300/90',
+                                          cta: 'bg-sky-700 group-hover:bg-sky-600',
                                         }
-                                      : manifest.themeKey === 'charts'
+                                      : manifest.themeKey === 'baseball'
                                         ? {
-                                            card: 'bg-gradient-to-br from-white via-orange-50/45 to-amber-100/55 border-orange-400 hover:border-orange-700 shadow-[0_4px_0_#c2410c]',
-                                            coverBorder: 'border-orange-300/90',
-                                            cta: 'bg-orange-600 group-hover:bg-orange-500',
+                                            card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
+                                            coverBorder: 'border-emerald-300/90',
+                                            cta: 'bg-emerald-700 group-hover:bg-emerald-600',
                                           }
-                                        : manifest.themeKey === 'optics'
+                                        : manifest.themeKey === 'charts'
                                           ? {
-                                              card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
-                                              coverBorder: 'border-teal-300/90',
-                                              cta: 'bg-teal-700 group-hover:bg-teal-600',
+                                              card: 'bg-gradient-to-br from-white via-orange-50/45 to-amber-100/55 border-orange-400 hover:border-orange-700 shadow-[0_4px_0_#c2410c]',
+                                              coverBorder: 'border-orange-300/90',
+                                              cta: 'bg-orange-600 group-hover:bg-orange-500',
                                             }
-                                          : manifest.themeKey === 'circuits'
+                                          : manifest.themeKey === 'optics'
                                             ? {
-                                                card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
-                                                coverBorder: 'border-blue-300/90',
-                                                cta: 'bg-blue-700 group-hover:bg-blue-600',
+                                                card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
+                                                coverBorder: 'border-teal-300/90',
+                                                cta: 'bg-teal-700 group-hover:bg-teal-600',
                                               }
-                                            : manifest.themeKey === 'heritage'
+                                            : manifest.themeKey === 'circuits'
                                               ? {
-                                                  card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
-                                                  coverBorder: 'border-amber-300/95',
-                                                  cta: 'bg-amber-800 group-hover:bg-amber-700',
+                                                  card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
+                                                  coverBorder: 'border-blue-300/90',
+                                                  cta: 'bg-blue-700 group-hover:bg-blue-600',
                                                 }
-                                              : manifest.themeKey === 'calendar'
+                                              : manifest.themeKey === 'heritage'
                                                 ? {
-                                                    card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
-                                                    coverBorder: 'border-rose-300/95',
-                                                    cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                                    card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
+                                                    coverBorder: 'border-amber-300/95',
+                                                    cta: 'bg-amber-800 group-hover:bg-amber-700',
                                                   }
-                                                : {
-                                                    card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
-                                                    coverBorder: 'border-red-300/90',
-                                                    cta: 'bg-red-600 group-hover:bg-red-500',
-                                                  };
+                                                : manifest.themeKey === 'calendar'
+                                                  ? {
+                                                      card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
+                                                      coverBorder: 'border-rose-300/95',
+                                                      cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                                    }
+                                                  : {
+                                                      card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
+                                                      coverBorder: 'border-red-300/90',
+                                                      cta: 'bg-red-600 group-hover:bg-red-500',
+                                                    };
 
                 return (
                   <button
@@ -640,7 +639,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                         </div>
 
                         <div className="shrink-0">
-                          {manifest.themeKey === 'coral' ? (
+                          {manifest.themeKey === 'island' ? (
+                            <FoodIslandEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
+                          ) : manifest.themeKey === 'coral' ? (
                             <CoralReefEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
                           ) : manifest.themeKey === 'palace' ? (
                             <PalaceArrowsEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
@@ -801,7 +802,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 );
               })}
 
-              {/* 國語 3×2 第 2 列右側兩格精巧虛線預告槽：L11《美食島》與 L12《寧靜的音樂會》（靜態卡零空點按鈕） */}
+              {/* 國語 3×2 第 2 列最右側最後 1 格精巧虛線預告槽：L12《寧靜的音樂會》（靜態卡零空點按鈕） */}
               {activeSubject === 'mandarin' &&
                 MANDARIN_UPCOMING_SLOTS.map((slot) => (
                   <div
@@ -822,11 +823,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                           </h3>
                         </div>
                         <div className="w-8 h-8 xl:w-10 xl:h-10 rounded-xl bg-emerald-100/90 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-                          {slot.icon === 'food' ? (
-                            <UtensilsCrossed className="w-4 h-4 xl:w-5 xl:h-5" />
-                          ) : (
-                            <Music className="w-4 h-4 xl:w-5 xl:h-5" />
-                          )}
+                          <Music className="w-4 h-4 xl:w-5 xl:h-5" />
                         </div>
                       </div>
                       <p className="text-[10.5px] xl:text-[12.5px] font-bold text-slate-600 leading-snug whitespace-nowrap">

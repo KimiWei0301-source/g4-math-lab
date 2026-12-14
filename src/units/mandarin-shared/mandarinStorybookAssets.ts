@@ -12,6 +12,8 @@ export const MANDARIN_STORYBOOK_ASSETS = {
   l09PrinceArrows: `${import.meta.env.BASE_URL}mandarin/mandarin-l09-prince-arrows.jpg`,
   /** 第 10 課《海中的熱帶雨林》｜陽光穿透清澈海水的繽紛珊瑚礁、海龜與熱帶魚生態 */
   l10CoralReef: `${import.meta.env.BASE_URL}mandarin/mandarin-l10-coral-reef.jpg`,
+  /** 第 11 課《美食島》｜黃昏星月下漂浮塑膠垃圾島與海鳥、海龜、小燈籠魚、翻車魚水彩插畫 */
+  l11FoodIsland: `${import.meta.env.BASE_URL}mandarin/mandarin-l11-food-island.jpg`,
 } as const;
 
 export type MandarinStorybookAssetKey = keyof typeof MANDARIN_STORYBOOK_ASSETS;
@@ -54,6 +56,13 @@ export const MANDARIN_STORYBOOK_META: Record<MandarinStorybookAssetKey, Mandarin
     objectPositionClass: 'object-[50%_54%]',
     cardObjectPosition: 'object-[50%_54%]',
   },
+  l11FoodIsland: {
+    key: 'l11FoodIsland',
+    src: MANDARIN_STORYBOOK_ASSETS.l11FoodIsland,
+    alt: '黃昏星月映照的海面上漂浮著紅白塑膠袋、白色湯匙、寶特瓶與廢棄漁網，海鳥俯衝而下，海面下的海龜、發光小燈籠魚與翻車魚好奇靠近的水彩繪本插畫',
+    objectPositionClass: 'object-[50%_54%]',
+    cardObjectPosition: 'object-[50%_55%]',
+  },
 };
 
 export const MANDARIN_UNIT_STORYBOOK_KEY: Record<string, MandarinStorybookAssetKey> = {
@@ -61,4 +70,5 @@ export const MANDARIN_UNIT_STORYBOOK_KEY: Record<string, MandarinStorybookAssetK
   'mandarin-4a-l08': 'l08OrdinaryHero',
   'mandarin-4a-l09': 'l09PrinceArrows',
   'mandarin-4a-l10': 'l10CoralReef',
+  'mandarin-4a-l11': 'l11FoodIsland',
 };
