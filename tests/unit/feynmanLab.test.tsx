@@ -400,10 +400,10 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、大廳
     });
   });
 
-  it('首頁入口顯示「已教懂 0 ∕ 16」（保留 0 ∕ 75）、大廳四科篩選卡數正確且數學補第 6 格捷徑卡', () => {
+  it('首頁入口顯示「已教懂 0 ∕ 16」（保留 0 ∕ 80）、大廳四科篩選卡數正確且數學補第 6 格捷徑卡', () => {
     const { container } = render(<App />);
 
-    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 75');
+    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 80');
     const entryBtn = screen.getByTestId('btn-open-feynman-lab');
     expect(entryBtn).toHaveTextContent('星狐小老師：費曼特訓室');
     expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 0 ∕ 16');
@@ -558,7 +558,7 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、大廳
       'sci-u4-graphite-led'
     );
 
-    // 回大廳 -> 首頁同步 1 ∕ 16，全站徽章仍 0 ∕ 75 且主進度鍵未被改寫
+    // 回大廳 -> 首頁同步 1 ∕ 16，全站徽章仍 0 ∕ 80 且主進度鍵未被改寫
     fireEvent.click(screen.getByTestId('btn-feynman-back-hub'));
     expect(screen.getByTestId('feynman-lesson-card-sci-u4-series-bulb')).toHaveAttribute(
       'data-stamped',
@@ -566,7 +566,7 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、大廳
     );
     fireEvent.click(screen.getByTestId('btn-feynman-back-lobby'));
     expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 1 ∕ 16');
-    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 75');
+    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 80');
     expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe('{"sentinel":true}');
   });
 

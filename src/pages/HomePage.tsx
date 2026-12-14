@@ -9,7 +9,9 @@ import {
   Landmark,
   Languages,
   Layers,
+  Music,
   Sparkles,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { ParentNotesDrawer } from '../components/ParentNotesDrawer';
 import { BaseStorybookFrame } from '../components/StorybookFrame';
@@ -23,7 +25,11 @@ import { ENGLISH_STORYBOOK_ASSETS } from '../units/english-shared/englishStorybo
 import { BakeryEmblemGraphic } from '../units/mandarin-4a-l07/components/MandarinL07Badges';
 import { HeroUmbrellaEmblemGraphic } from '../units/mandarin-4a-l08/components/MandarinL08Badges';
 import { PalaceArrowsEmblemGraphic } from '../units/mandarin-4a-l09/components/MandarinL09Badges';
-import { MANDARIN_STORYBOOK_META } from '../units/mandarin-shared/mandarinStorybookAssets';
+import { CoralReefEmblemGraphic } from '../units/mandarin-4a-l10/components/MandarinL10Badges';
+import {
+  MANDARIN_STORYBOOK_META,
+  MANDARIN_UNIT_STORYBOOK_KEY,
+} from '../units/mandarin-shared/mandarinStorybookAssets';
 import { SUBJECT_CATALOG } from '../units/manifests';
 import { DeepThinkingEmblemGraphic } from '../units/math-4a-deep-thinking/components/DeepThinkingBadges';
 import { SpiritShieldEmblemGraphic } from '../units/math-4a-unit06/components/ShieldBadges';
@@ -87,35 +93,40 @@ const DUAL_STORYBOOK_COVERS: Record<
     src: ENGLISH_STORYBOOK_ASSETS.u4EarthquakeDrill,
     alt: '教室地震防災演練與老師冷靜引導的水彩繪本插畫',
   },
-  'mandarin-4a-l07': {
-    assetKey: MANDARIN_STORYBOOK_META.l07SquirrelBakery.key,
-    src: MANDARIN_STORYBOOK_META.l07SquirrelBakery.src,
-    alt: MANDARIN_STORYBOOK_META.l07SquirrelBakery.alt,
-    objectPositionClass: MANDARIN_STORYBOOK_META.l07SquirrelBakery.objectPositionClass,
-  },
-  'mandarin-4a-l08': {
-    assetKey: MANDARIN_STORYBOOK_META.l08OrdinaryHero.key,
-    src: MANDARIN_STORYBOOK_META.l08OrdinaryHero.src,
-    alt: MANDARIN_STORYBOOK_META.l08OrdinaryHero.alt,
-    objectPositionClass: MANDARIN_STORYBOOK_META.l08OrdinaryHero.objectPositionClass,
-  },
-  'mandarin-4a-l09': {
-    assetKey: MANDARIN_STORYBOOK_META.l09PrinceArrows.key,
-    src: MANDARIN_STORYBOOK_META.l09PrinceArrows.src,
-    alt: MANDARIN_STORYBOOK_META.l09PrinceArrows.alt,
-    objectPositionClass: MANDARIN_STORYBOOK_META.l09PrinceArrows.objectPositionClass,
-  },
 };
 
-/** 首頁數學 3×2 卡片專屬精簡單行短標（確保 1024×768 零省略號，完整說明仍保留於各單元大廳橫幅） */
-const MATH_CARD_SHORT_DESCRIPTIONS: Record<string, string> = {
+/** 首頁 3×2 寬幅卡片專屬精簡單行短標（確保 1024×768 與 1440×900 零省略號，完整說明仍保留於各單元大廳橫幅） */
+const COMPACT_CARD_SHORT_DESCRIPTIONS: Record<string, string> = {
   'math-4a-unit06': '能量尺量邊測角、釘板鍛造與全等疊合',
   'math-4a-unit07': '二位小數晶片、公尺公分換算與秒差精算',
   'math-4a-unit08': '兩步驟併式、先乘除後加減與括號拆解',
   'math-4a-unit09': '透明刻度油箱玩懂真假帶分數與同分母',
   'math-4a-unit10': '長條圖省略符號、半格作圖與折線判讀',
   'math-4a-deep-thinking': '變因推演、反例獵人、WODB 與跨單元決賽',
+  'mandarin-4a-l07': '部件多音字、如字成語、情緒曲線與啟事',
+  'mandarin-4a-l08': '屯字多音字、相似詞、慢動作擴寫與倒敘',
+  'mandarin-4a-l09': '囪囟辨字、語氣溫度計、讀劇本與三幕結構',
+  'mandarin-4a-l10': '艹敬辨字、息字成語、長句縮寫與珊瑚白化',
 };
+
+const MANDARIN_UPCOMING_SLOTS = [
+  {
+    id: 'l11',
+    code: '第 11 課《美食島》',
+    title: 'L11《美食島》籌備中',
+    subtitle: '第肆單元飲食文化・重理解五大關卡籌備中',
+    themeLabel: '台灣家鄉飲食探索',
+    icon: 'food' as const,
+  },
+  {
+    id: 'l12',
+    code: '第 12 課《寧靜的音樂會》',
+    title: 'L12《寧靜的音樂會》籌備中',
+    subtitle: '第肆單元自然聆聽・壓軸五大關卡籌備中',
+    themeLabel: '大自然聲景美學館',
+    icon: 'music' as const,
+  },
+] as const;
 
 const SHORT_UNIT_LABELS: Record<string, string> = {
   'math-4a-unit06': '6. 三角形',
@@ -130,9 +141,10 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   'social-4a-unit04': '4. 作息與節慶',
   'english-4a-unit03': 'U3. Be Honest',
   'english-4a-unit04': 'U4. Earthquake',
-  'mandarin-4a-l07': 'L7. 松鼠先生的麵包',
-  'mandarin-4a-l08': 'L8. 平凡的大俠',
+  'mandarin-4a-l07': 'L7. 松鼠麵包',
+  'mandarin-4a-l08': 'L8. 平凡大俠',
   'mandarin-4a-l09': 'L9. 王子折箭',
+  'mandarin-4a-l10': 'L10. 熱帶雨林',
 };
 
 /**
@@ -182,11 +194,8 @@ export const HomePage: React.FC<HomePageProps> = ({
     0
   );
 
-  const isSpaciousCard =
-    activeSubject === 'science' ||
-    activeSubject === 'social' ||
-    activeSubject === 'english' ||
-    activeSubject === 'mandarin';
+  const isCompactGrid = activeSubject === 'math' || activeSubject === 'mandarin';
+  const isSpaciousCard = !isCompactGrid;
 
   return (
     <div
@@ -292,12 +301,12 @@ export const HomePage: React.FC<HomePageProps> = ({
             aria-label="同科單元快速切換"
             data-testid="unit-quick-switch-nav"
             className={`hidden md:flex items-center shrink-0 ${
-              currentSubjectUnits.length >= 6 ? 'gap-1 xl:gap-1.5' : 'gap-1.5 xl:gap-2'
+              currentSubjectUnits.length >= 4 ? 'gap-1 xl:gap-1.5' : 'gap-1.5 xl:gap-2'
             }`}
           >
             {currentSubjectUnits.map((entry) => {
               const active = entry.manifest.id === currentEntry.manifest.id;
-              const isCompactNav = currentSubjectUnits.length >= 6;
+              const isCompactNav = currentSubjectUnits.length >= 4;
               const isSpecial = entry.manifest.themeKey === 'deepthink';
               const shortLabel =
                 SHORT_UNIT_LABELS[entry.manifest.id] ??
@@ -460,11 +469,11 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </section>
 
-            {/* 科目單元格網：數學對稱 3+3；自然／社會／英語雙單元；國語三欄對齊（L7＋L8＋L9，預留 L10–L12 3×2 結構） */}
+            {/* 科目單元格網：數學與國語對稱 3×2 寬幅繪本網格（國語 L7–L10 ＋ L11／L12 預告槽）；自然／社會／英語雙欄大卡 */}
             <section
               aria-label={`${activeSubjectMeta.label}已開放學習單元`}
               className={`grid grid-cols-1 md:grid-cols-6 gap-2.5 xl:gap-3.5 flex-1 min-h-0 ${
-                activeSubject === 'math' ? 'md:grid-rows-2' : ''
+                isCompactGrid ? 'md:grid-rows-2' : ''
               }`}
             >
               {subjectUnits.map((entry) => {
@@ -473,106 +482,115 @@ export const HomePage: React.FC<HomePageProps> = ({
                   (s) => getStage(manifest.id, s.id).badgeUnlocked
                 ).length;
 
-                const isMandarinTrio = activeSubject === 'mandarin';
-                const spanClass =
-                  activeSubject === 'math' || isMandarinTrio ? 'md:col-span-2' : 'md:col-span-3';
+                const spanClass = isCompactGrid ? 'md:col-span-2' : 'md:col-span-3';
                 const isSpecialHall = manifest.themeKey === 'deepthink';
                 const mathCoverKey = MATH_UNIT_STORYBOOK_KEY[manifest.id];
                 const mathCover = mathCoverKey ? MATH_STORYBOOK_META[mathCoverKey] : undefined;
+                const mandarinCoverKey = MANDARIN_UNIT_STORYBOOK_KEY[manifest.id];
+                const mandarinCover = mandarinCoverKey
+                  ? MANDARIN_STORYBOOK_META[mandarinCoverKey]
+                  : undefined;
+                const compactCover = mathCover ?? mandarinCover;
                 const dualCover = DUAL_STORYBOOK_COVERS[manifest.id];
                 const isScienceCover =
                   manifest.id === 'science-4a-unit03' || manifest.id === 'science-4a-unit04';
 
                 const themeStyle =
-                  manifest.themeKey === 'palace'
+                  manifest.themeKey === 'coral'
                     ? {
-                        card: 'bg-gradient-to-br from-white via-indigo-50/75 to-amber-50/60 border-indigo-600 hover:border-indigo-950 shadow-[0_5px_0_#3730a3]',
-                        coverBorder: 'border-indigo-300/95',
-                        cta: 'bg-indigo-700 group-hover:bg-indigo-600',
+                        card: 'bg-gradient-to-br from-white via-cyan-50/75 to-teal-50/65 border-cyan-600 hover:border-cyan-950 shadow-[0_4px_0_#0e7490]',
+                        coverBorder: 'border-cyan-300/95',
+                        cta: 'bg-cyan-700 group-hover:bg-cyan-600',
                       }
-                    : manifest.themeKey === 'hero'
+                    : manifest.themeKey === 'palace'
                       ? {
-                          card: 'bg-gradient-to-br from-white via-rose-50/70 to-sky-50/65 border-rose-600 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
-                          coverBorder: 'border-rose-300/95',
-                          cta: 'bg-rose-700 group-hover:bg-rose-600',
+                          card: 'bg-gradient-to-br from-white via-indigo-50/75 to-amber-50/60 border-indigo-600 hover:border-indigo-950 shadow-[0_4px_0_#3730a3]',
+                          coverBorder: 'border-indigo-300/95',
+                          cta: 'bg-indigo-700 group-hover:bg-indigo-600',
                         }
-                      : manifest.themeKey === 'bakery'
+                      : manifest.themeKey === 'hero'
                         ? {
-                            card: 'bg-gradient-to-br from-white via-amber-50/70 to-emerald-50/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#b45309]',
-                            coverBorder: 'border-amber-300/95',
-                            cta: 'bg-amber-800 group-hover:bg-amber-700',
+                            card: 'bg-gradient-to-br from-white via-rose-50/70 to-sky-50/65 border-rose-600 hover:border-rose-900 shadow-[0_4px_0_#9f1239]',
+                            coverBorder: 'border-rose-300/95',
+                            cta: 'bg-rose-700 group-hover:bg-rose-600',
                           }
-                        : manifest.themeKey === 'earthquake'
+                        : manifest.themeKey === 'bakery'
                           ? {
-                              card: 'bg-gradient-to-br from-white via-cyan-50/65 to-sky-100/60 border-cyan-600 hover:border-cyan-950 shadow-[0_5px_0_#0e7490]',
-                              coverBorder: 'border-cyan-300/90',
-                              cta: 'bg-cyan-700 group-hover:bg-cyan-600',
+                              card: 'bg-gradient-to-br from-white via-amber-50/70 to-emerald-50/55 border-amber-600 hover:border-amber-900 shadow-[0_4px_0_#b45309]',
+                              coverBorder: 'border-amber-300/95',
+                              cta: 'bg-amber-800 group-hover:bg-amber-700',
                             }
-                          : manifest.themeKey === 'detective'
+                          : manifest.themeKey === 'earthquake'
                             ? {
-                                card: 'bg-gradient-to-br from-white via-indigo-50/60 to-violet-100/55 border-indigo-500 hover:border-indigo-900 shadow-[0_5px_0_#4338ca]',
-                                coverBorder: 'border-indigo-300/90',
-                                cta: 'bg-indigo-700 group-hover:bg-indigo-600',
+                                card: 'bg-gradient-to-br from-white via-cyan-50/65 to-sky-100/60 border-cyan-600 hover:border-cyan-950 shadow-[0_5px_0_#0e7490]',
+                                coverBorder: 'border-cyan-300/90',
+                                cta: 'bg-cyan-700 group-hover:bg-cyan-600',
                               }
-                            : manifest.themeKey === 'deepthink'
+                            : manifest.themeKey === 'detective'
                               ? {
-                                  card: 'bg-gradient-to-br from-amber-50 via-yellow-50/90 to-amber-200/75 border-amber-500 hover:border-amber-800 shadow-[0_4px_0_#b45309] ring-1 ring-amber-300/80',
-                                  coverBorder: 'border-amber-400/90',
-                                  cta: 'bg-amber-700 group-hover:bg-amber-600',
+                                  card: 'bg-gradient-to-br from-white via-indigo-50/60 to-violet-100/55 border-indigo-500 hover:border-indigo-900 shadow-[0_5px_0_#4338ca]',
+                                  coverBorder: 'border-indigo-300/90',
+                                  cta: 'bg-indigo-700 group-hover:bg-indigo-600',
                                 }
-                              : manifest.themeKey === 'shield'
+                              : manifest.themeKey === 'deepthink'
                                 ? {
-                                    card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
-                                    coverBorder: 'border-violet-300/90',
-                                    cta: 'bg-violet-700 group-hover:bg-violet-600',
+                                    card: 'bg-gradient-to-br from-amber-50 via-yellow-50/90 to-amber-200/75 border-amber-500 hover:border-amber-800 shadow-[0_4px_0_#b45309] ring-1 ring-amber-300/80',
+                                    coverBorder: 'border-amber-400/90',
+                                    cta: 'bg-amber-700 group-hover:bg-amber-600',
                                   }
-                                : manifest.themeKey === 'timing'
+                                : manifest.themeKey === 'shield'
                                   ? {
-                                      card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
-                                      coverBorder: 'border-sky-300/90',
-                                      cta: 'bg-sky-700 group-hover:bg-sky-600',
+                                      card: 'bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/50 border-violet-400 hover:border-violet-700 shadow-[0_4px_0_#6d28d9]',
+                                      coverBorder: 'border-violet-300/90',
+                                      cta: 'bg-violet-700 group-hover:bg-violet-600',
                                     }
-                                  : manifest.themeKey === 'baseball'
+                                  : manifest.themeKey === 'timing'
                                     ? {
-                                        card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
-                                        coverBorder: 'border-emerald-300/90',
-                                        cta: 'bg-emerald-700 group-hover:bg-emerald-600',
+                                        card: 'bg-gradient-to-br from-white via-sky-50/50 to-cyan-100/50 border-sky-400 hover:border-sky-700 shadow-[0_4px_0_#0369a1]',
+                                        coverBorder: 'border-sky-300/90',
+                                        cta: 'bg-sky-700 group-hover:bg-sky-600',
                                       }
-                                    : manifest.themeKey === 'charts'
+                                    : manifest.themeKey === 'baseball'
                                       ? {
-                                          card: 'bg-gradient-to-br from-white via-orange-50/45 to-amber-100/55 border-orange-400 hover:border-orange-700 shadow-[0_4px_0_#c2410c]',
-                                          coverBorder: 'border-orange-300/90',
-                                          cta: 'bg-orange-600 group-hover:bg-orange-500',
+                                          card: 'bg-gradient-to-br from-white via-emerald-50/40 to-emerald-100/50 border-emerald-400 hover:border-emerald-700 shadow-[0_4px_0_#15803d]',
+                                          coverBorder: 'border-emerald-300/90',
+                                          cta: 'bg-emerald-700 group-hover:bg-emerald-600',
                                         }
-                                      : manifest.themeKey === 'optics'
+                                      : manifest.themeKey === 'charts'
                                         ? {
-                                            card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
-                                            coverBorder: 'border-teal-300/90',
-                                            cta: 'bg-teal-700 group-hover:bg-teal-600',
+                                            card: 'bg-gradient-to-br from-white via-orange-50/45 to-amber-100/55 border-orange-400 hover:border-orange-700 shadow-[0_4px_0_#c2410c]',
+                                            coverBorder: 'border-orange-300/90',
+                                            cta: 'bg-orange-600 group-hover:bg-orange-500',
                                           }
-                                        : manifest.themeKey === 'circuits'
+                                        : manifest.themeKey === 'optics'
                                           ? {
-                                              card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
-                                              coverBorder: 'border-blue-300/90',
-                                              cta: 'bg-blue-700 group-hover:bg-blue-600',
+                                              card: 'bg-gradient-to-br from-white via-teal-50/55 to-amber-50/70 border-teal-500 hover:border-teal-800 shadow-[0_5px_0_#0f766e]',
+                                              coverBorder: 'border-teal-300/90',
+                                              cta: 'bg-teal-700 group-hover:bg-teal-600',
                                             }
-                                          : manifest.themeKey === 'heritage'
+                                          : manifest.themeKey === 'circuits'
                                             ? {
-                                                card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
-                                                coverBorder: 'border-amber-300/95',
-                                                cta: 'bg-amber-800 group-hover:bg-amber-700',
+                                                card: 'bg-gradient-to-br from-white via-blue-50/55 to-indigo-100/55 border-blue-500 hover:border-blue-800 shadow-[0_5px_0_#1d4ed8]',
+                                                coverBorder: 'border-blue-300/90',
+                                                cta: 'bg-blue-700 group-hover:bg-blue-600',
                                               }
-                                            : manifest.themeKey === 'calendar'
+                                            : manifest.themeKey === 'heritage'
                                               ? {
-                                                  card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
-                                                  coverBorder: 'border-rose-300/95',
-                                                  cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                                  card: 'bg-gradient-to-br from-white via-amber-50/60 to-orange-100/55 border-amber-600 hover:border-amber-900 shadow-[0_5px_0_#9a3412]',
+                                                  coverBorder: 'border-amber-300/95',
+                                                  cta: 'bg-amber-800 group-hover:bg-amber-700',
                                                 }
-                                              : {
-                                                  card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
-                                                  coverBorder: 'border-red-300/90',
-                                                  cta: 'bg-red-600 group-hover:bg-red-500',
-                                                };
+                                              : manifest.themeKey === 'calendar'
+                                                ? {
+                                                    card: 'bg-gradient-to-br from-white via-rose-50/60 to-pink-100/50 border-rose-500 hover:border-rose-900 shadow-[0_5px_0_#9f1239]',
+                                                    coverBorder: 'border-rose-300/95',
+                                                    cta: 'bg-rose-800 group-hover:bg-rose-700',
+                                                  }
+                                                : {
+                                                    card: 'bg-gradient-to-br from-white via-red-50/40 to-amber-50/60 border-red-400 hover:border-red-700 shadow-[0_4px_0_#b91c1c]',
+                                                    coverBorder: 'border-red-300/90',
+                                                    cta: 'bg-red-600 group-hover:bg-red-500',
+                                                  };
 
                 return (
                   <button
@@ -582,31 +600,25 @@ export const HomePage: React.FC<HomePageProps> = ({
                     type="button"
                     onClick={() => onSelectUnit(manifest.id)}
                     className={`${spanClass} pit-btn min-h-0 overflow-hidden text-left rounded-3xl border-2 ${
-                      isMandarinTrio
-                        ? 'px-3.5 xl:px-5 py-[9px] xl:py-[13px] gap-[5px] xl:gap-[7px]'
-                        : isSpaciousCard
-                          ? 'px-5 xl:px-7 py-[10px] xl:py-[14px] gap-[6px] xl:gap-[8px]'
-                          : 'px-[12px] xl:px-[16px] py-[6px] xl:py-[8px] gap-[4px] xl:gap-[5px]'
+                      isSpaciousCard
+                        ? 'px-5 xl:px-7 py-[10px] xl:py-[14px] gap-[6px] xl:gap-[8px]'
+                        : 'px-[12px] xl:px-[16px] py-[6px] xl:py-[8px] gap-[4px] xl:gap-[5px]'
                     } flex flex-col justify-between cursor-pointer group ${themeStyle.card}`}
                   >
                     <div
                       className={
-                        isMandarinTrio
-                          ? 'space-y-[2.5px] xl:space-y-[3.5px] shrink-0'
-                          : isSpaciousCard
-                            ? 'space-y-[3px] xl:space-y-[4px] shrink-0'
-                            : 'space-y-0 shrink-0'
+                        isSpaciousCard
+                          ? 'space-y-[3px] xl:space-y-[4px] shrink-0'
+                          : 'space-y-0 shrink-0'
                       }
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className={isSpaciousCard ? 'space-y-[2px] min-w-0' : 'space-y-0 min-w-0'}>
                           <span
                             className={`inline-block font-black text-white ${
-                              isMandarinTrio
-                                ? 'text-[10.5px] xl:text-[12px] px-2 xl:px-2.5 py-[1.5px] xl:py-[2px] rounded-lg leading-snug whitespace-nowrap'
-                                : isSpaciousCard
-                                  ? 'text-[11.5px] xl:text-[13px] px-2.5 xl:px-3 py-[2px] xl:py-[3px] rounded-xl leading-snug'
-                                  : 'text-[10px] xl:text-[11px] px-[7px] xl:px-[8px] py-0 xl:py-[1px] rounded-md leading-[1.4]'
+                              isSpaciousCard
+                                ? 'text-[11.5px] xl:text-[13px] px-2.5 xl:px-3 py-[2px] xl:py-[3px] rounded-xl leading-snug'
+                                : 'text-[10px] xl:text-[11px] px-[7px] xl:px-[8px] py-0 xl:py-[1px] rounded-md leading-[1.4] whitespace-nowrap'
                             }`}
                             style={{ backgroundColor: manifest.accentColor ?? '#0f172a' }}
                           >
@@ -618,11 +630,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                           </span>
                           <h3
                             className={`font-black text-slate-950 tracking-tight leading-snug ${
-                              isMandarinTrio
-                                ? 'text-[19px] xl:text-[24px]'
-                                : isSpaciousCard
-                                  ? 'text-[22px] xl:text-[30px]'
-                                  : 'text-[15.5px] xl:text-[20px] whitespace-nowrap'
+                              isSpaciousCard
+                                ? 'text-[22px] xl:text-[30px]'
+                                : 'text-[15.5px] xl:text-[20px] whitespace-nowrap'
                             }`}
                           >
                             {manifest.themeTitle}
@@ -630,12 +640,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                         </div>
 
                         <div className="shrink-0">
-                          {manifest.themeKey === 'palace' ? (
-                            <PalaceArrowsEmblemGraphic className="w-9 h-9 xl:w-12 xl:h-12" />
+                          {manifest.themeKey === 'coral' ? (
+                            <CoralReefEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
+                          ) : manifest.themeKey === 'palace' ? (
+                            <PalaceArrowsEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
                           ) : manifest.themeKey === 'hero' ? (
-                            <HeroUmbrellaEmblemGraphic className="w-9 h-9 xl:w-12 xl:h-12" />
+                            <HeroUmbrellaEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
                           ) : manifest.themeKey === 'bakery' ? (
-                            <BakeryEmblemGraphic className="w-9 h-9 xl:w-12 xl:h-12" />
+                            <BakeryEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
                           ) : manifest.themeKey === 'earthquake' ? (
                             <EarthquakeDrillEmblemGraphic className="w-11 h-11 xl:w-14 xl:h-14" />
                           ) : manifest.themeKey === 'detective' ? (
@@ -669,29 +681,24 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </div>
 
                       <p
+                        data-testid={`lobby-card-desc-${manifest.id}`}
                         className={`font-bold text-slate-700 leading-snug ${
-                          isMandarinTrio
-                            ? 'text-[11.5px] xl:text-[13.5px]'
-                            : isSpaciousCard
-                              ? 'text-[13.5px] xl:text-[15.5px]'
-                              : 'text-[10.5px] xl:text-[12.5px] whitespace-nowrap'
+                          isSpaciousCard
+                            ? 'text-[13.5px] xl:text-[15.5px]'
+                            : 'text-[10.5px] xl:text-[12.5px] whitespace-nowrap'
                         }`}
                       >
                         {isSpaciousCard
                           ? manifest.description
-                          : (MATH_CARD_SHORT_DESCRIPTIONS[manifest.id] ?? manifest.description)}
+                          : (COMPACT_CARD_SHORT_DESCRIPTIONS[manifest.id] ?? manifest.description)}
                       </p>
                     </div>
 
-                    {/* 中段精裝封面預覽：自然 2 館（動態亮燈 SVG）、社會／英語／國語 7 館（16∶9 繪本）、數學 6 館（響應式寬幅繪本） */}
+                    {/* 中段精裝封面預覽：自然 2 館（動態亮燈 SVG）、社會／英語 4 館（16∶9 繪本）、數學／國語 3×2 館（響應式寬幅繪本） */}
                     {isSpaciousCard ? (
                       <div className="flex-1 min-h-0 w-full flex items-center justify-center">
                         <div
-                          className={`relative w-full ${
-                            isMandarinTrio
-                              ? 'max-w-[300px] xl:max-w-[412px]'
-                              : 'max-w-[380px] xl:max-w-[458px]'
-                          } max-h-full aspect-video rounded-2xl overflow-hidden border-2 bg-white shadow-sm pointer-events-none ${themeStyle.coverBorder}`}
+                          className={`relative w-full max-w-[380px] xl:max-w-[458px] max-h-full aspect-video rounded-2xl overflow-hidden border-2 bg-white shadow-sm pointer-events-none ${themeStyle.coverBorder}`}
                         >
                           {isScienceCover ? (
                             <svg
@@ -718,35 +725,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                           ) : null}
                         </div>
                       </div>
-                    ) : mathCover ? (
+                    ) : compactCover ? (
                       <BaseStorybookFrame
                         testId={`lobby-cover-img-${manifest.id}`}
-                        dataAssetKey={mathCover.key}
-                        src={mathCover.src}
-                        alt={mathCover.alt}
-                        objectPositionClass={mathCover.cardObjectPosition}
+                        dataAssetKey={compactCover.key}
+                        src={compactCover.src}
+                        alt={compactCover.alt}
+                        objectPositionClass={compactCover.cardObjectPosition}
                         className={`w-full flex-1 min-h-0 max-h-[84px] xl:max-h-[118px] rounded-xl xl:rounded-2xl border shadow-xs pointer-events-none ${themeStyle.coverBorder}`}
                       />
                     ) : null}
 
-                    {/* 5 關卡預覽標籤：國語 3 欄大卡採俐落 5 列單行清單零省略；雙欄大卡 2+2+1；數學 6 館緊湊膠囊 */}
-                    {isMandarinTrio ? (
-                      <div className="shrink-0 flex flex-col gap-[3.5px] xl:gap-[5px]">
-                        <div className="text-[10.5px] xl:text-[12px] font-black text-slate-500 tracking-wide leading-snug">
-                          本課 5 大互動探究關卡
-                        </div>
-                        <div className="flex flex-col gap-[3.5px] xl:gap-[5px]">
-                          {manifest.stages.map((st) => (
-                            <span
-                              key={st.id}
-                              className="text-[11.5px] xl:text-[13.5px] px-2.5 xl:px-3 py-[2.5px] xl:py-[4px] font-extrabold bg-white/95 text-slate-800 border border-slate-200/90 rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.05)] leading-snug whitespace-nowrap truncate"
-                            >
-                              {st.stageNumber}. {st.title}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ) : isSpaciousCard ? (
+                    {/* 5 關卡預覽標籤：雙欄大卡 2+2+1；數學／國語 3×2 卡片緊湊膠囊 */}
+                    {isSpaciousCard ? (
                       <div className="shrink-0 flex flex-col gap-[5px] xl:gap-[6px]">
                         <div className="text-[11.5px] xl:text-[13px] font-black text-slate-500 tracking-wide leading-snug">
                           本單元 5 大互動探究關卡
@@ -779,20 +770,14 @@ export const HomePage: React.FC<HomePageProps> = ({
 
                     <div
                       className={`flex items-center justify-between gap-2 border-t border-slate-200/80 shrink-0 ${
-                        isMandarinTrio
-                          ? 'pt-[5px] xl:pt-[7px]'
-                          : isSpaciousCard
-                            ? 'pt-[6px] xl:pt-[8px]'
-                            : 'pt-[4px] xl:pt-[5px]'
+                        isSpaciousCard ? 'pt-[6px] xl:pt-[8px]' : 'pt-[4px] xl:pt-[5px]'
                       }`}
                     >
                       <span
                         className={`inline-flex items-center gap-1 font-black text-slate-800 bg-white rounded-xl border border-slate-200 whitespace-nowrap leading-snug ${
-                          isMandarinTrio
-                            ? 'text-[12px] xl:text-[14px] px-2.5 xl:px-3 py-[3px] xl:py-[4px]'
-                            : isSpaciousCard
-                              ? 'text-[13.5px] xl:text-[15.5px] px-3.5 py-[4px]'
-                              : 'text-[10.5px] xl:text-[12.5px] px-[8px] xl:px-[10px] py-[1px] xl:py-[2px]'
+                          isSpaciousCard
+                            ? 'text-[13.5px] xl:text-[15.5px] px-3.5 py-[4px]'
+                            : 'text-[10.5px] xl:text-[12.5px] px-[8px] xl:px-[10px] py-[1px] xl:py-[2px]'
                         }`}
                       >
                         <Award className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-amber-600 shrink-0" />
@@ -803,11 +788,9 @@ export const HomePage: React.FC<HomePageProps> = ({
 
                       <span
                         className={`inline-flex items-center gap-1 rounded-xl text-white font-black whitespace-nowrap leading-snug ${
-                          isMandarinTrio
-                            ? 'px-3 xl:px-4 py-[4px] xl:py-[6px] text-[12px] xl:text-[14px]'
-                            : isSpaciousCard
-                              ? 'px-4 xl:px-5 py-[5px] xl:py-[7px] text-[13.5px] xl:text-[15.5px]'
-                              : 'px-[10px] xl:px-[13px] py-[2px] xl:py-[3px] text-[10.5px] xl:text-[12.5px]'
+                          isSpaciousCard
+                            ? 'px-4 xl:px-5 py-[5px] xl:py-[7px] text-[13.5px] xl:text-[15.5px]'
+                            : 'px-[10px] xl:px-[13px] py-[2px] xl:py-[3px] text-[10.5px] xl:text-[12.5px]'
                         } ${themeStyle.cta}`}
                       >
                         <span>進入{manifest.hubLabel ?? '單元'}</span>
@@ -817,43 +800,80 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 );
               })}
+
+              {/* 國語 3×2 第 2 列右側兩格精巧虛線預告槽：L11《美食島》與 L12《寧靜的音樂會》（靜態卡零空點按鈕） */}
+              {activeSubject === 'mandarin' &&
+                MANDARIN_UPCOMING_SLOTS.map((slot) => (
+                  <div
+                    key={slot.id}
+                    role="region"
+                    aria-label={slot.title}
+                    data-testid={`mandarin-upcoming-card-${slot.id}`}
+                    className="md:col-span-2 min-h-0 overflow-hidden rounded-3xl border-2 border-dashed border-emerald-300/95 bg-gradient-to-br from-white/90 via-emerald-50/45 to-teal-50/45 px-[14px] xl:px-[18px] py-[10px] xl:py-[14px] flex flex-col justify-between"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-0.5 min-w-0">
+                          <span className="inline-block text-[10px] xl:text-[11px] font-black text-emerald-900 bg-emerald-100 border border-emerald-300 px-[7px] xl:px-[8px] py-0 xl:py-[1px] rounded-md leading-[1.4] whitespace-nowrap">
+                            {slot.code}
+                          </span>
+                          <h3 className="text-[15.5px] xl:text-[20px] font-black text-slate-800 tracking-tight leading-snug whitespace-nowrap">
+                            {slot.title}
+                          </h3>
+                        </div>
+                        <div className="w-8 h-8 xl:w-10 xl:h-10 rounded-xl bg-emerald-100/90 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                          {slot.icon === 'food' ? (
+                            <UtensilsCrossed className="w-4 h-4 xl:w-5 xl:h-5" />
+                          ) : (
+                            <Music className="w-4 h-4 xl:w-5 xl:h-5" />
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-[10.5px] xl:text-[12.5px] font-bold text-slate-600 leading-snug whitespace-nowrap">
+                        {slot.subtitle}
+                      </p>
+                    </div>
+
+                    <div className="flex-1 min-h-0 my-1.5 rounded-xl xl:rounded-2xl border border-dashed border-emerald-300/80 bg-white/75 flex flex-col items-center justify-center gap-1 px-3 text-center">
+                      <span className="text-xs xl:text-sm font-black text-emerald-800">
+                        {slot.themeLabel}
+                      </span>
+                      <span className="text-[10.5px] xl:text-xs font-bold text-slate-500">
+                        無字水彩繪本與 5 大探究關卡製作中
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-emerald-200/70 pt-[4px] xl:pt-[5px] shrink-0">
+                      <span className="text-[10.5px] xl:text-[12px] font-black text-slate-500 bg-white/90 border border-slate-200 rounded-xl px-2.5 py-[1px] xl:py-[2px] whitespace-nowrap">
+                        預留 5 枚原創徽章
+                      </span>
+                      <span className="text-[10.5px] xl:text-[12px] font-black text-emerald-800 bg-emerald-100/90 border border-emerald-300 rounded-xl px-2.5 py-[1px] xl:py-[2px] whitespace-nowrap">
+                        🔜 籌備中
+                      </span>
+                    </div>
+                  </div>
+                ))}
             </section>
 
-            {/* 未來擴充預留列（國語分頁改以精巧單行膠囊預告第肆單元 L10–L12，絕不壓縮三卡高度） */}
+            {/* 未來擴充預留列（全站五科統一精簡單行膠囊，與數學 3×2 版面節奏完全對齊） */}
             <section
               aria-label="即將推出的未來單元"
               className="bg-white rounded-2xl border-2 border-slate-200 px-2.5 xl:px-4 py-1 xl:py-1.5 flex items-center justify-between gap-1.5 xl:gap-2 flex-nowrap overflow-hidden shrink-0"
             >
-              {activeSubject === 'mandarin' ? (
-                <>
+              <span className="text-[10.5px] xl:text-sm font-black text-slate-600 flex items-center gap-1 xl:gap-1.5 whitespace-nowrap shrink-0">
+                <Layers className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-slate-500 shrink-0" />
+                <span>未來擴充預留：</span>
+              </span>
+              <div className="flex items-center gap-1 xl:gap-1.5 flex-nowrap min-w-0">
+                {UPCOMING_UNITS.map((slot) => (
                   <span
-                    data-testid="mandarin-unit4-teaser"
-                    className="text-[10px] xl:text-xs 2xl:text-sm font-black text-emerald-900 bg-emerald-50 border border-emerald-300 px-2.5 py-0.5 rounded-full whitespace-nowrap"
+                    key={slot.id}
+                    className="text-[10px] xl:text-xs 2xl:text-sm font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 xl:px-2.5 py-0.5 rounded-full whitespace-nowrap"
                   >
-                    🔜 第肆單元籌備中：L10《海中的熱帶雨林》・L11《美食島》・L12《寧靜的音樂會》
+                    {slot.subjectLabel}｜{slot.title}（籌備中）
                   </span>
-                  <span className="text-[10px] xl:text-xs 2xl:text-sm font-bold text-slate-500 whitespace-nowrap truncate">
-                    第參單元三課收官・重理解零罰寫零中文朗讀
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="text-[10.5px] xl:text-sm font-black text-slate-600 flex items-center gap-1 xl:gap-1.5 whitespace-nowrap shrink-0">
-                    <Layers className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-slate-500 shrink-0" />
-                    <span>未來擴充預留：</span>
-                  </span>
-                  <div className="flex items-center gap-1 xl:gap-1.5 flex-nowrap min-w-0">
-                    {UPCOMING_UNITS.map((slot) => (
-                      <span
-                        key={slot.id}
-                        className="text-[10px] xl:text-xs 2xl:text-sm font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 xl:px-2.5 py-0.5 rounded-full whitespace-nowrap"
-                      >
-                        {slot.subjectLabel}｜{slot.title}（籌備中）
-                      </span>
-                    ))}
-                  </div>
-                </>
-              )}
+                ))}
+              </div>
             </section>
           </div>
         )}
