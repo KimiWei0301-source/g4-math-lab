@@ -10,6 +10,8 @@ export const MANDARIN_STORYBOOK_ASSETS = {
   l08OrdinaryHero: `${import.meta.env.BASE_URL}mandarin/mandarin-l08-ordinary-hero.jpg`,
   /** 第 9 課《王子折箭》｜王宮折箭團結劇本（國王與王后見證四位王子合力挑戰十枝箭） */
   l09PrinceArrows: `${import.meta.env.BASE_URL}mandarin/mandarin-l09-prince-arrows.jpg`,
+  /** 第 10 課《海中的熱帶雨林》｜陽光穿透清澈海水的繽紛珊瑚礁、海龜與熱帶魚生態 */
+  l10CoralReef: `${import.meta.env.BASE_URL}mandarin/mandarin-l10-coral-reef.jpg`,
 } as const;
 
 export type MandarinStorybookAssetKey = keyof typeof MANDARIN_STORYBOOK_ASSETS;
@@ -19,6 +21,8 @@ export interface MandarinStorybookMeta {
   readonly src: string;
   readonly alt: string;
   readonly objectPositionClass: string;
+  /** 首頁 3×2 國語寬幅卡片裁切焦點定位 */
+  readonly cardObjectPosition: string;
 }
 
 export const MANDARIN_STORYBOOK_META: Record<MandarinStorybookAssetKey, MandarinStorybookMeta> = {
@@ -27,17 +31,34 @@ export const MANDARIN_STORYBOOK_META: Record<MandarinStorybookAssetKey, Mandarin
     src: MANDARIN_STORYBOOK_ASSETS.l07SquirrelBakery,
     alt: '麵包樹樹屋烘焙坊裡松鼠先生端出熱騰騰麵包籃、貓小姐擀麵團與狗先生開心試吃的水彩繪本插畫',
     objectPositionClass: 'object-center',
+    cardObjectPosition: 'object-[50%_55%]',
   },
   l08OrdinaryHero: {
     key: 'l08OrdinaryHero',
     src: MANDARIN_STORYBOOK_ASSETS.l08OrdinaryHero,
     alt: '傍晚大雨傾盆的騎樓下，撐傘微笑的大姐姐從背包遞出紅色折疊傘給背書包躲雨小男孩的水彩繪本插畫',
     objectPositionClass: 'object-[50%_42%]',
+    cardObjectPosition: 'object-[50%_40%]',
   },
   l09PrinceArrows: {
     key: 'l09PrinceArrows',
     src: MANDARIN_STORYBOOK_ASSETS.l09PrinceArrows,
     alt: '古風木造王宮裡國王與王后微笑注視四位王子輪流挑戰折斷十枝箭、前方托盤放著已折斷一枝箭的水彩繪本插畫',
     objectPositionClass: 'object-[50%_45%]',
+    cardObjectPosition: 'object-[50%_44%]',
   },
+  l10CoralReef: {
+    key: 'l10CoralReef',
+    src: MANDARIN_STORYBOOK_ASSETS.l10CoralReef,
+    alt: '陽光灑進清澈蔚藍海洋，海龜自在悠游於繽紛紅橘黃藍珊瑚礁、小丑魚、蝴蝶魚與海星間的水彩繪本插畫',
+    objectPositionClass: 'object-[50%_54%]',
+    cardObjectPosition: 'object-[50%_54%]',
+  },
+};
+
+export const MANDARIN_UNIT_STORYBOOK_KEY: Record<string, MandarinStorybookAssetKey> = {
+  'mandarin-4a-l07': 'l07SquirrelBakery',
+  'mandarin-4a-l08': 'l08OrdinaryHero',
+  'mandarin-4a-l09': 'l09PrinceArrows',
+  'mandarin-4a-l10': 'l10CoralReef',
 };

@@ -238,6 +238,11 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     initial = recordStageMistake(initial, 'mandarin-4a-l09', 'stage-3', 'md_l09_s3_rule_wrong');
     initial = recordStageEnter(initial, 'mandarin-4a-l09', 'stage-5');
     initial = recordStageComplete(initial, 'mandarin-4a-l09', 'stage-5');
+    initial = recordStageEnter(initial, 'mandarin-4a-l10', 'stage-4');
+    initial = recordStageMistake(initial, 'mandarin-4a-l10', 'stage-4', 'md_l10_s4_bleach');
+    initial = recordStageMistake(initial, 'mandarin-4a-l10', 'stage-4', 'md_l10_s4_bleach');
+    initial = recordStageEnter(initial, 'mandarin-4a-l10', 'stage-5');
+    initial = recordStageComplete(initial, 'mandarin-4a-l10', 'stage-5');
     saveProgressStore(initial);
 
     render(
@@ -327,11 +332,12 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('二分排除');
     expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('交叉比對');
 
-    // 切換至第 5 科「國語（翰林四上）」科目分頁，同時顯示 L7、L8、L9 三課分頁並驗證進度、熱點與親子陪聊句
+    // 切換至第 5 科「國語（翰林四上）」科目分頁，同時顯示 L7、L8、L9、L10 四課分頁並驗證進度、熱點與親子陪聊句
     fireEvent.click(screen.getByTestId('parent-subject-tab-mandarin'));
     expect(screen.getByTestId('parent-tab-mandarin-4a-l07')).toBeInTheDocument();
     expect(screen.getByTestId('parent-tab-mandarin-4a-l08')).toBeInTheDocument();
     expect(screen.getByTestId('parent-tab-mandarin-4a-l09')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-mandarin-4a-l10')).toBeInTheDocument();
     expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('麵包店「啟事」小主編');
     expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('累計試錯：2 次');
     expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
@@ -356,6 +362,15 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-3')).toHaveTextContent('括號');
     expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('可強、可忠、可仁、可智');
+
+    // 切換至國語 L10《海中的熱帶雨林》分頁，驗證關卡 4 熱點、關卡 5 已過關與專屬親子陪聊句
+    fireEvent.click(screen.getByTestId('parent-tab-mandarin-4a-l10'));
+    expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('珊瑚白化＆護海隊');
+    expect(screen.getByTestId('parent-stage-row-stage-4')).toHaveTextContent('累計試錯：2 次');
+    expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
+    expect(screen.getByTestId('misconception-card-stage-4')).toHaveAttribute('data-hotspot', 'true');
+    expect(screen.getByTestId('misconception-card-stage-4')).toHaveTextContent('珊瑚其實是動物還是植物');
+    expect(screen.getByTestId('misconception-card-stage-5')).toHaveTextContent('息息相關、生生不息');
 
     // 切回「數學（康軒四上）」完整顯示 6 個分頁（第 6～10 單元 ＋ 數學深度思考館）
     fireEvent.click(screen.getByTestId('parent-subject-tab-math'));

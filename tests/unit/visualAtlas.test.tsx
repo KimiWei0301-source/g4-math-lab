@@ -257,10 +257,10 @@ describe('互動圖像記憶圖鑑 UI 與端對端整合測試（App 路由、�
     });
   });
 
-  it('首頁入口顯示 0 ∕ 7（保留 0 ∕ 75）、進圖鑑大廳篩選、完成社會圖鑑寫入 1 ∕ 7 且無語音控制項與零紅叉', () => {
+  it('首頁入口顯示 0 ∕ 7（保留 0 ∕ 80）、進圖鑑大廳篩選、完成社會圖鑑寫入 1 ∕ 7 且無語音控制項與零紅叉', () => {
     const { container } = render(<App />);
 
-    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 75');
+    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 80');
     const entryBtn = screen.getByTestId('btn-open-visual-atlas');
     expect(entryBtn).toHaveTextContent('考前 3 分鐘：圖像記憶圖鑑');
     expect(entryBtn).toHaveTextContent('已完成 0 ∕ 7');
@@ -341,12 +341,12 @@ describe('互動圖像記憶圖鑑 UI 與端對端整合測試（App 路由、�
     expect(stage).toHaveAttribute('data-atlas-solved', 'true');
     expect(screen.getByTestId('atlas-feedback-bar')).toHaveTextContent('太棒了');
 
-    // 回到圖鑑大廳與首頁，進度同步更新為 1 ∕ 7，且全站徽章維持 0 ∕ 75
+    // 回到圖鑑大廳與首頁，進度同步更新為 1 ∕ 7，且全站徽章維持 0 ∕ 80
     fireEvent.click(screen.getByTestId('btn-atlas-back-hub'));
     expect(screen.getByTestId('atlas-hub-progress')).toHaveTextContent('已完成 1 ∕ 7');
     fireEvent.click(screen.getByTestId('btn-atlas-back-lobby'));
     expect(screen.getByTestId('home-atlas-progress')).toHaveTextContent('已完成 1 ∕ 7');
-    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 75');
+    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 80');
   });
 
   it('英語圖鑑掛載零自動播放、具備語速切換鍵與非巢狀 sibling 小喇叭，且手動點擊以 0.90 語速發音', () => {
