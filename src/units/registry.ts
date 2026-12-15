@@ -120,6 +120,13 @@ import { Stage2PunctuationAndPhrase } from './mandarin-4a-l11/stages/Stage2Punct
 import { Stage3TruthScanner } from './mandarin-4a-l11/stages/Stage3TruthScanner';
 import { Stage4MoodShiftWave } from './mandarin-4a-l11/stages/Stage4MoodShiftWave';
 import { Stage5CleanOceanLogicLab } from './mandarin-4a-l11/stages/Stage5CleanOceanLogicLab';
+import { mandarinL12Manifest } from './mandarin-4a-l12';
+import { MandarinL12Hub } from './mandarin-4a-l12/MandarinL12Hub';
+import { Stage1WordDetective as MandarinL12Stage1WordDetective } from './mandarin-4a-l12/stages/Stage1WordDetective';
+import { Stage2PolysemyAndVocab } from './mandarin-4a-l12/stages/Stage2PolysemyAndVocab';
+import { Stage3PoetryImagery } from './mandarin-4a-l12/stages/Stage3PoetryImagery';
+import { Stage4Unit4Synthesis } from './mandarin-4a-l12/stages/Stage4Unit4Synthesis';
+import { Stage5DeepSeaLogicLab } from './mandarin-4a-l12/stages/Stage5DeepSeaLogicLab';
 
 export interface UnitHubProps {
   unit: UnitManifest;
@@ -133,12 +140,12 @@ export interface RegisteredUnitEntry {
 }
 
 /**
- * 全站五科模組化單元註冊中心（共 17 大館、85 枚榮譽徽章）：
+ * 全站五科模組化單元註冊中心（共 18 大館、90 枚榮譽徽章）：
  * - 數學（康軒四上）：第 6、7、8、9、10 五大單元 ＋ 特別館《數學深度思考館》
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
  * - 英語（康軒四上）：Unit 3《Be Honest》、Unit 4《Earthquake Drill》
- * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》、第 8 課《平凡的大俠》、第 9 課《王子折箭》、第 10 課《海中的熱帶雨林》、第 11 課《美食島》
+ * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》、第 8 課《平凡的大俠》、第 9 課《王子折箭》、第 10 課《海中的熱帶雨林》、第 11 課《美食島》、第 12 課《寧靜的音樂會》
  */
 export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
   {
@@ -328,6 +335,17 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-5': Stage5CleanOceanLogicLab,
     },
   },
+  {
+    manifest: mandarinL12Manifest,
+    HubComponent: MandarinL12Hub,
+    stageComponents: {
+      'stage-1': MandarinL12Stage1WordDetective,
+      'stage-2': Stage2PolysemyAndVocab,
+      'stage-3': Stage3PoetryImagery,
+      'stage-4': Stage4Unit4Synthesis,
+      'stage-5': Stage5DeepSeaLogicLab,
+    },
+  },
 ];
 
 export interface UpcomingUnitSlot {
@@ -342,7 +360,7 @@ export const UPCOMING_UNITS: UpcomingUnitSlot[] = [
   { id: 'science-4b-water', subject: 'science', subjectLabel: '自然', title: '水的移動' },
   { id: 'social-4b-industry', subject: 'social', subjectLabel: '社會', title: '家鄉產業與交通' },
   { id: 'english-4b-future', subject: 'english', subjectLabel: '英語', title: '四下單元' },
-  { id: 'mandarin-4a-u4', subject: 'mandarin', subjectLabel: '國語', title: 'L12 寧靜的音樂會' },
+  { id: 'mandarin-4b-future', subject: 'mandarin', subjectLabel: '國語', title: '四下單元' },
 ];
 
 export function getRegisteredUnit(unitId: string): RegisteredUnitEntry | undefined {

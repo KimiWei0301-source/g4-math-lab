@@ -15,6 +15,8 @@ import { mandarinL10Manifest } from '../../src/units/mandarin-4a-l10';
 import { MandarinL10Hub } from '../../src/units/mandarin-4a-l10/MandarinL10Hub';
 import { mandarinL11Manifest } from '../../src/units/mandarin-4a-l11';
 import { MandarinL11Hub } from '../../src/units/mandarin-4a-l11/MandarinL11Hub';
+import { mandarinL12Manifest } from '../../src/units/mandarin-4a-l12';
+import { MandarinL12Hub } from '../../src/units/mandarin-4a-l12/MandarinL12Hub';
 import {
   MANDARIN_STORYBOOK_ASSETS,
   MANDARIN_STORYBOOK_META,
@@ -39,8 +41,8 @@ function renderHome(subject: SubjectId, activeUnitId: string | null = null) {
   );
 }
 
-describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本資產與合規驗證', () => {
-  it('public/mandarin/ 扁平包含 L7、L8、L9、L10、L11 五張繪本 JPG（零子目錄、零 __MACOSX）', () => {
+describe('國語第 5 科 3×2 全滿編繪本大廳（L7–L12）繪本資產與合規驗證', () => {
+  it('public/mandarin/ 扁平包含 L7～L12 六張繪本 JPG（零子目錄、零 __MACOSX）', () => {
     const mandarinDir = path.join(REPO_ROOT, 'public/mandarin');
     expect(fs.existsSync(mandarinDir)).toBe(true);
     const entries = fs.readdirSync(mandarinDir, { withFileTypes: true });
@@ -51,6 +53,7 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
       'mandarin-l09-prince-arrows.jpg',
       'mandarin-l10-coral-reef.jpg',
       'mandarin-l11-food-island.jpg',
+      'mandarin-l12-quiet-concert.jpg',
     ]);
 
     for (const filename of [
@@ -59,6 +62,7 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
       'mandarin-l09-prince-arrows.jpg',
       'mandarin-l10-coral-reef.jpg',
       'mandarin-l11-food-island.jpg',
+      'mandarin-l12-quiet-concert.jpg',
     ]) {
       const jpgPath = path.join(mandarinDir, filename);
       const stat = fs.statSync(jpgPath);
@@ -70,7 +74,7 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
     }
   });
 
-  it('mandarinStorybookAssets 經由 Vite BASE_URL 載入 L7–L11，且全站升級為 5 科 17 館 85 枚徽章', () => {
+  it('mandarinStorybookAssets 經由 Vite BASE_URL 載入 L7–L12，且全站升級為大滿貫 5 科 18 館 90 枚徽章', () => {
     const baseUrl = import.meta.env.BASE_URL;
     expect(MANDARIN_STORYBOOK_ASSETS.l07SquirrelBakery).toBe(
       `${baseUrl}mandarin/mandarin-l07-squirrel-bakery.jpg`
@@ -87,11 +91,15 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
     expect(MANDARIN_STORYBOOK_ASSETS.l11FoodIsland).toBe(
       `${baseUrl}mandarin/mandarin-l11-food-island.jpg`
     );
+    expect(MANDARIN_STORYBOOK_ASSETS.l12QuietConcert).toBe(
+      `${baseUrl}mandarin/mandarin-l12-quiet-concert.jpg`
+    );
     expect(MANDARIN_STORYBOOK_META.l07SquirrelBakery.alt.length).toBeGreaterThan(12);
     expect(MANDARIN_STORYBOOK_META.l08OrdinaryHero.alt.length).toBeGreaterThan(12);
     expect(MANDARIN_STORYBOOK_META.l09PrinceArrows.alt.length).toBeGreaterThan(12);
     expect(MANDARIN_STORYBOOK_META.l10CoralReef.alt.length).toBeGreaterThan(12);
     expect(MANDARIN_STORYBOOK_META.l11FoodIsland.alt.length).toBeGreaterThan(12);
+    expect(MANDARIN_STORYBOOK_META.l12QuietConcert.alt.length).toBeGreaterThan(12);
 
     expect(SUBJECT_CATALOG.map((s) => s.id)).toEqual([
       'math',
@@ -100,16 +108,16 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
       'english',
       'mandarin',
     ]);
-    expect(ALL_UNIT_MANIFESTS).toHaveLength(17);
-    expect(UNIT_REGISTRY).toHaveLength(17);
+    expect(ALL_UNIT_MANIFESTS).toHaveLength(18);
+    expect(UNIT_REGISTRY).toHaveLength(18);
     const totalStages = ALL_UNIT_MANIFESTS.reduce((sum, u) => sum + u.stages.length, 0);
-    expect(totalStages).toBe(85);
+    expect(totalStages).toBe(90);
   });
 
-  it('首頁五科頁籤顯示 0 ∕ 85，國語分頁展示 3×2 繪本卡片網格（L7–L11 ＋ 最後 1 格 L12 虛線預告槽）且零巢狀按鈕', () => {
+  it('首頁五科頁籤顯示 0 ∕ 90，國語分頁正式滿編為 3×2 全 6 課繪本大卡（L7–L12、零預告槽）且零巢狀按鈕', () => {
     const { container } = renderHome('mandarin');
 
-    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 85');
+    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 90');
     expect(screen.getByTestId('subject-tab-math')).toBeInTheDocument();
     expect(screen.getByTestId('subject-tab-science')).toBeInTheDocument();
     expect(screen.getByTestId('subject-tab-social')).toBeInTheDocument();
@@ -120,9 +128,10 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
     expect(screen.getByTestId('lobby-unit-card-mandarin-4a-l08')).toHaveTextContent('平凡的大俠');
     expect(screen.getByTestId('lobby-unit-card-mandarin-4a-l09')).toHaveTextContent('王子折箭');
     expect(screen.getByTestId('lobby-unit-card-mandarin-4a-l10')).toHaveTextContent('海中的熱帶雨林');
-    const l11Card = screen.getByTestId('lobby-unit-card-mandarin-4a-l11');
-    expect(l11Card).toHaveTextContent('美食島');
-    expect(l11Card).toHaveTextContent('美食島真相探勘艦');
+    expect(screen.getByTestId('lobby-unit-card-mandarin-4a-l11')).toHaveTextContent('美食島');
+    const l12Card = screen.getByTestId('lobby-unit-card-mandarin-4a-l12');
+    expect(l12Card).toHaveTextContent('寧靜的音樂會');
+    expect(l12Card).toHaveTextContent('深海寧靜音樂廳');
 
     const l7CoverImg = screen.getByTestId('lobby-cover-img-mandarin-4a-l07').querySelector('img');
     expect(l7CoverImg?.getAttribute('src')).toBe(MANDARIN_STORYBOOK_ASSETS.l07SquirrelBakery);
@@ -134,18 +143,16 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
     expect(l10CoverImg?.getAttribute('src')).toBe(MANDARIN_STORYBOOK_ASSETS.l10CoralReef);
     const l11CoverImg = screen.getByTestId('lobby-cover-img-mandarin-4a-l11').querySelector('img');
     expect(l11CoverImg?.getAttribute('src')).toBe(MANDARIN_STORYBOOK_ASSETS.l11FoodIsland);
-    expect(l11CoverImg?.getAttribute('draggable')).toBe('false');
+    const l12CoverImg = screen.getByTestId('lobby-cover-img-mandarin-4a-l12').querySelector('img');
+    expect(l12CoverImg?.getAttribute('src')).toBe(MANDARIN_STORYBOOK_ASSETS.l12QuietConcert);
+    expect(l12CoverImg?.getAttribute('draggable')).toBe('false');
 
-    expect(screen.queryByTestId('mandarin-upcoming-card-l11')).not.toBeInTheDocument();
-    expect(screen.getByTestId('mandarin-upcoming-card-l12')).toHaveTextContent(
-      'L12《寧靜的音樂會》籌備中'
-    );
-
+    expect(container.querySelectorAll('[data-testid^="mandarin-upcoming-card-"]')).toHaveLength(0);
     expect(container.querySelectorAll('button button').length).toBe(0);
     expect(container.querySelectorAll('svg title, [title], [data-tooltip]').length).toBe(0);
   });
 
-  it('L7、L8、L9、L10 與 L11 大廳橫幅皆透過 BaseStorybookFrame 嵌入繪本主視覺、顯示 5 關卡與 5 枚徽章槽', () => {
+  it('L7～L12 六大國語大廳橫幅皆透過 BaseStorybookFrame 嵌入繪本主視覺、顯示 5 關卡與 5 枚徽章槽', () => {
     const hubs = [
       {
         comp: <MandarinL07Hub unit={mandarinL07Manifest} onSelectStage={() => {}} />,
@@ -172,6 +179,11 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
         prefix: 'md-l11',
         src: MANDARIN_STORYBOOK_ASSETS.l11FoodIsland,
       },
+      {
+        comp: <MandarinL12Hub unit={mandarinL12Manifest} onSelectStage={() => {}} />,
+        prefix: 'md-l12',
+        src: MANDARIN_STORYBOOK_ASSETS.l12QuietConcert,
+      },
     ];
 
     for (const h of hubs) {
@@ -192,7 +204,7 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
     }
   });
 
-  it('所有國語模組（shared + L7 + L8 + L9 + L10 + L11）嚴格零中文 TTS 語音依賴與零負面紅叉字元', () => {
+  it('所有國語模組（shared + L7～L12 全 6 課）嚴格零中文 TTS 語音依賴與零負面紅叉字元', () => {
     const dirs = [
       path.join(REPO_ROOT, 'src/units/mandarin-shared'),
       path.join(REPO_ROOT, 'src/units/mandarin-4a-l07'),
@@ -200,6 +212,7 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
       path.join(REPO_ROOT, 'src/units/mandarin-4a-l09'),
       path.join(REPO_ROOT, 'src/units/mandarin-4a-l10'),
       path.join(REPO_ROOT, 'src/units/mandarin-4a-l11'),
+      path.join(REPO_ROOT, 'src/units/mandarin-4a-l12'),
     ];
     const collect = (dir: string): string[] =>
       fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -208,7 +221,7 @@ describe('國語第 5 科 3×2 繪本大廳（L7–L11 ＋ L12 預告）繪本�
       });
 
     const files = dirs.flatMap(collect);
-    expect(files.length).toBeGreaterThanOrEqual(50);
+    expect(files.length).toBeGreaterThanOrEqual(60);
 
     for (const file of files) {
       const code = fs.readFileSync(file, 'utf8');

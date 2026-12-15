@@ -6,6 +6,7 @@ import { mandarinL08Manifest } from './mandarin-4a-l08';
 import { mandarinL09Manifest } from './mandarin-4a-l09';
 import { mandarinL10Manifest } from './mandarin-4a-l10';
 import { mandarinL11Manifest } from './mandarin-4a-l11';
+import { mandarinL12Manifest } from './mandarin-4a-l12';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { unit06Manifest } from './math-4a-unit06';
 import { unit07Manifest } from './math-4a-unit07';
@@ -62,19 +63,19 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
     label: '國語（翰林四上）',
     publisherLabel: '翰林四上國語',
     shortTabLabel: '國語（翰林四上）',
-    bannerTagline: '翰林四上國語・「一課一館」第肆單元海洋探索',
-    bannerDescription: '重理解不死背、零罰寫零中文朗讀！L7～L11 五課齊發！',
+    bannerTagline: '翰林四上國語・「一課一館」L7～L12 全滿編',
+    bannerDescription: '重理解不死背、零罰寫零中文朗讀！L7～L12 六課全數上線！',
     accentColor: '#15803d',
   },
 ];
 
 /**
- * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 17 大館／85 枚榮譽徽章）：
+ * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 18 大館／90 枚榮譽徽章）：
  * - 數學（康軒四上）：第 6、7、8、9、10 單元 ＋ 特別館《數學深度思考館》
  * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
  * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
  * - 英語（康軒四上）：Unit 3《Be Honest》、Unit 4《Earthquake Drill》（Wonder World 3）
- * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》、第 8 課《平凡的大俠》、第 9 課《王子折箭》、第 10 課《海中的熱帶雨林》、第 11 課《美食島》
+ * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》、第 8 課《平凡的大俠》、第 9 課《王子折箭》、第 10 課《海中的熱帶雨林》、第 11 課《美食島》、第 12 課《寧靜的音樂會》
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -94,4 +95,5 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   mandarinL09Manifest,
   mandarinL10Manifest,
   mandarinL11Manifest,
+  mandarinL12Manifest,
 ];
