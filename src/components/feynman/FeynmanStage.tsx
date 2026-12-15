@@ -62,6 +62,7 @@ const SUBJECT_HEADER_BADGE: Record<FeynmanLessonSpec['subject'], string> = {
   science: 'bg-teal-400 text-slate-950',
   social: 'bg-orange-400 text-slate-950',
   english: 'bg-indigo-400 text-slate-950',
+  mandarin: 'bg-emerald-400 text-slate-950',
 };
 
 /**
