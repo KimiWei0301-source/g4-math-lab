@@ -1144,9 +1144,10 @@ for (const vp of VIEWPORTS) {
     }
   });
 
-  test(`[${vp.name}] 考前 3 分鐘互動圖像記憶圖鑑（首頁入口、圖鑑大廳與社／自／英看圖＋拼圖模式單屏零捲動、熱區與語音隔離）`, async ({
+  test(`[${vp.name}] 考前 3 分鐘互動圖像記憶圖鑑（五科 11 張、4×3 大廳、數／國篩選與看圖＋拼圖模式單屏零捲動、熱區與語音隔離）`, async ({
     page,
   }) => {
+    test.setTimeout(180000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.addInitScript(() => {
       if (!window.sessionStorage.getItem('__atlas_e2e_cleared')) {
@@ -1155,28 +1156,109 @@ for (const vp of VIEWPORTS) {
       }
     });
 
-    // 1. 首頁大廳入口按鈕可見（0 ∕ 7）且不破壞 0 ∕ 90 與單屏零捲動
+    // 1. 首頁大廳入口按鈕可見（0 ∕ 11）且不破壞 0 ∕ 90 與 0 ∕ 20 單屏零捲動
     await page.goto('/?r=atlashome#/');
     const entryBtn = page.getByTestId('btn-open-visual-atlas');
     await expect(entryBtn).toBeVisible();
-    await expect(entryBtn).toContainText('已完成 0 ∕ 7');
+    await expect(entryBtn).toContainText('已完成 0 ∕ 11');
     await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
+    await expect(page.getByTestId('home-feynman-progress')).toContainText('已教懂 0 ∕ 20');
     await page.waitForTimeout(100);
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 首頁大廳（含圖像記憶圖鑑入口）`, true);
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, `${vp.name}-home-with-atlas-entry.png`),
     });
 
-    // 2. 進入圖鑑大廳（7 張全顯、零英語語速鍵、單屏零捲動）
+    // 2. 進入圖鑑大廳（頂部 6 顆單行篩選膠囊、全部 11 為 4×3 單屏零捲動、零省略號零裁切、6 張 JPG 縮圖載入）
     await entryBtn.click();
     await expect(page.getByTestId('visual-atlas-hub')).toBeVisible();
-    await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 0 ∕ 7');
+    await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 0 ∕ 11');
     await expect(page.getByTestId('english-speech-speed-toggle')).toHaveCount(0);
-    await page.waitForTimeout(120);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 圖像記憶圖鑑大廳`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-hub.png`),
+    await expect(page.locator('[data-testid^="atlas-card-"]')).toHaveCount(11);
+    await expect(page.getByTestId('atlas-hub-summary-card')).toBeVisible();
+
+    // 確認頂部 6 顆科目篩選膠囊單行不換行且無水平溢出
+    const hubFilterCheck = await page.evaluate(() => {
+      const nav = document.querySelector<HTMLElement>('[data-testid="atlas-subject-filter-nav"]');
+      const resetBtn = document.querySelector<HTMLElement>('[data-testid="btn-atlas-reset"]');
+      if (!nav || !resetBtn) return { ok: false, detail: 'missing nav or reset' };
+      const btns = Array.from(nav.querySelectorAll<HTMLButtonElement>('button'));
+      const firstTop = btns[0]?.getBoundingClientRect().top ?? 0;
+      const singleRow = btns.every((b) => Math.abs(b.getBoundingClientRect().top - firstTop) <= 2);
+      const nr = nav.getBoundingClientRect();
+      const rr = resetBtn.getBoundingClientRect();
+      const parent = nav.parentElement!;
+      return {
+        ok:
+          btns.length === 6 &&
+          singleRow &&
+          nr.right <= rr.left + 1 &&
+          parent.scrollWidth <= parent.clientWidth + 1,
+        detail: `btns=${btns.length}, singleRow=${singleRow}, navRight=${Math.round(nr.right)}, resetLeft=${Math.round(rr.left)}, parent=${parent.scrollWidth}/${parent.clientWidth}`,
+      };
     });
+    expect(hubFilterCheck.ok, `${vp.name} 圖鑑大廳 6 科篩選列必須單行零溢出: ${hubFilterCheck.detail}`).toBe(true);
+
+    // 確認「全部 11」為 4 欄 × 3 列、全部 6 張 JPG 縮圖 naturalWidth > 0、所有標題零截斷零裁切
+    await expect
+      .poll(async () =>
+        page.locator('[data-testid^="atlas-thumb-img-"]').evaluateAll((imgs) =>
+          imgs.every((el) => {
+            const img = el as HTMLImageElement;
+            return img.complete && img.naturalWidth > 0;
+          })
+        )
+      )
+      .toBe(true);
+
+    const gridCheck = await page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="atlas-card-"]'));
+      const summary = document.querySelector<HTMLElement>('[data-testid="atlas-hub-summary-card"]');
+      const allCells = summary ? [...cards, summary] : cards;
+      const xs = Array.from(new Set(allCells.map((el) => Math.round(el.getBoundingClientRect().left / 10) * 10)));
+      const ys = Array.from(new Set(allCells.map((el) => Math.round(el.getBoundingClientRect().top / 10) * 10)));
+      const clipped: string[] = [];
+      for (const titleEl of Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="atlas-title-"]'))) {
+        if (titleEl.scrollWidth > titleEl.clientWidth + 2) {
+          clipped.push(`${titleEl.dataset.testid}: scrollW=${titleEl.scrollWidth} > clientW=${titleEl.clientWidth}`);
+        }
+      }
+      for (const cell of allCells) {
+        if (cell.scrollHeight > cell.clientHeight + 2) {
+          clipped.push(`${cell.dataset.testid}: scrollH=${cell.scrollHeight} > clientH=${cell.clientHeight}`);
+        }
+      }
+      return { cols: xs.length, rows: ys.length, total: allCells.length, clipped };
+    });
+    expect(gridCheck.total).toBe(12);
+    expect(gridCheck.cols, `${vp.name} 全部 11 必須為 4 欄`).toBe(4);
+    expect(gridCheck.rows, `${vp.name} 全部 11 必須為 3 列`).toBe(3);
+    expect(gridCheck.clipped, `${vp.name} 4×3 卡片與標題不得有省略號或裁切`).toEqual([]);
+
+    await page.waitForTimeout(120);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 圖像記憶圖鑑大廳（全部 11・4×3）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-hub-all11.png`),
+    });
+
+    // 2a. 驗證「數學 2」與「國語 2」單科篩選大卡
+    await page.getByTestId('atlas-filter-math').click();
+    await expect(page.locator('[data-testid^="atlas-card-"]')).toHaveCount(2);
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 圖鑑大廳（數學 2 篩選）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-hub-math2.png`),
+    });
+
+    await page.getByTestId('atlas-filter-mandarin').click();
+    await expect(page.locator('[data-testid^="atlas-card-"]')).toHaveCount(2);
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 圖鑑大廳（國語 2 篩選）`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-hub-mandarin2.png`),
+    });
+
+    await page.getByTestId('atlas-filter-all').click();
 
     const assertSlotsCleanGeometry = async (label: string, atlasId: string) => {
       const result = await page.evaluate((id) => {
@@ -1214,15 +1296,19 @@ for (const vp of VIEWPORTS) {
       expect(result.ok, `${label} 槽位幾何異常：${result.reason}`).toBe(true);
     };
 
-    // 3. 完整驗證全部 7 張圖鑑（看圖記結構 ＋ 考前拼圖）底圖載入、發光回饋、無重疊與雙解析度截圖
+    // 3. 完整驗證全部 11 張圖鑑（看圖記結構 ＋ 考前拼圖）底圖載入、發光回饋、直式分數、無重疊與雙解析度截圖
     const allAtlases = [
-      { id: 'social-u3-oldstreet', label: '社會 U3 老街與廟口', hasImg: true, isEnglish: false },
-      { id: 'social-u4-indigenous-map', label: '社會 U4 原住民族祭典', hasImg: true, isEnglish: false },
-      { id: 'social-u4-seasonal-wheel', label: '社會 U4 四季節慶輪', hasImg: true, isEnglish: false },
-      { id: 'science-u3-light-energy', label: '自然 U3 光束與能源', hasImg: false, isEnglish: false },
-      { id: 'science-u4-circuit-compare', label: '自然 U4 串並聯電路', hasImg: false, isEnglish: false },
-      { id: 'english-u3-lost-found', label: '英語 U3 失物招領桌', hasImg: true, isEnglish: true },
-      { id: 'english-u4-classroom-map', label: '英語 U4 教室防災圖', hasImg: true, isEnglish: true },
+      { id: 'social-u3-oldstreet', label: '社會 U3 老街與廟口', hasImg: true, isEnglish: false, isNew: false },
+      { id: 'social-u4-indigenous-map', label: '社會 U4 原住民族祭典', hasImg: true, isEnglish: false, isNew: false },
+      { id: 'social-u4-seasonal-wheel', label: '社會 U4 四季節慶輪', hasImg: true, isEnglish: false, isNew: false },
+      { id: 'science-u3-light-energy', label: '自然 U3 光束與能源', hasImg: false, isEnglish: false, isNew: false },
+      { id: 'science-u4-circuit-compare', label: '自然 U4 串並聯電路', hasImg: false, isEnglish: false, isNew: false },
+      { id: 'english-u3-lost-found', label: '英語 U3 失物招領桌', hasImg: true, isEnglish: true, isNew: false },
+      { id: 'english-u4-classroom-map', label: '英語 U4 教室防災圖', hasImg: true, isEnglish: true, isNew: false },
+      { id: 'math-geo-number', label: '數學 幾何＆數感圖解站', hasImg: false, isEnglish: false, isNew: true },
+      { id: 'math-ops-charts', label: '數學 四則＆圖表避雷雷達', hasImg: false, isEnglish: false, isNew: true },
+      { id: 'mandarin-radical-microscope', label: '國語 易錯部件＆多音字顯微鏡', hasImg: false, isEnglish: false, isNew: true },
+      { id: 'mandarin-six-lessons-islands', label: '國語 六課文體＆寫作策略雙島圖', hasImg: true, isEnglish: false, isNew: true },
     ] as const;
 
     for (const item of allAtlases) {
@@ -1246,6 +1332,13 @@ for (const vp of VIEWPORTS) {
         await expect(page.locator('[data-testid^="atlas-study-speak-"]')).toHaveCount(6);
       } else {
         await expect(page.getByTestId('english-speech-speed-toggle')).toHaveCount(0);
+        await expect(page.locator('[data-testid^="atlas-study-speak-"]')).toHaveCount(0);
+      }
+
+      // 數學幾何數感站：特別切至分數槽位 5 確認直式 <Fraction /> 單屏零溢出
+      if (item.id === 'math-geo-number') {
+        await page.getByTestId('atlas-slot-fraction_denom_size').click();
+        await expect(page.locator('[data-testid="vertical-fraction"]').first()).toBeVisible();
       }
 
       await page.waitForTimeout(120);
@@ -1255,9 +1348,11 @@ for (const vp of VIEWPORTS) {
         `${vp.name} ${item.label}（看圖記結構）`,
         true
       );
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${item.id}-study.png`),
-      });
+      if (item.isNew) {
+        await page.screenshot({
+          path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${item.id}-study.png`),
+        });
+      }
 
       // 切換至考前拼圖模式
       await page.getByTestId('btn-atlas-start-quiz').click();
@@ -1279,7 +1374,7 @@ for (const vp of VIEWPORTS) {
             .map((x) => x.id)
         );
 
-      if (item.id === 'social-u4-seasonal-wheel') {
+      if (item.id === 'social-u4-seasonal-wheel' || item.id === 'math-geo-number') {
         const wrongOrder = [slotIds[1], slotIds[0], ...slotIds.slice(2)];
         for (const id of wrongOrder) {
           await page.getByTestId(`atlas-card-choice-${id}`).click();
@@ -1302,15 +1397,18 @@ for (const vp of VIEWPORTS) {
         await page.getByTestId('btn-atlas-clear').click();
       }
 
-      if (item.id === 'social-u3-oldstreet' || item.id === 'science-u3-light-energy') {
-        // 先截 1 張「拼圖作答中（未亮燈＋空槽毛玻璃）」檢視用圖（僅 1024），再完成拼對
+      if (item.isNew) {
+        // 截 1 張拼圖作答中（未亮燈＋防破梗狀態）供雙解析度目視確認
         await page.getByTestId(`atlas-card-choice-${slotIds[0]}`).click();
         await assertSlotsCleanGeometry(`${vp.name} ${item.label}（作答中）`, item.id);
-        if (vp.name === 'tablet-1024x768') {
-          await page.screenshot({
-            path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${item.id}-midquiz.png`),
-          });
-        }
+        await assertNoVerticalScrollTouchAndZeroTooltips(
+          page,
+          `${vp.name} ${item.label}（拼圖作答中）`,
+          true
+        );
+        await page.screenshot({
+          path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${item.id}-midquiz.png`),
+        });
         await page.getByTestId('btn-atlas-clear').click();
       }
 
@@ -1332,14 +1430,16 @@ for (const vp of VIEWPORTS) {
         `${vp.name} ${item.label}（考前拼圖完成）`,
         true
       );
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${item.id}-quiz.png`),
-      });
+      if (item.isNew) {
+        await page.screenshot({
+          path: path.join(SCREENSHOT_DIR, `${vp.name}-atlas-${item.id}-quiz.png`),
+        });
+      }
     }
 
-    // 4. 確認大廳跨頁持久化更新為 7 ∕ 7 且全站徽章維持 0 ∕ 90
+    // 4. 確認大廳跨頁持久化更新為 11 ∕ 11 且全站徽章維持 0 ∕ 90
     await page.goto('/?r=atlashubdone#/atlas');
-    await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 7 ∕ 7');
+    await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 11 ∕ 11');
   });
 }
 

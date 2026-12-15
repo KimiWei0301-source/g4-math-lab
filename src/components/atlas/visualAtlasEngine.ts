@@ -1,15 +1,27 @@
+import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
+
 /**
- * 【考前 3 分鐘：互動圖像記憶圖鑑】純邏輯引擎（零 React 相依）
+ * 【考前 3 分鐘：互動圖像記憶圖鑑】純邏輯引擎（零 React 相依、零語音模組相依）
  *
- * - 定義 7 張跨科空間記憶拼圖（社會 3 張、自然 2 張、英語 2 張，共 40 槽）
+ * - 定義五科全覆蓋 11 張跨科空間記憶拼圖（數學 2、自然 2、社會 3、英語 2、國語 2，共 63 槽）
  * - 提供防原序洗牌 shuffleAtlasCards（優先 <= 1 固定點，含確定性左旋 1 格 0 固定點回退）
  * - 提供固定槽位放置／退回／批改純函式（送出檢查前不提前揭露對錯）
- * - 獨立讀寫 localStorage 鍵 g4_math_lab_visual_atlas_v1，完全不觸碰 g4_math_lab_progress_v1
+ * - 獨立讀寫 localStorage 鍵 g4_math_lab_visual_atlas_v1，100% 向下相容既有 7 張紀錄且絕不觸碰 g4_math_lab_progress_v1
  */
 
-export type VisualAtlasSubject = 'social' | 'science' | 'english';
+export type VisualAtlasSubject = 'math' | 'science' | 'social' | 'english' | 'mandarin';
 
-export type VisualAtlasTheme = 'amber' | 'rose' | 'teal' | 'sky' | 'indigo' | 'cyan';
+export type VisualAtlasTheme =
+  | 'amber'
+  | 'rose'
+  | 'teal'
+  | 'sky'
+  | 'indigo'
+  | 'cyan'
+  | 'violet'
+  | 'orange'
+  | 'emerald'
+  | 'blue';
 
 export type VisualAtlasId =
   | 'social-u3-oldstreet'
@@ -18,7 +30,11 @@ export type VisualAtlasId =
   | 'science-u3-light-energy'
   | 'science-u4-circuit-compare'
   | 'english-u3-lost-found'
-  | 'english-u4-classroom-map';
+  | 'english-u4-classroom-map'
+  | 'math-geo-number'
+  | 'math-ops-charts'
+  | 'mandarin-radical-microscope'
+  | 'mandarin-six-lessons-islands';
 
 export type AtlasRngFn = () => number;
 
@@ -30,17 +46,25 @@ export interface AtlasNodeSpec {
   label: string;
   /** 簡短副標（如「農曆正月初一」、「國曆節氣」或中文詞義，絕不含 ASCII 斜線數字） */
   sublabel?: string;
+  /** 可選富文本副標（內嵌標準直式 <Fraction />，供數學分數槽位呈現零斜線分數） */
+  sublabelSegments?: readonly ThinkingTextSegment[];
   /** 特殊分類膠囊（例如「農曆」vs.「國曆節氣」，於看圖模式與底圖對齊） */
   calendarKind?: 'lunar' | 'solar_term';
   /** 看圖模式：空間位置標題 */
   locationLabel: string;
   /** 看圖模式：1–2 句台灣小四白話生活關聯 */
   memoryStory: string;
+  /** 看圖模式可選富文本生活關聯（內嵌標準直式 <Fraction />） */
+  memoryStorySegments?: readonly ThinkingTextSegment[];
   /** 看圖模式：1 句考前關鍵提醒 */
   examTip: string;
+  /** 看圖模式可選富文本考前提醒（內嵌標準直式 <Fraction />） */
+  examTipSegments?: readonly ThinkingTextSegment[];
   /** 拼圖模式：答錯且此槽為最早錯位時顯示之 1 句空間線索（不直接破題寫出答案名稱） */
   spatialHint: string;
-  /** 僅英語圖鑑填寫之純英文發音字串（社會／自然嚴格維持 undefined） */
+  /** 拼圖模式可選富文本空間線索（內嵌標準直式 <Fraction />） */
+  spatialHintSegments?: readonly ThinkingTextSegment[];
+  /** 僅英語圖鑑填寫之純英文發音字串（數／自／社／國嚴格維持 undefined） */
   speechText?: string;
   /** 底圖 viewBox (800×450) 上指向之真實錨點 X */
   anchorX: number;
@@ -61,14 +85,18 @@ export interface VisualAtlasSpec {
   shortTitle: string;
   subtitle: string;
   theme: VisualAtlasTheme;
-  /** 若採 public/atlas/ 無字繪本插畫底圖，填寫檔名（自然 2 張精繪 SVG 維持 undefined） */
+  /** 若採 public/atlas/ 無字繪本插畫底圖，填寫檔名（精繪 SVG 元件維持 undefined） */
   illustrationFile?: string;
-  /** 槽位膠囊寬度比例（compact：四季輪外側、standard：繪本插畫、wide：自然三欄實驗桌） */
+  /** 槽位膠囊寬度比例（compact：四季輪／雙島圖、standard：繪本插畫、wide：自然／數學／國語實驗桌） */
   slotWidth?: 'compact' | 'standard' | 'wide';
   /** 看圖模式補充小條（例如觀禮提醒或防災口訣） */
   footnote: string;
+  /** 可選富文本補充小條（內嵌標準直式 <Fraction />） */
+  footnoteSegments?: readonly ThinkingTextSegment[];
   /** 全對拼完後顯示的 1 句核心圖像記憶總結 */
   summaryText: string;
+  /** 可選富文本完成總結（內嵌標準直式 <Fraction />） */
+  summarySegments?: readonly ThinkingTextSegment[];
   nodes: readonly AtlasNodeSpec[];
 }
 
@@ -89,6 +117,7 @@ export interface AtlasEvaluationResult {
   firstWrongOrder: number | null;
   wrongSlotIds: string[];
   hintText: string | null;
+  hintSegments?: readonly ThinkingTextSegment[];
 }
 
 export interface VisualAtlasProgressEntry {
@@ -111,11 +140,33 @@ export const VISUAL_ATLAS_SUBJECT_TABS: readonly {
   label: string;
   count: number;
 }[] = [
-  { id: 'all', label: '全部圖鑑', count: 7 },
-  { id: 'social', label: '社會', count: 3 },
+  { id: 'all', label: '全部', count: 11 },
+  { id: 'math', label: '數學', count: 2 },
   { id: 'science', label: '自然', count: 2 },
+  { id: 'social', label: '社會', count: 3 },
   { id: 'english', label: '英語', count: 2 },
+  { id: 'mandarin', label: '國語', count: 2 },
 ];
+
+const FRAC_ONE_QUARTER: ThinkingTextSegment = {
+  kind: 'fraction',
+  value: { whole: 0, numerator: 1, denominator: 4 },
+};
+
+const FRAC_ONE_EIGHTH: ThinkingTextSegment = {
+  kind: 'fraction',
+  value: { whole: 0, numerator: 1, denominator: 8 },
+};
+
+const FRAC_FIVE_QUARTERS: ThinkingTextSegment = {
+  kind: 'fraction',
+  value: { whole: 0, numerator: 5, denominator: 4 },
+};
+
+const FRAC_ONE_AND_ONE_QUARTER: ThinkingTextSegment = {
+  kind: 'fraction',
+  value: { whole: 1, numerator: 1, denominator: 4 },
+};
 
 export const VISUAL_ATLAS_CATALOG: readonly VisualAtlasSpec[] = [
   {
@@ -805,6 +856,451 @@ export const VISUAL_ATLAS_CATALOG: readonly VisualAtlasSpec[] = [
       },
     ],
   },
+  {
+    id: 'math-geo-number',
+    subject: 'math',
+    subjectLabel: '數學',
+    unitTag: '康軒四上 U6・U7・U9',
+    title: '幾何＆數感圖解站',
+    shortTitle: '幾何＆數感',
+    subtitle: '上排看三角形角度邊長與全等，下排用十進位格尺與油桶搞懂小數與分數',
+    theme: 'violet',
+    slotWidth: 'wide',
+    footnote: '考前口訣：三角形先看最大角；小數從高位往低位比；分數記住分子相同時四分之一大於八分之一，且四分之五等於一又四分之一！',
+    footnoteSegments: [
+      { kind: 'text', text: '考前口訣：三角形先看最大角；小數從高位往低位比；分數記住 ' },
+      FRAC_ONE_QUARTER,
+      { kind: 'text', text: ' ＞ ' },
+      FRAC_ONE_EIGHTH,
+      { kind: 'text', text: ' 且 ' },
+      FRAC_FIVE_QUARTERS,
+      { kind: 'text', text: ' ＝ ' },
+      FRAC_ONE_AND_ONE_QUARTER,
+      { kind: 'text', text: '！' },
+    ],
+    summaryText: '三角形看最大角與等邊關係、全等轉翻不變；小數高位往低位補零比；同桶平分越多份每份越小，假分數除以分母就能換帶分數！',
+    summarySegments: [
+      { kind: 'text', text: '三角形看最大角與邊角關係、全等轉翻不變；小數補零對齊比；分數記住 ' },
+      FRAC_ONE_QUARTER,
+      { kind: 'text', text: ' ＞ ' },
+      FRAC_ONE_EIGHTH,
+      { kind: 'text', text: ' 與 ' },
+      FRAC_FIVE_QUARTERS,
+      { kind: 'text', text: ' ＝ ' },
+      FRAC_ONE_AND_ONE_QUARTER,
+      { kind: 'text', text: '！' },
+    ],
+    nodes: [
+      {
+        id: 'triangle_angles',
+        order: 1,
+        label: '銳角／直角／鈍角',
+        sublabel: '依最大角分類',
+        locationLabel: '① 左上方・三色塊角度分類區',
+        memoryStory: '三個角都小於 90 度才叫銳角三角形；只要有一個 90 度直角就是直角三角形，有一個大於 90 度的鈍角就是鈍角三角形。',
+        examTip: '不能只看到「有兩個銳角」就喊銳角三角形，一定要檢查最大角！',
+        spatialHint: '看向左上方並列的三個彩色三角形，分別標出三個小角弧、紅色直角方格與寬大鈍角弧！',
+        anchorX: 141,
+        anchorY: 92,
+        slotX: 17,
+        slotY: 9.5,
+      },
+      {
+        id: 'isosceles_equilateral',
+        order: 2,
+        label: '等腰＆正三角形',
+        sublabel: '邊角相等關係',
+        locationLabel: '② 中上方・等長記號與底角對照區',
+        memoryStory: '兩條腰一樣長、兩個底角也相等的叫等腰三角形；三條邊全都一樣長、三個角都是 60 度的就是正三角形。',
+        examTip: '正三角形一定也是特殊的等腰三角形，而且一定也是銳角三角形！',
+        spatialHint: '看向中上方左邊標著兩道等長記號與兩底角弧、右邊三邊都標等長記號的雙圖區！',
+        anchorX: 400,
+        anchorY: 92,
+        slotX: 50,
+        slotY: 9.5,
+      },
+      {
+        id: 'congruent_triangles',
+        order: 3,
+        label: '全等三角形',
+        sublabel: '轉動翻面不變',
+        locationLabel: '③ 右上方・彩色頂點旋轉翻轉區',
+        memoryStory: '兩張三角形紙卡只要對應邊一樣長、對應角一樣大、能完全疊合在一起就是全等，不管旋轉或翻面都不改變形狀大小。',
+        examTip: '看到兩個三角形方向顛倒別慌張，試著在腦中轉一轉或翻面疊看看！',
+        spatialHint: '看向右上方兩個對應邊色與頂點色完全相同、中間畫著旋轉翻轉箭頭的三角形！',
+        anchorX: 659,
+        anchorY: 92,
+        slotX: 83,
+        slotY: 9.5,
+      },
+      {
+        id: 'decimal_compare',
+        order: 4,
+        label: '小數比大小',
+        sublabel: '高位往低位＋補零',
+        locationLabel: '④ 左下方・十進位對齊格尺區',
+        memoryStory: '比較小數要對齊小數點，從個位、十分位、百分位依序往右比；1.5 補零就是 1.50，十分位 5 大於 2，所以 1.5 大於 1.25。',
+        examTip: '千萬不能以為「1.25 位數比較多就比較大」，補零對齊就能一眼秒判！',
+        spatialHint: '看向左下方用整格與十分格十進位對齊、比較上下兩條長度的刻度格尺！',
+        anchorX: 141,
+        anchorY: 360,
+        slotX: 17,
+        slotY: 90.5,
+      },
+      {
+        id: 'fraction_denom_size',
+        order: 5,
+        label: '分母越大、每一份越小',
+        sublabel: '四分之一大於八分之一',
+        sublabelSegments: [
+          FRAC_ONE_QUARTER,
+          { kind: 'text', text: ' ＞ ' },
+          FRAC_ONE_EIGHTH,
+        ],
+        locationLabel: '⑤ 中下方・同容量油桶平分對照區',
+        memoryStory: '同一桶油平分成 4 份，每 1 份是四分之一桶；改平分成 8 份，每 1 份縮成一半大的八分之一桶，分母越大、單一份反而越小！',
+        memoryStorySegments: [
+          { kind: 'text', text: '同一桶油平分成 4 份，每 1 份是 ' },
+          FRAC_ONE_QUARTER,
+          { kind: 'text', text: ' 桶；改平分成 8 份，每 1 份縮成一半大的 ' },
+          FRAC_ONE_EIGHTH,
+          { kind: 'text', text: ' 桶，分母越大、單一份反而越小！' },
+        ],
+        examTip: '分子相同時（如四分之一和八分之一），分母越小的分數反而越大！',
+        examTipSegments: [
+          { kind: 'text', text: '分子相同時：' },
+          FRAC_ONE_QUARTER,
+          { kind: 'text', text: ' ＞ ' },
+          FRAC_ONE_EIGHTH,
+          { kind: 'text', text: '，絕不能看到 8 比較大就誤選 ' },
+          FRAC_ONE_EIGHTH,
+          { kind: 'text', text: '！' },
+        ],
+        spatialHint: '看向中下方兩個一樣高的透明油桶，左桶平分 4 格、右桶平分 8 格，比比看最下面 1 格誰比較高！',
+        anchorX: 400,
+        anchorY: 360,
+        slotX: 50,
+        slotY: 90.5,
+      },
+      {
+        id: 'improper_mixed_convert',
+        order: 6,
+        label: '假分數 ⇄ 帶分數換算',
+        sublabel: '四分之五等於一又四分之一',
+        sublabelSegments: [
+          FRAC_FIVE_QUARTERS,
+          { kind: 'text', text: ' ＝ ' },
+          FRAC_ONE_AND_ONE_QUARTER,
+        ],
+        locationLabel: '⑥ 右下方・滿桶封箱拆裝換算區',
+        memoryStory: '把 5 格四分之一桶（四分之五）裝箱，用分子除以分母（5 ÷ 4 = 1 餘 1），商是 1 整桶、餘數是剩下 1 格，就是一又四分之一！',
+        memoryStorySegments: [
+          { kind: 'text', text: '把 ' },
+          FRAC_FIVE_QUARTERS,
+          { kind: 'text', text: ' 桶裝箱，用分子除以分母（5 ÷ 4 ＝ 1 餘 1），商是 1 滿桶、餘數是剩下 1 格，就是 ' },
+          FRAC_ONE_AND_ONE_QUARTER,
+          { kind: 'text', text: ' 桶！' },
+        ],
+        examTip: '記住三口訣：商當整數桶數、餘數當新分子、分母原本幾格就保持不變！',
+        examTipSegments: [
+          { kind: 'text', text: '換算口訣：' },
+          FRAC_FIVE_QUARTERS,
+          { kind: 'text', text: ' ＝ ' },
+          FRAC_ONE_AND_ONE_QUARTER,
+          { kind: 'text', text: '（商當整數、餘數當新分子、分母不變）。' },
+        ],
+        spatialHint: '看向右下方把 5 個散裝小油格用雙向箭頭換成「1 整滿桶 ＋ 1 小格」的裝桶圖示！',
+        anchorX: 659,
+        anchorY: 360,
+        slotX: 83,
+        slotY: 90.5,
+      },
+    ],
+  },
+  {
+    id: 'math-ops-charts',
+    subject: 'math',
+    subjectLabel: '數學',
+    unitTag: '康軒四上 U8・U10',
+    title: '四則＆圖表避雷雷達',
+    shortTitle: '四則＆圖表',
+    subtitle: '左看三層運算優先階梯與連減變號，右防長條圖波浪軸陷阱與折線圖用途',
+    theme: 'orange',
+    slotWidth: 'wide',
+    footnote: '避雷口訣：括號排第一、先乘除後加減、連減打包變加號；看到縱軸波浪線，一定要讀實際刻度數字！',
+    summaryText: '有括號先算括號內、無括號先乘除後加減、連減兩筆等於減掉兩筆總和；波浪省略軸要看實數，長條比高低、折線看趨勢！',
+    nodes: [
+      {
+        id: 'parentheses_first',
+        order: 1,
+        label: '有括號先算括號內',
+        sublabel: '優先級永遠第一名',
+        locationLabel: '① 左上方・最高黃金皇冠括號台',
+        memoryStory: '不管括號裡面放的是加法還是減法，只要算式裡出現小括號 ( )，優先順序永遠排第一名，必須先算完括號裡面的結果。',
+        examTip: '算式裡就算同時有乘法和小括號，還是要乖乖先把括號內算出來！',
+        spatialHint: '看向最左上方戴著小皇冠、站在最高黃金第 1 層階梯上的大括號符號！',
+        anchorX: 107,
+        anchorY: 112,
+        slotX: 17,
+        slotY: 9.5,
+      },
+      {
+        id: 'mul_div_before_add_sub',
+        order: 2,
+        label: '先乘除、後加減',
+        sublabel: '同級由左往右算',
+        locationLabel: '② 中上方・乘除高階 ➔ 加減低階',
+        memoryStory: '算式沒有括號時，乘法和除法站在較高的階梯要優先算完，最後才輪到加法和減法由左到右依序計算。',
+        examTip: '買 1 瓶飲料加 3 顆飯糰時，一定要先算 3 顆飯糰的乘法總價再相加！',
+        spatialHint: '看向中上方「× ÷」站在較高青色階梯、再用箭頭往下接到「＋ −」較低階梯的雙層台階！',
+        anchorX: 262,
+        anchorY: 144,
+        slotX: 50,
+        slotY: 9.5,
+      },
+      {
+        id: 'consecutive_sub_bracket',
+        order: 3,
+        label: '連減括號變號口訣',
+        sublabel: 'A − B − C ＝ A − (B ＋ C)',
+        locationLabel: '③ 左下方・兩筆支出打包總和條',
+        memoryStory: '帶 A 元出門先花 B 元、再花 C 元，等於從 A 元一口氣減掉兩筆花費的「總和」：A − B − C ＝ A − (B ＋ C)，括號裡要變加號！',
+        examTip: '最常掉坑：把連減加上括號時忘記變號成「＋」，記得減掉的是兩筆合起來！',
+        spatialHint: '看向左下方把紅塊與橘塊用大括號打包在一起、中間亮起「＋」號的長條方塊模型！',
+        anchorX: 238,
+        anchorY: 360,
+        slotX: 26,
+        slotY: 90.5,
+      },
+      {
+        id: 'bar_wave_axis_trap',
+        order: 4,
+        label: '長條圖波浪省略符號陷阱',
+        sublabel: '比倍數必看實際數字',
+        locationLabel: '④ 右上方・縱軸鋸齒波浪省略區',
+        memoryStory: '長條圖縱軸出現波浪省略線代表中間折疊掉一段空白刻度，雖然 70 的柱子看起來比 60 高兩倍，實際數字卻差不了那麼多！',
+        examTip: '看到波浪符號千萬別用「柱子視覺高度」猜倍數，一定要讀數字相減或相除！',
+        spatialHint: '看向右上方縱軸 0 到 50 之間亮起紅色鋸齒波浪折線、讓 60 與 70 柱高看起來差距誇張的長條圖！',
+        anchorX: 642,
+        anchorY: 92,
+        slotX: 83,
+        slotY: 9.5,
+      },
+      {
+        id: 'bar_vs_line_chart',
+        order: 5,
+        label: '長條圖 vs. 折線圖用途',
+        sublabel: '比類別高低 vs. 看時間趨勢',
+        locationLabel: '⑤ 右下方・雙圖表功能對照面板',
+        memoryStory: '想比較不同社團、水果或班級的「各類別數量高低」，適合畫長條圖；想觀察氣溫、體重或銷量「隨時間的增減趨勢」，適合畫折線圖。',
+        examTip: '一句話區分：不同類別比高低 ➔ 長條圖；連續時間看變化趨勢 ➔ 折線圖！',
+        spatialHint: '看向右下方左右並列、中間印著 VS 的兩張迷你圖表（左邊彩色柱子、右邊起伏折線）！',
+        anchorX: 628,
+        anchorY: 360,
+        slotX: 74,
+        slotY: 90.5,
+      },
+    ],
+  },
+  {
+    id: 'mandarin-radical-microscope',
+    subject: 'mandarin',
+    subjectLabel: '國語',
+    unitTag: '翰林四上 L7–L12',
+    title: '易錯部件＆多音字顯微鏡',
+    shortTitle: '部件＆多音顯微鏡',
+    subtitle: '用 6 組黃銅放大鏡看透六課相近部件構造，順手把必考多音字讀音一次分清',
+    theme: 'emerald',
+    slotWidth: 'wide',
+    footnote: '辨字祕訣：先看部件造字線索（張口、手持、草芽、撇出頭），多音字則看詞語意思秒判斷，絕不死背！',
+    summaryText: '欠吹氣攵手持、頓左挑純右鈎、囪窗格囟頭腦、海藻艹尊敬非草、刀出頭刁不出頭、夂冬各夊夏優，六課部件與多音字全通關！',
+    nodes: [
+      {
+        id: 'l7_qian_pu',
+        order: 1,
+        label: 'L7 欠 vs. 攵',
+        sublabel: '禁・教多音字',
+        locationLabel: '① 左上鏡片・張口出氣 vs. 手持器物',
+        memoryStory: '「欠」和張口出氣有關（歌、吹、歡），「攵」和手持器物動作有關（收、啟、故）；多音字記住：情不自「禁」ㄐㄧㄣ／「禁」止 ㄐㄧㄣˋ、「教」揉麵 ㄐㄧㄠ／請「教」 ㄐㄧㄠˋ。',
+        examTip: '「啟事」的「啟」右邊是「攵」（開啟張貼），不是「欠」喔！',
+        spatialHint: '看向左上放大鏡：左半是張口吹出氣流波紋、右半是手拿木棒敲動的圖示，對應哪組部件？',
+        anchorX: 141,
+        anchorY: 112,
+        slotX: 17,
+        slotY: 9.5,
+      },
+      {
+        id: 'l8_tun_shape',
+        order: 2,
+        label: 'L8 屯字左右變形',
+        sublabel: '倒・重多音字',
+        locationLabel: '② 中上鏡片・左豎挑 vs. 右豎曲鈎',
+        memoryStory: '「屯」在左邊的「頓」為避讓右部，第四筆變成「豎挑」；「屯」在右邊的「純」則保持「豎曲鈎」。多音字：「倒」退 ㄉㄠˋ／跌「倒」 ㄉㄠˇ、「重」要 ㄓㄨㄥˋ／「重」複 ㄔㄨㄥˊ。',
+        examTip: '口訣：屯在左邊讓位置（豎挑，頓）、屯在右邊舒展開（豎曲鈎，純）！',
+        spatialHint: '看向中上放大鏡：左欄綠色筆畫往上斜挑、右欄藍色筆畫圓轉成豎曲鈎，是哪課的部件變形？',
+        anchorX: 400,
+        anchorY: 112,
+        slotX: 50,
+        slotY: 9.5,
+      },
+      {
+        id: 'l9_cong_xin',
+        order: 3,
+        label: 'L9 囪 vs. 囟',
+        sublabel: '惡・散多音字',
+        locationLabel: '③ 右上鏡片・格子窗 vs. 頭頂囟門',
+        memoryStory: '「囪」像格子窗與煙囪（總、窗、聰），「囟」像頭頂腦門（腦、惱）；多音字：一盤「散」沙 ㄙㄢˇ／「散」步 ㄙㄢˋ，善「惡」 ㄜˋ／厭「惡」 ㄨˋ。',
+        examTip: '記法：「腦、惱」跟頭腦心情有關都用「囟」；「窗、總」則用「囪」！',
+        spatialHint: '看向右上放大鏡：左半畫著十字格子窗、右半畫著帶交叉記號的頭腦輪廓，對應哪對易錯部件？',
+        anchorX: 659,
+        anchorY: 112,
+        slotX: 83,
+        slotY: 9.5,
+      },
+      {
+        id: 'l10_grass_jing',
+        order: 4,
+        label: 'L10 艹 vs. 敬字頭',
+        sublabel: '縫・藏多音字',
+        locationLabel: '④ 左下鏡片・雙草芽 vs. 非草字頭',
+        memoryStory: '海「藻」是水生植物所以上方是草字頭「艹」；尊「敬」、警、驚上方並不是草字頭！多音字：「縫」隙 ㄈㄥˋ／「縫」補 ㄈㄥˊ、「藏」身 ㄘㄤˊ／寶「藏」 ㄗㄤˋ。',
+        examTip: '考試常混「敬、警、驚」的部首，它們全和草字頭「艹」無關！',
+        spatialHint: '看向左下放大鏡：左半長著翠綠雙株草芽、右半畫著禮敬冠飾形成對比，對應哪一組部件？',
+        anchorX: 141,
+        anchorY: 338,
+        slotX: 17,
+        slotY: 90.5,
+      },
+      {
+        id: 'l11_dao_diao',
+        order: 5,
+        label: 'L11 刀 vs. 刁',
+        sublabel: '間・鑽多音字',
+        locationLabel: '⑤ 中下鏡片・撇出頭 vs. 提不出頭',
+        memoryStory: '「刀」第二筆是撇出頭（叨、召、初），「刁」第二筆是內側提不出頭（刁、叼）；多音字：紅白相「間」 ㄐㄧㄢˋ／房「間」 ㄐㄧㄢ、「鑽」進去 ㄗㄨㄢ／「鑽」石 ㄗㄨㄢˋ。',
+        examTip: '「嘮叨（刀）」和「叼走（刁）」只差第二筆有沒有撇出頭！',
+        spatialHint: '看向中下放大鏡：左半紅色斜筆穿出頂線亮起金點、右半藍色短提乖乖縮在內側，是哪一對字？',
+        anchorX: 400,
+        anchorY: 338,
+        slotX: 50,
+        slotY: 90.5,
+      },
+      {
+        id: 'l12_zhi_sui',
+        order: 6,
+        label: 'L12 夂 vs. 夊',
+        sublabel: '載・曲多音字',
+        locationLabel: '⑥ 右下鏡片・冬日雪花 vs. 夏日暖陽',
+        memoryStory: '「夂」常見於「各、冬」，「夊」常見於「夏、優」；多音字：「載」歌載舞 ㄗㄞˋ／記「載」 ㄗㄞˇ，歌「曲」 ㄑㄩˇ／「曲」線 ㄑㄩ。',
+        examTip: '用四季聯想秒記：寒「冬」上面是「夂」，炎「夏」下面是「夊」！',
+        spatialHint: '看向右下放大鏡：左半是冰藍冬日雪花、右半是金黃夏日太陽，對應哪組相近部件？',
+        anchorX: 659,
+        anchorY: 338,
+        slotX: 83,
+        slotY: 90.5,
+      },
+    ],
+  },
+  {
+    id: 'mandarin-six-lessons-islands',
+    subject: 'mandarin',
+    subjectLabel: '國語',
+    unitTag: '翰林四上 L7–L12',
+    title: '六課文體＆寫作策略雙島圖',
+    shortTitle: '六課文體雙島圖',
+    subtitle: '左島讀故事劇本（L7–L9）、右島潛海洋科普詩歌（L10–L12），六大地標記熟文體與寫法',
+    theme: 'blue',
+    illustrationFile: 'mandarin-six-lessons-islands.jpg',
+    slotWidth: 'compact',
+    footnote: '雙島導覽：左島聚焦「成長與人際」（L7 啟事、L8 倒敘擴寫、L9 劇本）；右島聚焦「守護海洋」（L10 說明文縮寫、L11 破折號童話、L12 兒童詩）！',
+    summaryText: '左島麵包樹屋情緒啟事、紅傘騎樓倒敘擴寫、王宮箭架劇本語氣；右島珊瑚說明縮寫、漂流瓶網反諷破折號、月光深海兒詩教養！',
+    nodes: [
+      {
+        id: 'l7_bakery_treehouse',
+        order: 1,
+        label: 'L7 麵包樹屋',
+        sublabel: '情緒曲線・啟事',
+        locationLabel: '① 左上地標・《松鼠先生的麵包》',
+        memoryStory: '畫「情緒曲線圖表」追蹤松鼠先生從沮喪到開心的心境起伏；分清張貼公告的「啟事」與得到靈感的「啟示」，體會失敗是必要的調味。',
+        examTip: '貼在布告欄通知大家叫「啟事」，心裡得到的領悟才叫「啟示」！',
+        spatialHint: '看向左島最上方大樹上冒著炊煙、掛著麵包木招牌的溫馨樹屋！',
+        anchorX: 176,
+        anchorY: 122,
+        slotX: 36,
+        slotY: 9.5,
+      },
+      {
+        id: 'l8_red_umbrella',
+        order: 2,
+        label: 'L8 紅傘騎樓',
+        sublabel: '倒敘法・動作擴寫',
+        locationLabel: '② 中左地標・《平凡的大俠》',
+        memoryStory: '開頭先拋出「陽臺多了一把紅傘」懸念再說經過，叫做「倒敘法」；把連續動作拆成慢動作細寫就是「擴寫」，歌頌見義勇為的平凡英雄。',
+        examTip: '倒敘法只是先把關鍵結果或物品搬到開頭，後面回憶經過依然照時間順序寫！',
+        spatialHint: '看向左島中段紅磚騎樓下、撐著醒目紅色大陽傘的街邊小店！',
+        anchorX: 304,
+        anchorY: 224,
+        slotX: 13,
+        slotY: 49,
+      },
+      {
+        id: 'l9_palace_arrows',
+        order: 3,
+        label: 'L9 王宮箭架',
+        sublabel: '劇本・語氣詞',
+        locationLabel: '③ 左下地標・《王子折箭》',
+        memoryStory: '讀「劇本」要分清冒號後唸出的對白，以及括號裡要「演出來、不唸出來」的表情動作；運用語氣詞（恐怕／大概／應該／肯定）感受團結一心的力量。',
+        examTip: '排演舞台劇時，括號裡的表情動作是演給觀眾看，絕不要大聲唸出來！',
+        spatialHint: '看向左島最下方紅瓦飛簷王宮前、院子裡擺著整排木箭架的廣場！',
+        anchorX: 248,
+        anchorY: 322,
+        slotX: 36,
+        slotY: 90.5,
+      },
+      {
+        id: 'l10_coral_turtle',
+        order: 4,
+        label: 'L10 珊瑚礁海龜',
+        sublabel: '說明文・縮寫重點',
+        locationLabel: '④ 右上地標・《海中的熱帶雨林》',
+        memoryStory: '本課是報導式「說明文」：學習刪掉補充用的原因與舉例來「縮寫抓重點」；也認識珊瑚其實是動物，海水高溫失去共生海藻就會白化。',
+        examTip: '縮寫長句口訣：刪掉原因與舉例，保留主角（主詞）與核心結果！',
+        spatialHint: '看向右島上方碧藍潟湖裡色彩繽紛的珊瑚群與悠游的綠色海龜！',
+        anchorX: 604,
+        anchorY: 124,
+        slotX: 74,
+        slotY: 9.5,
+      },
+      {
+        id: 'l11_bottle_raft',
+        order: 5,
+        label: 'L11 漂流瓶網',
+        sublabel: '反諷童話・破折號',
+        locationLabel: '⑤ 中右地標・《美食島》',
+        memoryStory: '以海洋動物視角寫成「反諷童話」，把塑膠垃圾誤認成美食；熟練「破折號（——）」三大用法（語意轉折、補充說明、聲音延續），落實源頭減塑護海。',
+        examTip: '看見「美食」其實是塑膠袋與漁網，正是作者用反諷手法提醒我們減少一次性塑膠！',
+        spatialHint: '看向右島中段海灣裡漂浮著塑膠瓶罐與廢棄漁網的小竹筏！',
+        anchorX: 656,
+        anchorY: 224,
+        slotX: 87,
+        slotY: 64,
+      },
+      {
+        id: 'l12_moonlit_ocean',
+        order: 6,
+        label: 'L12 月光深海',
+        sublabel: '兒童詩・教養多義',
+        locationLabel: '⑥ 右下地標・《寧靜的音樂會》',
+        memoryStory: '用擬人與譬喻寫成的「兒童詩歌」，帶領大家傾聽深海樂章；辨別多義詞「教養」（教育撫養 vs. 禮貌修養），統整整個海洋單元的敬海護海主旨。',
+        examTip: '「父母教養子女」是動詞教育撫養，「做有教養的人」是名詞禮貌與品德修養！',
+        spatialHint: '看向右島最下方彎月照耀、鯨魚與微笑小章魚悠游其中的星光深海洞窟！',
+        anchorX: 616,
+        anchorY: 344,
+        slotX: 85,
+        slotY: 90.5,
+      },
+    ],
+  },
 ];
 
 export function getVisualAtlasById(id: string | null | undefined): VisualAtlasSpec | undefined {
@@ -980,11 +1476,12 @@ export function evaluateAtlasPlacement(
     firstWrongOrder: firstWrongNode!.order,
     wrongSlotIds,
     hintText: firstWrongNode!.spatialHint,
+    hintSegments: firstWrongNode!.spatialHintSegments,
   };
 }
 
 /* ============================================================================
- * 獨立本機儲存（g4_math_lab_visual_atlas_v1，與 60 枚徽章進度檔完全隔離）
+ * 獨立本機儲存（g4_math_lab_visual_atlas_v1，與 90 枚徽章進度檔完全隔離）
  * ========================================================================== */
 
 export function createEmptyVisualAtlasStore(): VisualAtlasStore {
@@ -1080,4 +1577,20 @@ export function resetVisualAtlasStore(storage?: Pick<Storage, 'removeItem'>): Vi
 
 export function getMasteredAtlasCount(store: VisualAtlasStore): number {
   return VISUAL_ATLAS_CATALOG.filter((a) => store.atlases[a.id]?.mastered === true).length;
+}
+
+export function getTotalAtlasSlotCount(): number {
+  return VISUAL_ATLAS_CATALOG.reduce((sum, atlas) => sum + atlas.nodes.length, 0);
+}
+
+/** 優先從「尚未掌握」的圖鑑隨機挑選 1 張；全掌握時從全 11 張隨機挑選 */
+export function pickRandomChallengeAtlasId(
+  store: VisualAtlasStore,
+  rng: AtlasRngFn = Math.random
+): VisualAtlasId {
+  const unmastered = VISUAL_ATLAS_CATALOG.filter((a) => store.atlases[a.id]?.mastered !== true);
+  const pool = unmastered.length > 0 ? unmastered : VISUAL_ATLAS_CATALOG;
+  const raw = rng();
+  const clamped = Number.isFinite(raw) ? Math.min(0.9999999999, Math.max(0, raw)) : 0;
+  return pool[Math.floor(clamped * pool.length)].id;
 }

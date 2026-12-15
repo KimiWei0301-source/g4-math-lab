@@ -12,6 +12,8 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react';
+import { ThinkingRichText } from '../thinking/ThinkingRichText';
+import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 import { AtlasMapSvg } from './AtlasMapSvg';
 import {
   createEmptyAtlasSlots,
@@ -56,6 +58,10 @@ const BADGE_BG: Record<VisualAtlasTheme, string> = {
   sky: 'bg-sky-400 text-slate-950',
   indigo: 'bg-indigo-400 text-slate-950',
   cyan: 'bg-cyan-400 text-slate-950',
+  violet: 'bg-violet-400 text-slate-950',
+  orange: 'bg-orange-400 text-slate-950',
+  emerald: 'bg-emerald-400 text-slate-950',
+  blue: 'bg-blue-400 text-slate-950',
 };
 
 const ACTIVE_CARD_RING: Record<VisualAtlasTheme, string> = {
@@ -65,11 +71,15 @@ const ACTIVE_CARD_RING: Record<VisualAtlasTheme, string> = {
   sky: 'bg-sky-700 text-white border-sky-950',
   indigo: 'bg-indigo-700 text-white border-indigo-950',
   cyan: 'bg-cyan-700 text-white border-cyan-950',
+  violet: 'bg-violet-700 text-white border-violet-950',
+  orange: 'bg-orange-700 text-white border-orange-950',
+  emerald: 'bg-emerald-700 text-white border-emerald-950',
+  blue: 'bg-blue-700 text-white border-blue-950',
 };
 
 /**
  * 單張互動圖像記憶圖鑑雙模式舞台（#/atlas/<atlasId>）：
- * - 👀 看圖記結構：點左圖熱點或右欄重點卡，閱讀白話生活關聯與考前提醒
+ * - 👀 看圖記結構：點左圖熱點或右欄重點卡，閱讀白話生活關聯與考前提醒（分數嚴格使用直式 <Fraction />）
  * - 🧩 考前拼圖：免拖曳純點選放入／退回，已用卡片原地灰化防跳動，按「檢查拼圖！」前不提前顯示對錯
  */
 export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
@@ -98,6 +108,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
   const [feedback, setFeedback] = useState<{
     tone: 'info' | 'hint' | 'success';
     text: string;
+    segments?: readonly ThinkingTextSegment[];
   } | null>(null);
 
   const selectedNode = useMemo(
@@ -193,6 +204,9 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
       setFeedback({
         tone: 'success',
         text: `太棒了！全部放對！${atlas.summaryText}`,
+        segments: atlas.summarySegments
+          ? [{ kind: 'text', text: '太棒了！全部放對！' }, ...atlas.summarySegments]
+          : undefined,
       });
       onMastered(atlas.id, nextAttempts);
       return;
@@ -203,6 +217,13 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
     setFeedback({
       tone: 'hint',
       text: `先檢查「第 ${result.firstWrongOrder} 格」（已亮起琥珀框）：${result.hintText ?? ''} 點該槽位即可退回重排！`,
+      segments: result.hintSegments
+        ? [
+            { kind: 'text', text: `先檢查「第 ${result.firstWrongOrder} 格」（已亮起琥珀框）：` },
+            ...result.hintSegments,
+            { kind: 'text', text: ' 點該槽位即可退回重排！' },
+          ]
+        : undefined,
     });
   };
 
@@ -319,7 +340,12 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
           ) : (
             <Puzzle className="w-4 h-4 xl:w-5 xl:h-5 text-slate-600 shrink-0" aria-hidden="true" />
           )}
-          <span>{bannerText}</span>
+          <ThinkingRichText
+            text={bannerText}
+            segments={feedback?.segments}
+            fractionSize="sm"
+            fractionTone={feedback?.tone === 'success' ? 'emerald' : 'default'}
+          />
         </div>
       </div>
 
@@ -341,15 +367,22 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
               onClickQuizSlot={handleClickQuizSlot}
             />
           </div>
-          <p className="text-xs xl:text-[15px] font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 leading-snug shrink-0">
-            {atlas.footnote}
+          <p
+            data-testid="atlas-footnote"
+            className="text-xs xl:text-[15px] font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 leading-snug shrink-0"
+          >
+            <ThinkingRichText
+              text={atlas.footnote}
+              segments={atlas.footnoteSegments}
+              fractionSize="sm"
+            />
           </p>
         </section>
 
         {/* 右欄：看圖生活關聯卡 OR 打亂待選拼圖卡（自然緊接排版，消滅中段白洞） */}
         <aside
           className={`bg-white rounded-3xl border-2 border-slate-300 flex flex-col justify-start min-h-0 overflow-hidden shadow-xs ${
-            isEnglishAtlas ? 'p-2 xl:p-3 gap-1.5 xl:gap-2' : 'p-2.5 xl:p-3.5 gap-2.5 xl:gap-4'
+            isEnglishAtlas ? 'p-2 xl:p-3 gap-1.5 xl:gap-2' : 'p-2.5 xl:p-3.5 gap-2 xl:gap-3.5'
           }`}
         >
           {mode === 'study' ? (
@@ -359,7 +392,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                 className={`rounded-2xl border-2 border-slate-200 bg-slate-50 shrink-0 ${
                   isEnglishAtlas
                     ? 'p-2 xl:p-3 space-y-0.5 xl:space-y-1.5'
-                    : 'p-3 xl:p-4 space-y-1.5 xl:space-y-3'
+                    : 'p-2.5 xl:p-4 space-y-1.5 xl:space-y-2.5'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -373,7 +406,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                     </div>
                     <h2
                       className={`font-black text-slate-950 leading-tight ${
-                        isEnglishAtlas ? 'text-base xl:text-2xl' : 'text-2xl xl:text-3xl'
+                        isEnglishAtlas ? 'text-base xl:text-2xl' : 'text-xl xl:text-3xl'
                       }`}
                     >
                       {selectedNode.label}
@@ -399,7 +432,11 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                           isEnglishAtlas ? 'text-[11px] xl:text-sm' : 'text-xs xl:text-sm'
                         }`}
                       >
-                        {selectedNode.sublabel}
+                        <ThinkingRichText
+                          text={selectedNode.sublabel}
+                          segments={selectedNode.sublabelSegments}
+                          fractionSize="sm"
+                        />
                       </div>
                     ) : null}
                   </div>
@@ -419,20 +456,32 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                   className={`font-bold text-slate-800 ${
                     isEnglishAtlas
                       ? 'text-[11.5px] xl:text-[16px] leading-snug xl:leading-relaxed'
-                      : 'text-base xl:text-lg leading-relaxed'
+                      : selectedNode.memoryStorySegments
+                        ? 'text-sm xl:text-lg leading-relaxed'
+                        : 'text-[15px] xl:text-lg leading-relaxed'
                   }`}
                 >
-                  {selectedNode.memoryStory}
+                  <ThinkingRichText
+                    text={selectedNode.memoryStory}
+                    segments={selectedNode.memoryStorySegments}
+                    fractionSize="sm"
+                  />
                 </p>
 
                 <div
                   className={`rounded-xl bg-amber-50 border border-amber-300 font-black text-amber-950 leading-snug ${
                     isEnglishAtlas
                       ? 'px-2 py-1 xl:px-3 xl:py-1.5 text-[11px] xl:text-sm'
-                      : 'px-3 py-1.5 xl:px-3.5 xl:py-2 text-sm xl:text-base'
+                      : 'px-2.5 py-1.5 xl:px-3.5 xl:py-2 text-[13px] xl:text-base'
                   }`}
                 >
-                  💡 考前提醒：{selectedNode.examTip}
+                  <span>💡 考前提醒：</span>
+                  <ThinkingRichText
+                    text={selectedNode.examTip}
+                    segments={selectedNode.examTipSegments}
+                    fractionSize="sm"
+                    fractionTone="amber"
+                  />
                 </div>
               </div>
 
@@ -521,7 +570,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                 </span>
               </div>
 
-              <div className="flex-1 min-h-0 flex flex-col justify-center gap-2 xl:gap-2.5">
+              <div className="flex-1 min-h-0 flex flex-col justify-center gap-1.5 xl:gap-2">
                 {shuffledCards.map((card) => {
                   const placedOrder = findPlacedOrderForCard(atlas, slots, card.id);
                   const isPlaced = placedOrder !== null;
@@ -541,7 +590,7 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                           : `放入「${card.label}」`
                       }
                       onClick={() => handlePickQuizCard(card.id)}
-                      className={`touch-target flex-1 w-full min-w-0 min-h-[52px] xl:min-h-[62px] px-3.5 py-1.5 rounded-2xl border-2 text-left flex items-center justify-between gap-2 transition-colors duration-75 ${
+                      className={`touch-target flex-1 w-full min-w-0 min-h-[52px] xl:min-h-[60px] px-3.5 py-1 rounded-2xl border-2 text-left flex items-center justify-between gap-2 transition-colors duration-75 ${
                         isPlaced
                           ? 'bg-slate-100 border-dashed border-slate-300 text-slate-400 cursor-default'
                           : 'bg-slate-50 border-slate-300 text-slate-950 hover:bg-amber-50 hover:border-amber-500 cursor-pointer shadow-[0_2px_0_#cbd5e1]'
@@ -551,11 +600,15 @@ export const VisualAtlasStage: React.FC<VisualAtlasStageProps> = ({
                         <div className="text-sm xl:text-base font-black truncate">{card.label}</div>
                         {card.sublabel && (
                           <div
-                            className={`text-xs xl:text-sm font-bold truncate ${
-                              isPlaced ? 'text-slate-400' : 'text-slate-600'
-                            }`}
+                            className={`text-xs xl:text-sm font-bold ${
+                              card.sublabelSegments ? 'flex items-center flex-wrap' : 'truncate'
+                            } ${isPlaced ? 'text-slate-400 opacity-55' : 'text-slate-600'}`}
                           >
-                            {card.sublabel}
+                            <ThinkingRichText
+                              text={card.sublabel}
+                              segments={card.sublabelSegments}
+                              fractionSize="sm"
+                            />
                           </div>
                         )}
                       </div>
