@@ -3,7 +3,7 @@ import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 /**
  * 【星狐小老師：費曼特訓室】純邏輯引擎（零 React 依賴、零語音模組相依）
  *
- * - 收錄四科共 16 道四上 108 課綱經典迷思（數學 5、自然 4、社會 4、英語 3）
+ * - 收錄五科共 20 道四上 108 課綱經典迷思（數學 5、自然 4、社會 4、英語 3、國語 4）
  * - 每題兩階段選項皆透過 shuffleFeynmanOptions 強制防原序洗牌（含確定性左旋回退）
  * - 答錯判斷絕不洩露正確選項 ID，僅回傳該選項專屬之溫和引導提示
  * - 進度獨立讀寫 localStorage 鍵 g4_math_lab_feynman_v1，完全不觸碰 g4_math_lab_progress_v1
@@ -12,7 +12,7 @@ import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 export const FEYNMAN_STORAGE_KEY = 'g4_math_lab_feynman_v1' as const;
 export const FEYNMAN_SCHEMA_VERSION = 1 as const;
 
-export type FeynmanSubject = 'math' | 'science' | 'social' | 'english';
+export type FeynmanSubject = 'math' | 'science' | 'social' | 'english' | 'mandarin';
 
 export type FeynmanTheme =
   | 'violet'
@@ -43,7 +43,11 @@ export type FeynmanLessonId =
   | 'soc-u4-indigenous-respect'
   | 'eng-u3-this-that'
   | 'eng-u3-magic-e'
-  | 'eng-u4-in-on-under';
+  | 'eng-u4-in-on-under'
+  | 'man-l08-flashback'
+  | 'man-l09-script-stage'
+  | 'man-l10-condense-sentence'
+  | 'man-l12-polysemy-jiaoyang';
 
 export type FeynmanRngFn = () => number;
 
@@ -1158,6 +1162,232 @@ export const FEYNMAN_LESSONS: readonly FeynmanLessonSpec[] = [
       { id: 'chip-drill', label: 'Drop, Cover, Hold on!', audioPhrase: 'Drop, Cover, Hold on!' },
     ],
   },
+
+  /* ===================== 國語（4 題，翰林四上 L8／L9／L10／L12，嚴格零中文 TTS） ===================== */
+  {
+    id: 'man-l08-flashback',
+    order: 17,
+    subject: 'mandarin',
+    subjectLabel: '國語',
+    unitTag: 'L8 平凡大俠',
+    title: '倒敘法是從尾倒寫回頭？',
+    teaser: '開頭寫完陽臺紅傘，後面要倒著寫嗎？',
+    theme: 'rose',
+    scenarioPrompt: '星狐讀完《平凡的大俠》，想在作文裡學用「倒敘法」，寫下 3 句筆記：',
+    foxIntroLine: '我把整篇作文從最後一句一路倒著寫回第一句，應該超有神祕感吧！哪句想歪了？',
+    statements: [
+      {
+        id: 's1-true-hook',
+        text: '《平凡的大俠》開頭先從陽臺多出一把紅傘寫起，能立刻勾起讀者好奇心。',
+        isMisconception: false,
+        wrongHint: '這句是對的喔！先把特別的物品或結果拿到開頭，確實能製造懸念，再檢查另外兩句！',
+      },
+      {
+        id: 's2-misconception',
+        text: '作文用「倒敘法」，就是把整個故事從最後一句一路倒著寫回第一句，順序越亂越厲害！',
+        isMisconception: true,
+        wrongHint: '',
+      },
+      {
+        id: 's3-true-order',
+        text: '用倒敘法點出懸念之後，回憶經過時依然會按照事情發生的先後順序寫清楚。',
+        isMisconception: false,
+        wrongHint: '這句沒有想歪喔！回憶經過時照時間順序寫，讀者才看得懂，試著找說要把順序全打亂的那句！',
+      },
+    ],
+    reasons: [
+      {
+        id: 'r1-correct',
+        text: '「倒敘法」只是先把最引人好奇的結果或關鍵物品（像陽臺多了一把紅傘）搬到開頭製造懸念，接著還是要照時間順序把經過寫清楚，故事才會順暢好懂。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'r2-wrong-chaos',
+        text: '因為把時間全部打亂，讀者就永遠猜不到結局是什麼。',
+        isCorrect: false,
+        wrongHint: '打亂順序反而會讓讀者看不懂發生什麼事喔！想想看《平凡的大俠》開頭問完紅傘後，後面是怎麼說經過的？',
+      },
+      {
+        id: 'r3-wrong-before-word',
+        text: '因為只要文章裡有出現「以前」兩個字，就一定算是倒敘法。',
+        isCorrect: false,
+        wrongHint: '重點不是有沒有「以前」兩個字，而是作者有沒有把後發生的結果先拿到開頭吸引大家好奇喔！',
+      },
+    ],
+    teacherSummary: '倒敘法是先把結果或關鍵物品拿到開頭製造懸念，後面回憶經過依然照時間順序寫清楚。',
+    speakingMission: '不看螢幕，用《平凡的大俠》或自己一件難忘的回憶，在 30 秒內試著用「倒敘法」說出開頭第一句給爸媽聽，並說明為什麼這樣開頭比較吸引人！',
+    parentCheckPoint: '孩子能說出「先把結果或特別物品放開頭引發好奇，後面再照時間順序說經過」即過關。',
+    parentCheckKeywords: ['結果或關鍵物品放開頭', '製造懸念', '後面照時間順序寫'],
+  },
+  {
+    id: 'man-l09-script-stage',
+    order: 18,
+    subject: 'mandarin',
+    subjectLabel: '國語',
+    unitTag: 'L9 王子折箭',
+    title: '劇本括號也要大聲唸嗎？',
+    teaser: '「（生氣大喊）」究竟要唸還是要演？',
+    theme: 'indigo',
+    scenarioPrompt: '班上準備排練《王子折箭》舞台劇，星狐拿著劇本認真研究，寫下 3 句筆記：',
+    foxIntroLine: '為了不要漏字，我連括號裡的字都準備大聲唸出來！快看看哪句想法歪掉了？',
+    statements: [
+      {
+        id: 's1-true-colon',
+        text: '劇本裡角色名字冒號後面的句子，就是演員上台要開口說出的對白。',
+        isMisconception: false,
+        wrongHint: '這句其實是對的喔！冒號後面寫的正是角色的對白台詞，再檢查看看括號那一句！',
+      },
+      {
+        id: 's2-misconception',
+        text: '演《王子折箭》劇本時，括號裡寫的「（生氣大喊）」或「（把箭交給可忠）」，演員要連著台詞一起大聲唸出來！',
+        isMisconception: true,
+        wrongHint: '',
+      },
+      {
+        id: 's3-true-acts',
+        text: '閱讀劇本開頭的時間、地點與人物介紹，可以幫助我們快速掌握故事舞台背景。',
+        isMisconception: false,
+        wrongHint: '這句沒有錯喔！時間、地點與角色表確實能幫我們搞懂舞台設定，再找找關於括號的那一句！',
+      },
+    ],
+    reasons: [
+      {
+        id: 'r1-correct',
+        text: '劇本中括號裡的文字是「表情與動作提示」（舞台指示），是提醒演員要「演出來」給觀眾看的；上台演戲時只需要唸出冒號後面的角色對白。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'r2-wrong-narrator',
+        text: '因為括號裡的字是旁白的工作，所以所有括號都交給旁白唸完。',
+        isCorrect: false,
+        wrongHint: '旁白只負責唸「旁白：」後面的句子，角色名字旁邊的括號是要讓那位演員用表情和動作表現出來喔！',
+      },
+      {
+        id: 'r3-wrong-ignore',
+        text: '因為括號裡的字不重要，演戲的時候直接跳過、不做任何動作也沒關係。',
+        isCorrect: false,
+        wrongHint: '如果都不做動作和表情，觀眾就感受不到王子的生氣或國王的擔憂了，括號其實是演活角色的祕密武器！',
+      },
+    ],
+    teacherSummary: '劇本冒號後是「唸出來」的對白，括號裡是「演出來」的表情與動作提示。',
+    speakingMission: '不看螢幕，隨便挑一句《王子折箭》台詞，先故意把括號唸出來搞笑一次，再用正確方式「只唸對白＋做出表情動作」在 30 秒內演給爸媽看！',
+    parentCheckPoint: '孩子能清楚區分「冒號後對白＝唸出來」與「括號內提示＝用表情動作演出來」即過關。',
+    parentCheckKeywords: ['冒號後唸出來', '括號內演出來', '表情動作提示'],
+  },
+  {
+    id: 'man-l10-condense-sentence',
+    order: 19,
+    subject: 'mandarin',
+    subjectLabel: '國語',
+    unitTag: 'L10 熱帶雨林',
+    title: '縮寫長句要留原因和舉例？',
+    teaser: '剪掉哪一段，才能一眼看出重點句？',
+    theme: 'cyan',
+    scenarioPrompt: '星狐練習把《海中的熱帶雨林》裡的科普長句子縮短抓重點，寫下 3 句筆記：',
+    foxIntroLine: '我把原因和舉例全部留著、把最後結果刪掉，這樣重點才完整對吧？幫我檢查！',
+    statements: [
+      {
+        id: 's1-true-subject',
+        text: '縮寫說明文長句時，要先確認句子的主角（主詞）是誰，才不會失去語意重心。',
+        isMisconception: false,
+        wrongHint: '這句是對的喔！保住主角（像珊瑚礁）別人才知道句子在介紹誰，再檢查另外兩句！',
+      },
+      {
+        id: 's2-misconception',
+        text: '把長句子縮寫抓重點時，要把裡面的「原因」和「舉例」全部留著，只刪掉最後的「結果」，這樣才完整！',
+        isMisconception: true,
+        wrongHint: '',
+      },
+      {
+        id: 's3-true-meaning',
+        text: '縮寫完成後的短句必須保持通順完整，而且不能改變原本句子的核心意思。',
+        isMisconception: false,
+        wrongHint: '這句完全正確喔！縮寫本來就要兼顧精簡與原意不走鐘，再看看哪一句把保留和刪除搞反了！',
+      },
+    ],
+    reasons: [
+      {
+        id: 'r1-correct',
+        text: '縮寫長句抓重點剛好相反——要刪掉補充說明用的「原因」和「舉例」，保留主詞與核心「結果」（例如縮成「珊瑚礁是海洋生物養育下一代的好地方」），一眼就能看出重點。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'r2-wrong-first10',
+        text: '因為不管什麼長句子，只要把後半段直接剪掉、只留最前面十個字就是重點。',
+        isCorrect: false,
+        wrongHint: '很多說明文的重要結論都放在後半段「所以……」的後面，亂剪後半段反而會把重點剪掉喔！',
+      },
+      {
+        id: 'r3-wrong-drop-subject',
+        text: '因為縮寫句子時連主詞「珊瑚礁」也要刪掉，字數越少越好。',
+        isCorrect: false,
+        wrongHint: '如果連主角「誰」都刪掉了，大家就不知道這句話在介紹誰囉！縮寫必須保留「誰＋核心重點」。',
+      },
+    ],
+    teacherSummary: '縮寫長句要刪掉補充用的原因與舉例，保留主詞與核心結果，一眼抓住重點。',
+    speakingMission: '不看螢幕，在 30 秒內把「縮寫長句口訣」講給爸媽聽，並示範怎麼把珊瑚礁的長句子縮成一句精準重點句！',
+    parentCheckPoint: '孩子能說出「刪掉原因與舉例、保留主詞與核心結果」即過關。',
+    parentCheckKeywords: ['刪掉原因與舉例', '保留主詞', '保留核心結果'],
+  },
+  {
+    id: 'man-l12-polysemy-jiaoyang',
+    order: 20,
+    subject: 'mandarin',
+    subjectLabel: '國語',
+    unitTag: 'L12 音樂會',
+    title: '「教養」意思永遠都一樣？',
+    teaser: '「教養子女」與「有教養的人」差別在哪？',
+    theme: 'emerald',
+    scenarioPrompt: '星狐讀完詩歌《寧靜的音樂會》，查到「教養」這個詞後，寫下 3 句筆記：',
+    foxIntroLine: '「教養」長得都一模一樣，應該不管放在哪句話裡都是同一個意思吧？快幫我揪錯！',
+    statements: [
+      {
+        id: 's1-true-context',
+        text: '遇到國語裡的多義詞時，觀察前後搭配的詞語與語境，就能判斷它正確的意思。',
+        isMisconception: false,
+        wrongHint: '這句是對的喔！靠上下文語境與搭配詞來判斷正是破解多義詞的黃金方法，再看看另外兩句！',
+      },
+      {
+        id: 's2-misconception',
+        text: '「教養」這個語詞不管放在哪一句話裡，意思全都一樣，都是在說爸爸媽媽照顧小孩長大！',
+        isMisconception: true,
+        wrongHint: '',
+      },
+      {
+        id: 's3-true-ocean-guest',
+        text: '在《寧靜的音樂會》裡，「做一個有教養的人」提醒我們要以尊重與友愛守護海洋。',
+        isMisconception: false,
+        wrongHint: '這句沒有想歪喔！詩人正是期許自己成為尊重海洋的有教養嘉賓，再找說詞義永遠不變的那一句！',
+      },
+    ],
+    reasons: [
+      {
+        id: 'r1-correct',
+        text: '「教養」是一詞多義，必須看上下文語境判斷：在「父母教養子女」是動詞「教育與撫養」，但在《寧靜的音樂會》「做一個有教養的人」則是名詞「懂得尊重與愛護萬物的禮貌修養」。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'r2-wrong-place',
+        text: '因為「教養」只有在學校跟老師有關時才代表禮貌，在家裡就一定是撫養。',
+        isCorrect: false,
+        wrongHint: '判斷多義詞不是看地點，而是看這個詞在句子裡扮演什麼角色、搭配什麼詞語喔！',
+      },
+      {
+        id: 'r3-wrong-swap',
+        text: '因為「教養」其實和「教育」寫法差不多，所以任何句子裡都能直接互換。',
+        isCorrect: false,
+        wrongHint: '試著把「做一個有教養的人」換成「做一個有教育的人」唸唸看，是不是聽起來怪怪的？',
+      },
+    ],
+    teacherSummary: '「教養」是多義詞：「教養子女」是動詞「教育撫養」，「有教養的人」是名詞「禮貌與品德修養」。',
+    speakingMission: '不看螢幕，在 30 秒內用「教養」現場造兩個不同意思的句子給爸媽聽（一句當動詞「教育撫養」、一句當名詞「禮貌修養」），並說說怎麼當對海洋有教養的嘉賓！',
+    parentCheckPoint: '孩子能造出「教養子女（動詞）」與「有教養的人（名詞）」兩種語境句即過關。',
+    parentCheckKeywords: ['教養子女（動詞）', '有教養的人（名詞）', '看上下文判斷'],
+  },
 ];
 
 export const FEYNMAN_SUBJECT_TABS: readonly FeynmanSubjectTab[] = [
@@ -1181,6 +1411,11 @@ export const FEYNMAN_SUBJECT_TABS: readonly FeynmanSubjectTab[] = [
     id: 'english',
     label: '英語',
     count: FEYNMAN_LESSONS.filter((l) => l.subject === 'english').length,
+  },
+  {
+    id: 'mandarin',
+    label: '國語',
+    count: FEYNMAN_LESSONS.filter((l) => l.subject === 'mandarin').length,
   },
 ];
 

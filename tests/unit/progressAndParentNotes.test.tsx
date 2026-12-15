@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ParentNotesDrawer } from '../../src/components/ParentNotesDrawer';
+import {
+  createEmptyFeynmanStore,
+  markFeynmanParentStamped,
+  markFeynmanTaught,
+  saveFeynmanStore,
+} from '../../src/components/feynman';
 import { ProgressProvider } from '../../src/storage/ProgressContext';
 import {
   createEmptyStore,
@@ -418,5 +424,45 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('parent-stage-row-stage-5')).toHaveTextContent('已過關');
     expect(screen.getByTestId('misconception-card-stage-4')).toHaveAttribute('data-hotspot', 'true');
     expect(screen.getByTestId('misconception-card-stage-4')).toHaveTextContent('向整數借 1 桶');
+  });
+
+  it('家長小筆記同步顯示五科 20 題費曼特訓進度（X ∕ 20）與國語 4 題爸媽聽講檢核點', () => {
+    vi.useFakeTimers();
+    window.localStorage.clear();
+
+    let feynman = createEmptyFeynmanStore();
+    feynman = markFeynmanTaught(feynman, 'man-l08-flashback', '2026-03-01T00:00:00.000Z');
+    feynman = markFeynmanTaught(feynman, 'man-l09-script-stage', '2026-03-02T00:00:00.000Z');
+    feynman = markFeynmanParentStamped(feynman, 'man-l10-condense-sentence', '2026-03-03T00:00:00.000Z');
+    feynman = markFeynmanParentStamped(feynman, 'man-l12-polysemy-jiaoyang', '2026-03-04T00:00:00.000Z');
+    saveFeynmanStore(feynman);
+
+    render(
+      <ProgressProvider>
+        <ParentNotesDrawer unit={unit09Manifest} />
+      </ProgressProvider>
+    );
+
+    const triggerBtn = screen.getByRole('button', { name: /家長小筆記/ });
+    fireEvent.pointerDown(triggerBtn);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    fireEvent.pointerUp(triggerBtn);
+
+    expect(screen.getByTestId('parent-feynman-taught')).toHaveTextContent('已教懂 4 ∕ 20');
+    expect(screen.getByTestId('parent-feynman-stamped')).toHaveTextContent('口說已蓋章 2 ∕ 20');
+    expect(screen.getByTestId('parent-feynman-item-man-l08-flashback')).toHaveTextContent(
+      '先把結果或特別物品放開頭引發好奇'
+    );
+    expect(screen.getByTestId('parent-feynman-item-man-l09-script-stage')).toHaveTextContent(
+      '冒號後對白＝唸出來'
+    );
+    expect(screen.getByTestId('parent-feynman-item-man-l10-condense-sentence')).toHaveTextContent(
+      '刪掉原因與舉例、保留主詞與核心結果'
+    );
+    expect(screen.getByTestId('parent-feynman-item-man-l12-polysemy-jiaoyang')).toHaveTextContent(
+      '教養子女（動詞）'
+    );
   });
 });
