@@ -74,10 +74,12 @@ function renderSubjectIcon(subject: FeynmanSubject) {
   return <Languages className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" aria-hidden="true" />;
 }
 
+const ALL_VIEW_PAGE_SIZE = 12;
+
 /**
  * 【星狐小老師：費曼特訓室】大廳（#/feynman）：
- * - 1024×768 與 1440×900 皆單屏零捲動（全部 20 模式採 5×4 緊湊格網，維持 4 列高度；單科採舒適 2×2／3×2 大卡）
- * - 顯示獨立進度「已教懂 X ∕ 20」與「親子口說蓋章 Y ∕ 20」，絕不更動全站 18 大館 90 枚徽章
+ * - 1024×768 與 1440×900 皆單屏零捲動（全部 22 模式採寬敞 4×3 雙頁切換：第 1 頁 12 題｜第 2 頁 10 題＋總進度卡；國語 6 採 3×2 一屏全覆蓋）
+ * - 顯示獨立進度「已教懂 X ∕ 22」與「親子口說蓋章 Y ∕ 22」，絕不更動全站 18 大館 90 枚徽章
  */
 export const FeynmanHub: React.FC<FeynmanHubProps> = ({
   store,
@@ -86,16 +88,27 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
   onResetProgress,
 }) => {
   const [filter, setFilter] = useState<'all' | FeynmanSubject>('all');
+  const [allPage, setAllPage] = useState<1 | 2>(1);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const totalCount = FEYNMAN_LESSONS.length;
   const taughtCount = getTaughtFeynmanCount(store);
   const stampedCount = getParentStampedFeynmanCount(store);
 
-  const visibleLessons =
-    filter === 'all'
-      ? FEYNMAN_LESSONS
-      : FEYNMAN_LESSONS.filter((lesson) => lesson.subject === filter);
+  const page1Lessons = FEYNMAN_LESSONS.slice(0, ALL_VIEW_PAGE_SIZE);
+  const page2Lessons = FEYNMAN_LESSONS.slice(ALL_VIEW_PAGE_SIZE);
+
+  const isAllView = filter === 'all';
+  const visibleLessons = isAllView
+    ? allPage === 1
+      ? page1Lessons
+      : page2Lessons
+    : FEYNMAN_LESSONS.filter((lesson) => lesson.subject === filter);
+
+  const nextOverallLesson =
+    FEYNMAN_LESSONS.find((l) => !store.lessons[l.id]?.taught) ??
+    FEYNMAN_LESSONS.find((l) => !store.lessons[l.id]?.parentStamped) ??
+    FEYNMAN_LESSONS[0];
 
   const mathLessons = FEYNMAN_LESSONS.filter((l) => l.subject === 'math');
   const mathTaughtCount = mathLessons.filter((l) => store.lessons[l.id]?.taught).length;
@@ -105,7 +118,7 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
     mathLessons[0];
 
   const hasAnyProgress = taughtCount > 0 || stampedCount > 0;
-  const isAllView = filter === 'all';
+  const isThreeByTwoSingleSubject = filter === 'math' || filter === 'mandarin';
 
   return (
     <div
@@ -190,7 +203,10 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
                   data-testid={`feynman-filter-${tab.id}`}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setFilter(tab.id)}
+                  onClick={() => {
+                    setFilter(tab.id);
+                    if (tab.id === 'all') setAllPage(1);
+                  }}
                   className={`touch-target min-w-[48px] min-h-[48px] px-2.5 xl:px-4 py-1.5 rounded-xl text-xs xl:text-base font-black border-2 inline-flex items-center gap-1 xl:gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                     active
                       ? 'bg-slate-900 text-sky-200 border-slate-900 shadow-xs'
@@ -255,15 +271,16 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
           </div>
         </section>
 
-        {/* 五科 20 題經典迷思卡片網格（全部 20：5 欄 × 4 列單屏；單科：舒適 2×2／3×2 大卡） */}
+        {/* 五科 22 題經典迷思卡片網格（全部 22：寬敞 4×3 雙頁；國語 6／數學 5：3×2；自然／社會：2×2；英語：3 欄） */}
         <section
           aria-label="星狐費曼特訓題庫清單"
           data-testid="feynman-lesson-grid"
           data-filter={filter}
+          data-page={isAllView ? String(allPage) : '1'}
           className={`grid flex-1 min-h-0 ${
             isAllView
-              ? 'grid-cols-2 lg:grid-cols-5 lg:grid-rows-4 gap-2 xl:gap-2.5'
-              : filter === 'math'
+              ? 'grid-cols-2 lg:grid-cols-4 lg:grid-rows-3 gap-2.5 xl:gap-3.5'
+              : isThreeByTwoSingleSubject
                 ? 'grid-cols-1 md:grid-cols-3 md:grid-rows-2 gap-3 xl:gap-4'
                 : filter === 'english'
                   ? 'grid-cols-1 md:grid-cols-3 gap-4 xl:gap-5 items-stretch'
@@ -288,27 +305,28 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
                 onClick={() => onSelectLesson(lesson.id)}
                 className={`min-w-[48px] min-h-[48px] h-full overflow-hidden text-left border-2 flex flex-col justify-between cursor-pointer group transition-transform motion-safe:active:translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   isAllView
-                    ? 'rounded-2xl px-2.5 xl:px-3.5 py-2 xl:py-2.5 gap-1'
-                    : 'rounded-3xl px-5 xl:px-6 py-4 xl:py-6 gap-3'
+                    ? 'rounded-2xl px-3 xl:px-4 py-2.5 xl:py-3.5 gap-1.5'
+                    : isThreeByTwoSingleSubject
+                      ? 'rounded-3xl px-4 xl:px-5 py-3.5 xl:py-5 gap-2.5'
+                      : 'rounded-3xl px-5 xl:px-6 py-4 xl:py-6 gap-3'
                 } ${style.card}`}
               >
                 {/* 頂列：科目單元標籤 ＋ 題號 */}
-                <div className="flex items-center justify-between gap-1 w-full shrink-0">
+                <div className="flex items-center justify-between gap-1.5 w-full shrink-0">
                   <span
-                    className={`inline-flex items-center gap-1 font-black rounded-lg whitespace-nowrap leading-tight min-w-0 truncate ${
+                    data-testid={`feynman-card-badge-${lesson.id}`}
+                    className={`inline-flex items-center gap-1 font-black rounded-lg whitespace-nowrap leading-tight min-w-0 ${
                       isAllView
-                        ? 'text-[9.5px] xl:text-[11px] tracking-tight px-1.5 xl:px-2 py-0.5'
-                        : 'text-xs xl:text-sm px-3 py-1 rounded-xl'
+                        ? 'text-[10.5px] xl:text-xs tracking-tight px-2 py-0.5'
+                        : 'text-xs xl:text-sm px-2.5 xl:px-3 py-1 rounded-xl'
                     } ${style.badge}`}
                   >
-                    <span className={isAllView ? 'hidden xl:inline-flex shrink-0' : 'inline-flex shrink-0'}>
-                      {renderSubjectIcon(lesson.subject)}
-                    </span>
-                    <span className="truncate">
+                    <span className="inline-flex shrink-0">{renderSubjectIcon(lesson.subject)}</span>
+                    <span>
                       {lesson.subjectLabel}・{lesson.unitTag}
                     </span>
                   </span>
-                  <span className="text-[10px] xl:text-xs font-black text-slate-400 tabular-nums-mono shrink-0">
+                  <span className="text-[10.5px] xl:text-xs font-black text-slate-400 tabular-nums-mono shrink-0">
                     #{indexLabel}
                   </span>
                 </div>
@@ -319,9 +337,11 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
                     className={`font-black text-slate-950 tracking-tight ${
                       isAllView
                         ? lesson.titleSegments
-                          ? 'text-[12px] xl:text-[15px] leading-[1.3]'
-                          : 'text-[12.5px] xl:text-[15.5px] leading-snug'
-                        : 'text-xl xl:text-2xl leading-snug'
+                          ? 'text-[13px] xl:text-[16px] leading-[1.35]'
+                          : 'text-[14px] xl:text-[17px] leading-snug'
+                        : isThreeByTwoSingleSubject
+                          ? 'text-lg xl:text-2xl leading-snug'
+                          : 'text-xl xl:text-2xl leading-snug'
                     }`}
                   >
                     <ThinkingRichText
@@ -333,8 +353,8 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
                   <p
                     className={`font-bold text-slate-600 ${
                       isAllView
-                        ? 'hidden xl:block text-[11.5px] mt-0.5 truncate'
-                        : 'text-sm xl:text-base mt-2 leading-relaxed'
+                        ? 'text-[11px] xl:text-[12.5px] mt-1 leading-snug'
+                        : 'text-sm xl:text-base mt-1.5 xl:mt-2 leading-relaxed'
                     }`}
                   >
                     {lesson.teaser}
@@ -342,16 +362,16 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
                 </div>
 
                 {/* 底列：雙狀態徽章 ＋ 進入箭頭 */}
-                <div className="flex items-center justify-between gap-1 w-full shrink-0 pt-1 border-t border-slate-200/75">
+                <div className="flex items-center justify-between gap-1.5 w-full shrink-0 pt-1.5 border-t border-slate-200/75">
                   <div
-                    className={`flex items-center gap-1 min-w-0 ${
+                    className={`flex items-center gap-1.5 min-w-0 ${
                       isAllView ? 'flex-nowrap' : 'flex-wrap'
                     }`}
                   >
                     <span
                       className={`inline-flex items-center font-black rounded-full border whitespace-nowrap ${
                         isAllView
-                          ? 'text-[9.5px] xl:text-[11px] px-1.5 xl:px-2 py-0.5'
+                          ? 'text-[10.5px] xl:text-xs px-2 py-0.5'
                           : 'text-xs xl:text-sm px-2.5 py-1'
                       } ${
                         isTaught
@@ -364,7 +384,7 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
                     <span
                       className={`inline-flex items-center font-black rounded-full border whitespace-nowrap ${
                         isAllView
-                          ? 'text-[9.5px] xl:text-[11px] px-1.5 xl:px-2 py-0.5'
+                          ? 'text-[10.5px] xl:text-xs px-2 py-0.5'
                           : 'text-xs xl:text-sm px-2.5 py-1'
                       } ${
                         isStamped
@@ -377,7 +397,7 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
                   </div>
                   <ChevronRight
                     className={`shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5 ${
-                      isAllView ? 'w-3.5 h-3.5 xl:w-4 xl:h-4' : 'w-5 h-5'
+                      isAllView ? 'w-4 h-4' : 'w-5 h-5'
                     } ${style.cta}`}
                     aria-hidden="true"
                   />
@@ -385,6 +405,50 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
               </button>
             );
           })}
+
+          {/* 全部 22 第 2 頁（10 題）補齊最後 2 格星狐跨科進度捷徑卡，維持平衡 4×3 */}
+          {isAllView && allPage === 2 && nextOverallLesson && (
+            <button
+              id="btn-feynman-all-next"
+              data-testid="btn-feynman-all-next"
+              type="button"
+              onClick={() => onSelectLesson(nextOverallLesson.id)}
+              className="col-span-2 min-w-[48px] min-h-[48px] h-full overflow-hidden rounded-2xl border-2 border-dashed border-sky-400 bg-gradient-to-r from-sky-50 via-white to-emerald-50 hover:border-sky-600 px-4 xl:px-6 py-2.5 xl:py-4 flex items-center justify-between gap-3 xl:gap-5 text-left cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
+              <div className="flex items-center gap-3 xl:gap-4 min-w-0">
+                <div className="w-14 h-14 xl:w-16 xl:h-16 rounded-2xl bg-sky-100 border-2 border-sky-300 flex items-center justify-center shrink-0">
+                  <StarFoxAvatar
+                    mood={taughtCount === totalCount ? 'cheer' : 'thinking'}
+                    className="w-12 h-12 xl:w-14 xl:h-14"
+                    testId="feynman-all-helper-fox"
+                  />
+                </div>
+                <div className="min-w-0 space-y-0.5 xl:space-y-1">
+                  <div className="text-xs xl:text-sm font-black text-emerald-800">
+                    五科全覆蓋・國語 L7–L12 齊全
+                  </div>
+                  <div className="text-sm xl:text-lg font-black text-slate-900 tabular-nums-mono">
+                    總進度：已教懂 {taughtCount} ∕ {totalCount}・口說蓋章 {stampedCount} ∕ {totalCount}
+                  </div>
+                  <div className="text-[11px] xl:text-xs font-bold text-slate-600">
+                    下一題推薦：{nextOverallLesson.subjectLabel}・{nextOverallLesson.unitTag}（
+                    <ThinkingRichText
+                      text={nextOverallLesson.title}
+                      segments={nextOverallLesson.titleSegments}
+                      fractionSize="sm"
+                    />
+                    ）
+                  </div>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 px-3.5 xl:px-4 py-2 rounded-xl bg-sky-600 group-hover:bg-sky-500 text-white text-xs xl:text-sm font-black shrink-0 whitespace-nowrap">
+                <span>
+                  {taughtCount === totalCount ? '再複習一題' : '馬上教下一題'}
+                </span>
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </span>
+            </button>
+          )}
 
           {/* 數學篩選（5 題）補齊第 6 格星狐進度捷徑卡，維持平衡 3×2 */}
           {filter === 'math' && nextMathLesson && (
@@ -412,6 +476,51 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
             </button>
           )}
         </section>
+
+        {/* 「全部 22」寬敞 4×3 雙頁切換列（觸控 >= 48×48px） */}
+        {isAllView && (
+          <nav
+            aria-label="全部題庫頁次切換"
+            data-testid="feynman-all-pagination"
+            className="bg-white rounded-2xl border-2 border-slate-200 px-3 xl:px-4 py-1 flex items-center justify-between gap-3 shrink-0"
+          >
+            <div className="text-xs xl:text-sm font-black text-slate-700 tabular-nums-mono whitespace-nowrap">
+              {allPage === 1
+                ? '全部 22 題・寬敞 4×3 檢視｜目前顯示第 #01–#12 題（數學・自然・社會）'
+                : '全部 22 題・寬敞 4×3 檢視｜目前顯示第 #13–#22 題（社會・英語・國語 L7–L12）'}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                id="btn-feynman-page-1"
+                data-testid="btn-feynman-page-1"
+                type="button"
+                aria-pressed={allPage === 1}
+                onClick={() => setAllPage(1)}
+                className={`touch-target min-w-[48px] min-h-[48px] px-3.5 xl:px-4 py-1.5 rounded-xl text-xs xl:text-sm font-black border-2 cursor-pointer whitespace-nowrap transition-colors ${
+                  allPage === 1
+                    ? 'bg-slate-900 text-sky-200 border-slate-900 shadow-xs'
+                    : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                }`}
+              >
+                第 1 頁（{page1Lessons.length} 題）
+              </button>
+              <button
+                id="btn-feynman-page-2"
+                data-testid="btn-feynman-page-2"
+                type="button"
+                aria-pressed={allPage === 2}
+                onClick={() => setAllPage(2)}
+                className={`touch-target min-w-[48px] min-h-[48px] px-3.5 xl:px-4 py-1.5 rounded-xl text-xs xl:text-sm font-black border-2 cursor-pointer whitespace-nowrap transition-colors ${
+                  allPage === 2
+                    ? 'bg-slate-900 text-sky-200 border-slate-900 shadow-xs'
+                    : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                }`}
+              >
+                第 2 頁（{page2Lessons.length} 題）
+              </button>
+            </div>
+          </nav>
+        )}
       </main>
     </div>
   );

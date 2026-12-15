@@ -149,7 +149,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   atlasTotalCount = 11,
   onOpenVisualAtlas,
   feynmanTaughtCount = 0,
-  feynmanTotalCount = 20,
+  feynmanTotalCount = 22,
   onOpenFeynmanLab,
 }) => {
   const { getStage } = useProgress();

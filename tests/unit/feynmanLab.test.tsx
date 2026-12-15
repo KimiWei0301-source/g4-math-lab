@@ -97,13 +97,13 @@ function getReasonButton(container: HTMLElement, correct: boolean): HTMLElement 
   return el;
 }
 
-describe('feynmanEngine 純邏輯引擎（五科 20 大迷思題庫、防原序洗牌、判定不洩答與獨立儲存）', () => {
+describe('feynmanEngine 純邏輯引擎（五科 22 大迷思題庫、國語 L7–L12 全覆蓋、防原序洗牌、判定不洩答與獨立儲存）', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
 
-  it('完整收錄五科 20 題（數學 5、自然 4、社會 4、英語 3、國語 4），編號連續且 ID 唯一', () => {
-    expect(FEYNMAN_LESSONS).toHaveLength(20);
+  it('完整收錄五科 22 題（數學 5、自然 4、社會 4、英語 3、國語 6 涵蓋 L7–L12），編號連續且 ID 唯一', () => {
+    expect(FEYNMAN_LESSONS).toHaveLength(22);
     expect(FEYNMAN_LESSONS.map((l) => l.id)).toEqual([
       'math-u6-congruent',
       'math-u7-decimal-length',
@@ -121,14 +121,16 @@ describe('feynmanEngine 純邏輯引擎（五科 20 大迷思題庫、防原序�
       'eng-u3-this-that',
       'eng-u3-magic-e',
       'eng-u4-in-on-under',
+      'man-l07-notice-vs-insight',
       'man-l08-flashback',
       'man-l09-script-stage',
       'man-l10-condense-sentence',
+      'man-l11-dash-vs-ellipsis',
       'man-l12-polysemy-jiaoyang',
     ]);
-    expect(new Set(FEYNMAN_LESSONS.map((l) => l.id)).size).toBe(20);
+    expect(new Set(FEYNMAN_LESSONS.map((l) => l.id)).size).toBe(22);
     expect(FEYNMAN_LESSONS.map((l) => l.order)).toEqual(
-      Array.from({ length: 20 }, (_, i) => i + 1)
+      Array.from({ length: 22 }, (_, i) => i + 1)
     );
 
     const countBy = (s: string) => FEYNMAN_LESSONS.filter((l) => l.subject === s).length;
@@ -136,14 +138,14 @@ describe('feynmanEngine 純邏輯引擎（五科 20 大迷思題庫、防原序�
     expect(countBy('science')).toBe(4);
     expect(countBy('social')).toBe(4);
     expect(countBy('english')).toBe(3);
-    expect(countBy('mandarin')).toBe(4);
+    expect(countBy('mandarin')).toBe(6);
     expect(FEYNMAN_SUBJECT_TABS.map((t) => [t.id, t.count])).toEqual([
-      ['all', 20],
+      ['all', 22],
       ['math', 5],
       ['science', 4],
       ['social', 4],
       ['english', 3],
-      ['mandarin', 4],
+      ['mandarin', 6],
     ]);
 
     // ID 前綴與科目一致
@@ -296,9 +298,12 @@ describe('feynmanEngine 純邏輯引擎（五科 20 大迷思題庫、防原序�
     }
   });
 
-  it('下一題循環、獨立儲存鍵、既有 16 題向下相容與損毀 JSON 容錯，且絕不觸碰 g4_math_lab_progress_v1', () => {
+  it('下一題循環、獨立儲存鍵、既有 20 題向下相容與損毀 JSON 容錯，且絕不觸碰 g4_math_lab_progress_v1', () => {
     expect(getNextFeynmanLessonId('math-u6-congruent')).toBe('math-u7-decimal-length');
-    expect(getNextFeynmanLessonId('eng-u4-in-on-under')).toBe('man-l08-flashback');
+    expect(getNextFeynmanLessonId('eng-u4-in-on-under')).toBe('man-l07-notice-vs-insight');
+    expect(getNextFeynmanLessonId('man-l07-notice-vs-insight')).toBe('man-l08-flashback');
+    expect(getNextFeynmanLessonId('man-l10-condense-sentence')).toBe('man-l11-dash-vs-ellipsis');
+    expect(getNextFeynmanLessonId('man-l11-dash-vs-ellipsis')).toBe('man-l12-polysemy-jiaoyang');
     expect(getNextFeynmanLessonId('man-l12-polysemy-jiaoyang')).toBe('math-u6-congruent');
     expect(getFeynmanLessonById('nope')).toBeUndefined();
     expect(getFeynmanLessonById(null)).toBeUndefined();
@@ -319,7 +324,7 @@ describe('feynmanEngine 純邏輯引擎（五科 20 大迷思題庫、防原序�
       expect(loadFeynmanStore()).toEqual(createEmptyFeynmanStore());
     }
 
-    // 既有 16 題紀錄向下相容：未知題號與錯誤型別被過濾，既有的 16 題紀錄 100% 保留，且可同時寫入新增國語 4 題
+    // 既有 20 題紀錄向下相容：未知題號與錯誤型別被過濾，既有 20 題紀錄（含既有國語 L8）100% 保留，且可同時寫入新增 L7／L11
     window.localStorage.setItem(
       FEYNMAN_STORAGE_KEY,
       JSON.stringify({
@@ -327,26 +332,36 @@ describe('feynmanEngine 純邏輯引擎（五科 20 大迷思題庫、防原序�
         lessons: {
           'math-u6-congruent': { taught: true, parentStamped: false, updatedAt: 'x' },
           'sci-u3-dark-room': { taught: 'yes', parentStamped: true, updatedAt: 5 },
+          'man-l08-flashback': { taught: true, parentStamped: true, updatedAt: '2026-01-01T00:00:00.000Z' },
           'unknown-lesson': { taught: true, parentStamped: true },
           'soc-u3-eco-worship': [true],
         },
       })
     );
     const cleaned = loadFeynmanStore();
-    expect(Object.keys(cleaned.lessons).sort()).toEqual(['math-u6-congruent', 'sci-u3-dark-room']);
+    expect(Object.keys(cleaned.lessons).sort()).toEqual([
+      'man-l08-flashback',
+      'math-u6-congruent',
+      'sci-u3-dark-room',
+    ]);
     expect(cleaned.lessons['sci-u3-dark-room']).toEqual({
       taught: true,
       parentStamped: true,
       updatedAt: null,
     });
+    expect(cleaned.lessons['man-l08-flashback']).toEqual({
+      taught: true,
+      parentStamped: true,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
 
-    // 讀寫流程（含既有題與新增國語題共存）
+    // 讀寫流程（含既有題與新增國語 L7／L11 共存）
     let store = createEmptyFeynmanStore();
     store = markFeynmanTaught(store, 'math-u9-fraction-denom', '2026-01-01T00:00:00.000Z');
     store = markFeynmanTaught(store, 'eng-u3-magic-e', '2026-01-02T00:00:00.000Z');
     store = markFeynmanParentStamped(store, 'eng-u3-magic-e', '2026-01-03T00:00:00.000Z');
-    store = markFeynmanParentStamped(store, 'soc-u4-qingming-calendar', '2026-01-04T00:00:00.000Z');
-    store = markFeynmanTaught(store, 'man-l08-flashback', '2026-01-04T12:00:00.000Z');
+    store = markFeynmanParentStamped(store, 'man-l07-notice-vs-insight', '2026-01-04T00:00:00.000Z');
+    store = markFeynmanTaught(store, 'man-l11-dash-vs-ellipsis', '2026-01-04T12:00:00.000Z');
     expect(getTaughtFeynmanCount(store)).toBe(4);
     expect(getParentStampedFeynmanCount(store)).toBe(2);
 
@@ -356,10 +371,10 @@ describe('feynmanEngine 純邏輯引擎（五科 20 大迷思題庫、防原序�
 
     // 家長摘要：待蓋章優先，其餘依時間新到舊
     expect(getFeynmanParentSummaryItems(store).map((i) => [i.lesson.id, i.status])).toEqual([
-      ['man-l08-flashback', 'pending_stamp'],
+      ['man-l11-dash-vs-ellipsis', 'pending_stamp'],
       ['math-u9-fraction-denom', 'pending_stamp'],
       ['eng-u3-magic-e', 'stamped'],
-      ['soc-u4-qingming-calendar', 'stamped'],
+      ['man-l07-notice-vs-insight', 'stamped'],
     ]);
     expect(getFeynmanParentSummaryItems(store, 1)).toHaveLength(1);
 
@@ -387,7 +402,7 @@ describe('feynmanEngine 純邏輯引擎（五科 20 大迷思題庫、防原序�
   });
 });
 
-describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科 20 題大廳、3 步教學、英語語音隔離、國語零 TTS、家長小筆記）', () => {
+describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科 22 題雙頁大廳、國語 L7–L12、3 步教學、英語語音隔離、國語零 TTS、家長小筆記）', () => {
   const originalSynth = window.speechSynthesis;
   const originalUtterance = (globalThis as { SpeechSynthesisUtterance?: unknown })
     .SpeechSynthesisUtterance;
@@ -413,31 +428,54 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科
     });
   });
 
-  it('首頁入口顯示「已教懂 0 ∕ 20」（保留 0 ∕ 90）、大廳五科 6 顆篩選卡數正確且數學補第 6 格捷徑卡', () => {
+  it('首頁入口顯示「已教懂 0 ∕ 22」（保留 0 ∕ 90 與 0 ∕ 11）、大廳全部 22 採 4×3 雙頁（12＋10）與國語 6 題齊全', () => {
     const { container } = render(<App />);
 
     expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 90');
     const entryBtn = screen.getByTestId('btn-open-feynman-lab');
     expect(entryBtn).toHaveTextContent('星狐小老師：費曼特訓室');
-    expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 0 ∕ 20');
-    // 既有圖鑑入口仍存在
-    expect(screen.getByTestId('btn-open-visual-atlas')).toBeInTheDocument();
+    expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 0 ∕ 22');
+    // 既有 11 張圖鑑入口仍存在
+    expect(screen.getByTestId('btn-open-visual-atlas')).toHaveTextContent('已完成 0 ∕ 11');
     expect(container.querySelectorAll('button button')).toHaveLength(0);
 
     fireEvent.click(entryBtn);
     expect(window.location.hash).toBe('#/feynman');
     expect(screen.getByTestId('feynman-hub')).toBeInTheDocument();
-    expect(screen.getByTestId('feynman-hub-taught-count')).toHaveTextContent('已教懂 0 ∕ 20');
-    expect(screen.getByTestId('feynman-hub-stamped-count')).toHaveTextContent('親子口說蓋章 0 ∕ 20');
+    expect(screen.getByTestId('feynman-hub-taught-count')).toHaveTextContent('已教懂 0 ∕ 22');
+    expect(screen.getByTestId('feynman-hub-stamped-count')).toHaveTextContent('親子口說蓋章 0 ∕ 22');
     expect(screen.getByTestId('btn-feynman-reset')).toBeDisabled();
     expect(screen.queryByTestId('english-speech-speed-toggle')).not.toBeInTheDocument();
 
     const cards = () => container.querySelectorAll('[data-testid^="feynman-lesson-card-"]');
-    expect(cards()).toHaveLength(20);
+    // 全部 22 第 1 頁：12 題（#01–#12）
+    expect(cards()).toHaveLength(12);
     expect(screen.getByTestId('feynman-lesson-grid')).toHaveAttribute('data-filter', 'all');
+    expect(screen.getByTestId('feynman-lesson-grid')).toHaveAttribute('data-page', '1');
+    expect(screen.getByTestId('btn-feynman-page-1')).toHaveTextContent('第 1 頁（12 題）');
+    expect(screen.getByTestId('btn-feynman-page-2')).toHaveTextContent('第 2 頁（10 題）');
+    expect(screen.getByTestId('btn-feynman-page-1')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByTestId('btn-feynman-all-next')).not.toBeInTheDocument();
+
+    // 切到全部 22 第 2 頁：10 題（#13–#22，含國語 L7–L12）＋跨科進度捷徑卡
+    fireEvent.click(screen.getByTestId('btn-feynman-page-2'));
+    expect(cards()).toHaveLength(10);
+    expect(screen.getByTestId('feynman-lesson-grid')).toHaveAttribute('data-page', '2');
+    expect(screen.getByTestId('btn-feynman-page-2')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('btn-feynman-all-next')).toHaveTextContent('0 ∕ 22');
+    expect(screen.getByTestId('feynman-lesson-card-man-l07-notice-vs-insight')).toBeInTheDocument();
+    expect(screen.getByTestId('feynman-lesson-card-man-l11-dash-vs-ellipsis')).toBeInTheDocument();
+    expect(screen.getByTestId('feynman-lesson-card-man-l12-polysemy-jiaoyang')).toBeInTheDocument();
+
+    // 切回第 1 頁檢查分數題卡片標題渲染直式分數且頁面零斜線分數
+    fireEvent.click(screen.getByTestId('btn-feynman-page-1'));
+    expect(cards()).toHaveLength(12);
+    const fractionCard = screen.getByTestId('feynman-lesson-card-math-u9-fraction-denom');
+    expect(within(fractionCard).getAllByTestId('vertical-fraction').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByTestId('feynman-filter-math'));
     expect(cards()).toHaveLength(5);
+    expect(screen.queryByTestId('feynman-all-pagination')).not.toBeInTheDocument();
     expect(screen.getByTestId('btn-feynman-math-next')).toHaveTextContent('0 ∕ 5');
     fireEvent.click(screen.getByTestId('feynman-filter-science'));
     expect(cards()).toHaveLength(4);
@@ -447,17 +485,18 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科
     fireEvent.click(screen.getByTestId('feynman-filter-english'));
     expect(cards()).toHaveLength(3);
     fireEvent.click(screen.getByTestId('feynman-filter-mandarin'));
-    expect(cards()).toHaveLength(4);
+    expect(cards()).toHaveLength(6);
+    expect(screen.queryByTestId('feynman-all-pagination')).not.toBeInTheDocument();
+    expect(screen.getByTestId('feynman-lesson-card-man-l07-notice-vs-insight')).toBeInTheDocument();
     expect(screen.getByTestId('feynman-lesson-card-man-l08-flashback')).toBeInTheDocument();
     expect(screen.getByTestId('feynman-lesson-card-man-l09-script-stage')).toBeInTheDocument();
     expect(screen.getByTestId('feynman-lesson-card-man-l10-condense-sentence')).toBeInTheDocument();
+    expect(screen.getByTestId('feynman-lesson-card-man-l11-dash-vs-ellipsis')).toBeInTheDocument();
     expect(screen.getByTestId('feynman-lesson-card-man-l12-polysemy-jiaoyang')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('feynman-filter-all'));
-    expect(cards()).toHaveLength(20);
+    expect(cards()).toHaveLength(12);
+    expect(screen.getByTestId('feynman-lesson-grid')).toHaveAttribute('data-page', '1');
 
-    // 分數題卡片標題渲染直式分數且頁面零斜線分數
-    const fractionCard = screen.getByTestId('feynman-lesson-card-math-u9-fraction-denom');
-    expect(within(fractionCard).getAllByTestId('vertical-fraction').length).toBeGreaterThan(0);
     expect(container.textContent).not.toMatch(ASCII_SLASH_NUM_RE);
     expect(container.textContent).not.toMatch(RED_CROSS_RE);
     expect(container.querySelectorAll('svg title, svg [title], [data-tooltip]')).toHaveLength(0);
@@ -578,20 +617,20 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科
       'sci-u4-graphite-led'
     );
 
-    // 回大廳 -> 首頁同步 1 ∕ 20，全站徽章仍 0 ∕ 90 且主進度鍵未被改寫
+    // 回大廳 -> 首頁同步 1 ∕ 22，全站徽章仍 0 ∕ 90 且主進度鍵未被改寫
     fireEvent.click(screen.getByTestId('btn-feynman-back-hub'));
     expect(screen.getByTestId('feynman-lesson-card-sci-u4-series-bulb')).toHaveAttribute(
       'data-stamped',
       'true'
     );
     fireEvent.click(screen.getByTestId('btn-feynman-back-lobby'));
-    expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 1 ∕ 20');
+    expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 1 ∕ 22');
     expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 90');
     expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe('{"sentinel":true}');
   });
 
-  it('國語 4 題完整 3 步流程（倒敘法／多義詞教養）：統一答錯回饋不洩答、口說蓋章持久化且嚴格零中文 TTS', () => {
-    // 預先寫入舊版 16 題其中 1 題的歷史紀錄，驗證 100% 向下相容保留
+  it('國語 L8 倒敘法 3 步流程：統一答錯回饋不洩答、口說蓋章持久化且保留既有 20 題紀錄與零中文 TTS', () => {
+    // 預先寫入舊版 20 題紀錄，驗證 100% 向下相容保留
     let legacy = createEmptyFeynmanStore();
     legacy = markFeynmanParentStamped(legacy, 'math-u6-congruent', '2026-01-10T00:00:00.000Z');
     saveFeynmanStore(legacy);
@@ -658,16 +697,95 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科
     expect(container.querySelectorAll('button button')).toHaveLength(0);
     expect(container.querySelectorAll('svg title, svg [title], [data-tooltip]')).toHaveLength(0);
 
-    // 既有 16 題舊紀錄與新增國語紀錄並存，首頁進度顯示 2 ∕ 20 且主進度鍵 untouched
+    // 既有紀錄與國語紀錄並存，首頁進度顯示 2 ∕ 22 且主進度鍵 untouched
     const saved = loadFeynmanStore();
     expect(saved.lessons['math-u6-congruent']?.parentStamped).toBe(true);
     expect(saved.lessons['man-l08-flashback']?.parentStamped).toBe(true);
     fireEvent.click(screen.getByTestId('btn-feynman-back-hub'));
-    expect(screen.getByTestId('feynman-hub-taught-count')).toHaveTextContent('已教懂 2 ∕ 20');
-    expect(screen.getByTestId('feynman-hub-stamped-count')).toHaveTextContent('親子口說蓋章 2 ∕ 20');
+    expect(screen.getByTestId('feynman-hub-taught-count')).toHaveTextContent('已教懂 2 ∕ 22');
+    expect(screen.getByTestId('feynman-hub-stamped-count')).toHaveTextContent('親子口說蓋章 2 ∕ 22');
     fireEvent.click(screen.getByTestId('btn-feynman-back-lobby'));
-    expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 2 ∕ 20');
+    expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 2 ∕ 22');
     expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe('{"sentinel":"keep90"}');
+  });
+
+  it('新增國語 L7（啟事 vs. 啟示）與 L11（破折號 vs. 刪節號）完整 3 步流程：首錯保留選取不洩答、口說蓋章、零中文 TTS 與舊紀錄相容', () => {
+    let legacy = createEmptyFeynmanStore();
+    legacy = markFeynmanParentStamped(legacy, 'man-l08-flashback', '2026-01-10T00:00:00.000Z');
+    saveFeynmanStore(legacy);
+    window.localStorage.setItem(PROGRESS_STORAGE_KEY, '{"sentinel":"keep90"}');
+    window.localStorage.setItem('g4_math_lab_visual_atlas_v1', '{"sentinel":"keep11"}');
+
+    for (const lessonId of ['man-l07-notice-vs-insight', 'man-l11-dash-vs-ellipsis'] as const) {
+      window.location.hash = `#/feynman/${lessonId}`;
+      const view = render(<App />);
+      const lesson = getFeynmanLessonById(lessonId)!;
+      const stage = screen.getByTestId('feynman-stage');
+      expect(stage).toHaveAttribute('data-lesson-id', lessonId);
+      expect(stage).toHaveAttribute('data-step', '1');
+      expect(screen.queryByTestId('english-speech-speed-toggle')).not.toBeInTheDocument();
+      expect(view.container.querySelectorAll('[data-testid*="-audio-"]')).toHaveLength(0);
+
+      // Step 1 錯答保留選取＋專屬琥珀提示＋零紅叉
+      const wrongStmt = getTrueStatementButton(view.container);
+      const wrongStmtId = wrongStmt.getAttribute('data-testid')!.replace('feynman-stmt-', '');
+      fireEvent.click(wrongStmt);
+      fireEvent.click(screen.getByTestId('btn-feynman-step1-submit'));
+      expect(stage).toHaveAttribute('data-step', '1');
+      expect(wrongStmt).toHaveAttribute('aria-pressed', 'true');
+      expect(wrongStmt).toHaveAttribute('data-flagged', 'true');
+      expect(screen.getByTestId('feynman-step1-feedback')).toHaveTextContent(
+        lesson.statements.find((s) => s.id === wrongStmtId)!.wrongHint
+      );
+      expect(view.container.textContent).not.toMatch(RED_CROSS_RE);
+
+      // Step 1 正確抓迷思 -> Step 2
+      fireEvent.click(getMisconceptionButton(view.container));
+      fireEvent.click(screen.getByTestId('btn-feynman-step1-submit'));
+      expect(stage).toHaveAttribute('data-step', '2');
+
+      // Step 2 錯答專屬提示 -> 再選正解
+      const wrongReason = getReasonButton(view.container, false);
+      const wrongReasonId = wrongReason.getAttribute('data-testid')!.replace('feynman-reason-', '');
+      fireEvent.click(wrongReason);
+      fireEvent.click(screen.getByTestId('btn-feynman-step2-submit'));
+      expect(stage).toHaveAttribute('data-step2-solved', 'false');
+      expect(wrongReason).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('feynman-step2-feedback')).toHaveTextContent(
+        lesson.reasons.find((r) => r.id === wrongReasonId)!.wrongHint
+      );
+
+      fireEvent.click(getReasonButton(view.container, true));
+      fireEvent.click(screen.getByTestId('btn-feynman-step2-submit'));
+      expect(stage).toHaveAttribute('data-step2-solved', 'true');
+      expect(screen.getByTestId('feynman-step2-summary')).toHaveTextContent(lesson.teacherSummary);
+
+      // Step 3 親子口說任務卡＋檢核點＋蓋章
+      fireEvent.click(screen.getByTestId('btn-feynman-step2-submit'));
+      expect(stage).toHaveAttribute('data-step', '3');
+      expect(screen.getByTestId('feynman-speaking-mission-card')).toHaveTextContent(
+        lesson.speakingMission
+      );
+      fireEvent.click(screen.getByTestId('btn-feynman-toggle-parent-check'));
+      expect(screen.getByTestId('feynman-parent-check-content')).toHaveTextContent(
+        lesson.parentCheckPoint
+      );
+      fireEvent.click(screen.getByTestId('btn-feynman-stamp-parent'));
+      expect(stage).toHaveAttribute('data-parent-stamped', 'true');
+      expect(view.container.querySelectorAll('[data-testid*="-audio-"]')).toHaveLength(0);
+      expect(view.container.querySelectorAll('button button')).toHaveLength(0);
+      expect(view.container.querySelectorAll('svg title, svg [title], [data-tooltip]')).toHaveLength(0);
+      view.unmount();
+    }
+
+    const saved = loadFeynmanStore();
+    expect(saved.lessons['man-l08-flashback']?.parentStamped).toBe(true);
+    expect(saved.lessons['man-l07-notice-vs-insight']?.parentStamped).toBe(true);
+    expect(saved.lessons['man-l11-dash-vs-ellipsis']?.parentStamped).toBe(true);
+    expect(getTaughtFeynmanCount(saved)).toBe(3);
+    expect(getParentStampedFeynmanCount(saved)).toBe(3);
+    expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe('{"sentinel":"keep90"}');
+    expect(window.localStorage.getItem('g4_math_lab_visual_atlas_v1')).toBe('{"sentinel":"keep11"}');
   });
 
   it('數學分數題全程渲染直式分數且畫面零斜線分數；已教懂題可直接跳到口說卡；大廳二次確認重設', () => {
@@ -718,7 +836,7 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科
     expect(screen.getByTestId('feynman-hub')).toBeInTheDocument();
   });
 
-  it('英語題：掛載零自動播放、具語速切換鍵與 sibling 小喇叭（零巢狀），手動點擊以 en-US 發音；數自社國零語音控制', () => {
+  it('英語題：掛載零自動播放、具語速切換鍵與 sibling 小喇叭（零巢狀），手動點擊以 en-US 發音；數自社國（含 L7–L12）零語音控制', () => {
     vi.useFakeTimers();
     const speak = vi.fn();
     const cancel = vi.fn();
@@ -791,14 +909,16 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科
     expect(speak).toHaveBeenCalledTimes(1);
     unmount();
 
-    // 非英語題（含國語全 4 題）嚴格零語音控制與零中文 TTS
+    // 非英語題（含國語 L7–L12 全 6 題）嚴格零語音控制與零中文 TTS
     for (const id of [
       'math-u8-order-ops',
       'sci-u3-dark-room',
       'soc-u4-qingming-calendar',
+      'man-l07-notice-vs-insight',
       'man-l08-flashback',
       'man-l09-script-stage',
       'man-l10-condense-sentence',
+      'man-l11-dash-vs-ellipsis',
       'man-l12-polysemy-jiaoyang',
     ]) {
       window.location.hash = `#/feynman/${id}`;
@@ -810,7 +930,7 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科
     expect(speak).toHaveBeenCalledTimes(1);
   });
 
-  it('家長小筆記顯示「星狐小老師・親子口說檢核」X ∕ 20 進度與國語檢核點，且「重設全部紀錄」不清除費曼進度', () => {
+  it('家長小筆記顯示「星狐小老師・親子口說檢核」X ∕ 22 進度與國語 L7／L11 檢核點，且「重設全部紀錄」不清除費曼進度', () => {
     vi.useFakeTimers();
 
     let progress = createEmptyStore();
@@ -818,9 +938,9 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科
     saveProgressStore(progress);
 
     let feynman = createEmptyFeynmanStore();
-    feynman = markFeynmanTaught(feynman, 'math-u7-decimal-length', '2026-02-01T00:00:00.000Z');
+    feynman = markFeynmanTaught(feynman, 'man-l07-notice-vs-insight', '2026-02-01T00:00:00.000Z');
     feynman = markFeynmanParentStamped(feynman, 'eng-u3-magic-e', '2026-02-02T00:00:00.000Z');
-    feynman = markFeynmanTaught(feynman, 'man-l12-polysemy-jiaoyang', '2026-02-03T00:00:00.000Z');
+    feynman = markFeynmanTaught(feynman, 'man-l11-dash-vs-ellipsis', '2026-02-03T00:00:00.000Z');
     saveFeynmanStore(feynman);
 
     render(
@@ -838,18 +958,19 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科
 
     const section = screen.getByTestId('parent-feynman-section');
     expect(section).toHaveTextContent('🦊 星狐小老師・親子口說檢核');
-    expect(screen.getByTestId('parent-feynman-taught')).toHaveTextContent('已教懂 3 ∕ 20');
-    expect(screen.getByTestId('parent-feynman-stamped')).toHaveTextContent('口說已蓋章 1 ∕ 20');
-    const pendingMandarin = screen.getByTestId('parent-feynman-item-man-l12-polysemy-jiaoyang');
-    expect(pendingMandarin).toHaveAttribute('data-status', 'pending_stamp');
-    expect(pendingMandarin).toHaveTextContent('國語・L12 音樂會');
-    expect(pendingMandarin).toHaveTextContent(
-      getFeynmanLessonById('man-l12-polysemy-jiaoyang')!.parentCheckPoint
+    expect(screen.getByTestId('parent-feynman-taught')).toHaveTextContent('已教懂 3 ∕ 22');
+    expect(screen.getByTestId('parent-feynman-stamped')).toHaveTextContent('口說已蓋章 1 ∕ 22');
+    const pendingL11 = screen.getByTestId('parent-feynman-item-man-l11-dash-vs-ellipsis');
+    expect(pendingL11).toHaveAttribute('data-status', 'pending_stamp');
+    expect(pendingL11).toHaveTextContent('國語・L11 美食島');
+    expect(pendingL11).toHaveTextContent(
+      getFeynmanLessonById('man-l11-dash-vs-ellipsis')!.parentCheckPoint
     );
-    const pendingMath = screen.getByTestId('parent-feynman-item-math-u7-decimal-length');
-    expect(pendingMath).toHaveAttribute('data-status', 'pending_stamp');
-    expect(pendingMath).toHaveTextContent(
-      getFeynmanLessonById('math-u7-decimal-length')!.parentCheckPoint
+    const pendingL7 = screen.getByTestId('parent-feynman-item-man-l07-notice-vs-insight');
+    expect(pendingL7).toHaveAttribute('data-status', 'pending_stamp');
+    expect(pendingL7).toHaveTextContent('國語・L7 松鼠麵包');
+    expect(pendingL7).toHaveTextContent(
+      getFeynmanLessonById('man-l07-notice-vs-insight')!.parentCheckPoint
     );
     expect(screen.getByTestId('parent-feynman-item-eng-u3-magic-e')).toHaveAttribute(
       'data-status',
@@ -861,6 +982,6 @@ describe('星狐小老師費曼特訓室 UI 整合流程（首頁入口、五科
     fireEvent.click(screen.getByRole('button', { name: '確定清除重設' }));
     expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBeNull();
     expect(loadFeynmanStore()).toEqual(feynman);
-    expect(screen.getByTestId('parent-feynman-taught')).toHaveTextContent('已教懂 3 ∕ 20');
+    expect(screen.getByTestId('parent-feynman-taught')).toHaveTextContent('已教懂 3 ∕ 22');
   });
 });

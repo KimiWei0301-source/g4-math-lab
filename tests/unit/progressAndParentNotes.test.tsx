@@ -426,15 +426,17 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     expect(screen.getByTestId('misconception-card-stage-4')).toHaveTextContent('向整數借 1 桶');
   });
 
-  it('家長小筆記同步顯示五科 20 題費曼特訓進度（X ∕ 20）與國語 4 題爸媽聽講檢核點', () => {
+  it('家長小筆記同步顯示五科 22 題費曼特訓進度（X ∕ 22）與國語 L7–L12 全 6 題爸媽聽講檢核點', () => {
     vi.useFakeTimers();
     window.localStorage.clear();
 
     let feynman = createEmptyFeynmanStore();
-    feynman = markFeynmanTaught(feynman, 'man-l08-flashback', '2026-03-01T00:00:00.000Z');
-    feynman = markFeynmanTaught(feynman, 'man-l09-script-stage', '2026-03-02T00:00:00.000Z');
-    feynman = markFeynmanParentStamped(feynman, 'man-l10-condense-sentence', '2026-03-03T00:00:00.000Z');
-    feynman = markFeynmanParentStamped(feynman, 'man-l12-polysemy-jiaoyang', '2026-03-04T00:00:00.000Z');
+    feynman = markFeynmanTaught(feynman, 'man-l07-notice-vs-insight', '2026-03-01T00:00:00.000Z');
+    feynman = markFeynmanTaught(feynman, 'man-l08-flashback', '2026-03-02T00:00:00.000Z');
+    feynman = markFeynmanTaught(feynman, 'man-l11-dash-vs-ellipsis', '2026-03-03T00:00:00.000Z');
+    feynman = markFeynmanParentStamped(feynman, 'man-l09-script-stage', '2026-03-04T00:00:00.000Z');
+    feynman = markFeynmanParentStamped(feynman, 'man-l10-condense-sentence', '2026-03-05T00:00:00.000Z');
+    feynman = markFeynmanParentStamped(feynman, 'man-l12-polysemy-jiaoyang', '2026-03-06T00:00:00.000Z');
     saveFeynmanStore(feynman);
 
     render(
@@ -450,8 +452,11 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     });
     fireEvent.pointerUp(triggerBtn);
 
-    expect(screen.getByTestId('parent-feynman-taught')).toHaveTextContent('已教懂 4 ∕ 20');
-    expect(screen.getByTestId('parent-feynman-stamped')).toHaveTextContent('口說已蓋章 2 ∕ 20');
+    expect(screen.getByTestId('parent-feynman-taught')).toHaveTextContent('已教懂 6 ∕ 22');
+    expect(screen.getByTestId('parent-feynman-stamped')).toHaveTextContent('口說已蓋章 3 ∕ 22');
+    expect(screen.getByTestId('parent-feynman-item-man-l07-notice-vs-insight')).toHaveTextContent(
+      '啟事＝公開通知事情的公告'
+    );
     expect(screen.getByTestId('parent-feynman-item-man-l08-flashback')).toHaveTextContent(
       '先把結果或特別物品放開頭引發好奇'
     );
@@ -460,6 +465,9 @@ describe('progressStorage 與 ParentNotesDrawer 家長小筆記測試', () => {
     );
     expect(screen.getByTestId('parent-feynman-item-man-l10-condense-sentence')).toHaveTextContent(
       '刪掉原因與舉例、保留主詞與核心結果'
+    );
+    expect(screen.getByTestId('parent-feynman-item-man-l11-dash-vs-ellipsis')).toHaveTextContent(
+      '破折號＝聲音拉長'
     );
     expect(screen.getByTestId('parent-feynman-item-man-l12-polysemy-jiaoyang')).toHaveTextContent(
       '教養子女（動詞）'

@@ -332,11 +332,11 @@ describe('互動圖像記憶圖鑑 UI 與端對端整合測試（五科 11 張�
     });
   });
 
-  it('首頁入口顯示 0 ∕ 11（保留 0 ∕ 90 與 0 ∕ 20）、大廳 6 科篩選與 4×3（11 卡＋第 12 格捷徑）與 <defs> ID 隔離', () => {
+  it('首頁入口顯示 0 ∕ 11（保留 0 ∕ 90 與 0 ∕ 22）、大廳 6 科篩選與 4×3（11 卡＋第 12 格捷徑）與 <defs> ID 隔離', () => {
     const { container } = render(<App />);
 
     expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 90');
-    expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 0 ∕ 20');
+    expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 0 ∕ 22');
     const entryBtn = screen.getByTestId('btn-open-visual-atlas');
     expect(entryBtn).toHaveTextContent('考前 3 分鐘：圖像記憶圖鑑');
     expect(entryBtn).toHaveTextContent('已完成 0 ∕ 11');
