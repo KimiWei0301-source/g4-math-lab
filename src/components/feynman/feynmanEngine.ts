@@ -3,7 +3,7 @@ import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 /**
  * 【星狐小老師：費曼特訓室】純邏輯引擎（零 React 依賴、零語音模組相依）
  *
- * - 收錄五科共 20 道四上 108 課綱經典迷思（數學 5、自然 4、社會 4、英語 3、國語 4）
+ * - 收錄五科共 22 道四上 108 課綱經典迷思（數學 5、自然 4、社會 4、英語 3、國語 6，L7–L12 每課全覆蓋）
  * - 每題兩階段選項皆透過 shuffleFeynmanOptions 強制防原序洗牌（含確定性左旋回退）
  * - 答錯判斷絕不洩露正確選項 ID，僅回傳該選項專屬之溫和引導提示
  * - 進度獨立讀寫 localStorage 鍵 g4_math_lab_feynman_v1，完全不觸碰 g4_math_lab_progress_v1
@@ -44,9 +44,11 @@ export type FeynmanLessonId =
   | 'eng-u3-this-that'
   | 'eng-u3-magic-e'
   | 'eng-u4-in-on-under'
+  | 'man-l07-notice-vs-insight'
   | 'man-l08-flashback'
   | 'man-l09-script-stage'
   | 'man-l10-condense-sentence'
+  | 'man-l11-dash-vs-ellipsis'
   | 'man-l12-polysemy-jiaoyang';
 
 export type FeynmanRngFn = () => number;
@@ -1163,10 +1165,66 @@ export const FEYNMAN_LESSONS: readonly FeynmanLessonSpec[] = [
     ],
   },
 
-  /* ===================== 國語（4 題，翰林四上 L8／L9／L10／L12，嚴格零中文 TTS） ===================== */
+  /* ===================== 國語（6 題，翰林四上 L7–L12 每課全覆蓋，嚴格零中文 TTS） ===================== */
+  {
+    id: 'man-l07-notice-vs-insight',
+    order: 17,
+    subject: 'mandarin',
+    subjectLabel: '國語',
+    unitTag: 'L7 松鼠麵包',
+    title: '「啟事」和「啟示」可以互換？',
+    teaser: '布告欄貼「免費試吃」，到底要寫哪一個？',
+    theme: 'amber',
+    scenarioPrompt: '星狐讀完《松鼠先生的麵包》，想幫麵包樹布告欄寫公告，寫下 3 句筆記：',
+    foxIntroLine: '「啟事」和「啟示」唸起來一模一樣，應該寫哪一個都可以吧？快幫我檢查！',
+    statements: [
+      {
+        id: 's1-misconception',
+        text: '松鼠先生要在麵包樹布告欄貼「免費試吃啟事」，寫成「免費試吃啟示」也可以，反正兩個讀音一樣、意思差不多！',
+        isMisconception: true,
+        wrongHint: '',
+      },
+      {
+        id: 's2-true-notice',
+        text: '布告欄上常見的「尋物啟事」、「徵人啟事」，都是要公開通知大家一件事的公告。',
+        isMisconception: false,
+        wrongHint: '這句是對的喔！「啟事」的「事」代表一件事，公告通知大家事情時就是寫「啟事」，再檢查另外兩句！',
+      },
+      {
+        id: 's3-true-insight',
+        text: '讀完一個感人的故事後，如果讓我們明白做人的道理，可以說這個故事給了我們很大的「啟示」。',
+        isMisconception: false,
+        wrongHint: '這句沒有想歪喔！讓人明白道理或得到靈感正是「啟示」的用法，再找把兩個詞混為一談的那一句！',
+      },
+    ],
+    reasons: [
+      {
+        id: 'r1-correct',
+        text: '兩個詞雖然同音但用途完全不同！「啟事」是公開張貼、通知大家一件事的公告（例如徵人啟事、尋物啟事）；「啟示」則是讓人明白某個道理或得到靈感（例如故事給我們的啟示）。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'r2-wrong-polite',
+        text: '因為「啟示」比較有禮貌，所以貼在布告欄給大家看的公告都應該寫「啟示」。',
+        isCorrect: false,
+        wrongHint: '禮貌不是判斷標準喔！想想看布告欄上常見的「尋物＿＿」，是要「通知大家一件事」還是「講大道理」？',
+      },
+      {
+        id: 'r3-wrong-lost-only',
+        text: '因為只有找不到東西的時候才寫「啟事」，請大家來吃麵包只能寫「啟示」。',
+        isCorrect: false,
+        wrongHint: '只要是要「公開通知大家某件事」——不管是尋物、徵才還是免費試吃——通通都是「啟事」喔！',
+      },
+    ],
+    teacherSummary: '「啟事」是公開通知事情的公告（如尋物啟事、免費試吃啟事）；「啟示」是讓人明白道理或得到靈感的啟發。',
+    speakingMission: '不看螢幕，在 30 秒內用一句話告訴爸媽「啟事」和「啟示」怎麼分，並現場說出一個「布告欄會貼的啟事」＋一個「故事帶給你的啟示」！',
+    parentCheckPoint: '孩子能區分「啟事＝公開通知事情的公告」與「啟示＝明白道理的啟發」即過關。',
+    parentCheckKeywords: ['啟事＝公開公告', '啟示＝明白道理', '各舉一個例子'],
+  },
   {
     id: 'man-l08-flashback',
-    order: 17,
+    order: 18,
     subject: 'mandarin',
     subjectLabel: '國語',
     unitTag: 'L8 平凡大俠',
@@ -1222,7 +1280,7 @@ export const FEYNMAN_LESSONS: readonly FeynmanLessonSpec[] = [
   },
   {
     id: 'man-l09-script-stage',
-    order: 18,
+    order: 19,
     subject: 'mandarin',
     subjectLabel: '國語',
     unitTag: 'L9 王子折箭',
@@ -1278,7 +1336,7 @@ export const FEYNMAN_LESSONS: readonly FeynmanLessonSpec[] = [
   },
   {
     id: 'man-l10-condense-sentence',
-    order: 19,
+    order: 20,
     subject: 'mandarin',
     subjectLabel: '國語',
     unitTag: 'L10 熱帶雨林',
@@ -1333,8 +1391,64 @@ export const FEYNMAN_LESSONS: readonly FeynmanLessonSpec[] = [
     parentCheckKeywords: ['刪掉原因與舉例', '保留主詞', '保留核心結果'],
   },
   {
+    id: 'man-l11-dash-vs-ellipsis',
+    order: 21,
+    subject: 'mandarin',
+    subjectLabel: '國語',
+    unitTag: 'L11 美食島',
+    title: '破折號和刪節號可以互換？',
+    teaser: '「嗚——」拉長聲音與「這……」猶豫停頓差在哪？',
+    theme: 'teal',
+    scenarioPrompt: '星狐比較《美食島》和《松鼠先生的麵包》裡的標點符號後，寫下 3 句筆記：',
+    foxIntroLine: '破折號和刪節號看起來都長長一條，寫作文時換來換去應該沒差吧？快幫我揪錯！',
+    statements: [
+      {
+        id: 's1-true-dash',
+        text: '《美食島》裡小燈籠魚喊「嗚——我想回家」，破折號（——）能把哭聲或呼喊的聲音拉長。',
+        isMisconception: false,
+        wrongHint: '這句是對的喔！破折號可以表現聲音拉長，也能用來補充說明或語意轉折，再檢查另外兩句！',
+      },
+      {
+        id: 's2-misconception',
+        text: '《美食島》裡小燈籠魚喊「嗚——我想回家」用的破折號（——），跟《松鼠先生的麵包》裡的刪節號（……）都是長長一條線，寫作文時隨便互換沒關係！',
+        isMisconception: true,
+        wrongHint: '',
+      },
+      {
+        id: 's3-true-ellipsis',
+        text: '當人物說話猶豫吞吐、話沒說完，或是列舉例子省略後面時，會使用刪節號（……）。',
+        isMisconception: false,
+        wrongHint: '這句完全正確喔！像吞吞吐吐停住或列舉很多例子省略後面，都要用刪節號，再找把兩種標點混為一談的那一句！',
+      },
+    ],
+    reasons: [
+      {
+        id: 'r1-wrong-both',
+        text: '因為只要是哭聲或驚訝的聲音，就一定要同時用破折號和刪節號才正確。',
+        isCorrect: false,
+        wrongHint: '同一處不需要把兩種符號疊在一起喔！重點是看這裡是要「把聲音拉長」，還是「話說到一半猶豫停住」？',
+      },
+      {
+        id: 'r2-correct',
+        text: '兩種標點表達的語氣不同！破折號（——）用來表示聲音拉長（像「嗚——」）、補充說明或語意轉折；刪節號（……）則是用在話沒說完、語氣猶豫吞吐，或列舉很多例子省略後面。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'r3-wrong-position',
+        text: '因為破折號只能用在句子最前面，刪節號只能用在句子的最後面。',
+        isCorrect: false,
+        wrongHint: '它們出現在句子中間或結尾都可以！關鍵不是位置，而是你想表達「拉長／補充說明」還是「猶豫／省略」。',
+      },
+    ],
+    teacherSummary: '破折號（——）表示聲音拉長、補充說明或語意轉折；刪節號（……）表示語氣猶豫、話沒說完或列舉省略。',
+    speakingMission: '不看螢幕，在 30 秒內用誇張一點的聲音唸一次「嗚——我想回家（拉長）」和「這……這個好像太甜了（猶豫）」，讓爸媽聽出破折號和刪節號的語氣差別！',
+    parentCheckPoint: '孩子能說出「破折號＝聲音拉長／補充說明／轉折」與「刪節號＝猶豫／沒說完／省略」即過關。',
+    parentCheckKeywords: ['破折號＝拉長／補充／轉折', '刪節號＝猶豫／省略', '唸出語氣差別'],
+  },
+  {
     id: 'man-l12-polysemy-jiaoyang',
-    order: 20,
+    order: 22,
     subject: 'mandarin',
     subjectLabel: '國語',
     unitTag: 'L12 音樂會',
