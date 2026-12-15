@@ -146,7 +146,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSelectUnit,
   onSelectStage,
   atlasMasteredCount = 0,
-  atlasTotalCount = 7,
+  atlasTotalCount = 11,
   onOpenVisualAtlas,
   feynmanTaughtCount = 0,
   feynmanTotalCount = 20,

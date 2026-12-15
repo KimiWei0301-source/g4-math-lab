@@ -8,6 +8,9 @@ import type {
 } from './visualAtlasEngine';
 import { ScienceLightEnergySvg } from './illustrations/ScienceLightEnergySvg';
 import { ScienceCircuitCompareSvg } from './illustrations/ScienceCircuitCompareSvg';
+import { MathGeoNumberSvg } from './illustrations/MathGeoNumberSvg';
+import { MathOpsChartsSvg } from './illustrations/MathOpsChartsSvg';
+import { MandarinRadicalMicroscopeSvg } from './illustrations/MandarinRadicalMicroscopeSvg';
 
 export interface AtlasMapSvgProps {
   atlas: VisualAtlasSpec;
@@ -101,6 +104,46 @@ const THEME_SLOT_STYLE: Record<
     quizBadge: 'bg-cyan-700 text-white',
     bg: 'bg-[#f9f6ee]',
   },
+  violet: {
+    pin: '#6d28d9',
+    ring: '#a78bfa',
+    studyActive: 'bg-violet-700/95 text-white border-violet-950 ring-2 ring-violet-300 shadow-lg',
+    studyBadge: 'bg-violet-700 text-white',
+    quizTarget: 'bg-violet-50/95 border-violet-600 ring-2 ring-violet-300 text-violet-950 shadow-md',
+    quizFilled: 'bg-violet-50/95 border-violet-700 text-slate-950 shadow-[0_2px_0_#5b21b6]',
+    quizBadge: 'bg-violet-700 text-white',
+    bg: 'bg-violet-50/50',
+  },
+  orange: {
+    pin: '#c2410c',
+    ring: '#fb923c',
+    studyActive: 'bg-orange-700/95 text-white border-orange-950 ring-2 ring-orange-300 shadow-lg',
+    studyBadge: 'bg-orange-700 text-white',
+    quizTarget: 'bg-orange-50/95 border-orange-600 ring-2 ring-orange-300 text-orange-950 shadow-md',
+    quizFilled: 'bg-orange-50/95 border-orange-700 text-slate-950 shadow-[0_2px_0_#9a3412]',
+    quizBadge: 'bg-orange-700 text-white',
+    bg: 'bg-orange-50/50',
+  },
+  emerald: {
+    pin: '#047857',
+    ring: '#34d399',
+    studyActive: 'bg-emerald-700/95 text-white border-emerald-950 ring-2 ring-emerald-300 shadow-lg',
+    studyBadge: 'bg-emerald-700 text-white',
+    quizTarget: 'bg-emerald-50/95 border-emerald-600 ring-2 ring-emerald-300 text-emerald-950 shadow-md',
+    quizFilled: 'bg-emerald-50/95 border-emerald-700 text-slate-950 shadow-[0_2px_0_#065f46]',
+    quizBadge: 'bg-emerald-700 text-white',
+    bg: 'bg-[#faf6eb]',
+  },
+  blue: {
+    pin: '#1d4ed8',
+    ring: '#60a5fa',
+    studyActive: 'bg-blue-700/95 text-white border-blue-950 ring-2 ring-blue-300 shadow-lg',
+    studyBadge: 'bg-blue-700 text-white',
+    quizTarget: 'bg-blue-50/95 border-blue-600 ring-2 ring-blue-300 text-blue-950 shadow-md',
+    quizFilled: 'bg-blue-50/95 border-blue-700 text-slate-950 shadow-[0_2px_6px_rgba(29,78,216,0.32)]',
+    quizBadge: 'bg-blue-700 text-white',
+    bg: 'bg-[#f4f8fc]',
+  },
 };
 
 function getSlotWidthClass(atlas: VisualAtlasSpec): string {
@@ -162,7 +205,7 @@ export const AtlasMapSvg: React.FC<AtlasMapSvgProps> = ({
           />
         )}
 
-        {/* 自然 2 張精繪 SVG 與全 7 張共用雙層描邊引線＋發光脈衝錨點（嚴禁任何 <title>） */}
+        {/* 精繪動態 SVG（自然 2 張＋數學 2 張＋國語顯微鏡 1 張）與全 11 張共用雙層描邊引線＋發光脈衝錨點（嚴禁任何 <title>） */}
         <svg
           viewBox="0 0 800 450"
           role={hasIllustration ? undefined : 'img'}
@@ -175,6 +218,15 @@ export const AtlasMapSvg: React.FC<AtlasMapSvgProps> = ({
           )}
           {atlas.id === 'science-u4-circuit-compare' && (
             <ScienceCircuitCompareSvg isStudy={isStudy} isSolved={solved} />
+          )}
+          {atlas.id === 'math-geo-number' && (
+            <MathGeoNumberSvg isStudy={isStudy} isSolved={solved} />
+          )}
+          {atlas.id === 'math-ops-charts' && (
+            <MathOpsChartsSvg isStudy={isStudy} isSolved={solved} />
+          )}
+          {atlas.id === 'mandarin-radical-microscope' && (
+            <MandarinRadicalMicroscopeSvg isStudy={isStudy} isSolved={solved} />
           )}
 
           {/* 引線與空間錨點圖釘（加上柔和白底外描邊，確保在彩色繪本上清晰高對比） */}
