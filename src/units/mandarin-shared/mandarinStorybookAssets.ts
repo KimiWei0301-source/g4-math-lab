@@ -14,6 +14,8 @@ export const MANDARIN_STORYBOOK_ASSETS = {
   l10CoralReef: `${import.meta.env.BASE_URL}mandarin/mandarin-l10-coral-reef.jpg`,
   /** 第 11 課《美食島》｜黃昏星月下漂浮塑膠垃圾島與海鳥、海龜、小燈籠魚、翻車魚水彩插畫 */
   l11FoodIsland: `${import.meta.env.BASE_URL}mandarin/mandarin-l11-food-island.jpg`,
+  /** 第 12 課《寧靜的音樂會》｜陽光灑入寧靜深海，微笑章魚指揮珊瑚、海星、魚群、海豚與鯨魚共譜無聲音樂會的水彩插畫 */
+  l12QuietConcert: `${import.meta.env.BASE_URL}mandarin/mandarin-l12-quiet-concert.jpg`,
 } as const;
 
 export type MandarinStorybookAssetKey = keyof typeof MANDARIN_STORYBOOK_ASSETS;
@@ -63,6 +65,13 @@ export const MANDARIN_STORYBOOK_META: Record<MandarinStorybookAssetKey, Mandarin
     objectPositionClass: 'object-[50%_54%]',
     cardObjectPosition: 'object-[50%_55%]',
   },
+  l12QuietConcert: {
+    key: 'l12QuietConcert',
+    src: MANDARIN_STORYBOOK_ASSETS.l12QuietConcert,
+    alt: '光束穿透寧靜深海，微笑的小章魚與珊瑚、海星、魚群、螃蟹在海底舞台共舞，上方海豚與鯨魚自在悠游的水彩繪本插畫',
+    objectPositionClass: 'object-[50%_56%]',
+    cardObjectPosition: 'object-[50%_60%]',
+  },
 };
 
 export const MANDARIN_UNIT_STORYBOOK_KEY: Record<string, MandarinStorybookAssetKey> = {
@@ -71,4 +80,5 @@ export const MANDARIN_UNIT_STORYBOOK_KEY: Record<string, MandarinStorybookAssetK
   'mandarin-4a-l09': 'l09PrinceArrows',
   'mandarin-4a-l10': 'l10CoralReef',
   'mandarin-4a-l11': 'l11FoodIsland',
+  'mandarin-4a-l12': 'l12QuietConcert',
 };

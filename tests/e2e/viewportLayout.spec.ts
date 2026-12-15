@@ -140,7 +140,7 @@ async function setStepperOnPage(page: Page, prefix: string, targetWhole: number,
 }
 
 for (const vp of VIEWPORTS) {
-  test(`五科跨科學習大廳（數學 3+3＋自然雙單元＋社會雙單元＋英語雙單元＋國語 3×2 L7–L11）單屏零捲動、零溢出及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
+  test(`五科跨科學習大廳（數學 3+3＋自然雙單元＋社會雙單元＋英語雙單元＋國語 3×2 全滿編 L7–L12）單屏零捲動、零溢出及零 Tooltip 檢查：${vp.name} (${vp.width}x${vp.height})`, async ({
     page,
   }) => {
     test.setTimeout(120000);
@@ -149,7 +149,7 @@ for (const vp of VIEWPORTS) {
     // 1. 五科學習大廳：數學｜自然｜社會｜英語｜國語 頂部分頁單行零換行、零水平溢出檢查
     await page.goto('/');
     await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 85');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
     await expect(page.getByTestId('subject-tab-math')).toBeVisible();
     await expect(page.getByTestId('subject-tab-science')).toBeVisible();
     await expect(page.getByTestId('subject-tab-social')).toBeVisible();
@@ -224,7 +224,7 @@ for (const vp of VIEWPORTS) {
     await page.getByTestId('subject-tab-social').click();
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit03')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-social-4a-unit04')).toBeVisible();
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 85');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 五科大廳（社會雙單元分頁）`, true);
 
     // 英語雙單元分頁：左側 Unit 3《Be Honest》＋ 右側 Unit 4《Earthquake Drill》（無預告虛線槽）
@@ -1155,12 +1155,12 @@ for (const vp of VIEWPORTS) {
       }
     });
 
-    // 1. 首頁大廳入口按鈕可見（0 ∕ 7）且不破壞 0 ∕ 85 與單屏零捲動
+    // 1. 首頁大廳入口按鈕可見（0 ∕ 7）且不破壞 0 ∕ 90 與單屏零捲動
     await page.goto('/?r=atlashome#/');
     const entryBtn = page.getByTestId('btn-open-visual-atlas');
     await expect(entryBtn).toBeVisible();
     await expect(entryBtn).toContainText('已完成 0 ∕ 7');
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 85');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
     await page.waitForTimeout(100);
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 首頁大廳（含圖像記憶圖鑑入口）`, true);
     await page.screenshot({
@@ -1337,7 +1337,7 @@ for (const vp of VIEWPORTS) {
       });
     }
 
-    // 4. 確認大廳跨頁持久化更新為 7 ∕ 7 且全站徽章維持 0 ∕ 85
+    // 4. 確認大廳跨頁持久化更新為 7 ∕ 7 且全站徽章維持 0 ∕ 90
     await page.goto('/?r=atlashubdone#/atlas');
     await expect(page.getByTestId('atlas-hub-progress')).toContainText('已完成 7 ∕ 7');
   });
@@ -1388,7 +1388,7 @@ for (const vp of VIEWPORTS) {
     await expect(feynmanEntry).toBeVisible();
     await expect(atlasEntry).toBeVisible();
     await expect(feynmanEntry).toContainText('已教懂 0 ∕ 16');
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 85');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
 
     const bannerCheck = await page.evaluate(() => {
       const feynman = document.querySelector<HTMLElement>('[data-testid="btn-open-feynman-lab"]');
@@ -1559,18 +1559,18 @@ for (const vp of VIEWPORTS) {
       });
     }
 
-    // 4. 確認回首頁進度持久化為 4 ∕ 16，且全站徽章維持 0 ∕ 85
+    // 4. 確認回首頁進度持久化為 4 ∕ 16，且全站徽章維持 0 ∕ 90
     await page.goto('/?r=feynmanhomedone#/');
     await expect(page.getByTestId('home-feynman-progress')).toContainText('已教懂 4 ∕ 16');
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 85');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
   });
 }
 
 for (const vp of VIEWPORTS) {
-  test(`第 5 科「國語（翰林四上）」首頁 3×2 繪本卡片網格（L7–L11＋L12 預告）、L11 大廳與全 5 關（含 L7–L10 回歸）雙解析度驗收：${vp.name} (${vp.width}x${vp.height})`, async ({
+  test(`第 5 科「國語（翰林四上）」首頁 3×2 全 6 課滿編網格（L7–L12）、6 課大廳單行切換、L12 大廳與全 5 關（含 L7–L11 回歸）雙解析度驗收：${vp.name} (${vp.width}x${vp.height})`, async ({
     page,
   }) => {
-    test.setTimeout(240000);
+    test.setTimeout(300000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
     const assertNoRedCrossAndImageLoaded = async (label: string, imgSelector?: string) => {
@@ -1595,9 +1595,9 @@ for (const vp of VIEWPORTS) {
       );
     };
 
-    // 1. 首頁 5 科頁籤單行無換行無擠壓 ➔ 先量測數學 3×2 卡片高度作為對齊基準 ➔ 切換至「國語（翰林四上）」3×2 分頁
+    // 1. 首頁 5 科頁籤單行無換行無擠壓 ➔ 先量測數學 3×2 卡片高度作為對齊基準 ➔ 切換至「國語（翰林四上）」滿編 3×2 分頁
     await page.goto('/?r=mandarinhome#/');
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 85');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
 
     const tabsCheck = await page.evaluate(() => {
       const header = document.querySelector('header');
@@ -1640,21 +1640,18 @@ for (const vp of VIEWPORTS) {
     await expect(page.getByTestId('lobby-unit-card-mandarin-4a-l09')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-mandarin-4a-l10')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-mandarin-4a-l11')).toBeVisible();
-    await expect(page.getByTestId('mandarin-upcoming-card-l11')).toHaveCount(0);
-    await expect(page.getByTestId('mandarin-upcoming-card-l12')).toBeVisible();
-    await expect(page.getByTestId('mandarin-upcoming-card-l12')).toContainText(
-      'L12《寧靜的音樂會》籌備中'
-    );
+    await expect(page.getByTestId('lobby-unit-card-mandarin-4a-l12')).toBeVisible();
+    await expect(page.locator('[data-testid^="mandarin-upcoming-card-"]')).toHaveCount(0);
 
     const l7Box = await page.getByTestId('lobby-unit-card-mandarin-4a-l07').boundingBox();
     const l8Box = await page.getByTestId('lobby-unit-card-mandarin-4a-l08').boundingBox();
     const l9Box = await page.getByTestId('lobby-unit-card-mandarin-4a-l09').boundingBox();
     const l10Box = await page.getByTestId('lobby-unit-card-mandarin-4a-l10').boundingBox();
     const l11Box = await page.getByTestId('lobby-unit-card-mandarin-4a-l11').boundingBox();
-    const l12Box = await page.getByTestId('mandarin-upcoming-card-l12').boundingBox();
+    const l12Box = await page.getByTestId('lobby-unit-card-mandarin-4a-l12').boundingBox();
     expect(l7Box && l8Box && l9Box && l10Box && l11Box && l12Box).toBeTruthy();
 
-    // 3×2 網格：第 1 列 L7-L8-L9、第 2 列 L10-L11-L12 零重疊、等寬等高並與數學 3×2 對齊
+    // 3×2 全滿編網格：第 1 列 L7-L8-L9、第 2 列 L10-L11-L12 零重疊、等寬等高並與數學 3×2 對齊
     expect(l7Box!.x + l7Box!.width, `${vp.name}: L7 與 L8 不可水平重疊`).toBeLessThanOrEqual(
       l8Box!.x + 1
     );
@@ -1664,7 +1661,7 @@ for (const vp of VIEWPORTS) {
     expect(l10Box!.x + l10Box!.width, `${vp.name}: L10 與 L11 不可水平重疊`).toBeLessThanOrEqual(
       l11Box!.x + 1
     );
-    expect(l11Box!.x + l11Box!.width, `${vp.name}: L11 與 L12 預告槽不可水平重疊`).toBeLessThanOrEqual(
+    expect(l11Box!.x + l11Box!.width, `${vp.name}: L11 與 L12 不可水平重疊`).toBeLessThanOrEqual(
       l12Box!.x + 1
     );
     expect(l7Box!.y + l7Box!.height, `${vp.name}: 第 1 列與第 2 列不可垂直重疊`).toBeLessThanOrEqual(
@@ -1673,27 +1670,28 @@ for (const vp of VIEWPORTS) {
     for (const box of [l7Box!, l8Box!, l9Box!, l10Box!, l11Box!, l12Box!]) {
       expect(
         Math.abs(box.width - l7Box!.width),
-        `${vp.name}: 國語 3×2 六格寬度須對稱相等`
+        `${vp.name}: 國語 3×2 全滿編六格寬度須對稱相等`
       ).toBeLessThanOrEqual(3);
       expect(
         Math.abs(box.height - l7Box!.height),
-        `${vp.name}: 國語 3×2 六格高度須對稱相等`
+        `${vp.name}: 國語 3×2 全滿編六格高度須對稱相等`
       ).toBeLessThanOrEqual(3);
     }
     expect(
-      Math.abs(l11Box!.height - mathRefBox!.height),
+      Math.abs(l12Box!.height - mathRefBox!.height),
       `${vp.name}: 國語 3×2 卡片高度應對齊數學 3×2 卡片高度`
     ).toBeLessThanOrEqual(4);
 
-    // 確認單行短描述零水平溢出裁切、底部徽章按鈕零裁切
-    const cardClipCheck = await page.evaluate(() => {
-      const ids = [
-        'mandarin-4a-l07',
-        'mandarin-4a-l08',
-        'mandarin-4a-l09',
-        'mandarin-4a-l10',
-        'mandarin-4a-l11',
-      ];
+    // 確認 L7～L12 全 6 卡單行短描述零水平溢出裁切、底部徽章按鈕零裁切
+    const allMandarinIds = [
+      'mandarin-4a-l07',
+      'mandarin-4a-l08',
+      'mandarin-4a-l09',
+      'mandarin-4a-l10',
+      'mandarin-4a-l11',
+      'mandarin-4a-l12',
+    ];
+    const cardClipCheck = await page.evaluate((ids) => {
       const issues: string[] = [];
       for (const id of ids) {
         const card = document.querySelector<HTMLElement>(`[data-testid="lobby-unit-card-${id}"]`);
@@ -1710,28 +1708,22 @@ for (const vp of VIEWPORTS) {
         }
       }
       return issues;
-    });
-    expect(cardClipCheck, `${vp.name} 國語 3×2 卡片短描述與底部按鈕絕不可溢出或裁切`).toEqual([]);
+    }, allMandarinIds);
+    expect(cardClipCheck, `${vp.name} 國語 3×2 全 6 卡短描述與底部按鈕絕不可溢出或裁切`).toEqual([]);
 
     await page.waitForTimeout(120);
-    for (const id of [
-      'mandarin-4a-l07',
-      'mandarin-4a-l08',
-      'mandarin-4a-l09',
-      'mandarin-4a-l10',
-      'mandarin-4a-l11',
-    ]) {
+    for (const id of allMandarinIds) {
       await assertNoRedCrossAndImageLoaded(
         `${vp.name} 首頁國語 3×2 ${id}`,
         `[data-testid="lobby-cover-img-${id}"] img`
       );
     }
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 首頁國語 3×2 卡片網格`, true);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 首頁國語 3×2 全滿編卡片網格`, true);
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-lobby.png`),
     });
 
-    // 2. 進入 L7 ➔ 同科快速切換 L8 ➔ L9 ➔ L10 ➔ L11 大廳，驗證頂部 5 課快速切換列單行零溢出與 L11 繪本載入
+    // 2. 進入 L7 ➔ 同科快速切換 L8 ➔ L9 ➔ L10 ➔ L11 ➔ L12 大廳，驗證頂部 6 課快速切換短標單行零溢出與 L12 繪本載入
     await page.getByTestId('lobby-unit-card-mandarin-4a-l07').click();
     await expect(page.getByTestId('md-l07-hub-root')).toBeVisible();
     await page.locator('#btn-unit-switch-mandarin-4a-l08').click();
@@ -1742,7 +1734,9 @@ for (const vp of VIEWPORTS) {
     await expect(page.getByTestId('md-l10-hub-root')).toBeVisible();
     await page.locator('#btn-unit-switch-mandarin-4a-l11').click();
     await expect(page.getByTestId('md-l11-hub-root')).toBeVisible();
-    await expect(page.getByTestId('md-l11-badge-slot-stage-5')).toBeVisible();
+    await page.locator('#btn-unit-switch-mandarin-4a-l12').click();
+    await expect(page.getByTestId('md-l12-hub-root')).toBeVisible();
+    await expect(page.getByTestId('md-l12-badge-slot-stage-5')).toBeVisible();
 
     const hubHeaderCheck = await page.evaluate(() => {
       const header = document.querySelector('header');
@@ -1756,7 +1750,7 @@ for (const vp of VIEWPORTS) {
       const pr = parentBtn.getBoundingClientRect();
       return {
         ok:
-          pills.length === 5 &&
+          pills.length === 6 &&
           singleRow &&
           header.scrollWidth <= header.clientWidth + 1 &&
           nr.right <= pr.left + 1,
@@ -1765,89 +1759,84 @@ for (const vp of VIEWPORTS) {
     });
     expect(
       hubHeaderCheck.ok,
-      `${vp.name}: 國語 5 課大廳頂部快速切換短標必須單行零溢出: ${hubHeaderCheck.detail}`
+      `${vp.name}: 國語 6 課大廳頂部快速切換短標必須單行零溢出: ${hubHeaderCheck.detail}`
     ).toBe(true);
 
     await page.waitForTimeout(120);
     await assertNoRedCrossAndImageLoaded(
-      `${vp.name} L11 美食島真相探勘艦大廳`,
-      '[data-testid="md-l11-hub-hero-art"] img'
+      `${vp.name} L12 深海寧靜音樂廳大廳`,
+      '[data-testid="md-l12-hub-hero-art"] img'
     );
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L11 美食島真相探勘艦大廳`, true);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L12 深海寧靜音樂廳大廳`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l11-hub.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l12-hub.png`),
     });
 
-    // 3. L11 第 1 關｜「刀／刁」辨字探測站（點擊選項並送出確認溫和回饋與單屏零捲動）
-    await page.goto('/#/unit/mandarin-4a-l11/stage/stage-1');
+    // 3. L12 第 1 關｜「夂／夊」辨字音符站
+    await page.goto('/#/unit/mandarin-4a-l12/stage/stage-1');
     await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
-    await expect(page.getByTestId('md-l11-s1-root')).toBeVisible();
-    await page.getByTestId('md-l11-s1-opt-0').click();
-    await page.getByTestId('md-l11-s1-submit').click();
+    await expect(page.getByTestId('md-l12-s1-root')).toBeVisible();
+    await page.getByTestId('md-l12-s1-opt-0').click();
+    await page.getByTestId('md-l12-s1-submit').click();
     await expect(page.getByTestId('engineer-feedback-bar')).toBeVisible();
     await page.waitForTimeout(80);
-    await assertNoRedCrossAndImageLoaded(`${vp.name} L11 第 1 關`);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L11 第 1 關`, true);
+    await assertNoRedCrossAndImageLoaded(`${vp.name} L12 第 1 關`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L12 第 1 關`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l11-stage1.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l12-stage1.png`),
     });
 
-    // 4. L11 第 2 關｜破折號＆短語拼裝台
-    await page.goto('/#/unit/mandarin-4a-l11/stage/stage-2');
+    // 4. L12 第 2 關｜「教養」多義詞語彙館
+    await page.goto('/#/unit/mandarin-4a-l12/stage/stage-2');
     await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
-    await expect(page.getByTestId('md-l11-s2-root')).toBeVisible();
-    await page.getByTestId('md-l11-s2-opt-0').click();
+    await expect(page.getByTestId('md-l12-s2-root')).toBeVisible();
+    await page.getByTestId('md-l12-s2-opt-0').click();
     await page.waitForTimeout(80);
-    await assertNoRedCrossAndImageLoaded(`${vp.name} L11 第 2 關`);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L11 第 2 關`, true);
+    await assertNoRedCrossAndImageLoaded(`${vp.name} L12 第 2 關`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L12 第 2 關`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l11-stage2.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l12-stage2.png`),
     });
 
-    // 5. L11 第 3 關｜美食島真相透視鏡（驗證動物視角 ⇄ 啟動透視掃描 SVG 切換）
-    await page.goto('/#/unit/mandarin-4a-l11/stage/stage-3');
+    // 5. L12 第 3 關｜深海詩歌意象共鳴台（驗證互動 SVG 舞台光暈切換）
+    await page.goto('/#/unit/mandarin-4a-l12/stage/stage-3');
     await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
-    await expect(page.getByTestId('md-l11-s3-xray-svg')).toBeVisible();
+    await expect(page.getByTestId('md-l12-s3-stage-svg')).toBeVisible();
+    await expect(page.getByTestId('md-l12-s3-root')).toHaveAttribute('data-resonance-mode', 'calm');
+    await page.getByTestId('md-l12-s3-glow-bright').click();
+    await expect(page.getByTestId('md-l12-s3-root')).toHaveAttribute('data-resonance-mode', 'bright');
     await page.waitForTimeout(80);
-    await assertNoRedCrossAndImageLoaded(`${vp.name} L11 第 3 關動物視角`);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L11 第 3 關動物視角`, true);
+    await assertNoRedCrossAndImageLoaded(`${vp.name} L12 第 3 關深海詩歌意象舞台`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L12 第 3 關深海詩歌意象舞台`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l11-stage3-animal.png`),
-    });
-    await page.getByTestId('md-l11-s3-lens-xray').click();
-    await expect(page.getByTestId('md-l11-s3-xray-svg')).toHaveAttribute('data-mode', 'scanning');
-    await page.waitForTimeout(80);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L11 第 3 關透視掃描`, true);
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l11-stage3-xray.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l12-stage3.png`),
     });
 
-    // 6. L11 第 4 關｜先喜後憂故事波浪線（驗證互動 SVG 海浪結構圖與節點高亮）
-    await page.goto('/#/unit/mandarin-4a-l11/stage/stage-4');
+    // 6. L12 第 4 關｜海洋三課主旨整合台（驗證第肆單元 L10/L11/L12 對照儀表板）
+    await page.goto('/#/unit/mandarin-4a-l12/stage/stage-4');
     await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
-    await expect(page.getByTestId('md-l11-s4-wave-svg')).toBeVisible();
-    await page.getByTestId('md-l11-s4-node-drop').click();
-    await expect(page.getByTestId('md-l11-s4-wave-svg')).toHaveAttribute('data-active-node', 'drop');
+    await expect(page.getByTestId('md-l12-s4-dashboard')).toBeVisible();
+    await page.getByTestId('md-l12-s4-lesson-l12').click();
     await page.waitForTimeout(80);
-    await assertNoRedCrossAndImageLoaded(`${vp.name} L11 第 4 關海浪波浪線`);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L11 第 4 關海浪波浪線`, true);
+    await assertNoRedCrossAndImageLoaded(`${vp.name} L12 第 4 關海洋三課主旨整合台`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L12 第 4 關海洋三課主旨整合台`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l11-stage4.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l12-stage4.png`),
     });
 
-    // 7. L11 第 5 關｜守護蔚藍邏輯挑戰室（動態 5 選 3：減塑因果骨牌／中性標籤海域矛盾法庭）
-    await page.goto('/#/unit/mandarin-4a-l11/stage/stage-5');
+    // 7. L12 第 5 關｜深海嘉賓邏輯挑戰室（動態 5 選 3：深海因果骨牌／中性標籤深海矛盾法庭）
+    await page.goto('/#/unit/mandarin-4a-l12/stage/stage-5');
     await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
-    await expect(page.getByTestId('md-l11-s5-root')).toBeVisible();
+    await expect(page.getByTestId('md-l12-s5-root')).toBeVisible();
     await page.waitForTimeout(80);
-    await assertNoRedCrossAndImageLoaded(`${vp.name} L11 第 5 關邏輯挑戰室`);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L11 第 5 關邏輯挑戰室`, true);
+    await assertNoRedCrossAndImageLoaded(`${vp.name} L12 第 5 關邏輯挑戰室`);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} L12 第 5 關邏輯挑戰室`, true);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l11-stage5.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mandarin-l12-stage5.png`),
     });
 
-    // 8. L7、L8、L9、L10 全 5 關快速回歸（維持既有保護）
-    for (const prefix of ['l07', 'l08', 'l09', 'l10'] as const) {
+    // 8. L7、L8、L9、L10、L11 全 5 關快速回歸（維持既有 5 課完整保護）
+    for (const prefix of ['l07', 'l08', 'l09', 'l10', 'l11'] as const) {
       for (let st = 1; st <= 5; st++) {
         await page.goto(`/#/unit/mandarin-4a-${prefix}/stage/stage-${st}`);
         await page.getByRole('button', { name: '我讀懂任務了，出發！' }).click();
@@ -1861,6 +1850,7 @@ for (const vp of VIEWPORTS) {
     }
   });
 }
+
 
 
 
