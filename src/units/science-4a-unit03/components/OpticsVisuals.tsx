@@ -1245,6 +1245,17 @@ export const EnergySourceSvg: React.FC<EnergySourceSvgProps> = ({
           <path d="M 24 14 A 11 11 0 0 1 32 11" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
         </g>
       )}
+
+      {key === 'diesel' && (
+        <g>
+          <rect x="0" y="42" width="64" height="10" fill="#57534e" />
+          <rect x="16" y="13" width="24" height="29" rx="4" fill="#b45309" stroke="#78350f" strokeWidth="1.6" />
+          <rect x="21" y="8" width="10" height="5" rx="1.5" fill="#475569" />
+          <path d="M 40 19 H 47 V 34 A 3 3 0 0 0 53 34 V 15 L 48 11" fill="none" stroke="#334155" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="20" y="21" width="16" height="11" rx="2" fill="#fef3c7" stroke="#92400e" strokeWidth="1.1" />
+          <path d="M 28 23 Q 31.5 27.5 28 30 Q 24.5 27.5 28 23 Z" fill="#d97706" />
+        </g>
+      )}
     </svg>
   );
 };

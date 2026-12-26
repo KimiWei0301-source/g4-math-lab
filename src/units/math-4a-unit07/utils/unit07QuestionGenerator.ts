@@ -3,6 +3,7 @@ import {
   type ContradictionCourtQuestion,
   type Stage5PoolOptions,
 } from '../../../components/thinking';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 import {
   generateUnit07ContradictionCourt,
   generateUnit07QuestionAsker,
@@ -41,20 +42,48 @@ function shuffle<T>(items: readonly T[], rng: Unit07RngFn): T[] {
 }
 
 function pickDistinct<T>(
-  generator: () => T,
+  deckKey: string,
+  generator: (r: Unit07RngFn) => T,
   signatureOf: (item: T) => string,
   avoidSignatures: Set<string>,
-  maxAttempts: number = 40
+  rng: Unit07RngFn,
+  maxAttempts: number = 32
 ): T {
-  let candidate = generator();
-  for (let i = 0; i < maxAttempts; i++) {
-    if (!avoidSignatures.has(signatureOf(candidate))) {
-      return candidate;
-    }
-    candidate = generator();
-  }
-  return candidate;
+  const [picked] = generateFreshProcedural<T>({
+    deckKey,
+    count: 1,
+    generator: (r) => generator(r),
+    getSignature: signatureOf,
+    prevSignatures: avoidSignatures,
+    maxAttemptsPerItem: maxAttempts,
+    rng,
+  });
+  return picked;
 }
+
+const U7_S1_PURE_STORIES: readonly { id: string; build: (display: string) => string }[] = [
+  { id: 'f1', build: (d) => `F1 計時晶片需要設定為 ${d} 秒！請點亮對應的 1 整塊、0.1 能量條與 0.01 微晶格！` },
+  { id: 'baseball', build: (d) => `棒球場紅外線測速儀記錄球差為 ${d} 秒，請點亮對應的位值晶片！` },
+  { id: 'starfox', build: (d) => `星狐訓練營的反應雷達目標是 ${d} 秒，請親手組裝出正確晶片！` },
+  { id: 'baking', build: (d) => `烘焙電子秤顯示香料重量為 ${d} 公斤，請用位值方塊排出這個二位小數！` },
+  { id: 'market', build: (d) => `採買紀錄單上的精密重量標記為 ${d} 公斤，請點亮對應的 1、0.1 與 0.01 晶片！` },
+];
+
+const U7_S1_ZERO_TENTHS_STORIES: readonly { id: string; build: (display: string) => string }[] = [
+  { id: 'f1', build: (d) => `這段賽道計時基準是 ${d} 秒！請注意看每個位值，親手點亮正確的晶片組！` },
+  { id: 'baseball', build: (d) => `本壘衝刺碼表顯示 ${d} 秒，注意十分位數字，組裝出對應的晶片！` },
+  { id: 'starfox', build: (d) => `星狐飛行器懸停測試時間為 ${d} 秒，請點亮正確的整塊與微晶格！` },
+  { id: 'baking', build: (d) => `烘焙師秤出奶油重 ${d} 公斤，請看清每個位值並點亮對應晶片！` },
+  { id: 'market', build: (d) => `市集採買的水果籃重 ${d} 公斤，請點亮對應的 1、0.1 與 0.01 方塊！` },
+];
+
+const U7_S1_GENERAL_STORIES: readonly { id: string; build: (display: string) => string }[] = [
+  { id: 'f1', build: (d) => `請組裝出 ${d} 秒的賽道感應晶片（滿 10 格會自動進位成上一層喔）！` },
+  { id: 'baseball', build: (d) => `棒球投手牽制動作耗時 ${d} 秒，請點亮對應的位值晶片組！` },
+  { id: 'starfox', build: (d) => `星狐營地衝刺賽紀錄為 ${d} 秒，請依位值組出這組計時晶片！` },
+  { id: 'baking', build: (d) => `烘焙坊發酵麵團重 ${d} 公斤，請點亮正確的 1、0.1 與 0.01 積木！` },
+  { id: 'market', build: (d) => `日常採買的米袋標示 ${d} 公斤，請用位值晶片組出這個小數！` },
+];
 
 /* ============================================================================
  * 關卡 1：計時晶片組裝台（每輪 3 題：純二位小數 0.0X、帶個位 0 佔位 A.0B、一般二位小數）
@@ -83,9 +112,17 @@ export function generateUnit07Stage1Round(
 ): Stage1ChipQuestion[] {
   const used = new Set(avoidSignatures);
 
+  const [pureStory] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage1:pure-story',
+    pool: U7_S1_PURE_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const qPure = pickDistinct<Stage1ChipQuestion>(
-    () => {
-      const h = randInt(2, 9, rng);
+    'math-4a-unit07:stage1:pure',
+    (r) => {
+      const h = randInt(2, 9, r);
       const centis = toCentis(0, 0, h);
       const display = formatCentis(centis, { fixedTwo: true });
       return {
@@ -94,18 +131,27 @@ export function generateUnit07Stage1Round(
         kind: 'pure_hundredths',
         targetCentis: centis,
         targetDisplay: display,
-        promptText: `計時晶片需要設定為 ${display} 秒！請點亮對應的 1 整塊、0.1 能量條與 0.01 微晶格！`,
+        promptText: pureStory.build(display),
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(qPure.signature);
 
+  const [ztStory] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage1:zt-story',
+    pool: U7_S1_ZERO_TENTHS_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const qZeroTenths = pickDistinct<Stage1ChipQuestion>(
-    () => {
-      const ones = randInt(1, 3, rng);
-      const h = randInt(1, 9, rng);
+    'math-4a-unit07:stage1:zero-tenths',
+    (r) => {
+      const ones = randInt(1, 3, r);
+      const h = randInt(1, 9, r);
       const centis = toCentis(ones, 0, h);
       const display = formatCentis(centis, { fixedTwo: true });
       return {
@@ -114,19 +160,28 @@ export function generateUnit07Stage1Round(
         kind: 'zero_tenths_with_ones',
         targetCentis: centis,
         targetDisplay: display,
-        promptText: `這段計時基準是 ${display} 秒！請注意看每個位值，親手點亮正確的晶片組！`,
+        promptText: ztStory.build(display),
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(qZeroTenths.signature);
 
+  const [genStory] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage1:gen-story',
+    pool: U7_S1_GENERAL_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const qGeneral = pickDistinct<Stage1ChipQuestion>(
-    () => {
-      const ones = randInt(1, 3, rng);
-      const t = randInt(1, 8, rng);
-      const h = randInt(1, 9, rng);
+    'math-4a-unit07:stage1:general',
+    (r) => {
+      const ones = randInt(1, 3, r);
+      const t = randInt(1, 8, r);
+      const h = randInt(1, 9, r);
       const centis = toCentis(ones, t, h);
       const display = formatCentis(centis, { fixedTwo: true });
       return {
@@ -135,11 +190,12 @@ export function generateUnit07Stage1Round(
         kind: 'general_two_dp',
         targetCentis: centis,
         targetDisplay: display,
-        promptText: `請組裝出 ${display} 秒的賽道感應晶片（滿 10 格會自動進位成上一層喔）！`,
+        promptText: genStory.build(display),
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
 
   return shuffle([qPure, qZeroTenths, qGeneral], rng).map((q, idx) => ({
@@ -227,17 +283,52 @@ export interface Stage2TapeEvaluation {
   hint?: string;
 }
 
+const U7_S2_CM_M_STORIES: readonly { id: string; partName: string; build: (cm: number) => string }[] = [
+  { id: 'f1', partName: '碳纖尾翼寬度', build: (c) => `整備單寫著碳纖尾翼寬度是 ${c} 公分，換算成「公尺」該填多少呢？` },
+  { id: 'baseball', partName: '棒球場打擊區寬度', build: (c) => `球場整備單寫著打擊區標線長 ${c} 公分，換算成「公尺」是多少？` },
+  { id: 'starfox', partName: '星狐機翼天線', build: (c) => `星狐訓練營的機翼天線長 ${c} 公分，換算成「公尺」該填多少？` },
+  { id: 'baking', partName: '長條烘焙烤盤台', build: (c) => `烘焙坊長條工作台寬 ${c} 公分，寫成「公尺」的小數是多少？` },
+  { id: 'market', partName: '緞帶包裝長度', build: (c) => `採買禮盒需要剪下 ${c} 公分的緞帶，換算成「公尺」是多少？` },
+];
+
+const U7_S2_M_CM_STORIES: readonly { id: string; partName: string; build: (m: string) => string }[] = [
+  { id: 'f1', partName: '前鼻翼總寬', build: (m) => `賽車前鼻翼規格是 ${m} 公尺，換算成「公分」是多少公分？` },
+  { id: 'baseball', partName: '牛棚投球墊長', build: (m) => `棒球場牛棚投球墊長 ${m} 公尺，換算成「公分」是多少公分？` },
+  { id: 'starfox', partName: '星狐跳遠起跳線', build: (m) => `星狐訓練營跳遠起跳線寬 ${m} 公尺，換算成「公分」是多少？` },
+  { id: 'baking', partName: '桿麵長桌長度', build: (m) => `烘焙坊桿麵長桌長度是 ${m} 公尺，換算成「公分」是多少？` },
+  { id: 'market', partName: '彩帶佈置長度', build: (m) => `文具店買的彩帶長 ${m} 公尺，換算成「公分」是多少公分？` },
+];
+
+const U7_S2_COMP_STORIES: readonly {
+  id: string;
+  partName: string;
+  build: (m: number, cm: number) => string;
+}[] = [
+  { id: 'f1', partName: '底板擾流條長度', build: (m, c) => `技師量出底板擾流條長 ${m} 公尺 ${c} 公分，寫成「公尺」的小數是多少？` },
+  { id: 'baseball', partName: '界外區護墊長', build: (m, c) => `棒球場界外護墊長 ${m} 公尺 ${c} 公分，寫成「公尺」的小數是多少？` },
+  { id: 'starfox', partName: '星狐平衡木長', build: (m, c) => `星狐營地平衡木量出 ${m} 公尺 ${c} 公分，寫成「公尺」是多少？` },
+  { id: 'baking', partName: '麵包陳列架寬', build: (m, c) => `烘焙坊麵包陳列架寬 ${m} 公尺 ${c} 公分，寫成「公尺」是多少？` },
+  { id: 'market', partName: '書桌布套長度', build: (m, c) => `家裡採買的桌布長 ${m} 公尺 ${c} 公分，寫成「公尺」的小數是多少？` },
+];
+
 export function generateUnit07Stage2Round(
   rng: Unit07RngFn = Math.random,
   avoidSignatures: Set<string> = new Set()
 ): Stage2TapeQuestion[] {
   const used = new Set(avoidSignatures);
 
-  // 1. 0 佔位 cm -> m（例如 108 公分 = 1.08 公尺、205 公分 = 2.05 公尺）
+  const [s1] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage2:cm-m-story',
+    pool: U7_S2_CM_M_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const qCmToM = pickDistinct<Stage2TapeQuestion>(
-    () => {
-      const meters = randInt(1, 3, rng);
-      const remCm = randInt(2, 9, rng);
+    'math-4a-unit07:stage2:cm-m',
+    (r) => {
+      const meters = randInt(1, 3, r);
+      const remCm = randInt(2, 9, r);
       const totalCm = meters * 100 + remCm;
       return {
         id: 'u7-s2-cm-m',
@@ -246,20 +337,28 @@ export function generateUnit07Stage2Round(
         givenText: `${totalCm} 公分`,
         answerUnit: 'm',
         targetCentis: totalCm,
-        partName: '碳纖尾翼寬度',
-        promptText: `整備單寫著碳纖尾翼寬度是 ${totalCm} 公分，換算成「公尺」該填多少呢？`,
+        partName: s1.partName,
+        promptText: s1.build(totalCm),
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(qCmToM.signature);
 
-  // 2. 一位小數 m -> cm（例如 1.5 公尺 = 150 公分）
+  const [s2] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage2:m-cm-story',
+    pool: U7_S2_M_CM_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const qOneDpToCm = pickDistinct<Stage2TapeQuestion>(
-    () => {
-      const meters = randInt(1, 3, rng);
-      const tenths = randInt(1, 9, rng);
+    'math-4a-unit07:stage2:m-cm',
+    (r) => {
+      const meters = randInt(1, 3, r);
+      const tenths = randInt(1, 9, r);
       const centis = toCentis(meters, tenths, 0);
       const givenM = formatOneDecimalCentis(centis);
       return {
@@ -269,21 +368,29 @@ export function generateUnit07Stage2Round(
         givenText: `${givenM} 公尺`,
         answerUnit: 'cm',
         targetCentis: centis,
-        partName: '前鼻翼總寬',
-        promptText: `賽車前鼻翼規格是 ${givenM} 公尺，換算成「公分」是多少公分？`,
+        partName: s2.partName,
+        promptText: s2.build(givenM),
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(qOneDpToCm.signature);
 
-  // 3. 複名數轉小數（優先涵蓋個位公分 0 佔位與兩位公分）
+  const [s3] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage2:comp-story',
+    pool: U7_S2_COMP_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const qCompound = pickDistinct<Stage2TapeQuestion>(
-    () => {
-      const meters = randInt(1, 3, rng);
-      const useSingleDigitCm = rng() < 0.65;
-      const remCm = useSingleDigitCm ? randInt(2, 9, rng) : randInt(12, 95, rng);
+    'math-4a-unit07:stage2:compound',
+    (r) => {
+      const meters = randInt(1, 3, r);
+      const useSingleDigitCm = r() < 0.65;
+      const remCm = useSingleDigitCm ? randInt(2, 9, r) : randInt(12, 95, r);
       const totalCm = meters * 100 + remCm;
       const comp = cmToCompoundMeters(totalCm);
       return {
@@ -293,12 +400,13 @@ export function generateUnit07Stage2Round(
         givenText: `${comp.meters} 公尺 ${comp.cm} 公分`,
         answerUnit: 'm',
         targetCentis: totalCm,
-        partName: '底板擾流條長度',
-        promptText: `技師量出底板擾流條長 ${comp.meters} 公尺 ${comp.cm} 公分，寫成「公尺」的小數是多少？`,
+        partName: s3.partName,
+        promptText: s3.build(comp.meters, comp.cm),
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
 
   return shuffle([qCmToM, qOneDpToCm, qCompound], rng).map((q, idx) => ({
@@ -402,11 +510,15 @@ export interface Stage3CompareQuestion {
   rightCarName: string;
 }
 
-const COMPARE_CAR_PAIRS: readonly [string, string][] = [
-  ['極光 07 號', '銀箭 14 號'],
-  ['閃電 22 號', '藍鯊 31 號'],
-  ['彗星 08 號', '疾風 19 號'],
-  ['獵鷹 11 號', '星塵 27 號'],
+const COMPARE_CAR_PAIRS: readonly { id: string; pair: [string, string] }[] = [
+  { id: 'pair-1', pair: ['極光 07 號', '銀箭 14 號'] },
+  { id: 'pair-2', pair: ['閃電 22 號', '藍鯊 31 號'] },
+  { id: 'pair-3', pair: ['彗星 08 號', '疾風 19 號'] },
+  { id: 'pair-4', pair: ['獵鷹 11 號', '星塵 27 號'] },
+  { id: 'pair-5', pair: ['星狐 01 號', '赤翼 09 號'] },
+  { id: 'pair-6', pair: ['猛虎 16 號', '飛龍 25 號'] },
+  { id: 'pair-7', pair: ['雷霆 05 號', '青鳥 18 號'] },
+  { id: 'pair-8', pair: ['流星 03 號', '白鯨 42 號'] },
 ];
 
 export function generateUnit07Stage3Round(
@@ -414,18 +526,25 @@ export function generateUnit07Stage3Round(
   avoidSignatures: Set<string> = new Set()
 ): Stage3CompareQuestion[] {
   const used = new Set(avoidSignatures);
-  const carPairs = shuffle(COMPARE_CAR_PAIRS, rng);
+  const carPairs = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage3:car-pairs',
+    pool: COMPARE_CAR_PAIRS,
+    getId: (p) => p.id,
+    count: 4,
+    rng,
+  }).map((p) => p.pair);
 
   // 1. 位數不同且一位小數大（如 1.2 vs 1.18）
   const qOneLarger = pickDistinct<Stage3CompareQuestion>(
-    () => {
-      const whole = randInt(1, 3, rng);
-      const oneT = randInt(2, 9, rng);
+    'math-4a-unit07:stage3:one-larger',
+    (r) => {
+      const whole = randInt(1, 3, r);
+      const oneT = randInt(2, 9, r);
       const twoT = oneT - 1;
-      const twoH = randInt(2, 9, rng);
+      const twoH = randInt(2, 9, r);
       const oneC = toCentis(whole, oneT, 0);
       const twoC = toCentis(whole, twoT, twoH);
-      const flip = rng() < 0.5;
+      const flip = r() < 0.5;
       const leftCentis = flip ? twoC : oneC;
       const rightCentis = flip ? oneC : twoC;
       const leftText = flip
@@ -449,19 +568,21 @@ export function generateUnit07Stage3Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(qOneLarger.signature);
 
   // 2. 位數不同且二位小數大（如 1.3 vs 1.35）
   const qTwoLarger = pickDistinct<Stage3CompareQuestion>(
-    () => {
-      const whole = randInt(1, 3, rng);
-      const tenths = randInt(1, 8, rng);
-      const twoH = randInt(2, 9, rng);
+    'math-4a-unit07:stage3:two-larger',
+    (r) => {
+      const whole = randInt(1, 3, r);
+      const tenths = randInt(1, 8, r);
+      const twoH = randInt(2, 9, r);
       const oneC = toCentis(whole, tenths, 0);
       const twoC = toCentis(whole, tenths, twoH);
-      const flip = rng() < 0.5;
+      const flip = r() < 0.5;
       const leftCentis = flip ? twoC : oneC;
       const rightCentis = flip ? oneC : twoC;
       const leftText = flip
@@ -485,17 +606,19 @@ export function generateUnit07Stage3Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(qTwoLarger.signature);
 
   // 3. 末尾補 0 相等（如 2.5 vs 2.50）
   const qTrailingEqual = pickDistinct<Stage3CompareQuestion>(
-    () => {
-      const whole = randInt(1, 3, rng);
-      const tenths = randInt(1, 9, rng);
+    'math-4a-unit07:stage3:trailing-eq',
+    (r) => {
+      const whole = randInt(1, 3, r);
+      const tenths = randInt(1, 9, r);
       const centis = toCentis(whole, tenths, 0);
-      const flip = rng() < 0.5;
+      const flip = r() < 0.5;
       const leftText = flip
         ? formatCentis(centis, { fixedTwo: true })
         : formatOneDecimalCentis(centis);
@@ -516,18 +639,20 @@ export function generateUnit07Stage3Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(qTrailingEqual.signature);
 
   // 4. 百分位 0 佔位（如 1.09 vs 1.9）
   const qZeroContrast = pickDistinct<Stage3CompareQuestion>(
-    () => {
-      const whole = randInt(1, 3, rng);
-      const digit = randInt(3, 9, rng);
+    'math-4a-unit07:stage3:zero-contrast',
+    (r) => {
+      const whole = randInt(1, 3, r);
+      const digit = randInt(3, 9, r);
       const smallC = toCentis(whole, 0, digit);
       const bigC = toCentis(whole, digit, 0);
-      const flip = rng() < 0.5;
+      const flip = r() < 0.5;
       const leftCentis = flip ? bigC : smallC;
       const rightCentis = flip ? smallC : bigC;
       const leftText = flip
@@ -551,7 +676,8 @@ export function generateUnit07Stage3Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
 
   return shuffle([qOneLarger, qTwoLarger, qTrailingEqual, qZeroContrast], rng).map((q, idx) => ({
@@ -594,25 +720,55 @@ export interface Stage4VerticalQuestion {
   storyText: string;
 }
 
+const U7_S4_ADD_STORIES: readonly { id: string; build: (a: string, b: string) => string }[] = [
+  { id: 'f1', build: (a, b) => `換胎耗時 ${a} 秒，調整前翼再加 ${b} 秒，總進站時間是幾秒？` },
+  { id: 'baseball', build: (a, b) => `跑壘員衝向一壘花 ${a} 秒，再盜上二壘花 ${b} 秒，兩段合計幾秒？` },
+  { id: 'starfox', build: (a, b) => `星狐營地先搬 ${a} 公斤裝備，再加 ${b} 公斤補給，總重幾公斤？` },
+  { id: 'baking', build: (a, b) => `烘焙坊先倒入 ${a} 公斤麵粉，再加 ${b} 公斤糖粉，一共幾公斤？` },
+  { id: 'market', build: (a, b) => `市集採買蘋果 ${a} 公斤與橘子 ${b} 公斤，提袋總重幾公斤？` },
+];
+
+const U7_S4_WSUB_STORIES: readonly { id: string; build: (a: string, b: string) => string }[] = [
+  { id: 'f1', build: (a, b) => `目標標準進站時間是 ${a} 秒，車隊實際只花了 ${b} 秒，比標準快了幾秒？` },
+  { id: 'baseball', build: (a, b) => `球場準備了 ${a} 公升運動飲料，中場喝掉 ${b} 公升，還剩幾公升？` },
+  { id: 'starfox', build: (a, b) => `星狐訓練營有一條 ${a} 公尺繩索，剪下 ${b} 公尺後還剩幾公尺？` },
+  { id: 'baking', build: (a, b) => `廚房原有 ${a} 公斤砂糖，做餅乾用掉 ${b} 公斤，還剩幾公斤？` },
+  { id: 'market', build: (a, b) => `購物袋承重上限 ${a} 公斤，已放入 ${b} 公斤水果，還能再放幾公斤？` },
+];
+
+const U7_S4_BSUB_STORIES: readonly { id: string; build: (a: string, b: string) => string }[] = [
+  { id: 'f1', build: (a, b) => `上一圈進站花 ${a} 秒，這一圈縮短到 ${b} 秒，一共進步了幾秒？` },
+  { id: 'baseball', build: (a, b) => `外野手上午傳球耗時 ${a} 秒，下午練到 ${b} 秒，快了幾秒？` },
+  { id: 'starfox', build: (a, b) => `星狐營地原有 ${a} 公斤乾糧，分發 ${b} 公斤給小隊，還剩幾公斤？` },
+  { id: 'baking', build: (a, b) => `大碗裡有 ${a} 公升鮮奶，做布丁倒出 ${b} 公升，還剩幾公升？` },
+  { id: 'market', build: (a, b) => `採買西瓜重 ${a} 公斤，切出 ${b} 公斤分享給鄰居，還剩幾公斤？` },
+];
+
 export function generateUnit07Stage4Round(
   rng: Unit07RngFn = Math.random,
   avoidSignatures: Set<string> = new Set()
 ): Stage4VerticalQuestion[] {
   const used = new Set(avoidSignatures);
 
-  // 1. 位數不同相加（例如 2.4 + 1.38 或 1.65 + 2.7，刻意讓下方數字預設靠右錯位）
+  const [addStory] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage4:add-story',
+    pool: U7_S4_ADD_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const qDiffAdd = pickDistinct<Stage4VerticalQuestion>(
-    () => {
-      const aOnes = randInt(1, 4, rng);
-      const aTenths = randInt(2, 9, rng);
-      const bOnes = randInt(1, 4, rng);
-      const bTenths = randInt(1, 8, rng);
-      const bHundredths = randInt(2, 9, rng);
+    'math-4a-unit07:stage4:add',
+    (r) => {
+      const aOnes = randInt(1, 4, r);
+      const aTenths = randInt(2, 9, r);
+      const bOnes = randInt(1, 4, r);
+      const bTenths = randInt(1, 8, r);
+      const bHundredths = randInt(2, 9, r);
       const oneDp = toCentis(aOnes, aTenths, 0);
       const twoDp = toCentis(bOnes, bTenths, bHundredths);
 
-      // 隨機決定哪個放上面：若一位小數放下面，靠右對齊即為 shift = +1；若二位小數放下面，靠右視覺錯位為 shift = -1
-      const oneOnBottom = rng() < 0.55;
+      const oneOnBottom = r() < 0.55;
       const topCentis = oneOnBottom ? twoDp : oneDp;
       const bottomCentis = oneOnBottom ? oneDp : twoDp;
       const topText = oneOnBottom
@@ -635,21 +791,29 @@ export function generateUnit07Stage4Round(
         bottomText,
         answerCentis,
         initialBottomShift,
-        storyText: `換胎耗時 ${topText} 秒，調整前翼再加 ${bottomText} 秒，總進站時間是幾秒？`,
+        storyText: addStory.build(topText, bottomText),
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(qDiffAdd.signature);
 
-  // 2. 整數減二位小數（例如 5 - 1.64 = 3.36）
+  const [wsubStory] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage4:wsub-story',
+    pool: U7_S4_WSUB_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const qWholeSub = pickDistinct<Stage4VerticalQuestion>(
-    () => {
-      const topOnes = randInt(3, 8, rng);
-      const bOnes = randInt(1, topOnes - 2, rng);
-      const bTenths = randInt(1, 8, rng);
-      const bHundredths = randInt(2, 9, rng);
+    'math-4a-unit07:stage4:whole-sub',
+    (r) => {
+      const topOnes = randInt(3, 8, r);
+      const bOnes = randInt(1, topOnes - 2, r);
+      const bTenths = randInt(1, 8, r);
+      const bHundredths = randInt(2, 9, r);
       const topCentis = toCentis(topOnes, 0, 0);
       const bottomCentis = toCentis(bOnes, bTenths, bHundredths);
       const topText = `${topOnes}`;
@@ -667,24 +831,32 @@ export function generateUnit07Stage4Round(
         bottomText,
         answerCentis,
         initialBottomShift: -1,
-        storyText: `目標標準進站時間是 ${topText} 秒，車隊實際只花了 ${bottomText} 秒，比標準快了幾秒？`,
+        storyText: wsubStory.build(topText, bottomText),
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(qWholeSub.signature);
 
-  // 3. 跨位退位減法（例如 4.2 - 1.56 或 5.13 - 2.48，保證百分位與十分位雙重退位且為正）
+  const [bsubStory] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage4:bsub-story',
+    pool: U7_S4_BSUB_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const qCrossBorrow = pickDistinct<Stage4VerticalQuestion>(
-    () => {
-      const useOneDpTop = rng() < 0.5;
-      const topOnes = randInt(4, 8, rng);
-      const topTenths = randInt(1, 4, rng);
-      const topHundredths = useOneDpTop ? 0 : randInt(1, 4, rng);
-      const bOnes = randInt(1, topOnes - 2, rng);
-      const bTenths = randInt(topTenths + 1, 8, rng);
-      const bHundredths = randInt(topHundredths + 2, 9, rng);
+    'math-4a-unit07:stage4:cross-borrow',
+    (r) => {
+      const useOneDpTop = r() < 0.5;
+      const topOnes = randInt(4, 8, r);
+      const topTenths = randInt(1, 4, r);
+      const topHundredths = useOneDpTop ? 0 : randInt(1, 4, r);
+      const bOnes = randInt(1, topOnes - 2, r);
+      const bTenths = randInt(topTenths + 1, 8, r);
+      const bHundredths = randInt(topHundredths + 2, 9, r);
       const topCentis = toCentis(topOnes, topTenths, topHundredths);
       const bottomCentis = toCentis(bOnes, bTenths, bHundredths);
       const topText = useOneDpTop
@@ -705,11 +877,12 @@ export function generateUnit07Stage4Round(
         bottomText,
         answerCentis,
         initialBottomShift,
-        storyText: `上一圈進站花 ${topText} 秒，這一圈縮短到 ${bottomText} 秒，一共進步了幾秒？`,
+        storyText: bsubStory.build(topText, bottomText),
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
 
   return shuffle([qDiffAdd, qWholeSub, qCrossBorrow], rng).map((q, idx) => ({
@@ -1028,14 +1201,24 @@ function buildDetectiveQuestion(
   };
 }
 
-const REVERSE_CAR_SETS: readonly [string, string, string][] = [
-  ['極光號', '藍箭號', '銀翼號'],
-  ['閃電號', '赤隼號', '星塵號'],
-  ['颶風號', '黑豹號', '彗星號'],
+const REVERSE_CAR_SETS: readonly { id: string; cars: [string, string, string] }[] = [
+  { id: 'set-1', cars: ['極光號', '藍箭號', '銀翼號'] },
+  { id: 'set-2', cars: ['閃電號', '赤隼號', '星塵號'] },
+  { id: 'set-3', cars: ['颶風號', '黑豹號', '彗星號'] },
+  { id: 'set-4', cars: ['星狐號', '猛虎號', '雷霆號'] },
+  { id: 'set-5', cars: ['青鳥號', '飛龍號', '赤鷹號'] },
+  { id: 'set-6', cars: ['流星號', '白鯨號', '奔雷號'] },
 ];
 
 function buildReverseTimingQuestion(rng: Unit07RngFn): Stage5ReverseTimingQuestion {
-  const [carA, carB, carC] = pickOne(REVERSE_CAR_SETS, rng);
+  const [carSet] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage5:reverse-cars',
+    pool: REVERSE_CAR_SETS,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
+  const [carA, carB, carC] = carSet.cars;
   const pattern = randInt(0, 2, rng);
 
   // 確保所有秒數為 3.00 ~ 9.99 正二位小數，且差值帶兩位小數有進退位挑戰
@@ -1160,6 +1343,28 @@ const BALLAST_PRESETS: readonly BallastPreset[] = [
       { name: '輪圈整流罩', weightCentis: 60, colorClass: 'bg-amber-50 border-amber-300 text-amber-950' },
     ],
   },
+  {
+    id: 'bp-5',
+    minWeightCentis: 400,
+    maxWeightCentis: 460,
+    parts: [
+      { name: '星狐機翼配重', weightCentis: 140, colorClass: 'bg-sky-50 border-sky-300 text-sky-950' },
+      { name: '座艙平衡條', weightCentis: 105, colorClass: 'bg-indigo-50 border-indigo-300 text-indigo-950' },
+      { name: '尾舵穩壓片', weightCentis: 80, colorClass: 'bg-teal-50 border-teal-300 text-teal-950' },
+      { name: '起落架小配重', weightCentis: 55, colorClass: 'bg-amber-50 border-amber-300 text-amber-950' },
+    ],
+  },
+  {
+    id: 'bp-6',
+    minWeightCentis: 450,
+    maxWeightCentis: 510,
+    parts: [
+      { name: '高筋麵粉大袋', weightCentis: 155, colorClass: 'bg-sky-50 border-sky-300 text-sky-950' },
+      { name: '無鹽奶油塊', weightCentis: 120, colorClass: 'bg-indigo-50 border-indigo-300 text-indigo-950' },
+      { name: '砂糖補充包', weightCentis: 85, colorClass: 'bg-teal-50 border-teal-300 text-teal-950' },
+      { name: '可可粉小盒', weightCentis: 60, colorClass: 'bg-amber-50 border-amber-300 text-amber-950' },
+    ],
+  },
 ];
 
 export interface BallastEvaluation {
@@ -1275,7 +1480,13 @@ function enumerateValidBallastSolutions(
 }
 
 function buildBallastQuestion(rng: Unit07RngFn): Stage5BallastQuestion {
-  const preset = pickOne(BALLAST_PRESETS, rng);
+  const [preset] = drawFreshItems({
+    deckKey: 'math-4a-unit07:stage5:ballast-preset',
+    pool: BALLAST_PRESETS,
+    getId: (p) => p.id,
+    count: 1,
+    rng,
+  });
   // 允許微調目標區間（±0.10 公斤）讓重玩數字更豐富
   const shiftChoices = [-10, 0, 10, 20] as const;
   const shift = pickOne(shiftChoices, rng);
@@ -1332,23 +1543,38 @@ export function generateUnit07Stage5Round(
   const used = new Set(avoidSignatures);
 
   const q1 = pickDistinct<Stage5DetectiveQuestion>(
-    () => buildDetectiveQuestion(pickOne(ALL_ERROR_TYPES, rng), rng),
+    'math-4a-unit07:stage5:detective',
+    (r) => {
+      const [errType] = drawFreshItems({
+        deckKey: 'math-4a-unit07:stage5:detective-type',
+        pool: ALL_ERROR_TYPES,
+        getId: (t) => t,
+        count: 1,
+        rng: r,
+      });
+      return buildDetectiveQuestion(errType, r);
+    },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(q1.signature);
 
   const q2 = pickDistinct<Stage5ReverseTimingQuestion>(
-    () => buildReverseTimingQuestion(rng),
+    'math-4a-unit07:stage5:reverse',
+    (r) => buildReverseTimingQuestion(r),
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(q2.signature);
 
   const q3 = pickDistinct<Stage5BallastQuestion>(
-    () => buildBallastQuestion(rng),
+    'math-4a-unit07:stage5:ballast',
+    (r) => buildBallastQuestion(r),
     (q) => q.signature,
-    used
+    used,
+    rng
   );
 
   return [q1, q2, q3];

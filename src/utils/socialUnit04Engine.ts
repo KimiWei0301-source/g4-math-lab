@@ -45,6 +45,18 @@ export const RHYTHM_CARD_POOL: readonly RhythmCardItem[] = [
     era: 'traditional',
   },
   {
+    id: 'r-rooster-dawn',
+    label: '聽雞鳴起床、趁清晨涼爽下田',
+    detail: '早期農村依自然天色與公雞報曉開啟一天農事',
+    era: 'traditional',
+  },
+  {
+    id: 'r-courtyard-chat',
+    label: '傍晚在三合院稻埕乘涼聊天',
+    detail: '日落收工後鄰居在庭院搖扇說故事，早早入睡',
+    era: 'traditional',
+  },
+  {
     id: 'r-clock-school',
     label: '看時鐘準時上下學上班',
     detail: '大家依照精確的鐘點時間搭車、上課與工作',
@@ -66,6 +78,18 @@ export const RHYTHM_CARD_POOL: readonly RhythmCardItem[] = [
     id: 'r-24h-store',
     label: '電燈明亮與便利商店服務',
     detail: '晚上也能逛夜市、運動或購買生活必需品',
+    era: 'modern',
+  },
+  {
+    id: 'r-evening-transit',
+    label: '夜間捷運與公車定時發車',
+    detail: '下班與課後活動結束，仍能依時刻表平安返家',
+    era: 'modern',
+  },
+  {
+    id: 'r-online-schedule',
+    label: '依國曆行事曆規劃工作與旅遊',
+    detail: '各行各業配合國曆日期與鐘點分工協作',
     era: 'modern',
   },
 ];
@@ -107,6 +131,12 @@ export const CALENDAR_TRACK_POOL: readonly CalendarFestivalItem[] = [
     track: 'lunar',
   },
   {
+    id: 'cal-qixi',
+    name: '七夕',
+    dateHint: '傳統乞巧習俗・感謝守護孩童平安長大',
+    track: 'lunar',
+  },
+  {
     id: 'cal-midautumn',
     name: '中秋節',
     dateHint: '秋高氣爽賞圓月・吃月餅柚子團圓',
@@ -122,6 +152,12 @@ export const CALENDAR_TRACK_POOL: readonly CalendarFestivalItem[] = [
     id: 'cal-newyear',
     name: '元旦（開國紀念日）',
     dateHint: '迎接新的一年・升旗典禮與新年許願',
+    track: 'solar',
+  },
+  {
+    id: 'cal-peace',
+    name: '和平紀念日',
+    dateHint: '國曆二月二十八日・省思歷史與珍惜和平',
     track: 'solar',
   },
   {

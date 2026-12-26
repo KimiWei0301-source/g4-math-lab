@@ -15,6 +15,7 @@ import {
   generateUnit09Stage5DynamicRound,
   type RngFn,
 } from '../../src/units/math-4a-unit09/utils/questionGenerator';
+import { resetRecentDecks } from '../../src/utils/antiRepeatDeck';
 import { toTotalCells } from '../../src/utils/fractionMath';
 import { playNewThinkingStep } from './thinkingTestHelper';
 
@@ -24,6 +25,13 @@ function createSeededRng(seed: number): RngFn {
     state = (1664525 * state + 1013904223) >>> 0;
     return state / 0x100000000;
   };
+}
+
+function peekSeededRound<T>(build: () => T): T {
+  resetRecentDecks();
+  const result = build();
+  resetRecentDecks();
+  return result;
 }
 
 function fillCellsAcrossBarrels(
@@ -66,7 +74,7 @@ function setStepperValue(
 describe('五大關卡受控隨機出題、逐格點油、答錯才提示與「再挑戰一輪新題目」整合測試', () => {
   it('關卡 1：驗證隨機出題、初始零劇透、逐格點油填答、過關後點擊「再挑戰一輪新題目」產生新題組', () => {
     const seed = 12345;
-    const expectedRound1 = generateStage1Round(createSeededRng(seed));
+    const expectedRound1 = peekSeededRound(() => generateStage1Round(createSeededRng(seed)));
     const onBack = vi.fn();
 
     render(
@@ -115,7 +123,7 @@ describe('五大關卡受控隨機出題、逐格點油、答錯才提示與「�
 
   it('關卡 2：驗證隨機比大小與雙向互換、答錯不代報格數與「再挑戰一輪新題目」', () => {
     const seed = 24680;
-    const expectedRound1 = generateStage2Round(createSeededRng(seed));
+    const expectedRound1 = peekSeededRound(() => generateStage2Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -154,7 +162,7 @@ describe('五大關卡受控隨機出題、逐格點油、答錯才提示與「�
 
   it('關卡 3：驗證隨機進位加、借位帶分數減與整數減分數，含逐格點油、借 1 當 10 提示與「再挑戰一輪新題目」', () => {
     const seed = 35791;
-    const expectedRound1 = generateStage3Round(createSeededRng(seed));
+    const expectedRound1 = peekSeededRound(() => generateStage3Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -225,7 +233,7 @@ describe('五大關卡受控隨機出題、逐格點油、答錯才提示與「�
 
   it('關卡 4：驗證隨機分數整數倍、動態陷阱選項觸發切細格拋錨動畫與「再挑戰一輪新題目」', () => {
     const seed = 46802;
-    const expectedRound1 = generateStage4Round(createSeededRng(seed));
+    const expectedRound1 = peekSeededRound(() => generateStage4Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -276,7 +284,7 @@ describe('五大關卡受控隨機出題、逐格點油、答錯才提示與「�
 
   it('關卡 5【總監邏輯挑戰室】：驗證動態 5 選 3 輪替（新思維交替、既有抓錯/倒推、進站策略壓軸）、家長紀錄與重玩新題', () => {
     const seed = 57913;
-    const expected = generateUnit09Stage5DynamicRound(createSeededRng(seed));
+    const expected = peekSeededRound(() => generateUnit09Stage5DynamicRound(createSeededRng(seed)));
 
     render(
       <ProgressProvider>

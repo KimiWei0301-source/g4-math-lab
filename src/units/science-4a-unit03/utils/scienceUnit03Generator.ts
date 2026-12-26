@@ -33,6 +33,7 @@ import {
   generateSci3CausalDomino,
   generateSci3ContradictionCourt,
 } from './scienceUnit03ThinkingGenerators';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 
 export type RngFn = () => number;
 
@@ -116,6 +117,17 @@ const SHADOW_TARGET_COPY: Record<
   },
 };
 
+const DISTANCE_STORY_VARIANTS: Record<'large' | 'small', readonly string[]> = {
+  large: [
+    '皮影戲要派出「超大巨人影子」登場！手電筒固定在左邊，立牌要移到哪一格才能讓右側布幕影子最大？',
+    '恐龍光影劇場準備嚇跑怪獸！手電筒固定在左邊，立牌要擺在哪一格才能把右側布幕上的影子放到最大？',
+  ],
+  small: [
+    '皮影戲需要「迷你小巧影子」躲過追兵！手電筒固定在左邊，立牌要移到哪一格才能讓右側布幕影子最小？',
+    '偵探想把布幕上的影子縮得越迷你越好！手電筒固定在左邊，立牌應該放在哪一格才讓影子最小？',
+  ],
+};
+
 export interface ScienceStage1Round {
   signature: string;
   tasks: ScienceStage1Task[];
@@ -125,61 +137,83 @@ export function generateScienceStage1Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): ScienceStage1Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const shuffledPos = shuffle(ALL_LIGHT_POSITIONS, rng);
-    const movePos = shuffledPos[0];
-    const inferPos = shuffledPos[1];
-    const targetSize: 'large' | 'small' = rng() < 0.5 ? 'large' : 'small';
+  const [picked] = generateFreshProcedural<ScienceStage1Round>({
+    deckKey: 'science-4a-unit03:s1',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [movePos, inferPos] = drawFreshItems({
+        deckKey: 'science-4a-unit03:s1:light-pos',
+        pool: ALL_LIGHT_POSITIONS,
+        count: 2,
+        getId: (p) => p,
+        rng,
+      });
+      const [targetSize] = drawFreshItems({
+        deckKey: 'science-4a-unit03:s1:target-size',
+        pool: ['large', 'small'] as const,
+        count: 1,
+        getId: (s) => s,
+        rng,
+      });
+      const [distStory] = drawFreshItems({
+        deckKey: `science-4a-unit03:s1:dist-story:${targetSize}`,
+        pool: DISTANCE_STORY_VARIANTS[targetSize],
+        count: 1,
+        getId: (s) => s.slice(0, 12),
+        rng,
+      });
 
-    const sig = `${movePos}|${targetSize}|${inferPos}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${movePos}|${targetSize}|${inferPos}`;
 
-    const moveTask: Stage1MoveLightTask = {
-      id: `s1-move-${movePos}`,
-      kind: 'move_light',
-      title: '任務：調出目標影子',
-      story: SHADOW_TARGET_COPY[movePos].story,
-      targetDescription: SHADOW_TARGET_COPY[movePos].targetDesc,
-      expectedLightPos: movePos,
-      targetShadow: computeShadowModel(movePos),
-    };
+      const moveTask: Stage1MoveLightTask = {
+        id: `s1-move-${movePos}`,
+        kind: 'move_light',
+        title: '任務：調出目標影子',
+        story: SHADOW_TARGET_COPY[movePos].story,
+        targetDescription: SHADOW_TARGET_COPY[movePos].targetDesc,
+        expectedLightPos: movePos,
+        targetShadow: computeShadowModel(movePos),
+      };
 
-    const distanceTask: Stage1MoveDistanceTask = {
-      id: `s1-dist-${targetSize}`,
-      kind: 'move_distance',
-      title: '任務：調整立牌遠近變大小',
-      story:
-        targetSize === 'large'
-          ? '皮影戲要派出「超大巨人影子」登場！手電筒固定在左邊，立牌要移到哪一格才能讓右側布幕影子最大？'
-          : '皮影戲需要「迷你小巧影子」躲過追兵！手電筒固定在左邊，立牌要移到哪一格才能讓右側布幕影子最小？',
-      targetSize,
-      expectedDistance: targetSize === 'large' ? 'near' : 'far',
-      initialDistance: 'medium',
-    };
+      const distanceTask: Stage1MoveDistanceTask = {
+        id: `s1-dist-${targetSize}`,
+        kind: 'move_distance',
+        title: '任務：調整立牌遠近變大小',
+        story: distStory,
+        targetSize,
+        expectedDistance: targetSize === 'large' ? 'near' : 'far',
+        initialDistance: 'medium',
+      };
 
-    const inferTask: Stage1InferLightTask = {
-      id: `s1-infer-${inferPos}`,
-      kind: 'infer_light',
-      title: '任務：看影子反推光源',
-      story: SHADOW_TARGET_COPY[inferPos].inferStory,
-      expectedLightPos: inferPos,
-      shownShadow: computeShadowModel(inferPos),
-    };
+      const inferTask: Stage1InferLightTask = {
+        id: `s1-infer-${inferPos}`,
+        kind: 'infer_light',
+        title: '任務：看影子反推光源',
+        story: SHADOW_TARGET_COPY[inferPos].inferStory,
+        expectedLightPos: inferPos,
+        shownShadow: computeShadowModel(inferPos),
+      };
 
-    // 驗證距離模型不變量
-    const nearShadow = computeDistanceShadow('near');
-    const farShadow = computeDistanceShadow('far');
-    if (nearShadow.shadowHeightPx <= farShadow.shadowHeightPx) {
-      throw new Error('距離影子模型不變量異常');
-    }
+      // 驗證距離模型不變量
+      const nearShadow = computeDistanceShadow('near');
+      const farShadow = computeDistanceShadow('far');
+      if (nearShadow.shadowHeightPx <= farShadow.shadowHeightPx) {
+        throw new Error('距離影子模型不變量異常');
+      }
 
-    return {
-      signature: sig,
-      tasks: [moveTask, distanceTask, inferTask],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [moveTask, distanceTask, inferTask],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateScienceStage1Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 2：精靈神殿鏡面迷宮（3-2） ====================
@@ -220,6 +254,18 @@ const ONE_MIRROR_PROTOTYPES: TempleMazeSpec[] = [
       { row: 1, col: 3 },
     ],
     mirrors: [{ id: 'm1', row: 3, col: 1, initialAngle: '/', solutionAngle: '\\' }],
+  },
+  {
+    id: 'm1-up',
+    gridSize: TEMPLE_GRID_SIZE,
+    emitter: { row: 4, col: 2, dir: 'U' },
+    crystal: { row: 1, col: 4 },
+    walls: [
+      { row: 0, col: 2 },
+      { row: 1, col: 0 },
+      { row: 3, col: 4 },
+    ],
+    mirrors: [{ id: 'm1', row: 1, col: 2, initialAngle: '\\', solutionAngle: '/' }],
   },
 ];
 
@@ -289,6 +335,38 @@ const TWO_MIRROR_PROTOTYPES: TempleMazeSpec[] = [
       { id: 'm2', row: 4, col: 1, initialAngle: '/', solutionAngle: '\\' },
     ],
   },
+  {
+    id: 'm2-stair',
+    gridSize: TEMPLE_GRID_SIZE,
+    emitter: { row: 0, col: 2, dir: 'D' },
+    crystal: { row: 4, col: 4 },
+    walls: [
+      { row: 3, col: 2 },
+      { row: 2, col: 0 },
+      { row: 0, col: 4 },
+      { row: 4, col: 1 },
+    ],
+    mirrors: [
+      { id: 'm1', row: 2, col: 2, initialAngle: '/', solutionAngle: '\\' },
+      { id: 'm2', row: 2, col: 4, initialAngle: '/', solutionAngle: '\\' },
+    ],
+  },
+  {
+    id: 'm2-bridge',
+    gridSize: TEMPLE_GRID_SIZE,
+    emitter: { row: 4, col: 1, dir: 'U' },
+    crystal: { row: 4, col: 3 },
+    walls: [
+      { row: 0, col: 1 },
+      { row: 1, col: 4 },
+      { row: 3, col: 2 },
+      { row: 2, col: 0 },
+    ],
+    mirrors: [
+      { id: 'm1', row: 1, col: 1, initialAngle: '\\', solutionAngle: '/' },
+      { id: 'm2', row: 1, col: 3, initialAngle: '/', solutionAngle: '\\' },
+    ],
+  },
 ];
 
 export interface ScienceStage2Puzzle {
@@ -345,35 +423,54 @@ export function generateScienceStage2Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): ScienceStage2Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const p1Proto = pickOne(ONE_MIRROR_PROTOTYPES, rng);
-    const twoProtos = shuffle(TWO_MIRROR_PROTOTYPES, rng);
-    const p1 = buildTransformedPuzzle(
-      p1Proto,
-      rng,
-      '單鏡引光殿堂',
-      '精靈神殿裡有一面平面鏡還沒轉對方向！點擊鏡子切換斜度，再按下「發射光束！」照亮能量水晶。'
-    );
-    const p2 = buildTransformedPuzzle(
-      twoProtos[0],
-      rng,
-      '雙鏡折射迴廊',
-      '前面有神殿石牆擋路！善用 2 面平面鏡連續轉彎，調整好角度再按下「發射光束！」試試看。'
-    );
-    const p3 = buildTransformedPuzzle(
-      twoProtos[1],
-      rng,
-      '深處水晶密室',
-      '最後一座神殿機關！先用眼睛沿著光路想清楚兩面鏡子的方向，調好再發射光束點亮水晶。'
-    );
+  const [picked] = generateFreshProcedural<ScienceStage2Round>({
+    deckKey: 'science-4a-unit03:s2',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [p1Proto] = drawFreshItems({
+        deckKey: 'science-4a-unit03:s2:one-mirror',
+        pool: ONE_MIRROR_PROTOTYPES,
+        count: 1,
+        getId: (m) => m.id,
+        rng,
+      });
+      const twoProtos = drawFreshItems({
+        deckKey: 'science-4a-unit03:s2:two-mirror',
+        pool: TWO_MIRROR_PROTOTYPES,
+        count: 2,
+        getId: (m) => m.id,
+        rng,
+      });
+      const p1 = buildTransformedPuzzle(
+        p1Proto,
+        rng,
+        '單鏡引光殿堂',
+        '精靈神殿裡有一面平面鏡還沒轉對方向！點擊鏡子切換斜度，再按下「發射光束！」照亮能量水晶。'
+      );
+      const p2 = buildTransformedPuzzle(
+        twoProtos[0],
+        rng,
+        '雙鏡折射迴廊',
+        '前面有神殿石牆擋路！善用 2 面平面鏡連續轉彎，調整好角度再按下「發射光束！」試試看。'
+      );
+      const p3 = buildTransformedPuzzle(
+        twoProtos[1],
+        rng,
+        '深處水晶密室',
+        '最後一座神殿機關！先用眼睛沿著光路想清楚兩面鏡子的方向，調好再發射光束點亮水晶。'
+      );
 
-    const sig = `${p1.id}|${p2.id}|${p3.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${p1.id}|${p2.id}|${p3.id}`;
+      return { signature: sig, puzzles: [p1, p2, p3] };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-    return { signature: sig, puzzles: [p1, p2, p3] };
-  }
-
-  return generateScienceStage2Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 3：太陽能賽車充電站（3-3） ====================
@@ -478,6 +575,13 @@ const TRUE_SOLAR_DEVICES: SolarDeviceCard[] = [
     isSolar: true,
     actualPowerExplain: '白天曬太陽蓄電，晚上自動發亮照亮步道！',
   },
+  {
+    id: 'dev-watch',
+    name: '太陽能環保手錶',
+    hintDesc: '錶盤下方藏著微型光電片',
+    isSolar: true,
+    actualPowerExplain: '錶盤吸收自然光或燈光轉成電能，不需頻繁更換電池！',
+  },
 ];
 
 const NON_SOLAR_DEVICES: SolarDeviceCard[] = [
@@ -515,6 +619,13 @@ const NON_SOLAR_DEVICES: SolarDeviceCard[] = [
     hintDesc: '轉緊後方發條推動指針',
     isSolar: false,
     actualPowerExplain: '這是靠發條彈力轉動的鬧鐘，不需要太陽光發電！',
+  },
+  {
+    id: 'dev-kettle',
+    name: '插電快煮熱水壺',
+    hintDesc: '底座插牆壁電源加熱開水',
+    isSolar: false,
+    actualPowerExplain: '這是使用家用插座電力加熱的電器，並不是太陽能喔！',
   },
 ];
 
@@ -627,61 +738,153 @@ const WEATHER_CAUSE_POOL: Omit<Stage3WeatherCauseTask, 'kind'>[] = [
       },
     ],
   },
+  {
+    id: 'cause-rainstorm',
+    title: '情境判斷：午後雷陣雨天色昏暗',
+    story: '屋頂的太陽能發電站原本在晴天發電滿格，下午突然下起大雨、天空烏雲密布，發電量會怎麼變？',
+    sceneKind: 'clouds',
+    correctOptionId: 'drop_rain',
+    options: [
+      {
+        id: 'drop_rain',
+        text: '厚重雨雲遮住大部分陽光，發電量會明顯下降',
+        isCorrect: true,
+        feedback: '沒錯！太陽能發電量會隨光照強度改變，陰雨天光照變弱發電就變少！',
+      },
+      {
+        id: 'rain_boost',
+        text: '雨滴打在太陽能板上會讓發電量立刻變成晴天的兩倍',
+        isCorrect: false,
+        feedback: '太陽能板靠的是光線不是雨滴撞擊，天色變暗發電會減少喔！',
+      },
+      {
+        id: 'unchanged_rain',
+        text: '只要還沒天黑，雷陣雨和艷陽天的發電量完全一樣',
+        isCorrect: false,
+        feedback: '雲層擋光會讓照到面板的光強度大幅降低，發電量會有明顯差別喔！',
+      },
+    ],
+  },
+  {
+    id: 'cause-paper-cover',
+    title: '情境判斷：厚紙板蓋住太陽能計算機',
+    story: '小晴把一張不透光的厚紙板完全蓋住太陽能計算機的藍色光電板，沒有裝電池的計算機會怎樣？',
+    sceneKind: 'tree_shade',
+    correctOptionId: 'screen_fades',
+    options: [
+      {
+        id: 'screen_fades',
+        text: '光線被厚紙板擋住無法照到光電板，螢幕數字會慢慢消失關機',
+        isCorrect: true,
+        feedback: '完全正確！遮住光電板就斷了光能來源，移開紙板照到光就能恢復運作！',
+      },
+      {
+        id: 'paper_powers',
+        text: '厚紙板會傳遞熱量幫計算機充電，數字反而變更亮',
+        isCorrect: false,
+        feedback: '厚紙板會把光線擋住，沒有光照時太陽能光電板無法供電喔！',
+      },
+      {
+        id: 'always_on',
+        text: '太陽能計算機只要按一次開關，蓋起來也能永遠亮著',
+        isCorrect: false,
+        feedback: '沒有備用電池的太陽能計算機需要持續照光才能維持螢幕運作喔！',
+      },
+    ],
+  },
 ];
 
 export function generateScienceStage3Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): ScienceStage3Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const sunDir = pickOne<SunDirection>(['left', 'top', 'right'], rng);
-    const sunMeta = SOLAR_CAR_SUN_META[sunDir];
-    const initialTilt = pickOne(sunMeta.wrongTilts, rng);
-    const obstacle = pickOne(SHADE_OBSTACLES, rng);
+  const [picked] = generateFreshProcedural<ScienceStage3Round>({
+    deckKey: 'science-4a-unit03:s3',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [sunDir] = drawFreshItems<SunDirection>({
+        deckKey: 'science-4a-unit03:s3:sun-dir',
+        pool: ['left', 'top', 'right'],
+        count: 1,
+        getId: (d) => d,
+        rng,
+      });
+      const sunMeta = SOLAR_CAR_SUN_META[sunDir];
+      const initialTilt = pickOne(sunMeta.wrongTilts, rng);
+      const [obstacle] = drawFreshItems({
+        deckKey: 'science-4a-unit03:s3:obstacle',
+        pool: SHADE_OBSTACLES,
+        count: 1,
+        getId: (o) => o.kind,
+        rng,
+      });
 
-    const chosenSolar = shuffle(TRUE_SOLAR_DEVICES, rng).slice(0, 2);
-    const chosenNonSolar = shuffle(NON_SOLAR_DEVICES, rng).slice(0, 2);
-    const cards = shuffle([...chosenSolar, ...chosenNonSolar], rng);
-    const expectedIds = chosenSolar.map((c) => c.id).sort();
+      const chosenSolar = drawFreshItems({
+        deckKey: 'science-4a-unit03:s3:solar-dev',
+        pool: TRUE_SOLAR_DEVICES,
+        count: 2,
+        getId: (c) => c.id,
+        rng,
+      });
+      const chosenNonSolar = drawFreshItems({
+        deckKey: 'science-4a-unit03:s3:non-solar-dev',
+        pool: NON_SOLAR_DEVICES,
+        count: 2,
+        getId: (c) => c.id,
+        rng,
+      });
+      const cards = shuffle([...chosenSolar, ...chosenNonSolar], rng);
+      const expectedIds = chosenSolar.map((c) => c.id).sort();
 
-    const weatherRaw = pickOne(WEATHER_CAUSE_POOL, rng);
-    const weatherTask: Stage3WeatherCauseTask = {
-      ...weatherRaw,
-      kind: 'shade_cause',
-      options: shuffle(weatherRaw.options, rng),
-    };
+      const [weatherRaw] = drawFreshItems({
+        deckKey: 'science-4a-unit03:s3:weather-cause',
+        pool: WEATHER_CAUSE_POOL,
+        count: 1,
+        getId: (w) => w.id,
+        rng,
+      });
+      const weatherTask: Stage3WeatherCauseTask = {
+        ...weatherRaw,
+        kind: 'shade_cause',
+        options: shuffle(weatherRaw.options, rng),
+      };
 
-    const sig = `${sunDir}|${obstacle.kind}|${expectedIds.join(',')}|${weatherTask.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${sunDir}|${obstacle.kind}|${expectedIds.join(',')}|${weatherTask.id}`;
 
-    const carTask: Stage3SolarCarTask = {
-      id: `s3-car-${sunDir}-${obstacle.kind}`,
-      kind: 'solar_car',
-      title: '任務：幫太陽能 F1 賽車充滿電',
-      story: `太陽正從「${sunMeta.sunLabel}」照耀賽道！請調整車頂太陽能板角度迎向陽光，並移開擋光的「${obstacle.label}」，再啟動衝線！`,
-      sunDir,
-      expectedTilt: sunMeta.expectedTilt,
-      initialTilt,
-      shadeLabel: obstacle.label,
-      shadeKind: obstacle.kind,
-    };
+      const carTask: Stage3SolarCarTask = {
+        id: `s3-car-${sunDir}-${obstacle.kind}`,
+        kind: 'solar_car',
+        title: '任務：幫太陽能 F1 賽車充滿電',
+        story: `太陽正從「${sunMeta.sunLabel}」照耀賽道！請調整車頂太陽能板角度迎向陽光，並移開擋光的「${obstacle.label}」，再啟動衝線！`,
+        sunDir,
+        expectedTilt: sunMeta.expectedTilt,
+        initialTilt,
+        shadeLabel: obstacle.label,
+        shadeKind: obstacle.kind,
+      };
 
-    const deviceTask: Stage3DevicePickTask = {
-      id: `s3-dev-${expectedIds.join('-')}`,
-      kind: 'solar_devices',
-      title: '任務：找出真正的太陽能科技',
-      story: '展示間擺了 4 種生活用品，其中「恰好 2 種」是真正靠太陽能運作的！請點選它們並檢驗清單。',
-      cards,
-      expectedIds,
-    };
+      const deviceTask: Stage3DevicePickTask = {
+        id: `s3-dev-${expectedIds.join('-')}`,
+        kind: 'solar_devices',
+        title: '任務：找出真正的太陽能科技',
+        story: '展示間擺了 4 種生活用品，其中「恰好 2 種」是真正靠太陽能運作的！請點選它們並檢驗清單。',
+        cards,
+        expectedIds,
+      };
 
-    return {
-      signature: sig,
-      tasks: [carTask, deviceTask, weatherTask],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [carTask, deviceTask, weatherTask],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateScienceStage3Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 4：低碳小鎮能源調度（3-3） ====================
@@ -781,6 +984,13 @@ const NON_RENEWABLE_POOL: EnergyCardItem[] = [
     clue: '埋藏在地層中的可燃氣體',
     category: 'non_renewable',
     explain: '天然氣屬於化石燃料，用完短時間內無法補充，是非再生能源！',
+  },
+  {
+    id: 'en-diesel',
+    name: '柴油',
+    clue: '從石油提煉出來的燃油燃料',
+    category: 'non_renewable',
+    explain: '柴油由石油提煉而成，來源有限且燃燒會排碳，屬於非再生能源！',
   },
 ];
 
@@ -977,42 +1187,132 @@ const CARBON_DECISION_POOL: Omit<Stage4DecisionTask, 'kind'>[] = [
       },
     ],
   },
+  {
+    id: 'dec-stairs',
+    title: '小鎮節能決策：去三樓自然教室上課',
+    story: '下課鐘響了，你要從一樓走到三樓的自然教室，沒有搬重物時哪一種做法最省電？',
+    bestOptionId: 'walk-stairs',
+    options: [
+      {
+        id: 'walk-stairs',
+        label: '少搭電梯、改走樓梯上三樓，既省電又鍛鍊體力',
+        carbonLevel: 'low',
+        meterScore: 14,
+        isBest: true,
+        outcomeText: '超讚！三層樓走樓梯省下電梯馬達耗電，還幫身體充電！',
+      },
+      {
+        id: 'elevator-alone',
+        label: '一個人搭電梯去二樓，再換另一台電梯去三樓',
+        carbonLevel: 'high',
+        meterScore: 84,
+        isBest: false,
+        outcomeText: '短距離連續啟動兩台電梯太耗電了，走樓梯既快又低碳！',
+      },
+      {
+        id: 'press-all-floors',
+        label: '搭電梯時順便把每一層樓的按鈕全部按亮',
+        carbonLevel: 'high',
+        meterScore: 92,
+        isBest: false,
+        outcomeText: '電梯每層停靠會浪費大量電力，也不體貼其他使用者喔！',
+      },
+    ],
+  },
+  {
+    id: 'dec-transit',
+    title: '小鎮節能決策：假日全家去郊外博物館',
+    story: '假日全家要去距離 15 公里外的自然科學博物館，門口正好有捷運與公車直達，怎麼去最低碳？',
+    bestOptionId: 'take-transit',
+    options: [
+      {
+        id: 'take-transit',
+        label: '搭乘捷運或公車等大眾運輸工具，大幅降低每人碳排放',
+        carbonLevel: 'low',
+        meterScore: 22,
+        isBest: true,
+        outcomeText: '滿分低碳選擇！搭大眾運輸可以減少馬路車流與廢氣排放！',
+      },
+      {
+        id: 'drive-two-suvs',
+        label: '明明四個人坐得下，卻開兩台大休旅車分頭出發',
+        carbonLevel: 'high',
+        meterScore: 93,
+        isBest: false,
+        outcomeText: '開兩台大車消耗雙倍汽油，碳排放量衝得非常高喔！',
+      },
+      {
+        id: 'circle-engine-on',
+        label: '到了博物館門口不找車位，一直開著車繞圈圈等人逛完',
+        carbonLevel: 'high',
+        meterScore: 89,
+        isBest: false,
+        outcomeText: '一直繞圈耗油排放廢氣，對空氣品質與環境負擔很大喔！',
+      },
+    ],
+  },
 ];
 
 export function generateScienceStage4Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): ScienceStage4Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const ren = shuffle(RENEWABLE_POOL, rng).slice(0, 2);
-    const nonRen = shuffle(NON_RENEWABLE_POOL, rng).slice(0, 2);
-    const items = shuffle([...ren, ...nonRen], rng);
+  const [picked] = generateFreshProcedural<ScienceStage4Round>({
+    deckKey: 'science-4a-unit03:s4',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const ren = drawFreshItems({
+        deckKey: 'science-4a-unit03:s4:renewable',
+        pool: RENEWABLE_POOL,
+        count: 2,
+        getId: (i) => i.id,
+        rng,
+      });
+      const nonRen = drawFreshItems({
+        deckKey: 'science-4a-unit03:s4:non-renewable',
+        pool: NON_RENEWABLE_POOL,
+        count: 2,
+        getId: (i) => i.id,
+        rng,
+      });
+      const items = shuffle([...ren, ...nonRen], rng);
 
-    const pickedDecisions = shuffle(CARBON_DECISION_POOL, rng).slice(0, 2);
-    const decisionTasks: Stage4DecisionTask[] = pickedDecisions.map((d) => ({
-      ...d,
-      kind: 'carbon_decision',
-      options: shuffle(d.options, rng),
-    }));
+      const pickedDecisions = drawFreshItems({
+        deckKey: 'science-4a-unit03:s4:decisions',
+        pool: CARBON_DECISION_POOL,
+        count: 2,
+        getId: (d) => d.id,
+        rng,
+      });
+      const decisionTasks: Stage4DecisionTask[] = pickedDecisions.map((d) => ({
+        ...d,
+        kind: 'carbon_decision',
+        options: shuffle(d.options, rng),
+      }));
 
-    const sig = `${items.map((i) => i.id).sort().join(',')}|${decisionTasks.map((d) => d.id).join(',')}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${items.map((i) => i.id).sort().join(',')}|${decisionTasks.map((d) => d.id).join(',')}`;
 
-    const classifyTask: Stage4ClassifyTask = {
-      id: `s4-cls-${items.map((i) => i.id).join('-')}`,
-      kind: 'energy_classify',
-      title: '任務：能源分類調度桌',
-      story: '請點選每張能源卡片，把它歸類為「再生能源」或「非再生能源」，全部分完再按送出檢驗！',
-      items,
-    };
+      const classifyTask: Stage4ClassifyTask = {
+        id: `s4-cls-${items.map((i) => i.id).join('-')}`,
+        kind: 'energy_classify',
+        title: '任務：能源分類調度桌',
+        story: '請點選每張能源卡片，把它歸類為「再生能源」或「非再生能源」，全部分完再按送出檢驗！',
+        items,
+      };
 
-    return {
-      signature: sig,
-      tasks: [classifyTask, decisionTasks[0], decisionTasks[1]],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [classifyTask, decisionTasks[0], decisionTasks[1]],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateScienceStage4Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 5：首席科學家邏輯挑戰室 ====================
@@ -1097,6 +1397,32 @@ const MYTH_BANK: Omit<Stage5MythDetectiveTask, 'kind'>[] = [
     ],
   },
   {
+    id: 'myth-dark-room-white',
+    mythKind: 'dark_room',
+    title: '菜鳥助手抓錯偵探：白色瓷杯暗室會發亮？',
+    assistantClaim:
+      '菜鳥助手說：「雖然儲藏室完全沒有開燈也沒有窗戶，但白色的馬克杯顏色很亮，所以不靠任何光也能看得很清楚！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-white-need-light',
+    reasons: [
+      {
+        id: 'r-white-need-light',
+        text: '白色物體本身不會發光，必須有光線照到杯子再反射進眼睛，全黑暗室裡一樣看不到',
+        isCorrect: true,
+      },
+      {
+        id: 'r-white-glows',
+        text: '所有白色的生活用品天生都能像燈泡一樣自己發光',
+        isCorrect: false,
+      },
+      {
+        id: 'r-close-eyes',
+        text: '只要站得離杯子夠近，就算沒有一絲光也能清楚分辨顏色',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
     id: 'myth-afternoon-shadow',
     mythKind: 'afternoon_shadow',
     title: '菜鳥助手抓錯偵探：下午操場旗桿影子',
@@ -1118,6 +1444,32 @@ const MYTH_BANK: Omit<Stage5MythDetectiveTask, 'kind'>[] = [
       {
         id: 'r-no-shadow',
         text: '下午陽光斜斜的，旗桿不會產生任何影子',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
+    id: 'myth-noon-shadow-longest',
+    mythKind: 'afternoon_shadow',
+    title: '菜鳥助手抓錯偵探：中午影子最長嗎？',
+    assistantClaim:
+      '菜鳥助手說：「正中午十二點陽光最猛烈，所以操場上大樹的影子一定會拉得是一天當中最長的！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-noon-shortest',
+    reasons: [
+      {
+        id: 'r-noon-shortest',
+        text: '正中午太陽幾乎在頭頂上方（仰角最高），光線近乎垂直照下，影子反而是一天當中最短的',
+        isCorrect: true,
+      },
+      {
+        id: 'r-brighter-longer',
+        text: '陽光越亮影子就會被拉得越長，跟太陽照射角度沒有關係',
+        isCorrect: false,
+      },
+      {
+        id: 'r-noon-no-light',
+        text: '正中午大樹把陽光全吸收了，所以影子會變成兩倍寬',
         isCorrect: false,
       },
     ],
@@ -1149,6 +1501,32 @@ const MYTH_BANK: Omit<Stage5MythDetectiveTask, 'kind'>[] = [
     ],
   },
   {
+    id: 'myth-gas-infinite',
+    mythKind: 'fossil_regrow',
+    title: '菜鳥助手抓錯偵探：天然氣取之不盡？',
+    assistantClaim:
+      '菜鳥助手說：「天然氣的名字裡有『天然』兩個字，就代表它和風力一樣屬於再生能源，永遠用不完！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-gas-fossil',
+    reasons: [
+      {
+        id: 'r-gas-fossil',
+        text: '天然氣與石油、煤一樣都是藏在地底的化石燃料，開採完短時間無法再生，是非再生能源',
+        isCorrect: true,
+      },
+      {
+        id: 'r-name-decides',
+        text: '只要名稱裡有「天然」二字，就一定是取之不盡的再生能源',
+        isCorrect: false,
+      },
+      {
+        id: 'r-wind-limited',
+        text: '其實風力與太陽能才是非再生能源，天然氣反而無限供應',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
     id: 'myth-mirror-wall',
     mythKind: 'mirror_wall',
     title: '菜鳥助手抓錯偵探：光能繞過石牆嗎？',
@@ -1174,6 +1552,32 @@ const MYTH_BANK: Omit<Stage5MythDetectiveTask, 'kind'>[] = [
       },
     ],
   },
+  {
+    id: 'myth-mirror-angle-same',
+    mythKind: 'mirror_wall',
+    title: '菜鳥助手抓錯偵探：鏡子怎麼轉都射同一點？',
+    assistantClaim:
+      '菜鳥助手說：「只要手電筒固定不動，不管我們把平面鏡斜著擺成什麼角度，反射出去的光束都一定射到牆上同一點！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-mirror-tilt-changes',
+    reasons: [
+      {
+        id: 'r-mirror-tilt-changes',
+        text: '改變平面鏡的傾斜角度會改變光線反射的方向，所以光束照射的位置也會跟著移動',
+        isCorrect: true,
+      },
+      {
+        id: 'r-mirror-fixed-beam',
+        text: '平面鏡只能讓光線原路折返，轉動角度完全不會改變反射方向',
+        isCorrect: false,
+      },
+      {
+        id: 'r-beam-stops-mirror',
+        text: '光線碰到斜放的鏡子就會立刻消失，不會再繼續前進',
+        isCorrect: false,
+      },
+    ],
+  },
 ];
 
 const MYSTERY_BOX_PAIRS: { entryPort: BoxPort; exitPort: BoxPort; story: string }[] = [
@@ -1185,7 +1589,7 @@ const MYSTERY_BOX_PAIRS: { entryPort: BoxPort; exitPort: BoxPort; story: string 
   {
     entryPort: 'left',
     exitPort: 'bottom',
-    story: '光束從暗箱「左邊」水平射進去，最後從「正下方」射出來！箱子裡藏著哪一種平面鏡？',
+    story: '光束從暗箱「左邊」水平射進去，最後從「正下方」射出來！箱子裡藏著哪一種斜度的平面鏡？',
   },
   {
     entryPort: 'right',
@@ -1455,6 +1859,53 @@ const TOWN_POWER_SPECS: TownPowerChallengeSpec[] = [
       },
     ],
   },
+  {
+    id: 'town-forest-f',
+    title: '森溪永續鎮供電規劃',
+    minTotalPower: 14,
+    maxTotalCarbon: 6,
+    minNightPower: 7,
+    minRenewableTypes: 2,
+    maxTotalFacilities: 5,
+    facilities: [
+      {
+        id: 'solar',
+        name: '太陽能光電站',
+        powerPerUnit: 3,
+        carbonPerUnit: 0,
+        isRenewable: true,
+        nightCapable: false,
+        maxCount: 3,
+      },
+      {
+        id: 'wind',
+        name: '風力發電站',
+        powerPerUnit: 3,
+        carbonPerUnit: 0,
+        isRenewable: true,
+        nightCapable: true,
+        maxCount: 3,
+      },
+      {
+        id: 'hydro',
+        name: '水力發電站',
+        powerPerUnit: 4,
+        carbonPerUnit: 0,
+        isRenewable: true,
+        nightCapable: true,
+        maxCount: 2,
+      },
+      {
+        id: 'coal',
+        name: '燃煤火力電廠',
+        powerPerUnit: 5,
+        carbonPerUnit: 6,
+        isRenewable: false,
+        nightCapable: true,
+        maxCount: 3,
+      },
+    ],
+  },
 ];
 
 export function verifyTownPowerSpecInvariants(spec: TownPowerChallengeSpec): {
@@ -1482,76 +1933,107 @@ export function generateScienceStage5Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): ScienceStage5Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const mythRaw = pickOne(MYTH_BANK, rng);
-    const mythTask: Stage5MythDetectiveTask = {
-      ...mythRaw,
-      kind: 'myth_detective',
-      reasons: shuffle(mythRaw.reasons, rng),
-    };
+  const [picked] = generateFreshProcedural<ScienceStage5Round>({
+    deckKey: 'science-4a-unit03:s5',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [mythRaw] = drawFreshItems({
+        deckKey: 'science-4a-unit03:s5:myth',
+        pool: MYTH_BANK,
+        count: 1,
+        getId: (m) => m.id,
+        rng,
+      });
+      const mythTask: Stage5MythDetectiveTask = {
+        ...mythRaw,
+        kind: 'myth_detective',
+        reasons: shuffle(mythRaw.reasons, rng),
+      };
 
-    const useMysteryBox = rng() < 0.6;
-    let darkroomTask: Stage5DarkroomTask;
-    if (useMysteryBox) {
-      const pair = pickOne(MYSTERY_BOX_PAIRS, rng);
-      const uniqueMirror = solveMysteryBoxMirror(pair.entryPort, pair.exitPort);
-      if (!uniqueMirror) {
-        throw new Error(`暗箱題組 ${pair.entryPort}->${pair.exitPort} 無唯一解`);
+      const useMysteryBox = rng() < 0.6;
+      let darkroomTask: Stage5DarkroomTask;
+      if (useMysteryBox) {
+        const [pair] = drawFreshItems({
+          deckKey: 'science-4a-unit03:s5:mystery-box',
+          pool: MYSTERY_BOX_PAIRS,
+          count: 1,
+          getId: (p) => `${p.entryPort}-${p.exitPort}`,
+          rng,
+        });
+        const uniqueMirror = solveMysteryBoxMirror(pair.entryPort, pair.exitPort);
+        if (!uniqueMirror) {
+          throw new Error(`暗箱題組 ${pair.entryPort}->${pair.exitPort} 無唯一解`);
+        }
+        darkroomTask = {
+          id: `s5-box-${pair.entryPort}-${pair.exitPort}`,
+          kind: 'darkroom_infer',
+          subKind: 'mystery_box',
+          title: '暗房光影逆向推理：神秘鏡面暗箱',
+          story: pair.story,
+          entryPort: pair.entryPort,
+          exitPort: pair.exitPort,
+          expectedMirror: uniqueMirror,
+        };
+      } else {
+        const [pos] = drawFreshItems({
+          deckKey: 'science-4a-unit03:s5:shadow-pos',
+          pool: ALL_LIGHT_POSITIONS,
+          count: 1,
+          getId: (p) => p,
+          rng,
+        });
+        const meta = LIGHT_POSITION_META[pos];
+        darkroomTask = {
+          id: `s5-shadow-${pos}`,
+          kind: 'darkroom_infer',
+          subKind: 'shadow_reverse',
+          title: '暗房光影逆向推理：反推隱藏光源',
+          story: `暗房燈蓋遮住了上方燈架，只看得見地上留下的影子！請反推是哪一盞燈開著？（提示：檢查方向與長短，共 5 盞燈可選）`,
+          expectedLightPos: pos,
+          shownShadow: computeShadowModel(pos),
+        };
+        void meta;
       }
-      darkroomTask = {
-        id: `s5-box-${pair.entryPort}-${pair.exitPort}`,
-        kind: 'darkroom_infer',
-        subKind: 'mystery_box',
-        title: '暗房光影逆向推理：神秘鏡面暗箱',
-        story: pair.story,
-        entryPort: pair.entryPort,
-        exitPort: pair.exitPort,
-        expectedMirror: uniqueMirror,
+
+      const [spec] = drawFreshItems({
+        deckKey: 'science-4a-unit03:s5:town-power',
+        pool: TOWN_POWER_SPECS,
+        count: 1,
+        getId: (s) => s.id,
+        rng,
+      });
+      const { validPlans, allCoalExceedsCarbon, allSolarFailsNight } =
+        verifyTownPowerSpecInvariants(spec);
+      if (validPlans.length < 3 || !allCoalExceedsCarbon || !allSolarFailsNight) {
+        throw new Error(`低碳小鎮供電題 ${spec.id} 不符多解或邊界不變量`);
+      }
+
+      const powerTask: Stage5TownPowerDirectorTask = {
+        id: `s5-power-${spec.id}`,
+        kind: 'town_power_director',
+        title: `低碳小鎮供電總監：${spec.title}`,
+        story: `小鎮需要至少 ${spec.minTotalPower} 格電力、總碳排不超過 ${spec.maxTotalCarbon}，且晚上沒太陽時非太陽能發電至少達 ${spec.minNightPower} 格（至少選 ${spec.minRenewableTypes} 種再生能源、最多蓋 ${spec.maxTotalFacilities} 座電廠）！請自己算好再按檢驗。`,
+        spec,
+        validPlanCount: validPlans.length,
       };
-    } else {
-      const pos = pickOne(ALL_LIGHT_POSITIONS, rng);
-      const meta = LIGHT_POSITION_META[pos];
-      darkroomTask = {
-        id: `s5-shadow-${pos}`,
-        kind: 'darkroom_infer',
-        subKind: 'shadow_reverse',
-        title: '暗房光影逆向推理：反推隱藏光源',
-        story: `暗房燈蓋遮住了上方燈架，只看得見地上留下的影子！請反推是哪一盞燈開著？（提示：檢查方向與長短，共 5 盞燈可選）`,
-        expectedLightPos: pos,
-        shownShadow: computeShadowModel(pos),
+
+      const sig = `${mythTask.id}|${darkroomTask.id}|${spec.id}`;
+
+      return {
+        signature: sig,
+        mythTask,
+        darkroomTask,
+        powerTask,
       };
-      // 保留 meta 引用避免未使用提示
-      void meta;
-    }
+    },
+    getSignature: (r) => r.signature,
+  });
 
-    const spec = pickOne(TOWN_POWER_SPECS, rng);
-    const { validPlans, allCoalExceedsCarbon, allSolarFailsNight } =
-      verifyTownPowerSpecInvariants(spec);
-    if (validPlans.length < 3 || !allCoalExceedsCarbon || !allSolarFailsNight) {
-      throw new Error(`低碳小鎮供電題 ${spec.id} 不符多解或邊界不變量`);
-    }
-
-    const powerTask: Stage5TownPowerDirectorTask = {
-      id: `s5-power-${spec.id}`,
-      kind: 'town_power_director',
-      title: `低碳小鎮供電總監：${spec.title}`,
-      story: `小鎮需要至少 ${spec.minTotalPower} 格電力、總碳排不超過 ${spec.maxTotalCarbon}，且晚上沒太陽時非太陽能發電至少達 ${spec.minNightPower} 格（至少選 ${spec.minRenewableTypes} 種再生能源、最多蓋 ${spec.maxTotalFacilities} 座電廠）！請自己算好再按檢驗。`,
-      spec,
-      validPlanCount: validPlans.length,
-    };
-
-    const sig = `${mythTask.id}|${darkroomTask.id}|${spec.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
-
-    return {
-      signature: sig,
-      mythTask,
-      darkroomTask,
-      powerTask,
-    };
-  }
-
-  return generateScienceStage5Round(rng);
+  return picked;
 }
 
 export type Sci3Stage5NewTask = ContradictionCourtQuestion | CausalDominoQuestion;

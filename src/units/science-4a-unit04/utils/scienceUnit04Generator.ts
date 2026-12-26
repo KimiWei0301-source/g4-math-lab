@@ -3,7 +3,6 @@ import {
   evaluateLedCircuit,
   evaluateSeriesParallelCircuit,
   findValidStadiumPlans,
-  getMaterialById,
   MATERIAL_CATALOG,
   type BasicCircuitConfig,
   type BatteryWiring,
@@ -25,6 +24,7 @@ import {
   generateSci4CausalDomino,
   generateSci4ContradictionCourt,
 } from './scienceUnit04ThinkingGenerators';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 
 export type RngFn = () => number;
 
@@ -127,6 +127,22 @@ const FIX_WIRING_SEEDS: { id: string; story: string; initialConfig: BasicCircuit
       wireB: { batteryEnd: 'negative', bulbEnd: 'direct_other_pole' },
     },
   },
+  {
+    id: 'fix-same-bottom-tip',
+    story: '牛棚區的提示小燈泡沒亮！紅線與藍線都碰在底部錫點上造成短路，請分開接到正確的兩個接點再按「通電測試！」。',
+    initialConfig: {
+      wireA: { batteryEnd: 'positive', bulbEnd: 'bottom_tip' },
+      wireB: { batteryEnd: 'negative', bulbEnd: 'bottom_tip' },
+    },
+  },
+  {
+    id: 'fix-both-negative-pole',
+    story: '球場模型燈泡不亮！兩條導線的電池端都接在負極上了，請調整為正負極各接一線再按「通電測試！」。',
+    initialConfig: {
+      wireA: { batteryEnd: 'negative', bulbEnd: 'side_thread' },
+      wireB: { batteryEnd: 'negative', bulbEnd: 'bottom_tip' },
+    },
+  },
 ];
 
 const SWITCH_SEEDS: { id: string; story: string; initialConfig: BasicCircuitConfig }[] = [
@@ -150,127 +166,167 @@ const SWITCH_SEEDS: { id: string; story: string; initialConfig: BasicCircuitConf
       switchClosed: false,
     },
   },
+  {
+    id: 'sw-open-and-same-pole',
+    story: '模型走廊裝了控制開關卻點不亮！除了開關還沒壓下，電池兩極接線也跑掉了，修好後按「通電測試！」。',
+    initialConfig: {
+      wireA: { batteryEnd: 'positive', bulbEnd: 'side_thread' },
+      wireB: { batteryEnd: 'positive', bulbEnd: 'bottom_tip' },
+      switchPresent: true,
+      switchClosed: false,
+    },
+  },
+  {
+    id: 'sw-open-and-top-disconnected',
+    story: '器材室的警示小燈沒亮！紅線還沒碰到燈泡側邊螺紋、開關也沒壓下，請修好並閉合開關再按「通電測試！」。',
+    initialConfig: {
+      wireA: { batteryEnd: 'positive', bulbEnd: 'disconnected' },
+      wireB: { batteryEnd: 'negative', bulbEnd: 'bottom_tip' },
+      switchPresent: true,
+      switchClosed: false,
+    },
+  },
 ];
 
 export function generateScienceUnit04Stage1Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): ScienceUnit04Stage1Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const fixSeed = pickOne(FIX_WIRING_SEEDS, rng);
-    const swSeed = pickOne(SWITCH_SEEDS, rng);
+  const [picked] = generateFreshProcedural<ScienceUnit04Stage1Round>({
+    deckKey: 'science-4a-unit04:s1',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [fixSeed] = drawFreshItems({
+        deckKey: 'science-4a-unit04:s1:fix-wiring',
+        pool: FIX_WIRING_SEEDS,
+        count: 1,
+        getId: (s) => s.id,
+        rng,
+      });
+      const [swSeed] = drawFreshItems({
+        deckKey: 'science-4a-unit04:s1:switch-seeds',
+        pool: SWITCH_SEEDS,
+        count: 1,
+        getId: (s) => s.id,
+        rng,
+      });
 
-    const validOpt: Stage1DiagramOption = {
-      id: 'opt-valid',
-      variant: 'valid_lit',
-      label: '接法 A',
-      config: {
-        wireA: { batteryEnd: 'positive', bulbEnd: 'side_thread' },
-        wireB: { batteryEnd: 'negative', bulbEnd: 'bottom_tip' },
-      },
-      isValid: true,
-      feedback: '選對了！電池正負極分別接上燈泡螺紋和底部錫點，形成安全通路讓燈泡發亮！',
-    };
-
-    const openDistractors: Stage1DiagramOption[] = [
-      {
-        id: 'opt-open-pole',
-        variant: 'open_same_battery_pole',
-        label: '接法 B',
+      const validOpt: Stage1DiagramOption = {
+        id: 'opt-valid',
+        variant: 'valid_lit',
+        label: '接法 A',
         config: {
           wireA: { batteryEnd: 'positive', bulbEnd: 'side_thread' },
-          wireB: { batteryEnd: 'positive', bulbEnd: 'bottom_tip' },
-        },
-        isValid: false,
-        feedback: '這組兩條線都接在電池正極，負極沒接線形成斷路，燈泡不會亮喔！',
-      },
-      {
-        id: 'opt-open-gap',
-        variant: 'open_disconnected',
-        label: '接法 B',
-        config: {
-          wireA: { batteryEnd: 'positive', bulbEnd: 'side_thread' },
-          wireB: { batteryEnd: 'negative', bulbEnd: 'disconnected' },
-        },
-        isValid: false,
-        feedback: '這組下面有一條電線沒接到燈泡底部錫點，屬於斷路不會亮喔！',
-      },
-    ];
-
-    const shortDistractors: Stage1DiagramOption[] = [
-      {
-        id: 'opt-short-direct',
-        variant: 'short_direct',
-        label: '接法 C',
-        config: {
-          wireA: { batteryEnd: 'positive', bulbEnd: 'direct_other_pole' },
           wireB: { batteryEnd: 'negative', bulbEnd: 'bottom_tip' },
         },
-        isValid: false,
-        feedback: '危險！這組電線直接把電池正負極短接了，會造成短路讓電池發燙，而且燈泡不會亮！',
-      },
-      {
-        id: 'opt-short-bulb',
-        variant: 'short_same_bulb',
-        label: '接法 C',
-        config: {
-          wireA: { batteryEnd: 'positive', bulbEnd: 'side_thread' },
-          wireB: { batteryEnd: 'negative', bulbEnd: 'side_thread' },
+        isValid: true,
+        feedback: '選對了！電池正負極分別接上燈泡螺紋和底部錫點，形成安全通路讓燈泡發亮！',
+      };
+
+      const openDistractors: Stage1DiagramOption[] = [
+        {
+          id: 'opt-open-pole',
+          variant: 'open_same_battery_pole',
+          label: '接法 B',
+          config: {
+            wireA: { batteryEnd: 'positive', bulbEnd: 'side_thread' },
+            wireB: { batteryEnd: 'positive', bulbEnd: 'bottom_tip' },
+          },
+          isValid: false,
+          feedback: '這組兩條線都接在電池正極，負極沒接線形成斷路，燈泡不會亮喔！',
         },
-        isValid: false,
-        feedback: '兩條線都接在側邊金屬螺紋上，電流沒經過燈絲直接流回電池造成短路發燙喔！',
-      },
-    ];
+        {
+          id: 'opt-open-gap',
+          variant: 'open_disconnected',
+          label: '接法 B',
+          config: {
+            wireA: { batteryEnd: 'positive', bulbEnd: 'side_thread' },
+            wireB: { batteryEnd: 'negative', bulbEnd: 'disconnected' },
+          },
+          isValid: false,
+          feedback: '這組下面有一條電線沒接到燈泡底部錫點，屬於斷路不會亮喔！',
+        },
+      ];
 
-    const pickedOpen = pickOne(openDistractors, rng);
-    const pickedShort = pickOne(shortDistractors, rng);
-    const labels = ['接法 A', '接法 B', '接法 C'];
-    const shuffledOptions = shuffle([validOpt, pickedOpen, pickedShort], rng).map((opt, idx) => ({
-      ...opt,
-      label: labels[idx],
-    }));
+      const shortDistractors: Stage1DiagramOption[] = [
+        {
+          id: 'opt-short-direct',
+          variant: 'short_direct',
+          label: '接法 C',
+          config: {
+            wireA: { batteryEnd: 'positive', bulbEnd: 'direct_other_pole' },
+            wireB: { batteryEnd: 'negative', bulbEnd: 'bottom_tip' },
+          },
+          isValid: false,
+          feedback: '危險！這組電線直接把電池正負極短接了，會造成短路讓電池發燙，而且燈泡不會亮！',
+        },
+        {
+          id: 'opt-short-bulb',
+          variant: 'short_same_bulb',
+          label: '接法 C',
+          config: {
+            wireA: { batteryEnd: 'positive', bulbEnd: 'side_thread' },
+            wireB: { batteryEnd: 'negative', bulbEnd: 'side_thread' },
+          },
+          isValid: false,
+          feedback: '兩條線都接在側邊金屬螺紋上，電流沒經過燈絲直接流回電池造成短路發燙喔！',
+        },
+      ];
 
-    // 確認純引擎判定與選項標記 100% 一致
-    for (const opt of shuffledOptions) {
-      const res = evaluateBasicCircuit(opt.config);
-      if (opt.isValid !== res.isLit) {
-        throw new Error(`關卡 1 接法選項 ${opt.id} 與 circuitEngine 判定不一致`);
+      const pickedOpen = pickOne(openDistractors, rng);
+      const pickedShort = pickOne(shortDistractors, rng);
+      const labels = ['接法 A', '接法 B', '接法 C'];
+      const shuffledOptions = shuffle([validOpt, pickedOpen, pickedShort], rng).map((opt, idx) => ({
+        ...opt,
+        label: labels[idx],
+      }));
+
+      // 確認純引擎判定與選項標記 100% 一致
+      for (const opt of shuffledOptions) {
+        const res = evaluateBasicCircuit(opt.config);
+        if (opt.isValid !== res.isLit) {
+          throw new Error(`關卡 1 接法選項 ${opt.id} 與 circuitEngine 判定不一致`);
+        }
       }
-    }
 
-    const sig = `${fixSeed.id}|${pickedOpen.id}|${pickedShort.id}|${swSeed.id}|${shuffledOptions.map((o) => o.id).join(',')}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${fixSeed.id}|${pickedOpen.id}|${pickedShort.id}|${swSeed.id}|${shuffledOptions.map((o) => o.id).join(',')}`;
 
-    return {
-      signature: sig,
-      tasks: [
-        {
-          id: `s1-${fixSeed.id}`,
-          kind: 'fix_wiring',
-          title: '任務：修好小燈泡的接點',
-          story: fixSeed.story,
-          initialConfig: fixSeed.initialConfig,
-        },
-        {
-          id: `s1-pick-${pickedOpen.id}-${pickedShort.id}`,
-          kind: 'pick_diagram',
-          title: '任務：找出唯一會亮且安全的接法',
-          story: '工作台上有 3 種電路接法圖，只有「1 種」會讓小燈泡安全發亮！先看懂每條線怎麼接，再選出來通電測試！',
-          options: shuffledOptions,
-          correctOptionId: validOpt.id,
-        },
-        {
-          id: `s1-${swSeed.id}`,
-          kind: 'switch_circuit',
-          title: '任務：接通開關點亮檢修燈',
-          story: swSeed.story,
-          initialConfig: swSeed.initialConfig,
-        },
-      ],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [
+          {
+            id: `s1-${fixSeed.id}`,
+            kind: 'fix_wiring',
+            title: '任務：修好小燈泡的接點',
+            story: fixSeed.story,
+            initialConfig: fixSeed.initialConfig,
+          },
+          {
+            id: `s1-pick-${pickedOpen.id}-${pickedShort.id}`,
+            kind: 'pick_diagram',
+            title: '任務：找出唯一會亮且安全的接法',
+            story: '工作台上有 3 種電路接法圖，只有「1 種」會讓小燈泡安全發亮！先看懂每條線怎麼接，再選出來通電測試！',
+            options: shuffledOptions,
+            correctOptionId: validOpt.id,
+          },
+          {
+            id: `s1-${swSeed.id}`,
+            kind: 'switch_circuit',
+            title: '任務：接通開關點亮檢修燈',
+            story: swSeed.story,
+            initialConfig: swSeed.initialConfig,
+          },
+        ],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateScienceUnit04Stage1Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 2：材質導電測試台（4-2） ====================
@@ -286,25 +342,38 @@ export function generateScienceUnit04Stage2Round(
 ): ScienceUnit04Stage2Round {
   const conductors = MATERIAL_CATALOG.filter((m) => m.isConductor);
   const insulators = MATERIAL_CATALOG.filter((m) => !m.isConductor);
-  const pencilLead = getMaterialById('pencil_lead');
-  const otherConductors = conductors.filter((m) => m.id !== 'pencil_lead');
 
-  for (let attempt = 0; attempt < 25; attempt++) {
-    // 70% 機率包含經典非金屬導體「鉛筆芯」，加深小四生印象
-    const includePencil = rng() < 0.7;
-    const chosenConductors = includePencil
-      ? [pencilLead, pickOne(otherConductors, rng)]
-      : shuffle(conductors, rng).slice(0, 2);
-    const chosenInsulators = shuffle(insulators, rng).slice(0, 2);
-    const items = shuffle([...chosenConductors, ...chosenInsulators], rng);
+  const [picked] = generateFreshProcedural<ScienceUnit04Stage2Round>({
+    deckKey: 'science-4a-unit04:s2',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const chosenConductors = drawFreshItems({
+        deckKey: 'science-4a-unit04:s2:conductors',
+        pool: conductors,
+        count: 2,
+        getId: (m) => m.id,
+        rng,
+      });
+      const chosenInsulators = drawFreshItems({
+        deckKey: 'science-4a-unit04:s2:insulators',
+        pool: insulators,
+        count: 2,
+        getId: (m) => m.id,
+        rng,
+      });
+      const items = shuffle([...chosenConductors, ...chosenInsulators], rng);
+      const sig = items.map((i) => i.id).sort().join(',');
 
-    const sig = items.map((i) => i.id).sort().join(',');
-    if (sig === previousSignature && attempt < 20) continue;
+      return { signature: sig, items };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-    return { signature: sig, items };
-  }
-
-  return generateScienceUnit04Stage2Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 3：棒球場串並聯照明台（4-3） ====================
@@ -345,73 +414,107 @@ export interface ScienceUnit04Stage3Round {
   tasks: ScienceUnit04Stage3Task[];
 }
 
+const BULB_PARALLEL_STORIES: readonly { id: string; story: string }[] = [
+  {
+    id: 'stadium-towers',
+    story: '球場兩座大燈塔不能因為 1 顆燈泡燒壞就全場摸黑！先選好雙燈接法並通電，接著「親手點擊拆掉其中 1 顆燈泡」驗證另一顆會不會照亮！',
+  },
+  {
+    id: 'bullpen-lights',
+    story: '夜間牛棚區的兩盞投球照明燈必須互不干擾！先選好雙燈並聯接法通電，再「親手拆掉其中 1 顆燈泡」測試另一顆是否依然發亮！',
+  },
+  {
+    id: 'dugout-lamps',
+    story: '球員休息區裝了兩顆檢修燈，萬一壞掉 1 顆也不能整排斷電！先選好雙燈接法通電，再「親手拆掉 1 顆燈泡」驗證防熄燈效果！',
+  },
+  {
+    id: 'tunnel-beacons',
+    story: '賽道維修通道的雙引導燈不能一起熄滅！先切到正確的雙燈接法通電，再「親手點擊拆掉 1 顆燈泡」確認另一顆照常發光！',
+  },
+];
+
 export function generateScienceUnit04Stage3Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): ScienceUnit04Stage3Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const targetBrightness: 'normal' | 'bright' = rng() < 0.65 ? 'bright' : 'normal';
-    const initialBattery: BatteryWiring =
-      targetBrightness === 'bright'
-        ? pickOne<BatteryWiring>(['single', 'two_parallel'], rng)
-        : 'two_series';
-
-    const batteryPositiveSide: SideDir = rng() < 0.5 ? 'left' : 'right';
-    // LED 初始故意接反，確保孩子一定要動手翻轉觀察長短腳
-    const initialLedLongLegSide: SideDir = batteryPositiveSide === 'left' ? 'right' : 'left';
-
-    const sig = `${targetBrightness}|${initialBattery}|${batteryPositiveSide}`;
-    if (sig === previousSignature && attempt < 20) continue;
-
-    // 驗證引擎一致性
-    const initEval = evaluateSeriesParallelCircuit({
-      batteryWiring: initialBattery,
-      bulbWiring: 'single',
-    });
-    if (initEval.bulbBrightness[0] === targetBrightness) {
-      throw new Error('關卡 3 電池亮度初始狀態不應直接達標');
-    }
-    if (evaluateLedCircuit({ batteryPositiveSide, ledLongLegSide: initialLedLongLegSide }).isLit) {
-      throw new Error('關卡 3 LED 初始極性不應直接發亮');
-    }
-
-    const t1: Stage3BatteryBrightnessTask = {
-      id: `s3-bat-${targetBrightness}-${initialBattery}`,
-      kind: 'battery_brightness',
-      title: '任務：調整電池串並聯亮度',
-      story:
+  const [picked] = generateFreshProcedural<ScienceUnit04Stage3Round>({
+    deckKey: 'science-4a-unit04:s3',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const targetBrightness: 'normal' | 'bright' = rng() < 0.65 ? 'bright' : 'normal';
+      const initialBattery: BatteryWiring =
         targetBrightness === 'bright'
-          ? '夜間全壘打大賽需要「超強亮」探照燈！請選擇能讓單顆燈泡變最亮的電池接法，再按「通電測試！」。'
-          : '賽前熱身只需要「標準亮」省電照明！現在太刺眼了，請換成維持標準亮的電池接法，再按「通電測試！」。',
-      targetBrightness,
-      initialBattery,
-    };
+          ? pickOne<BatteryWiring>(['single', 'two_parallel'], rng)
+          : 'two_series';
 
-    const t2: Stage3BulbParallelRemoveTask = {
-      id: `s3-bulb-remove-${attempt}`,
-      kind: 'bulb_parallel_remove',
-      title: '任務：並聯防熄燈 ＆ 親手拆燈測試',
-      story:
-        '球場兩座大燈塔不能因為 1 顆燈泡燒壞就全場摸黑！先選好雙燈接法並通電，接著「親手點擊拆掉其中 1 顆燈泡」驗證另一顆會不會照亮！',
-      initialBulbWiring: 'two_series',
-    };
+      const [parallelStory] = drawFreshItems({
+        deckKey: 'science-4a-unit04:s3:parallel-story',
+        pool: BULB_PARALLEL_STORIES,
+        count: 1,
+        getId: (s) => s.id,
+        rng,
+      });
 
-    const t3: Stage3LedPolarityTask = {
-      id: `s3-led-${batteryPositiveSide}`,
-      kind: 'led_polarity',
-      title: '任務：點亮記分板彩色 LED',
-      story: `電池的「正極（＋）」現在位於${batteryPositiveSide === 'left' ? '左邊' : '右邊'}！點擊翻轉 LED 腳位讓長腳與短腳接對方向，再按「通電測試！」。`,
-      batteryPositiveSide,
-      initialLedLongLegSide,
-    };
+      const batteryPositiveSide: SideDir = rng() < 0.5 ? 'left' : 'right';
+      // LED 初始故意接反，確保孩子一定要動手翻轉觀察長短腳
+      const initialLedLongLegSide: SideDir = batteryPositiveSide === 'left' ? 'right' : 'left';
 
-    return {
-      signature: sig,
-      tasks: [t1, t2, t3],
-    };
-  }
+      const sig = `${targetBrightness}|${initialBattery}|${batteryPositiveSide}|${parallelStory.id}`;
 
-  return generateScienceUnit04Stage3Round(rng);
+      // 驗證引擎一致性
+      const initEval = evaluateSeriesParallelCircuit({
+        batteryWiring: initialBattery,
+        bulbWiring: 'single',
+      });
+      if (initEval.bulbBrightness[0] === targetBrightness) {
+        throw new Error('關卡 3 電池亮度初始狀態不應直接達標');
+      }
+      if (evaluateLedCircuit({ batteryPositiveSide, ledLongLegSide: initialLedLongLegSide }).isLit) {
+        throw new Error('關卡 3 LED 初始極性不應直接發亮');
+      }
+
+      const t1: Stage3BatteryBrightnessTask = {
+        id: `s3-bat-${targetBrightness}-${initialBattery}`,
+        kind: 'battery_brightness',
+        title: '任務：調整電池串並聯亮度',
+        story:
+          targetBrightness === 'bright'
+            ? '夜間全壘打大賽需要「超強亮」探照燈！請選擇能讓單顆燈泡變最亮的電池接法，再按「通電測試！」。'
+            : '賽前熱身只需要「標準亮」省電照明！現在太刺眼了，請換成維持標準亮的電池接法，再按「通電測試！」。',
+        targetBrightness,
+        initialBattery,
+      };
+
+      const t2: Stage3BulbParallelRemoveTask = {
+        id: `s3-bulb-remove-${parallelStory.id}`,
+        kind: 'bulb_parallel_remove',
+        title: '任務：並聯防熄燈 ＆ 親手拆燈測試',
+        story: parallelStory.story,
+        initialBulbWiring: 'two_series',
+      };
+
+      const t3: Stage3LedPolarityTask = {
+        id: `s3-led-${batteryPositiveSide}`,
+        kind: 'led_polarity',
+        title: '任務：點亮記分板彩色 LED',
+        story: `電池的「正極（＋）」現在位於${batteryPositiveSide === 'left' ? '左邊' : '右邊'}！點擊翻轉 LED 腳位讓長腳與短腳接對方向，再按「通電測試！」。`,
+        batteryPositiveSide,
+        initialLedLongLegSide,
+      };
+
+      return {
+        signature: sig,
+        tasks: [t1, t2, t3],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
+
+  return picked;
 }
 
 // ==================== 關卡 4：用電安全與電池回收站（4-3） ====================
@@ -480,6 +583,13 @@ const BATTERY_RECYCLE_POOL: RecycleItem[] = [
     bin: 'battery_bin',
     explain: '別看它體積小！鈕扣電池含重金屬，一定要單獨回收才不會汙染土壤！',
   },
+  {
+    id: 'rec-lithium',
+    name: '膨脹老舊行動電源電池',
+    clue: '平板或行動電源拆下的鋰電池芯',
+    bin: 'battery_bin',
+    explain: '廢鋰電池不可壓碎或丟垃圾車，要交由廢電池專用回收管道妥善處理！',
+  },
 ];
 
 const OTHER_WASTE_POOL: RecycleItem[] = [
@@ -503,6 +613,13 @@ const OTHER_WASTE_POOL: RecycleItem[] = [
     clue: '球場點心剩下的果皮廚餘',
     bin: 'general_recycle',
     explain: '果皮屬於廚餘／一般分類，不是廢電池回收物！',
+  },
+  {
+    id: 'rec-can',
+    name: '空鋁罐運動飲料瓶',
+    clue: '喝完沖洗乾淨的金屬飲料罐',
+    bin: 'general_recycle',
+    explain: '空鋁罐屬於一般金屬容器回收，不需要投進廢電池專用回收箱喔！',
   },
 ];
 
@@ -652,44 +769,157 @@ const SAFETY_SCENARIO_POOL: Omit<Stage4SafetyTask, 'kind'>[] = [
       },
     ],
   },
+  {
+    id: 'safe-bathroom',
+    title: '安全巡檢：剛洗完澡在潮濕浴室吹頭髮',
+    story: '剛洗完澡時浴室地板還積滿水、水氣很重，想用吹風機把頭髮吹乾，哪一種做法最安全？',
+    safeOptionId: 'dry-outside-room',
+    options: [
+      {
+        id: 'dry-outside-room',
+        label: '先擦乾身體與雙手，走到乾燥的客廳或房間再插電吹頭髮',
+        isSafe: true,
+        safetyScore: 97,
+        feedback: '滿分安全！遠離積水與潮濕水氣再使用電器，可以徹底預防漏電觸電！',
+      },
+      {
+        id: 'stand-puddle',
+        label: '赤腳踩在濕地板上，直接拿吹風機靠著水龍頭吹',
+        isSafe: false,
+        safetyScore: 14,
+        feedback: '超危險！潮濕地板和水氣很容易導電，在積水旁用插電吹風機極易觸電！',
+      },
+      {
+        id: 'pull-extension-bath',
+        label: '從房間拉一條普通延長線放在浴室地板上插吹風機',
+        isSafe: false,
+        safetyScore: 12,
+        feedback: '絕對不行！普通延長線一旦濺到水會立刻短路冒火花甚至漏電！',
+      },
+    ],
+  },
+  {
+    id: 'safe-dust-plug',
+    title: '安全巡檢：長期沒拔的插頭積滿厚灰塵',
+    story: '大掃除時發現電視櫃後面的插座和插頭縫隙積滿厚厚灰塵與毛絮，應該怎麼安全清潔？',
+    safeOptionId: 'unplug-dry-wipe',
+    options: [
+      {
+        id: 'unplug-dry-wipe',
+        label: '請大人先關閉電源並拔下插頭，再用乾燥抹布或乾刷清理灰塵',
+        isSafe: true,
+        safetyScore: 96,
+        feedback: '好細心！灰塵吸濕可能造成積汙導電走火，斷電後用乾布擦拭最安全！',
+      },
+      {
+        id: 'spray-water-clean',
+        label: '直接對著插著電的插座噴清潔液和清水沖乾淨',
+        isSafe: false,
+        safetyScore: 10,
+        feedback: '非常危險！水與清潔液都會導電，對通電插座噴水會引發短路與觸電！',
+      },
+      {
+        id: 'poke-metal-brush',
+        label: '不用拔插頭，拿細鐵絲伸進插孔把灰塵挖出來',
+        isSafe: false,
+        safetyScore: 12,
+        feedback: '絕對不行！細鐵絲是金屬導體，插進通電插座會瞬間觸電！',
+      },
+    ],
+  },
+  {
+    id: 'safe-thunder',
+    title: '安全巡檢：把電線壓在重桌腳與地毯下',
+    story: '整理教室時覺得延長線擺在地上有點亂，有人提議把電線捆成緊緊一團再壓在重鐵櫃下面，你該怎麼建議？',
+    safeOptionId: 'keep-cord-flat-free',
+    options: [
+      {
+        id: 'keep-cord-flat-free',
+        label: '不可重壓或緊捆電線！應把電線平順展開、沿牆邊走線避免重物壓損',
+        isSafe: true,
+        safetyScore: 95,
+        feedback: '太專業了！重壓與緊捆電線會讓銅線受損且散熱不良，平順擺放才安全！',
+      },
+      {
+        id: 'tie-tight-knot',
+        label: '把電線緊緊打死結捆成小球，再壓在重沙發下就看不見了',
+        isSafe: false,
+        safetyScore: 16,
+        feedback: '很危險喔！電線捆緊不易散熱、被重物壓迫又會損壞外皮，容易過熱走火！',
+      },
+      {
+        id: 'nail-through-cord',
+        label: '直接拿鐵釘釘穿電線中間把它固定在木板上',
+        isSafe: false,
+        safetyScore: 10,
+        feedback: '千萬不行！鐵釘刺穿絕緣層會直接造成金屬短路與火災危險！',
+      },
+    ],
+  },
 ];
 
 export function generateScienceUnit04Stage4Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): ScienceUnit04Stage4Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const batteries = shuffle(BATTERY_RECYCLE_POOL, rng).slice(0, 2);
-    const others = shuffle(OTHER_WASTE_POOL, rng).slice(0, 2);
-    const items = shuffle([...batteries, ...others], rng);
+  const [picked] = generateFreshProcedural<ScienceUnit04Stage4Round>({
+    deckKey: 'science-4a-unit04:s4',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const batteries = drawFreshItems({
+        deckKey: 'science-4a-unit04:s4:battery-recycle',
+        pool: BATTERY_RECYCLE_POOL,
+        count: 2,
+        getId: (i) => i.id,
+        rng,
+      });
+      const others = drawFreshItems({
+        deckKey: 'science-4a-unit04:s4:other-waste',
+        pool: OTHER_WASTE_POOL,
+        count: 2,
+        getId: (i) => i.id,
+        rng,
+      });
+      const items = shuffle([...batteries, ...others], rng);
 
-    const pickedSafety = shuffle(SAFETY_SCENARIO_POOL, rng).slice(0, 2);
-    const safetyTasks: Stage4SafetyTask[] = pickedSafety.map((s) => ({
-      ...s,
-      kind: 'safety_check',
-      options: shuffle(s.options, rng),
-    }));
+      const pickedSafety = drawFreshItems({
+        deckKey: 'science-4a-unit04:s4:safety',
+        pool: SAFETY_SCENARIO_POOL,
+        count: 2,
+        getId: (s) => s.id,
+        rng,
+      });
+      const safetyTasks: Stage4SafetyTask[] = pickedSafety.map((s) => ({
+        ...s,
+        kind: 'safety_check',
+        options: shuffle(s.options, rng),
+      }));
 
-    const sig = `${items.map((i) => i.id).sort().join(',')}|${safetyTasks.map((t) => t.id).join(',')}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${items.map((i) => i.id).sort().join(',')}|${safetyTasks.map((t) => t.id).join(',')}`;
 
-    return {
-      signature: sig,
-      tasks: [
-        {
-          id: `s4-rec-${items.map((i) => i.id).join('-')}`,
-          kind: 'battery_recycle',
-          title: '任務：廢電池資源分類站',
-          story: '賽後整理出 4 樣廢棄物，請把它們正確分類到「廢電池專用回收箱」或「其他資源／一般分類」！',
-          items,
-        },
-        safetyTasks[0],
-        safetyTasks[1],
-      ],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [
+          {
+            id: `s4-rec-${items.map((i) => i.id).join('-')}`,
+            kind: 'battery_recycle',
+            title: '任務：廢電池資源分類站',
+            story: '賽後整理出 4 樣廢棄物，請把它們正確分類到「廢電池專用回收箱」或「其他資源／一般分類」！',
+            items,
+          },
+          safetyTasks[0],
+          safetyTasks[1],
+        ],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateScienceUnit04Stage4Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 5：首席電機工程師邏輯挑戰室 ====================
@@ -773,6 +1003,32 @@ const CIRCUIT_MYTH_BANK: Omit<Stage5CircuitMythTask, 'kind'>[] = [
     ],
   },
   {
+    id: 'myth-bulb-series-remove',
+    mythKind: 'bulb_series_brighter',
+    title: '菜鳥技師抓錯偵探：串聯拔一顆另一顆照亮？',
+    technicianClaim:
+      '菜鳥技師說：「把兩顆燈泡串聯接好後，就算拆掉第 1 顆燈泡，第 2 顆燈泡還是會自己繼續發亮！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-series-all-off',
+    reasons: [
+      {
+        id: 'r-series-all-off',
+        text: '燈泡串聯共用同一條迴路，拔掉任一顆就會整條斷路，另一顆也會熄滅；並聯才會繼續亮',
+        isCorrect: true,
+      },
+      {
+        id: 'r-series-brighter-left',
+        text: '拔掉第 1 顆後電力都集中到第 2 顆，所以第 2 顆會變得更刺眼',
+        isCorrect: false,
+      },
+      {
+        id: 'r-series-need-no-wire',
+        text: '只要電池還有電，不用形成迴路燈泡也能隔空發亮',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
     id: 'myth-led-polarity',
     mythKind: 'led_any_direction',
     title: '菜鳥技師抓錯偵探：LED 不分正負極？',
@@ -794,6 +1050,32 @@ const CIRCUIT_MYTH_BANK: Omit<Stage5CircuitMythTask, 'kind'>[] = [
       {
         id: 'r-led-short-positive',
         text: 'LED 剛好相反，要短腳接正極、長腳接負極才會發亮',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
+    id: 'myth-led-short-pos',
+    mythKind: 'led_any_direction',
+    title: '菜鳥技師抓錯偵探：LED 短腳要接正極？',
+    technicianClaim:
+      '菜鳥技師說：「我記得 LED 比較短的那隻腳才是正極，所以短腳接電池正極、長腳接負極才會亮！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-led-long-is-pos',
+    reasons: [
+      {
+        id: 'r-led-long-is-pos',
+        text: '記反囉！LED 是「長腳為正極（＋）、短腳為負極（－）」，必須長腳接電池正極才會發光',
+        isCorrect: true,
+      },
+      {
+        id: 'r-led-both-same',
+        text: 'LED 兩隻腳其實都是正極，只要隨便接其中一隻就會亮',
+        isCorrect: false,
+      },
+      {
+        id: 'r-led-no-battery',
+        text: 'LED 只要放在檯燈下面照光就會發亮，完全不需要接電池',
         isCorrect: false,
       },
     ],
@@ -825,6 +1107,32 @@ const CIRCUIT_MYTH_BANK: Omit<Stage5CircuitMythTask, 'kind'>[] = [
     ],
   },
   {
+    id: 'myth-bat-series-reverse',
+    mythKind: 'battery_parallel_double',
+    title: '菜鳥技師抓錯偵探：電池正對正也能變亮？',
+    technicianClaim:
+      '菜鳥技師說：「把兩顆電池串聯時，只要兩顆正極緊緊頂著正極放進電池盒，燈泡就會變更亮！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-bat-series-order',
+    reasons: [
+      {
+        id: 'r-bat-series-order',
+        text: '電池串聯必須「一顆正極接下一顆負極」同方向排列才能加成變亮，正對正會互相抵消不亮',
+        isCorrect: true,
+      },
+      {
+        id: 'r-bat-any-order',
+        text: '只要有裝兩顆電池，不管方向怎麼放燈泡都會變兩倍亮',
+        isCorrect: false,
+      },
+      {
+        id: 'r-bat-plastic-wrap',
+        text: '把電池中間夾一張厚紙板才能讓電流順利通過',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
     id: 'myth-wet-hand',
     mythKind: 'wet_hand_fast',
     title: '菜鳥技師抓錯偵探：手濕動作快不觸電？',
@@ -846,6 +1154,32 @@ const CIRCUIT_MYTH_BANK: Omit<Stage5CircuitMythTask, 'kind'>[] = [
       {
         id: 'r-unplug-safe',
         text: '插頭只要準備拔下來就不會有電，所以濕手拔插頭很安全',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
+    id: 'myth-yank-cord-ok',
+    mythKind: 'wet_hand_fast',
+    title: '菜鳥技師抓錯偵探：拉電線拔插頭更快？',
+    technicianClaim:
+      '菜鳥技師說：「拔插頭時直接握著遠處的電線用力往外一拉，不但最省力而且完全不會傷到電線！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-hold-plug-not-cord',
+    reasons: [
+      {
+        id: 'r-hold-plug-not-cord',
+        text: '拉扯電線會讓內部銅線斷裂或絕緣層受損引起短路走火，拔插頭必須握住插頭本體',
+        isCorrect: true,
+      },
+      {
+        id: 'r-cord-unbreakable',
+        text: '電線外皮是鋼鐵做的，用力拉扯反而會讓電線更牢固',
+        isCorrect: false,
+      },
+      {
+        id: 'r-pull-from-far',
+        text: '拉電線拔插頭比握插頭本體更能保護插座不受損',
         isCorrect: false,
       },
     ],
@@ -882,6 +1216,34 @@ const FAULT_INFER_BANK: Omit<Stage5FaultInferTask, 'kind'>[] = [
     ],
   },
   {
+    id: 'fault-insulator-rubber',
+    faultKind: 'insulator_clip',
+    title: '故障電路除錯逆推：橡皮筋無法通電',
+    story: '實驗組想用生活用品接起電路缺口，但電池與燈泡都正常，接上待測物後燈泡卻一點反應都沒有！找出故障點。',
+    symptom: '現象：接妥迴路後燈泡完全不亮，電池維持室溫。',
+    correctProbeId: 'probe-2',
+    probes: [
+      {
+        id: 'probe-1',
+        label: '① 電池盒金屬彈片',
+        isFault: false,
+        explanation: '金屬彈片是良導體且緊貼電池兩極，沒有問題喔！',
+      },
+      {
+        id: 'probe-2',
+        label: '② 缺口中間夾了乾燥橡皮擦',
+        isFault: true,
+        explanation: '精準找到！乾燥橡皮擦是不良導體（絕緣體），電流過不去才形成斷路！',
+      },
+      {
+        id: 'probe-3',
+        label: '③ 連接燈座的銅線',
+        isFault: false,
+        explanation: '銅線是優良導體且兩端接牢，不是這裡出問題！',
+      },
+    ],
+  },
+  {
     id: 'fault-led-reversed',
     faultKind: 'led_reversed',
     title: '故障電路除錯逆推：彩色 LED 不肯亮',
@@ -906,6 +1268,34 @@ const FAULT_INFER_BANK: Omit<Stage5FaultInferTask, 'kind'>[] = [
         label: '③ LED 長腳接到電池負極（極性反接）',
         isFault: true,
         explanation: '完全正確！LED 長腳必須接電池正極（＋）、短腳接負極（－），反接就會不亮！',
+      },
+    ],
+  },
+  {
+    id: 'fault-led-short-pos',
+    faultKind: 'led_reversed',
+    title: '故障電路除錯逆推：記分板紅光 LED 熄火',
+    story: '記分板換上全新紅光 LED 後，電源與導線都已檢查正常，按開關卻完全沒反應！哪一處接錯了？',
+    symptom: '現象：電源滿電且迴路封閉，但紅光 LED 不發光。',
+    correctProbeId: 'probe-3',
+    probes: [
+      {
+        id: 'probe-1',
+        label: '① 兩顆串聯的新電池',
+        isFault: false,
+        explanation: '兩顆新電池正負極依序串聯，電力供應正常喔！',
+      },
+      {
+        id: 'probe-2',
+        label: '② 鱷魚夾金屬夾口',
+        isFault: false,
+        explanation: '金屬夾口能良好導電且夾緊接腳，不是這裡故障！',
+      },
+      {
+        id: 'probe-3',
+        label: '③ LED 短腳連到了電池正極（方向接反）',
+        isFault: true,
+        explanation: '抓到了！LED 短腳是負極，應該改接電池負極、長腳接正極才會亮起來！',
       },
     ],
   },
@@ -938,6 +1328,34 @@ const FAULT_INFER_BANK: Omit<Stage5FaultInferTask, 'kind'>[] = [
     ],
   },
   {
+    id: 'fault-series-burnt-filament',
+    faultKind: 'series_broken_bulb',
+    title: '故障電路除錯逆推：聖誕小燈串整排熄燈',
+    story: '教室裝飾用的串聯小燈串原本全亮，其中一顆燈泡燈絲燒斷後，整串燈泡竟全部熄滅！關鍵原因是什麼？',
+    symptom: '現象：單顆燈泡燈絲燒斷，整排燈串同時熄滅。',
+    correctProbeId: 'probe-2',
+    probes: [
+      {
+        id: 'probe-1',
+        label: '① 插頭自己掉了出來',
+        isFault: false,
+        explanation: '電源仍穩穩接好，並不是插頭脫落喔！',
+      },
+      {
+        id: 'probe-2',
+        label: '② 燈串採串聯單一迴路，一顆燒斷使整條變成斷路',
+        isFault: true,
+        explanation: '完全正確！串聯電路只要一處斷開，電流就無法流通，整排燈泡都會熄滅！',
+      },
+      {
+        id: 'probe-3',
+        label: '③ 其他燈泡太累同時休眠',
+        isFault: false,
+        explanation: '其他燈泡本身沒壞，只要換好燒斷的那顆或改採並聯就能亮起！',
+      },
+    ],
+  },
+  {
     id: 'fault-same-contact',
     faultKind: 'same_bulb_contact',
     title: '故障電路除錯逆推：燈不亮但電池好燙！',
@@ -965,6 +1383,34 @@ const FAULT_INFER_BANK: Omit<Stage5FaultInferTask, 'kind'>[] = [
       },
     ],
   },
+  {
+    id: 'fault-same-bottom-tip',
+    faultKind: 'same_bulb_contact',
+    title: '故障電路除錯逆推：底部錫點同接發熱',
+    story: '檢修台接通電源後，燈泡絲毫沒亮，但導線與電池卻很快變熱！找出哪一個檢修點造成短路。',
+    symptom: '現象：燈泡不亮，導線與電池迅速升溫發燙！',
+    correctProbeId: 'probe-3',
+    probes: [
+      {
+        id: 'probe-1',
+        label: '① 玻璃燈罩太厚了',
+        isFault: false,
+        explanation: '玻璃燈罩不會影響電流是否通過燈絲喔！',
+      },
+      {
+        id: 'probe-2',
+        label: '② 電池裝反了方向',
+        isFault: false,
+        explanation: '傳統小燈泡不分正負極，電池反過來裝一樣會亮且不會短路！',
+      },
+      {
+        id: 'probe-3',
+        label: '③ 正負極兩條線都壓在底部錫點上，形成短路',
+        isFault: true,
+        explanation: '答對了！兩線同壓底部錫點使電流繞過燈絲直接回電池造成短路，應一接螺紋一接錫點！',
+      },
+    ],
+  },
 ];
 
 export function generateScienceUnit04Stage5Round(
@@ -974,69 +1420,101 @@ export function generateScienceUnit04Stage5Round(
   const conductors = MATERIAL_CATALOG.filter((m) => m.isConductor);
   const insulators = MATERIAL_CATALOG.filter((m) => !m.isConductor);
 
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const mythRaw = pickOne(CIRCUIT_MYTH_BANK, rng);
-    const mythTask: Stage5CircuitMythTask = {
-      ...mythRaw,
-      kind: 'myth_detective',
-      reasons: shuffle(mythRaw.reasons, rng),
-    };
+  const [picked] = generateFreshProcedural<ScienceUnit04Stage5Round>({
+    deckKey: 'science-4a-unit04:s5',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [mythRaw] = drawFreshItems({
+        deckKey: 'science-4a-unit04:s5:myth',
+        pool: CIRCUIT_MYTH_BANK,
+        count: 1,
+        getId: (m) => m.id,
+        rng,
+      });
+      const mythTask: Stage5CircuitMythTask = {
+        ...mythRaw,
+        kind: 'myth_detective',
+        reasons: shuffle(mythRaw.reasons, rng),
+      };
 
-    const faultRaw = pickOne(FAULT_INFER_BANK, rng);
-    const faultTask: Stage5FaultInferTask = {
-      ...faultRaw,
-      kind: 'fault_infer',
-      probes: faultRaw.probes,
-    };
+      const [faultRaw] = drawFreshItems({
+        deckKey: 'science-4a-unit04:s5:fault',
+        pool: FAULT_INFER_BANK,
+        count: 1,
+        getId: (f) => f.id,
+        rng,
+      });
+      const faultTask: Stage5FaultInferTask = {
+        ...faultRaw,
+        kind: 'fault_infer',
+        probes: faultRaw.probes,
+      };
 
-    const requiredBrightness: 'normal' | 'bright' = rng() < 0.55 ? 'bright' : 'normal';
-    const pickedConductors = shuffle(conductors, rng).slice(0, 2);
-    const pickedInsulators = shuffle(insulators, rng).slice(0, 2);
-    const materialChoices: MaterialId[] = shuffle(
-      [...pickedConductors, ...pickedInsulators],
-      rng
-    ).map((m) => m.id);
+      const requiredBrightness: 'normal' | 'bright' = rng() < 0.55 ? 'bright' : 'normal';
+      const pickedConductors = drawFreshItems({
+        deckKey: 'science-4a-unit04:s5:cond',
+        pool: conductors,
+        count: 2,
+        getId: (m) => m.id,
+        rng,
+      });
+      const pickedInsulators = drawFreshItems({
+        deckKey: 'science-4a-unit04:s5:ins',
+        pool: insulators,
+        count: 2,
+        getId: (m) => m.id,
+        rng,
+      });
+      const materialChoices: MaterialId[] = shuffle(
+        [...pickedConductors, ...pickedInsulators],
+        rng
+      ).map((m) => m.id);
 
-    const spec: StadiumPowerSpec = {
-      id: `stadium-${requiredBrightness}-${materialChoices.join('-')}`,
-      title: requiredBrightness === 'bright' ? '冠軍夜賽超強照明配電' : '例行夜賽標準防黑配電',
-      requiredBrightness,
-      requireFaultTolerance: true,
-      materialChoices,
-    };
+      const spec: StadiumPowerSpec = {
+        id: `stadium-${requiredBrightness}-${materialChoices.join('-')}`,
+        title: requiredBrightness === 'bright' ? '冠軍夜賽超強照明配電' : '例行夜賽標準防黑配電',
+        requiredBrightness,
+        requireFaultTolerance: true,
+        materialChoices,
+      };
 
-    const validPlans = findValidStadiumPlans(spec);
-    if (validPlans.length < 2) {
-      throw new Error(`棒球場配電總監題 ${spec.id} 合法解少於 2 組`);
-    }
+      const validPlans = findValidStadiumPlans(spec);
+      if (validPlans.length < 2) {
+        throw new Error(`棒球場配電總監題 ${spec.id} 合法解少於 2 組`);
+      }
 
-    const directorTask: Stage5StadiumDirectorTask = {
-      id: `s5-dir-${spec.id}`,
-      kind: 'stadium_director',
-      title: `棒球場配電總監：${spec.title}`,
-      story:
-        requiredBrightness === 'bright'
-          ? '夜間冠軍戰開打！球場需要「超強亮」雙燈塔照明、其中 1 顆燈泡燒壞時另一顆絕不能熄滅，並從 4 種材料挑 1 種導體做開關！配好後按「送電＋單燈故障驗收」！'
-          : '夜間例行賽需要至少「標準亮」雙燈塔照明、其中 1 顆燈泡燒壞時另一顆仍須照亮，並從 4 種材料挑 1 種導體做開關！配好後按「送電＋單燈故障驗收」！',
-      spec,
-      validPlanCount: validPlans.length,
-    };
+      const directorTask: Stage5StadiumDirectorTask = {
+        id: `s5-dir-${spec.id}`,
+        kind: 'stadium_director',
+        title: `棒球場配電總監：${spec.title}`,
+        story:
+          requiredBrightness === 'bright'
+            ? '夜間冠軍戰開打！球場需要「超強亮」雙燈塔照明、其中 1 顆燈泡燒壞時另一顆絕不能熄滅，並從 4 種材料挑 1 種導體做開關！配好後按「送電＋單燈故障驗收」！'
+            : '夜間例行賽需要至少「標準亮」雙燈塔照明、其中 1 顆燈泡燒壞時另一顆仍須照亮，並從 4 種材料挑 1 種導體做開關！配好後按「送電＋單燈故障驗收」！',
+        spec,
+        validPlanCount: validPlans.length,
+      };
 
-    const sig = `${mythTask.id}|${faultTask.id}|${requiredBrightness}|${pickedConductors
-      .map((c) => c.id)
-      .sort()
-      .join(',')}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${mythTask.id}|${faultTask.id}|${requiredBrightness}|${pickedConductors
+        .map((c) => c.id)
+        .sort()
+        .join(',')}`;
 
-    return {
-      signature: sig,
-      mythTask,
-      faultTask,
-      directorTask,
-    };
-  }
+      return {
+        signature: sig,
+        mythTask,
+        faultTask,
+        directorTask,
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateScienceUnit04Stage5Round(rng);
+  return picked;
 }
 
 export type Sci4Stage5NewTask = ContradictionCourtQuestion | CausalDominoQuestion;

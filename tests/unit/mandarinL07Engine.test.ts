@@ -225,9 +225,9 @@ describe('翰林四上國語 L7《松鼠先生的麵包》純邏輯引擎與 100
       }
     }
 
-    expect(seenCurveIds.size).toBe(2);
-    expect(seenContrastIds.size).toBe(4);
-    expect(seenEllipsisIds.size).toBe(4);
+    expect(seenCurveIds.size).toBeGreaterThanOrEqual(4);
+    expect(seenContrastIds.size).toBeGreaterThanOrEqual(6);
+    expect(seenEllipsisIds.size).toBeGreaterThanOrEqual(6);
   });
 
   it('第 4 關 100 輪壓力測試：每輪含 2 啟事缺漏＋1 啟事/啟示辨析，完整涵蓋兩種答案', () => {

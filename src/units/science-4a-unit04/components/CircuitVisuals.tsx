@@ -969,6 +969,20 @@ export const RecycleItemSvg: React.FC<{ itemId: string; className?: string }> = 
           <rect x="26" y="7" width="4" height="5" rx="1" fill="#78350f" />
         </g>
       )}
+      {itemId === 'rec-lithium' && (
+        <g>
+          <rect x="11" y="10" width="34" height="24" rx="4" fill="#334155" stroke="#0f172a" strokeWidth="1.5" />
+          <rect x="15" y="14" width="26" height="16" rx="2" fill="#475569" />
+          <polygon points="29,15 24,23 28,23 26,29 33,21 29,21" fill="#38bdf8" />
+        </g>
+      )}
+      {itemId === 'rec-can' && (
+        <g>
+          <rect x="18" y="8" width="20" height="28" rx="4" fill="#ef4444" stroke="#991b1b" strokeWidth="1.4" />
+          <ellipse cx="28" cy="10" rx="9.5" ry="2.6" fill="#e2e8f0" stroke="#64748b" strokeWidth="1.2" />
+          <rect x="20" y="18" width="16" height="7" fill="#fef2f2" opacity="0.85" />
+        </g>
+      )}
     </svg>
   );
 };
@@ -1022,6 +1036,28 @@ export const SafetyScenarioSvg: React.FC<{ scenarioId: string; className?: strin
       <g>
         <rect x="44" y="16" width="24" height="24" rx="6" fill="#0d9488" stroke="#99f6e4" strokeWidth="1.6" />
         <path d="M 51 28 L 55 32 L 62 23" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    )}
+    {scenarioId === 'safe-bathroom' && (
+      <g>
+        <path d="M 48 16 Q 58 10 68 16 Q 74 26 64 34 H 46 Q 38 26 48 16 Z" fill="#38bdf8" opacity="0.35" stroke="#7dd3fc" strokeWidth="1.5" />
+        <path d="M 56 22 Q 61 30 56 36 Q 51 30 56 22 Z" fill="#38bdf8" />
+        <polygon points="44,24 39,34 44,34 41,44 50,31 45,31" fill="#fde047" />
+      </g>
+    )}
+    {scenarioId === 'safe-dust-plug' && (
+      <g>
+        <rect x="40" y="20" width="16" height="16" rx="4" fill="#fbbf24" stroke="#fef3c7" strokeWidth="1.4" />
+        <circle cx="42" cy="18" r="3" fill="#94a3b8" />
+        <circle cx="52" cy="15" r="2.5" fill="#cbd5e1" />
+        <circle cx="62" cy="24" r="3.2" fill="#94a3b8" />
+        <line x1="56" y1="28" x2="72" y2="28" stroke="#94a3b8" strokeWidth="3.4" strokeLinecap="round" />
+      </g>
+    )}
+    {scenarioId === 'safe-thunder' && (
+      <g>
+        <path d="M 42 22 A 8 8 0 0 1 56 17 A 7 7 0 0 1 70 22 A 6 6 0 0 1 67 32 H 44 A 6 6 0 0 1 42 22 Z" fill="#64748b" stroke="#cbd5e1" strokeWidth="1.3" />
+        <polygon points="56,28 49,38 55,38 52,48 63,35 57,35" fill="#fde047" />
       </g>
     )}
   </svg>

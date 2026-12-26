@@ -1,7 +1,6 @@
 import {
   buildShuffledCausalDominoQuestion,
   buildShuffledContradictionQuestion,
-  thinkingPickDistinct,
   thinkingPickOne,
   validateCausalDominoQuestion,
   validateContradictionCourtQuestion,
@@ -11,29 +10,38 @@ import {
   type ThinkingRngFn,
   type WitnessCluePredicate,
 } from '../../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 
 /* ============================================================================
  * 康軒四上社會第 4 單元《家鄉的作息、節慶與節日》高階思維題庫
  * 嚴格遵守 design_principles.md：全中文零 TTS、全中文日期零斜線數字、零紅叉
- * - 3 組 4 步因果骨牌鏈（古今作息轉變鏈、達悟族飛魚季生態鏈、參觀祭典尊重鏈）
- * - 4 組雙見證唯一衝突矛盾法庭模板
+ * - 6 組 4 步因果骨牌鏈
+ * - 6 組雙見證唯一衝突矛盾法庭模板
  * ========================================================================== */
 
 export type Soc4DominoTemplateId =
   | 'soc4_cd_daily_shift'
   | 'soc4_cd_flying_fish'
-  | 'soc4_cd_festival_respect';
+  | 'soc4_cd_festival_respect'
+  | 'soc4_cd_dragonboat_hygiene'
+  | 'soc4_cd_qingming_eco'
+  | 'soc4_cd_indigenous_name_day';
 
 export type Soc4CcTemplateId =
   | 'soc4_cc_midautumn_date'
   | 'soc4_cc_flying_fish_mountain'
   | 'soc4_cc_modern_24h_stop'
-  | 'soc4_cc_respect_intrude';
+  | 'soc4_cc_respect_intrude'
+  | 'soc4_cc_national_day_lunar'
+  | 'soc4_cc_songkran_fight';
 
 const SOC4_DOMINO_IDS: readonly Soc4DominoTemplateId[] = [
   'soc4_cd_daily_shift',
   'soc4_cd_flying_fish',
   'soc4_cd_festival_respect',
+  'soc4_cd_dragonboat_hygiene',
+  'soc4_cd_qingming_eco',
+  'soc4_cd_indigenous_name_day',
 ];
 
 const SOC4_CC_IDS: readonly Soc4CcTemplateId[] = [
@@ -41,20 +49,36 @@ const SOC4_CC_IDS: readonly Soc4CcTemplateId[] = [
   'soc4_cc_flying_fish_mountain',
   'soc4_cc_modern_24h_stop',
   'soc4_cc_respect_intrude',
+  'soc4_cc_national_day_lunar',
+  'soc4_cc_songkran_fight',
 ];
 
-const EDITOR_NAMES = ['小涵', '小柏', '小儀', '小齊', '小棠'] as const;
-const EXHIBIT_NAMES = ['歲時特展', '文化月曆牆', '家鄉故事展', '節慶探索館'] as const;
+const EDITOR_NAMES = ['小涵', '小柏', '小儀', '小齊', '小棠', '小恩'] as const;
+const EXHIBIT_NAMES = ['歲時特展', '文化月曆牆', '家鄉故事展', '節慶探索館', '生活記憶館'] as const;
 
-/** 產出社會 U4【因果骨牌排序】題目（3 組 4 步鏈，防原序洗牌驗證） */
+/** 產出社會 U4【因果骨牌排序】題目（6 組 4 步鏈，防原序洗牌驗證 + 防膩牌庫） */
 export function generateSoc4CausalDomino(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceTemplateId?: Soc4DominoTemplateId
 ): CausalDominoQuestion {
-  return thinkingPickDistinct(
-    () => {
-      const tid = forceTemplateId ?? thinkingPickOne(SOC4_DOMINO_IDS, rng);
+  const [picked] = generateFreshProcedural<CausalDominoQuestion>({
+    deckKey: 'soc4_s5_causal_domino',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 24,
+    maxHistorySize: 12,
+    generator: () => {
+      const tid =
+        forceTemplateId ??
+        drawFreshItems({
+          deckKey: 'soc4_s5_causal_domino_tpl',
+          pool: SOC4_DOMINO_IDS,
+          count: 1,
+          getId: (id) => id,
+          rng,
+        })[0];
       let q: CausalDominoQuestion;
 
       if (tid === 'soc4_cd_daily_shift') {
@@ -103,7 +127,7 @@ export function generateSoc4CausalDomino(
           summaryText: '順應黑潮飛魚洄游 ➔ 祭儀與合規捕撈 ➔ 曝曬保存 ➔ 季末停捕，展現海洋永續智慧！',
           rng,
         });
-      } else {
+      } else if (tid === 'soc4_cd_festival_respect') {
         const visitor = thinkingPickOne(['小學生參訪團', '全家人旅遊', '文化小記者'] as const, rng);
         q = buildShuffledCausalDominoQuestion({
           id: `soc4-cd-respect-${visitor}`,
@@ -126,6 +150,75 @@ export function generateSoc4CausalDomino(
           summaryText: '行前查禮儀 ➔ 到場聽指引 ➔ 拍照先詢問不闖祭場 ➔ 共同守護珍貴多元文化！',
           rng,
         });
+      } else if (tid === 'soc4_cd_dragonboat_hygiene') {
+        const town = thinkingPickOne(['家鄉聚落', '老街社區', '河岸村莊'] as const, rng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `soc4-cd-dragonboat-${town}`,
+          signature: `soc4_cd_dragonboat_hygiene:${town}`,
+          templateId: 'soc4_cd_dragonboat_hygiene',
+          chainBadge: '節氣保健鏈',
+          chainTitle: `排出「${town}端午節順應初夏氣候」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'db1', tag: '氣候', text: '農曆五月進入悶熱多雨的初夏，蚊蟲蛇蟻開始頻繁出沒。' },
+            { id: 'db2', tag: '習俗', text: '先民在門口懸掛艾草與菖蒲，並為孩子配戴芳香香包。' },
+            { id: 'db3', tag: '行動', text: '同時整理居家環境與划龍舟鍛鍊體能，增強身體抵抗力。' },
+            { id: 'db4', tag: '智慧', text: '把防蚊保健與強身觀念融入節慶，成為代代相傳的生活智慧。' },
+          ],
+          slotHints: [
+            '第 1 步先看初夏大自然發生了什麼氣候與蚊蟲變化！',
+            '面對濕熱多蚊蟲，先民在門口與身上採取了哪種傳統習俗？',
+            '除了艾草香包，人們還搭配哪項清潔與鍛鍊行動？',
+            '最後一步才是這套做法如何變成流傳至今的節慶生活智慧！',
+          ],
+          summaryText: '初夏濕熱多蚊蟲 ➔ 掛艾草戴香包 ➔ 整理環境並鍛鍊體能 ➔ 形成端午防蚊保健智慧！',
+          rng,
+        });
+      } else if (tid === 'soc4_cd_qingming_eco') {
+        const family = thinkingPickOne(['小晴一家人', '社區鄰居', '掃墓家族'] as const, rng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `soc4-cd-qingming-${family}`,
+          signature: `soc4_cd_qingming_eco:${family}`,
+          templateId: 'soc4_cd_qingming_eco',
+          chainBadge: '環保追思鏈',
+          chainTitle: `排出「${family}清明節轉向環保追思」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'qm1', tag: '問題', text: '早年掃墓常焚燒成堆紙錢，容易產生刺鼻濃煙與飄散火星。' },
+            { id: 'qm2', tag: '風險', text: '乾燥春季若未注意餘燼，可能造成空氣汙染或引發山林火警。' },
+            { id: 'qm3', tag: '轉變', text: '現代改採鮮花素果追思、紙錢集中代燒或以功代金做公益。' },
+            { id: 'qm4', tag: '永續', text: '既保有慎終追遠的誠心敬意，又共同守護清新空氣與山林安全。' },
+          ],
+          slotHints: [
+            '第 1 步先找出傳統大量燒紙錢在現場會出現什麼現象！',
+            '濃煙與火星如果飄到乾燥雜草上，會帶來什麼環境與安全風險？',
+            '為了減少風險，現代家庭改用了哪些更環保的新做法？',
+            '最後一步才是兼顧敬意與守護山林的永續成果喔！',
+          ],
+          summaryText: '傳統燒紙錢生煙起火風險 ➔ 改用鮮花與以功代金 ➔ 兼顧慎終追遠與山林安全！',
+          rng,
+        });
+      } else {
+        const exhibit = thinkingPickOne(EXHIBIT_NAMES, rng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `soc4-cd-indday-${exhibit}`,
+          signature: `soc4_cd_indigenous_name_day:${exhibit}`,
+          templateId: 'soc4_cd_indigenous_name_day',
+          chainBadge: '正名歷史鏈',
+          chainTitle: `排出「${exhibit}：八月一日原住民族日由來」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'in1', tag: '過去', text: '過去社會曾使用不夠尊重的舊稱呼，忽略原住民族原有主體性。' },
+            { id: 'in2', tag: '推動', text: '原住民族與關心多元文化的夥伴共同努力推動正名運動。' },
+            { id: 'in3', tag: '正名', text: '政府正式正名為原住民，並將每年國曆八月一日訂為原住民族日。' },
+            { id: 'in4', tag: '共融', text: '提醒全民認識並尊重各族語言與文化，打造平等友善的多元社會。' },
+          ],
+          slotHints: [
+            '第 1 步先回顧過去在稱呼上發生了什麼不夠尊重的狀況！',
+            '發現稱呼不尊重之後，大家發起了什麼社會行動來爭取改變？',
+            '這場努力促成了政府做出什麼正式決定與節日設立？',
+            '最後一步是這個紀念日希望帶給台灣社會什麼長遠價值！',
+          ],
+          summaryText: '反省舊稱呼 ➔ 推動正名運動 ➔ 設立八月一日原住民族日 ➔ 促進多元平等共融！',
+          rng,
+        });
       }
 
       const check = validateCausalDominoQuestion(q);
@@ -134,10 +227,9 @@ export function generateSoc4CausalDomino(
       }
       return q;
     },
-    (q) => q.signature,
-    prevSignatures,
-    18
-  );
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }
 
 function buildSoc4CcMidautumnDate(rng: ThinkingRngFn): ContradictionCourtQuestion {
@@ -499,15 +591,201 @@ function buildSoc4CcRespectIntrude(rng: ThinkingRngFn): ContradictionCourtQuesti
   });
 }
 
-/** 產出社會 U4【矛盾法庭】題目（4 組模板 × 雙見證唯一衝突證明） */
+function buildSoc4CcNationalDayLunar(rng: ThinkingRngFn): ContradictionCourtQuestion {
+  const editor = thinkingPickOne(EDITOR_NAMES, rng);
+  const exhibit = thinkingPickOne(EXHIBIT_NAMES, rng);
+
+  interface World {
+    nationalDayFixedSolar: boolean;
+    dragonBoatLunar: boolean;
+    childrenDaySolar: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-solar', satisfies: (w) => w.nationalDayFixedSolar },
+    { id: 'c-lunar', satisfies: (w) => !w.nationalDayFixedSolar },
+    { id: 'c-db', satisfies: (w) => w.dragonBoatLunar },
+    { id: 'c-child', satisfies: (w) => w.childrenDaySolar },
+  ];
+  const sampleWorlds: World[] = [
+    { nationalDayFixedSolar: true, dragonBoatLunar: true, childrenDaySolar: true },
+    { nationalDayFixedSolar: false, dragonBoatLunar: true, childrenDaySolar: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-solar', 'c-lunar'],
+    { nationalDayFixedSolar: true, dragonBoatLunar: true, childrenDaySolar: true },
+    { nationalDayFixedSolar: false, dragonBoatLunar: true, childrenDaySolar: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`soc4_cc_national_day_lunar witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  return buildShuffledContradictionQuestion({
+    id: `soc4-cc-natday-${editor}`,
+    signature: `soc4_cc_national_day_lunar:${editor}:${exhibit}`,
+    templateId: 'soc4_cc_national_day_lunar',
+    caseBadge: '節日矛盾案',
+    caseTitle: `${editor} 整理的「${exhibit}國定節日表」有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-solar',
+        speaker: '國定節日檔案',
+        badgeText: '國曆',
+        text: '國慶日屬於現代國定紀念日，每年固定在國曆十月十日舉行慶祝活動。',
+      },
+      {
+        id: 'c-lunar',
+        speaker: `${editor} 的手抄筆記`,
+        badgeText: '筆記',
+        text: '筆記寫著：「國慶日是依農曆計算的，每年對應到的國曆日期都會前後移動！」',
+      },
+      {
+        id: 'c-db',
+        speaker: '傳統節慶卡',
+        badgeText: '農曆',
+        text: '端午節依農曆五月初五計算，每年對應的國曆日期會跟著變動。',
+      },
+      {
+        id: 'c-child',
+        speaker: '行事曆對照',
+        badgeText: '對照',
+        text: '兒童節與原住民族日也都是依國曆固定日期設立的現代節日。',
+      },
+    ],
+    conflictPair: ['c-solar', 'c-lunar'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: '國慶日依「國曆」每年固定十月十日，不可能又說它依農曆計算而每年變動國曆日期！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: '端午節和中秋節每年國曆日期都完全固定不變。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: '台灣一年當中完全沒有依國曆設立的紀念節日。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: '現代國定紀念日（如元旦、國慶日、原住民族日）皆依國曆固定日期設立喔！',
+    witnessVerified: true,
+    rng,
+  });
+}
+
+function buildSoc4CcSongkranFight(rng: ThinkingRngFn): ContradictionCourtQuestion {
+  const editor = thinkingPickOne(EDITOR_NAMES, rng);
+  const exhibit = thinkingPickOne(EXHIBIT_NAMES, rng);
+
+  interface World {
+    songkranCleanBlessing: boolean;
+    eidSharing: boolean;
+    respectDiversity: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-bless', satisfies: (w) => w.songkranCleanBlessing },
+    { id: 'c-fight', satisfies: (w) => !w.songkranCleanBlessing },
+    { id: 'c-eid', satisfies: (w) => w.eidSharing },
+    { id: 'c-div', satisfies: (w) => w.respectDiversity },
+  ];
+  const sampleWorlds: World[] = [
+    { songkranCleanBlessing: true, eidSharing: true, respectDiversity: true },
+    { songkranCleanBlessing: false, eidSharing: true, respectDiversity: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-bless', 'c-fight'],
+    { songkranCleanBlessing: true, eidSharing: true, respectDiversity: true },
+    { songkranCleanBlessing: false, eidSharing: true, respectDiversity: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`soc4_cc_songkran_fight witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  return buildShuffledContradictionQuestion({
+    id: `soc4-cc-songkran-${editor}`,
+    signature: `soc4_cc_songkran_fight:${editor}:${exhibit}`,
+    templateId: 'soc4_cc_songkran_fight',
+    caseBadge: '多元文化矛盾案',
+    caseTitle: `${editor} 製作的「${exhibit}新住民文化角」有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-bless',
+        speaker: '文化導覽卡',
+        badgeText: '祝福',
+        text: '東南亞潑水節在四月中旬舉行，人們以乾淨清水輕灑肩上，象徵洗去不順、送上新年祝福。',
+      },
+      {
+        id: 'c-fight',
+        speaker: `${editor} 的簡介卡`,
+        badgeText: '簡介',
+        text: '簡介寫著：「潑水節是因為大家互相生氣吵架，故意把髒水倒在別人頭上的活動！」',
+      },
+      {
+        id: 'c-eid',
+        speaker: '印尼文化卡',
+        badgeText: '開齋節',
+        text: '伊斯蘭開齋節在齋戒月結束後舉辦，親友盛裝祈禱並分享美食。',
+      },
+      {
+        id: 'c-div',
+        speaker: '友善小叮嚀',
+        badgeText: '尊重',
+        text: '認識不同族群的節慶與飲食習慣，能讓家鄉多元文化交流更溫暖。',
+      },
+    ],
+    conflictPair: ['c-bless', 'c-fight'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: '潑水節是用乾淨清水互相傳遞純淨的新年祝福，絕不是生氣吵架故意潑髒水！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: '開齋節時大家會互相生氣，不會和親友分享美食。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: '台灣完全沒有來自東南亞的新住民朋友與多元節慶。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: '潑水節以乾淨清水象徵洗去不順並送上新年祝福，是東南亞充滿喜悅與禮貌的節慶！',
+    witnessVerified: true,
+    rng,
+  });
+}
+
+/** 產出社會 U4【矛盾法庭】題目（6 組模板 × 雙見證唯一衝突證明 + 防膩牌庫） */
 export function generateSoc4ContradictionCourt(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceTemplateId?: Soc4CcTemplateId
 ): ContradictionCourtQuestion {
-  return thinkingPickDistinct(
-    () => {
-      const tid = forceTemplateId ?? thinkingPickOne(SOC4_CC_IDS, rng);
+  const [picked] = generateFreshProcedural<ContradictionCourtQuestion>({
+    deckKey: 'soc4_s5_contradiction_court',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 24,
+    maxHistorySize: 12,
+    generator: () => {
+      const tid =
+        forceTemplateId ??
+        drawFreshItems({
+          deckKey: 'soc4_s5_contradiction_court_tpl',
+          pool: SOC4_CC_IDS,
+          count: 1,
+          getId: (id) => id,
+          rng,
+        })[0];
       const q =
         tid === 'soc4_cc_midautumn_date'
           ? buildSoc4CcMidautumnDate(rng)
@@ -515,15 +793,18 @@ export function generateSoc4ContradictionCourt(
             ? buildSoc4CcFlyingFishMountain(rng)
             : tid === 'soc4_cc_modern_24h_stop'
               ? buildSoc4CcModern24hStop(rng)
-              : buildSoc4CcRespectIntrude(rng);
+              : tid === 'soc4_cc_respect_intrude'
+                ? buildSoc4CcRespectIntrude(rng)
+                : tid === 'soc4_cc_national_day_lunar'
+                  ? buildSoc4CcNationalDayLunar(rng)
+                  : buildSoc4CcSongkranFight(rng);
       const check = validateContradictionCourtQuestion(q);
       if (!check.valid) {
         throw new Error(`Soc4 contradiction court invalid: ${check.errors.join('; ')}`);
       }
       return q;
     },
-    (q) => q.signature,
-    prevSignatures,
-    24
-  );
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }

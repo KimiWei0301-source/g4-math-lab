@@ -1,3 +1,4 @@
+import { drawFreshItems } from '../../utils/antiRepeatDeck';
 import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 
 /**
@@ -1542,6 +1543,54 @@ export function getNextFeynmanLessonId(currentId: FeynmanLessonId): FeynmanLesso
   const idx = FEYNMAN_LESSONS.findIndex((lesson) => lesson.id === currentId);
   if (idx < 0) return FEYNMAN_LESSONS[0].id;
   return FEYNMAN_LESSONS[(idx + 1) % FEYNMAN_LESSONS.length].id;
+}
+
+export interface PickRecommendedFeynmanOptions {
+  subject?: FeynmanSubject;
+  excludeId?: FeynmanLessonId;
+  rng?: FeynmanRngFn;
+}
+
+/**
+ * 費曼特訓室「下一題推薦」防膩牌庫選題：
+ * - 優先挑選「尚未教懂」；若皆已教懂則挑「尚未口說蓋章」；全完成則從該範圍全題輪換
+ * - 透過 drawFreshItems 記憶已推薦順序，確保連續輪次優先輪換未練或最久未練主題
+ */
+export function pickRecommendedFeynmanLesson(
+  store: FeynmanStore,
+  options: PickRecommendedFeynmanOptions = {}
+): FeynmanLessonSpec {
+  const { subject, excludeId, rng = Math.random } = options;
+  const scoped = subject
+    ? FEYNMAN_LESSONS.filter((lesson) => lesson.subject === subject)
+    : FEYNMAN_LESSONS;
+
+  const untaught = scoped.filter((l) => !store.lessons[l.id]?.taught);
+  const unstamped = scoped.filter((l) => !store.lessons[l.id]?.parentStamped);
+  const basePool = untaught.length > 0 ? untaught : unstamped.length > 0 ? unstamped : scoped;
+
+  const filteredPool =
+    excludeId && basePool.length > 1
+      ? basePool.filter((lesson) => lesson.id !== excludeId)
+      : basePool;
+  const pool = filteredPool.length > 0 ? filteredPool : scoped;
+
+  const deckKey = subject ? `feynman:recommend:${subject}` : 'feynman:recommend:all';
+  const [picked] = drawFreshItems({
+    deckKey,
+    pool,
+    getId: (lesson) => lesson.id,
+    count: 1,
+    rng,
+  });
+  return picked ?? pool[0] ?? FEYNMAN_LESSONS[0];
+}
+
+export function pickRecommendedFeynmanLessonId(
+  store: FeynmanStore,
+  options: PickRecommendedFeynmanOptions = {}
+): FeynmanLessonId {
+  return pickRecommendedFeynmanLesson(store, options).id;
 }
 
 /**

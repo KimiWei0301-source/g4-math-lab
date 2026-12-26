@@ -1,7 +1,6 @@
 import {
   buildShuffledContradictionQuestion,
   selectSolvableQuestionSet,
-  thinkingPickDistinct,
   thinkingPickOne,
   thinkingRandInt,
   thinkingShuffle,
@@ -13,6 +12,7 @@ import {
   type ThinkingRngFn,
   type ThinkingTextSegment,
 } from '../../../components/thinking';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 import type { FractionValue } from '../../../types/fraction';
 import { toTotalCells } from '../../../utils/fractionMath';
 
@@ -145,29 +145,35 @@ export function generateUnit09QuestionAsker(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): Unit09QuestionAskerQuestion {
-  return thinkingPickDistinct(
-    () => {
+  const [question] = generateFreshProcedural<Unit09QuestionAskerQuestion>({
+    deckKey: 'math-4a-unit09:stage5:qa',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 28,
+    getSignature: (q) => q.signature,
+    generator: (r) => {
       for (let attempt = 0; attempt < 120; attempt++) {
-        const d = thinkingPickOne(VISUAL_DENOMINATORS, rng);
+        const d = thinkingPickOne(VISUAL_DENOMINATORS, r);
         const pool = buildFractionPoolForDenominator(d);
 
         // 刻意涵蓋真分數、假分數、帶分數與整數桶的多元記法
         const proper = thinkingPickOne(
           pool.filter((v) => v.whole === 0 && v.numerator < d),
-          rng
+          r
         );
         const improperOne: FractionValue = { whole: 0, numerator: d, denominator: d };
         const improperBig = thinkingPickOne(
           pool.filter((v) => v.whole === 0 && v.numerator > d),
-          rng
+          r
         );
         const mixedOne = thinkingPickOne(
           pool.filter((v) => v.whole === 1 && v.numerator > 0),
-          rng
+          r
         );
         const mixedTwo = thinkingPickOne(
           pool.filter((v) => v.whole === 2 && v.numerator > 0),
-          rng
+          r
         );
         const extras = thinkingShuffle(
           pool.filter(
@@ -176,11 +182,11 @@ export function generateUnit09QuestionAsker(
                 (x) => x.whole === v.whole && x.numerator === v.numerator
               )
           ),
-          rng
+          r
         );
         const picked6 = thinkingShuffle(
           [proper, improperOne, improperBig, mixedOne, mixedTwo, extras[0]],
-          rng
+          r
         );
 
         const candidates: QuestionAskerCandidate<Unit09FractionCandidatePayload>[] = picked6.map(
@@ -192,12 +198,12 @@ export function generateUnit09QuestionAsker(
           })
         );
         const candIds = candidates.map((c) => c.id);
-        const target = thinkingPickOne(candidates, rng);
+        const target = thinkingPickOne(candidates, r);
         const selected = selectSolvableQuestionSet(
           candIds,
           buildFractionPrompts(candidates, d),
           target.id,
-          rng,
+          r,
           5
         );
         if (!selected) continue;
@@ -236,7 +242,7 @@ export function generateUnit09QuestionAsker(
           { whole: 2, numerator: 2, denominator: d },
           { whole: 2, numerator: 0, denominator: d },
         ],
-        rng
+        r
       );
       const candidates = fbVals.map((value, idx) => ({
         id: `u9-qa-c-${idx}`,
@@ -249,7 +255,7 @@ export function generateUnit09QuestionAsker(
         candidates.map((c) => c.id),
         buildFractionPrompts(candidates, d),
         target.id,
-        rng,
+        r,
         5
       )!;
       const sig = `u9-qa-fb-${target.payload.value.whole}_${target.payload.value.numerator}`;
@@ -274,9 +280,8 @@ export function generateUnit09QuestionAsker(
         ],
       };
     },
-    (q) => q.signature,
-    prevSignatures
-  );
+  });
+  return question;
 }
 
 /** 4 種第 9 單元動態隨機矛盾模板（全數採標準直式 <Fraction />、零斜線、雙見證驗證） */
@@ -604,11 +609,213 @@ export function generateUnit09ContradictionCourt(
         rng,
       });
     },
+
+    // 模板 5：同分母分數相加把分母也相加
+    () => {
+      const d = thinkingPickOne([3, 4, 5, 6, 8], rng);
+      const n1 = thinkingRandInt(1, Math.max(1, d - 2), rng);
+      const n2 = thinkingRandInt(1, d - n1, rng);
+      const f1: FractionValue = { whole: 0, numerator: n1, denominator: d };
+      const f2: FractionValue = { whole: 0, numerator: n2, denominator: d };
+      const rightSum: FractionValue = { whole: 0, numerator: n1 + n2, denominator: d };
+      const wrongSum: FractionValue = { whole: 0, numerator: n1 + n2, denominator: d * 2 };
+
+      interface World {
+        resultDenom: number;
+        sameBarrelSpec: boolean;
+        addedCells: number;
+      }
+      const witness = verifyUniqueContradictionWitness<World>(
+        [
+          { id: 'c1', satisfies: (w) => w.sameBarrelSpec && w.resultDenom === d },
+          { id: 'c2', satisfies: (w) => w.resultDenom === d * 2 },
+          { id: 'n1', satisfies: (w) => w.addedCells === n1 + n2 },
+          { id: 'n2', satisfies: (w) => w.sameBarrelSpec || !w.sameBarrelSpec },
+        ],
+        ['c1', 'c2'],
+        { resultDenom: d, sameBarrelSpec: true, addedCells: n1 + n2 },
+        { resultDenom: d * 2, sameBarrelSpec: false, addedCells: n1 + n2 },
+        [{ resultDenom: d * 2, sameBarrelSpec: true, addedCells: n1 + n2 }]
+      );
+      const sig = `u9-cc-addden-${d}-${n1}-${n2}`;
+      return buildShuffledContradictionQuestion({
+        id: sig,
+        signature: sig,
+        templateId: 'u9_add_denominators',
+        caseBadge: '維修站矛盾法庭',
+        caseTitle: '烘焙坊鮮奶量杯相加的分母紀錄打架了！',
+        rawClues: [
+          {
+            id: 'c1',
+            speaker: '量杯規格卡',
+            text: `先倒 ${plainFractionLabel(f1)} 杯再倒 ${plainFractionLabel(f2)} 杯，全程都是 1 杯分成 ${d} 格的同規格量杯。`,
+            richSegments: [
+              txt('先倒'),
+              fracSeg(f1),
+              txt('杯再倒'),
+              fracSeg(f2),
+              txt(`杯，全程都是 1 杯分成 ${d} 格的同規格量杯。`),
+            ],
+          },
+          {
+            id: 'c2',
+            speaker: '廚房筆記',
+            text: `把分子加分子、分母加分母，算出來總共有 ${plainFractionLabel(wrongSum)} 杯！`,
+            richSegments: [
+              txt('把分子加分子、分母也相加，算出總共有'),
+              fracSeg(wrongSum),
+              txt('杯！'),
+            ],
+          },
+          { id: 'n1', speaker: '刻度紀錄', text: `兩次倒進去的散格合起來一共是 ${n1 + n2} 格。` },
+          { id: 'n2', speaker: '烘焙師', text: '兩次倒入的都是同一種鮮奶。' },
+        ],
+        conflictPair: ['c1', 'c2'],
+        rawReasons: [
+          {
+            id: 'r-ok',
+            isCorrect: true,
+            text: `同分母分數相加只把分子（格數）相加，1 杯仍是 ${d} 格，分母保持 ${d}，應是 ${plainFractionLabel(rightSum)} 杯！`,
+            richSegments: [
+              txt(`同分母相加只加分子，分母保持 ${d} 不變，應是`),
+              fracSeg(rightSum),
+              txt('杯！'),
+            ],
+          },
+          {
+            id: 'r-d1',
+            isCorrect: false,
+            text: '只要兩個分數相加，分母也要跟著加起來才會變大。',
+          },
+          {
+            id: 'r-d2',
+            isCorrect: false,
+            text: `因為兩次都是真分數，加起來的分母一定要變成 ${d * 2}。`,
+          },
+        ],
+        resolutionSummary: `同分母分數相加時分母不變，應為 ${plainFractionLabel(rightSum)} 杯！`,
+        resolutionSegments: [
+          txt('同分母相加分母維持不變，合計應為'),
+          fracSeg(rightSum),
+          txt('杯！'),
+        ],
+        witnessVerified: witness.valid,
+        rng,
+      });
+    },
+
+    // 模板 6：整數減真分數忘了借 1 整桶（例如 3 - 2/5 錯寫成 3 又 2/5 或 3 又 3/5）
+    () => {
+      const d = thinkingPickOne([3, 4, 5, 6, 8], rng);
+      const n = thinkingRandInt(1, d - 1, rng);
+      const whole = thinkingPickOne([2, 3, 4], rng);
+      const subFrac: FractionValue = { whole: 0, numerator: n, denominator: d };
+      const rightAns: FractionValue = { whole: whole - 1, numerator: d - n, denominator: d };
+      const wrongAns: FractionValue = { whole, numerator: d - n, denominator: d };
+
+      interface World {
+        remainCells: number;
+        usedPositive: boolean;
+        startCells: number;
+      }
+      const startCells = whole * d;
+      const rightCells = startCells - n;
+      const wrongCells = whole * d + (d - n);
+      const witness = verifyUniqueContradictionWitness<World>(
+        [
+          { id: 'c1', satisfies: (w) => w.usedPositive && w.remainCells === rightCells },
+          { id: 'c2', satisfies: (w) => w.remainCells === wrongCells },
+          { id: 'n1', satisfies: (w) => w.startCells === startCells },
+          { id: 'n2', satisfies: (w) => w.remainCells > 0 },
+        ],
+        ['c1', 'c2'],
+        { remainCells: rightCells, usedPositive: true, startCells },
+        { remainCells: wrongCells, usedPositive: false, startCells },
+        [{ remainCells: wrongCells, usedPositive: true, startCells }]
+      );
+      const sig = `u9-cc-wsub-${whole}-${n}-${d}`;
+      return buildShuffledContradictionQuestion({
+        id: sig,
+        signature: sig,
+        templateId: 'u9_whole_minus_forgot_borrow',
+        caseBadge: '維修站矛盾法庭',
+        caseTitle: '星狐訓練營能量桶扣油後的剩餘量打架了！',
+        rawClues: [
+          {
+            id: 'c1',
+            speaker: '能量槽感應器',
+            text: `原本有 ${whole} 整桶能量，用掉 ${plainFractionLabel(subFrac)} 桶後，剩餘量應該比 ${whole} 整桶少。`,
+            richSegments: [
+              txt(`原本有 ${whole} 整桶能量，用掉`),
+              fracSeg(subFrac),
+              txt(`桶後，剩餘量一定比 ${whole} 整桶少。`),
+            ],
+          },
+          {
+            id: 'c2',
+            speaker: '倉管紀錄單',
+            text: `扣完後我寫下還剩下 ${plainFractionLabel(wrongAns)} 桶能量！`,
+            richSegments: [
+              txt('扣完後我算出還剩下'),
+              fracSeg(wrongAns),
+              txt('桶能量！'),
+            ],
+          },
+          { id: 'n1', speaker: '出庫單', text: `出發前桶子裡滿滿裝了 ${whole} 整桶（1 桶 ${d} 格）。` },
+          { id: 'n2', speaker: '巡檢員', text: '用完後桶子裡還有剩餘能量，沒有空桶。' },
+        ],
+        conflictPair: ['c1', 'c2'],
+        rawReasons: [
+          {
+            id: 'r-ok',
+            isCorrect: true,
+            text: `從 ${whole} 整桶打開 1 桶去減後，整數部會從 ${whole} 變成 ${whole - 1}，剩下 ${plainFractionLabel(rightAns)} 桶，不可能比 ${whole} 桶還多！`,
+            richSegments: [
+              txt(`打開 1 整桶去減後整數部只剩 ${whole - 1}，答案是`),
+              fracSeg(rightAns),
+              txt(`桶，不可能比 ${whole} 桶還多！`),
+            ],
+          },
+          {
+            id: 'r-d1',
+            isCorrect: false,
+            text: `整數 ${whole} 減去真分數時，整數部分永遠保持 ${whole} 不用減少。`,
+          },
+          {
+            id: 'r-d2',
+            isCorrect: false,
+            text: '整數桶沒有寫出分母，所以不能減去分數。',
+          },
+        ],
+        resolutionSummary: `整數減真分數須借出 1 整桶，剩餘應為 ${plainFractionLabel(rightAns)} 桶！`,
+        resolutionSegments: [
+          txt('整數借 1 桶換成散格後再減，正確剩餘量為'),
+          fracSeg(rightAns),
+          txt('桶！'),
+        ],
+        witnessVerified: witness.valid,
+        rng,
+      });
+    },
   ];
 
-  return thinkingPickDistinct(
-    () => thinkingPickOne(builders, rng)(),
-    (q) => q.signature,
-    prevSignatures
-  );
+  const [question] = generateFreshProcedural<ContradictionCourtQuestion>({
+    deckKey: 'math-4a-unit09:stage5:cc',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 24,
+    getSignature: (q) => q.signature,
+    generator: () => {
+      const [builderIdx] = drawFreshItems({
+        deckKey: 'math-4a-unit09:stage5:cc:templates',
+        pool: builders.map((_, idx) => idx),
+        getId: (idx) => `u9-cc-t-${idx}`,
+        count: 1,
+        rng,
+      });
+      return builders[builderIdx]();
+    },
+  });
+  return question;
 }

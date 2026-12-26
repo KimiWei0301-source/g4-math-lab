@@ -1,4 +1,8 @@
 import {
+  drawFreshItems,
+  generateFreshProcedural,
+} from '../../../utils/antiRepeatDeck';
+import {
   composeStage5DynamicRound,
   type ContradictionCourtQuestion,
   type Stage5PoolOptions,
@@ -32,6 +36,16 @@ export type Unit06RngFn = () => number;
 export const PEGBOARD_SIZE = 7;
 export const PEGBOARD_MAX_COORD = PEGBOARD_SIZE - 1;
 
+/** 第 6 單元跨生活情境故事變體（F1 賽車、棒球、星狐訓練營、烘焙購物、露營手作） */
+const UNIT06_STORY_VARIANTS: readonly string[] = [
+  '星狐訓練營正在鍛造全新幾何護盾，請仔細檢驗這面三角形圖形。',
+  'F1 賽車廠技師正在量測空力尾翼的三角支架，幫車隊確認它的幾何屬性。',
+  '棒球場裝備室要製作三角隊旗與球架支撐片，請協助完成尺寸檢測。',
+  '週末烘焙教室推出造型三角派與餅乾模具，一起檢查烤模的邊長與角度。',
+  '超市文具與生鮮區整理三角飯糰架與三角尺，請幫忙辨認正確規格。',
+  '校外露營隊正在搭設三角帳篷與風箏骨架，先量清楚形狀再組裝喔。',
+];
+
 function randInt(min: number, max: number, rng: Unit06RngFn): number {
   return min + Math.floor(rng() * (max - min + 1));
 }
@@ -47,22 +61,6 @@ function shuffle<T>(items: readonly T[], rng: Unit06RngFn): T[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
-}
-
-function pickDistinct<T>(
-  generator: () => T,
-  signatureOf: (item: T) => string,
-  avoidSignatures: Set<string>,
-  maxAttempts: number = 40
-): T {
-  let candidate = generator();
-  for (let i = 0; i < maxAttempts; i++) {
-    if (!avoidSignatures.has(signatureOf(candidate))) {
-      return candidate;
-    }
-    candidate = generator();
-  }
-  return candidate;
 }
 
 /** 避開接近 0°／360° 正放，避免孩子死背「尖尖朝上、底邊水平」 */
@@ -82,6 +80,7 @@ export interface Stage1ClassifyQuestion {
   sides: [number, number, number];
   expectedSideType: SideType;
   initialRotationDeg: number;
+  storyContext?: string;
 }
 
 export interface EnergyRodItem {
@@ -95,6 +94,7 @@ export interface Stage1ForgeRodsQuestion {
   signature: string;
   targetSideType: 'equilateral' | 'isosceles';
   rods: EnergyRodItem[];
+  storyContext?: string;
 }
 
 export type Unit06Stage1Question = Stage1ClassifyQuestion | Stage1ForgeRodsQuestion;
@@ -163,74 +163,65 @@ export function generateUnit06Stage1Round(
   Stage1ClassifyQuestion,
   Stage1ForgeRodsQuestion,
 ] {
-  const used = new Set(prevSignatures);
+  const generated = generateFreshProcedural<Unit06Stage1Question>({
+    deckKey: 'math-4a-unit06:stage1',
+    count: 4,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 40,
+    getSignature: (q) => q.signature,
+    generator: (r, index) => {
+      const storyContext = pickOne(UNIT06_STORY_VARIANTS, r);
+      if (index === 0) {
+        const sides = pickOne(EQUILATERAL_POOL, r);
+        const rot = randomTiltedAngle(r);
+        const sig = `u6-s1-eq-${sides[0]}-${Math.floor(rot / 30)}`;
+        return {
+          kind: 'classify_sides' as const,
+          id: sig,
+          signature: sig,
+          sides: [...sides] as [number, number, number],
+          expectedSideType: 'equilateral' as const,
+          initialRotationDeg: rot,
+          storyContext,
+        };
+      }
+      if (index === 1) {
+        const raw = pickOne(ISOSCELES_POOL, r);
+        const sides = shuffle(raw, r) as [number, number, number];
+        const rot = randomTiltedAngle(r);
+        const sig = `u6-s1-iso-${raw.join('-')}-${Math.floor(rot / 30)}`;
+        return {
+          kind: 'classify_sides' as const,
+          id: sig,
+          signature: sig,
+          sides,
+          expectedSideType: 'isosceles' as const,
+          initialRotationDeg: rot,
+          storyContext,
+        };
+      }
+      if (index === 2) {
+        const raw = pickOne(SCALENE_POOL, r);
+        const sides = shuffle(raw, r) as [number, number, number];
+        const rot = randomTiltedAngle(r);
+        const sig = `u6-s1-sca-${raw.join('-')}-${Math.floor(rot / 30)}`;
+        return {
+          kind: 'classify_sides' as const,
+          id: sig,
+          signature: sig,
+          sides,
+          expectedSideType: 'scalene' as const,
+          initialRotationDeg: rot,
+          storyContext,
+        };
+      }
 
-  const eqQ = pickDistinct(
-    () => {
-      const sides = pickOne(EQUILATERAL_POOL, rng);
-      const rot = randomTiltedAngle(rng);
-      const sig = `u6-s1-eq-${sides[0]}-${Math.floor(rot / 30)}`;
-      return {
-        kind: 'classify_sides' as const,
-        id: sig,
-        signature: sig,
-        sides: [...sides] as [number, number, number],
-        expectedSideType: 'equilateral' as const,
-        initialRotationDeg: rot,
-      };
-    },
-    (q) => q.signature,
-    used
-  );
-  used.add(eqQ.signature);
-
-  const isoQ = pickDistinct(
-    () => {
-      const raw = pickOne(ISOSCELES_POOL, rng);
-      const sides = shuffle(raw, rng) as [number, number, number];
-      const rot = randomTiltedAngle(rng);
-      const sig = `u6-s1-iso-${raw.join('-')}-${Math.floor(rot / 30)}`;
-      return {
-        kind: 'classify_sides' as const,
-        id: sig,
-        signature: sig,
-        sides,
-        expectedSideType: 'isosceles' as const,
-        initialRotationDeg: rot,
-      };
-    },
-    (q) => q.signature,
-    used
-  );
-  used.add(isoQ.signature);
-
-  const scaQ = pickDistinct(
-    () => {
-      const raw = pickOne(SCALENE_POOL, rng);
-      const sides = shuffle(raw, rng) as [number, number, number];
-      const rot = randomTiltedAngle(rng);
-      const sig = `u6-s1-sca-${raw.join('-')}-${Math.floor(rot / 30)}`;
-      return {
-        kind: 'classify_sides' as const,
-        id: sig,
-        signature: sig,
-        sides,
-        expectedSideType: 'scalene' as const,
-        initialRotationDeg: rot,
-      };
-    },
-    (q) => q.signature,
-    used
-  );
-  used.add(scaQ.signature);
-
-  // Q4：自選 3 根能量棒拼出指定護盾（從 5 根中挑，含三角不等式陷阱棒）
-  const forgeQ = pickDistinct(
-    () => {
-      const targetSideType = rng() < 0.5 ? ('equilateral' as const) : ('isosceles' as const);
+      // Q4：自選 3 根能量棒拼出指定護盾（從 5 根中挑，含三角不等式陷阱棒）
+      const targetSideType = r() < 0.5 ? ('equilateral' as const) : ('isosceles' as const);
       let rawLengths: number[];
       if (targetSideType === 'equilateral') {
-        const s = randInt(5, 8, rng);
+        const s = randInt(5, 8, r);
         const shortTrap = Math.max(2, s - 3);
         const longTrap = s * 2 + 1;
         rawLengths = [s, s, s, shortTrap, longTrap];
@@ -243,12 +234,12 @@ export function generateUnit06Stage1Round(
             { leg: 7, base: 9, shortTrap: 2, longTrap: 15 },
             { leg: 8, base: 10, shortTrap: 2, longTrap: 17 },
           ] as const,
-          rng
+          r
         );
         rawLengths = [pair.leg, pair.leg, pair.base, pair.shortTrap, pair.longTrap];
       }
 
-      const shuffled = shuffle(rawLengths, rng);
+      const shuffled = shuffle(rawLengths, r);
       const rods: EnergyRodItem[] = shuffled.map((len, idx) => ({
         id: `rod-${idx}`,
         lengthCm: len,
@@ -260,14 +251,25 @@ export function generateUnit06Stage1Round(
         signature: sig,
         targetSideType,
         rods,
+        storyContext,
       };
     },
-    (q) => q.signature,
-    used
-  );
+  });
 
-  const classifyShuffled = shuffle([eqQ, isoQ, scaQ], rng);
-  return [classifyShuffled[0], classifyShuffled[1], classifyShuffled[2], forgeQ];
+  const classifyShuffled = shuffle(
+    [
+      generated[0] as Stage1ClassifyQuestion,
+      generated[1] as Stage1ClassifyQuestion,
+      generated[2] as Stage1ClassifyQuestion,
+    ],
+    rng
+  );
+  return [
+    classifyShuffled[0],
+    classifyShuffled[1],
+    classifyShuffled[2],
+    generated[3] as Stage1ForgeRodsQuestion,
+  ];
 }
 
 /* ============================================================================
@@ -283,6 +285,7 @@ export interface Unit06Stage2Question {
   vertexRelations: [VertexAngleRelation, VertexAngleRelation, VertexAngleRelation];
   largestAngleVertexIndex: 0 | 1 | 2;
   rotationDeg: number;
+  storyContext?: string;
 }
 
 // 精選角度視覺辨識度極高的整數格點基準池（銳角最大角 <= 76°，鈍角最大角 >= 112°，直角精確 90°）
@@ -374,39 +377,42 @@ export function generateUnit06Stage2Round(
   rng: Unit06RngFn = Math.random,
   prevSignatures: Set<string> = new Set()
 ): [Unit06Stage2Question, Unit06Stage2Question, Unit06Stage2Question] {
-  const used = new Set(prevSignatures);
+  const slots: readonly { pool: readonly GridTriangle[]; tag: AngleType }[] = [
+    { pool: ACUTE_GRID_POOL, tag: 'acute' },
+    { pool: RIGHT_GRID_POOL, tag: 'right' },
+    { pool: OBTUSE_GRID_POOL, tag: 'obtuse' },
+  ];
 
-  const buildFromPool = (pool: readonly GridTriangle[], tag: AngleType): Unit06Stage2Question =>
-    pickDistinct(
-      () => {
-        const basePoints = pickOne(pool, rng);
-        const analysis = classifyGridTriangle(basePoints);
-        if (!analysis.valid || analysis.angleType !== tag) {
-          throw new Error(`Stage 2 模板不符預期角度類型 ${tag}`);
-        }
-        const rotationDeg = randomTiltedAngle(rng);
-        const sig = `u6-s2-${tag}-${basePoints.map((p) => `${p.x}${p.y}`).join('-')}-${Math.floor(rotationDeg / 30)}`;
-        return {
-          id: sig,
-          signature: sig,
-          basePoints,
-          expectedAngleType: tag,
-          vertexRelations: analysis.vertexRelations,
-          largestAngleVertexIndex: analysis.largestAngleVertexIndex,
-          rotationDeg,
-        };
-      },
-      (q) => q.signature,
-      used
-    );
+  const generated = generateFreshProcedural<Unit06Stage2Question>({
+    deckKey: 'math-4a-unit06:stage2',
+    count: 3,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 40,
+    getSignature: (q) => q.signature,
+    generator: (r, index) => {
+      const { pool, tag } = slots[index];
+      const basePoints = pickOne(pool, r);
+      const analysis = classifyGridTriangle(basePoints);
+      if (!analysis.valid || analysis.angleType !== tag) {
+        throw new Error(`Stage 2 模板不符預期角度類型 ${tag}`);
+      }
+      const rotationDeg = randomTiltedAngle(r);
+      const sig = `u6-s2-${tag}-${basePoints.map((p) => `${p.x}${p.y}`).join('-')}-${Math.floor(rotationDeg / 30)}`;
+      return {
+        id: sig,
+        signature: sig,
+        basePoints,
+        expectedAngleType: tag,
+        vertexRelations: analysis.vertexRelations,
+        largestAngleVertexIndex: analysis.largestAngleVertexIndex,
+        rotationDeg,
+        storyContext: pickOne(UNIT06_STORY_VARIANTS, r),
+      };
+    },
+  });
 
-  const qAcute = buildFromPool(ACUTE_GRID_POOL, 'acute');
-  used.add(qAcute.signature);
-  const qRight = buildFromPool(RIGHT_GRID_POOL, 'right');
-  used.add(qRight.signature);
-  const qObtuse = buildFromPool(OBTUSE_GRID_POOL, 'obtuse');
-
-  const ordered = shuffle([qAcute, qRight, qObtuse], rng);
+  const ordered = shuffle(generated, rng);
   return [ordered[0], ordered[1], ordered[2]];
 }
 
@@ -422,6 +428,7 @@ export interface Unit06Stage3Question {
   targetTitle: string;
   /** 1 組保證合法範例（供測試驗證與內部保障，絕不提前顯示給學生） */
   sampleSolution: GridTriangle;
+  storyContext?: string;
 }
 
 export interface Stage3PegboardEvaluation {
@@ -554,39 +561,36 @@ export function generateUnit06Stage3Round(
   rng: Unit06RngFn = Math.random,
   prevSignatures: Set<string> = new Set()
 ): [Unit06Stage3Question, Unit06Stage3Question, Unit06Stage3Question] {
-  const isoPool = shuffle(
-    STAGE3_ARCHETYPES.filter((a) => a.side === 'isosceles'),
-    rng
-  );
-  const scaPool = shuffle(
-    STAGE3_ARCHETYPES.filter((a) => a.side === 'scalene'),
-    rng
-  );
+  // 修正單題簽章對齊：統一使用單題簽章 u6-s3-{side}-{angle} 並透過 generateFreshProcedural 跨輪去重
+  const isoArchetypes = STAGE3_ARCHETYPES.filter((a) => a.side === 'isosceles');
+  const scaArchetypes = STAGE3_ARCHETYPES.filter((a) => a.side === 'scalene');
 
-  // 每輪固定涵蓋至少 2 種等腰類（或 1 等腰＋2 不等邊），並保證至少含 1 個直角或鈍角題
-  const picked = pickDistinct(
-    () => {
-      const twoIso = rng() < 0.6;
-      const chosen = twoIso
-        ? [isoPool[0], isoPool[1], pickOne(scaPool, rng)]
-        : [isoPool[0], scaPool[0], scaPool[1]];
-      return shuffle(chosen, rng);
+  const generated = generateFreshProcedural<Unit06Stage3Question>({
+    deckKey: 'math-4a-unit06:stage3',
+    count: 3,
+    rng,
+    prevSignatures,
+    maxHistorySize: 6,
+    maxAttemptsPerItem: 40,
+    getSignature: (q) => q.signature,
+    generator: (r, index) => {
+      const pool = index === 0 ? isoArchetypes : index === 1 ? scaArchetypes : STAGE3_ARCHETYPES;
+      const item = pickOne(pool, r);
+      const sig = `u6-s3-${item.side}-${item.angle}`;
+      return {
+        id: sig,
+        signature: sig,
+        targetSideType: item.side,
+        targetAngleType: item.angle,
+        targetTitle: item.title,
+        sampleSolution: item.sample,
+        storyContext: pickOne(UNIT06_STORY_VARIANTS, r),
+      };
     },
-    (list) => list.map((x) => `${x.side}-${x.angle}`).join('|'),
-    prevSignatures
-  );
+  });
 
-  return picked.map((item, idx) => {
-    const sig = `u6-s3-${item.side}-${item.angle}-${idx}`;
-    return {
-      id: sig,
-      signature: sig,
-      targetSideType: item.side,
-      targetAngleType: item.angle,
-      targetTitle: item.title,
-      sampleSolution: item.sample,
-    };
-  }) as [Unit06Stage3Question, Unit06Stage3Question, Unit06Stage3Question];
+  const ordered = shuffle(generated, rng);
+  return [ordered[0], ordered[1], ordered[2]];
 }
 
 /* ============================================================================
@@ -616,6 +620,7 @@ export interface Unit06Stage4Question {
   /** 小題 2：找出指定邊的對應邊（已標準化字母順序如 'DE'） */
   askEdge: 'AB' | 'BC' | 'CA';
   expectedEdge: 'DE' | 'EF' | 'DF';
+  storyContext?: string;
 }
 
 export const CONGRUENT_GRID_MAX = 5;
@@ -680,7 +685,6 @@ export function generateUnit06Stage4Round(
   Unit06Stage4Question,
   Unit06Stage4Question,
 ] {
-  const used = new Set(prevSignatures);
   const srcLabels: readonly VertexLabelSrc[] = ['A', 'B', 'C'];
   const dstLabels: readonly VertexLabelDst[] = ['D', 'E', 'F'];
   const edges: readonly ('AB' | 'BC' | 'CA')[] = ['AB', 'BC', 'CA'];
@@ -695,78 +699,78 @@ export function generateUnit06Stage4Round(
     { rot: 3, flip: true },
   ];
 
-  const results: Unit06Stage4Question[] = [];
-  for (let i = 0; i < 4; i++) {
-    const allowManualTools = i < 2;
-    const q = pickDistinct(
-      () => {
-        const sourceTriangle = pickOne(SCALENE_CONGRUENT_POOL, rng);
-        if (!hasUniqueSideLengths(sourceTriangle)) {
-          throw new Error('Stage 4 模板必須三邊不等長以保證唯一對應');
-        }
-        // 前 2 題涵蓋 1 題純旋轉、1 題含鏡像翻轉；後 2 題亦然
-        const wantFlip = i % 2 === 1;
-        const tfPool = nonIdentityTransforms.filter((t) => t.flip === wantFlip);
-        const tf = pickOne(tfPool, rng);
+  const results = generateFreshProcedural<Unit06Stage4Question>({
+    deckKey: 'math-4a-unit06:stage4',
+    count: 4,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 40,
+    getSignature: (item) => item.signature,
+    generator: (r, i) => {
+      const allowManualTools = i < 2;
+      const sourceTriangle = pickOne(SCALENE_CONGRUENT_POOL, r);
+      if (!hasUniqueSideLengths(sourceTriangle)) {
+        throw new Error('Stage 4 模板必須三邊不等長以保證唯一對應');
+      }
+      // 前 2 題涵蓋 1 題純旋轉、1 題含鏡像翻轉；後 2 題亦然
+      const wantFlip = i % 2 === 1;
+      const tfPool = nonIdentityTransforms.filter((t) => t.flip === wantFlip);
+      const tf = pickOne(tfPool, r);
 
-        const rawClone = transformGridTriangle(
-          sourceTriangle,
-          CONGRUENT_GRID_MAX,
-          tf.rot,
-          tf.flip
-        );
-        // 隨機打散 D/E/F 對應頂點順序，防止孩子背「A 永遠對 D」
-        const perm = shuffle([0, 1, 2] as const, rng);
-        const cloneTriangle: GridTriangle = [
-          rawClone[perm[0]],
-          rawClone[perm[1]],
-          rawClone[perm[2]],
-        ];
+      const rawClone = transformGridTriangle(
+        sourceTriangle,
+        CONGRUENT_GRID_MAX,
+        tf.rot,
+        tf.flip
+      );
+      // 隨機打散 D/E/F 對應頂點順序，防止孩子背「A 永遠對 D」
+      const perm = shuffle([0, 1, 2] as const, r);
+      const cloneTriangle: GridTriangle = [
+        rawClone[perm[0]],
+        rawClone[perm[1]],
+        rawClone[perm[2]],
+      ];
 
-        const idxMap = findUniqueCongruentVertexMap(sourceTriangle, cloneTriangle);
-        if (!idxMap) {
-          throw new Error('無法取得唯一全等頂點對應');
-        }
+      const idxMap = findUniqueCongruentVertexMap(sourceTriangle, cloneTriangle);
+      if (!idxMap) {
+        throw new Error('無法取得唯一全等頂點對應');
+      }
 
-        const vertexMap: Record<VertexLabelSrc, VertexLabelDst> = {
-          A: dstLabels[idxMap[0]],
-          B: dstLabels[idxMap[1]],
-          C: dstLabels[idxMap[2]],
-        };
+      const vertexMap: Record<VertexLabelSrc, VertexLabelDst> = {
+        A: dstLabels[idxMap[0]],
+        B: dstLabels[idxMap[1]],
+        C: dstLabels[idxMap[2]],
+      };
 
-        const askVertex = pickOne(srcLabels, rng);
-        const expectedVertex = vertexMap[askVertex];
-        const askEdge = pickOne(edges, rng);
-        const edgeEndpoints: Record<'AB' | 'BC' | 'CA', [VertexLabelSrc, VertexLabelSrc]> = {
-          AB: ['A', 'B'],
-          BC: ['B', 'C'],
-          CA: ['C', 'A'],
-        };
-        const [e1, e2] = edgeEndpoints[askEdge];
-        const expectedEdge = normalizeDstEdge(vertexMap[e1], vertexMap[e2]);
+      const askVertex = pickOne(srcLabels, r);
+      const expectedVertex = vertexMap[askVertex];
+      const askEdge = pickOne(edges, r);
+      const edgeEndpoints: Record<'AB' | 'BC' | 'CA', [VertexLabelSrc, VertexLabelSrc]> = {
+        AB: ['A', 'B'],
+        BC: ['B', 'C'],
+        CA: ['C', 'A'],
+      };
+      const [e1, e2] = edgeEndpoints[askEdge];
+      const expectedEdge = normalizeDstEdge(vertexMap[e1], vertexMap[e2]);
 
-        const sig = `u6-s4-${sourceTriangle.map((p) => `${p.x}${p.y}`).join('')}-r${tf.rot}-f${tf.flip ? 1 : 0}-${askVertex}-${askEdge}`;
-        return {
-          id: sig,
-          signature: sig,
-          allowManualTools,
-          sourceTriangle,
-          cloneTriangle,
-          transformRotQuarters: tf.rot,
-          transformFlipX: tf.flip,
-          vertexMap,
-          askVertex,
-          expectedVertex,
-          askEdge,
-          expectedEdge,
-        };
-      },
-      (item) => item.signature,
-      used
-    );
-    used.add(q.signature);
-    results.push(q);
-  }
+      const sig = `u6-s4-${sourceTriangle.map((p) => `${p.x}${p.y}`).join('')}-r${tf.rot}-f${tf.flip ? 1 : 0}-${askVertex}-${askEdge}`;
+      return {
+        id: sig,
+        signature: sig,
+        allowManualTools,
+        sourceTriangle,
+        cloneTriangle,
+        transformRotQuarters: tf.rot,
+        transformFlipX: tf.flip,
+        vertexMap,
+        askVertex,
+        expectedVertex,
+        askEdge,
+        expectedEdge,
+        storyContext: pickOne(UNIT06_STORY_VARIANTS, r),
+      };
+    },
+  });
 
   return [results[0], results[1], results[2], results[3]];
 }
@@ -966,6 +970,7 @@ function generateUnit06MythQuestion(
   used: Set<string>
 ): Unit06Stage5MythQuestion {
   const mythTemplates: readonly {
+    variantId: string;
     type: Unit06MythType;
     claim: string;
     correctReason: string;
@@ -973,6 +978,7 @@ function generateUnit06MythQuestion(
     d2: string;
   }[] = [
     {
+      variantId: 'two-acute-1',
       type: 'two_acute_means_acute',
       claim: '「這個三角形裡面有兩個銳角，所以我一眼就能確定它一定是銳角三角形！」',
       correctReason:
@@ -981,6 +987,16 @@ function generateUnit06MythQuestion(
       d2: '銳角三角形必須三條邊都一樣長，沒有寫出公分數就不能分類。',
     },
     {
+      variantId: 'two-acute-2',
+      type: 'two_acute_means_acute',
+      claim: '「星狐訓練營的隊旗已經量出兩個角都是銳角，第三個角不用量也一定是銳角三角形！」',
+      correctReason:
+        '任何三角形都至少有兩個銳角！第三個角可能是 90° 直角或大於 90° 的鈍角，三個角都要看才準！',
+      d1: '隊旗只要畫在旗桿上，第三個角就會自動變成小於 90° 的銳角。',
+      d2: '只要有兩個角一樣大，就一定屬於銳角三角形，不必量第三個角。',
+    },
+    {
+      variantId: 'two-iso-1',
       type: 'two_isosceles_congruent',
       claim: '「只要兩個三角形都是等腰三角形，它們就一定是全等圖形，可以完全疊合！」',
       correctReason:
@@ -989,6 +1005,16 @@ function generateUnit06MythQuestion(
       d2: '只有直角三角形才可能有全等圖形，等腰三角形不會有全等圖形。',
     },
     {
+      variantId: 'two-iso-2',
+      type: 'two_isosceles_congruent',
+      claim: '「烘焙坊切出大、小兩塊等腰三角形起司蛋糕，因為都是等腰，所以兩塊一定全等！」',
+      correctReason:
+        '全等必須「形狀與大小都完全相同」；大塊和小塊邊長不同，疊起來會多出一截，不是全等圖形！',
+      d1: '只要兩塊蛋糕的兩條腰各自相等，就算大小差兩倍也叫做全等。',
+      d2: '只有邊長全部都一樣長的正三角形才有可能變成全等圖形。',
+    },
+    {
+      variantId: 'two-right-1',
       type: 'two_right_angles',
       claim: '「只要從底邊兩端各畫一條 90° 直角往上，就能畫出一個有兩個直角的三角形！」',
       correctReason:
@@ -997,6 +1023,16 @@ function generateUnit06MythQuestion(
       d2: '正三角形就是同時擁有三個直角的三角形，所以兩個直角當然畫得出來。',
     },
     {
+      variantId: 'two-right-2',
+      type: 'two_right_angles',
+      claim: '「F1 賽道設計師想做一面有兩個 90° 轉角的三角形警示牌，只要把兩邊拉長就能封口！」',
+      correctReason:
+        '從同一條底邊垂直往上畫出兩個 90° 直角，左右兩邊會筆直平行向上，永遠無法交會封成三角形！',
+      d1: '把底邊畫得越短，兩個 90° 直角的邊就越容易在上方碰在一起。',
+      d2: '三角形同時可以有一個直角和一個鈍角，所以兩個直角也沒問題。',
+    },
+    {
+      variantId: 'upside-eq-1',
       type: 'upside_down_equilateral',
       claim: '「正三角形必須尖尖朝上才算數，把尖尖朝下倒過來放就不再是正三角形了！」',
       correctReason:
@@ -1004,32 +1040,43 @@ function generateUnit06MythQuestion(
       d1: '倒過來放的時候底邊變到上面，所以就變成等腰三角形而不是正三角形了。',
       d2: '只要三角形沒有水平貼齊地面，就不能用邊長來幫它分類。',
     },
+    {
+      variantId: 'upside-eq-2',
+      type: 'upside_down_equilateral',
+      claim: '「棒球場本壘旁的三角旗三邊都 8 公分，但因為斜掛在欄杆上，所以不算正三角形！」',
+      correctReason:
+        '不管斜掛、旋轉或翻面，三角旗三條邊依然都是 8 公分，三邊等長就一定是正三角形！',
+      d1: '斜掛在欄杆上會讓兩條邊看起來比較短，所以要改叫不等邊三角形。',
+      d2: '正三角形一定要有一條邊水平放著，斜著放就只能算是銳角三角形。',
+    },
   ];
 
-  return pickDistinct(
-    () => {
-      const chosen = pickOne(mythTemplates, rng);
-      const sig = `u6-s5-myth-${chosen.type}`;
-      return {
-        kind: 'myth_detective' as const,
-        id: sig,
-        signature: sig,
-        mythType: chosen.type,
-        rookieClaim: chosen.claim,
-        claimIsTrue: false,
-        reasons: shuffle<Unit06MythReason>(
-          [
-            { id: 'reason-correct', isCorrect: true, text: chosen.correctReason },
-            { id: 'reason-d1', isCorrect: false, text: chosen.d1 },
-            { id: 'reason-d2', isCorrect: false, text: chosen.d2 },
-          ],
-          rng
-        ),
-      };
-    },
-    (q) => q.signature,
-    used
-  );
+  const filtered = mythTemplates.filter((t) => !used.has(`u6-s5-myth-${t.variantId}`));
+  const pool = filtered.length > 0 ? filtered : mythTemplates;
+  const [chosen] = drawFreshItems({
+    deckKey: 'math-4a-unit06:stage5:myth',
+    pool,
+    getId: (t) => t.variantId,
+    count: 1,
+    rng,
+  });
+  const sig = `u6-s5-myth-${chosen.variantId}`;
+  return {
+    kind: 'myth_detective' as const,
+    id: sig,
+    signature: sig,
+    mythType: chosen.type,
+    rookieClaim: chosen.claim,
+    claimIsTrue: false,
+    reasons: shuffle<Unit06MythReason>(
+      [
+        { id: 'reason-correct', isCorrect: true, text: chosen.correctReason },
+        { id: 'reason-d1', isCorrect: false, text: chosen.d1 },
+        { id: 'reason-d2', isCorrect: false, text: chosen.d2 },
+      ],
+      rng
+    ),
+  };
 }
 
 interface ClueArchetype {
@@ -1109,12 +1156,18 @@ function generateUnit06ClueQuestion(
 ): Unit06Stage5ClueQuestion {
   const codes = ['甲', '乙', '丙', '丁'] as const;
 
-  return pickDistinct(
-    () => {
+  const [question] = generateFreshProcedural<Unit06Stage5ClueQuestion>({
+    deckKey: 'math-4a-unit06:stage5:clue',
+    count: 1,
+    rng,
+    prevSignatures: used,
+    maxAttemptsPerItem: 28,
+    getSignature: (q) => q.signature,
+    generator: (r) => {
       // 反覆抽 4 個不同護盾＋1 個目標＋2～3 條交集嚴格唯一且需綜合排除的線索
       for (let attempt = 0; attempt < 80; attempt++) {
-        const picked4 = shuffle(CLUE_ARCHETYPES, rng).slice(0, 4);
-        const targetIdx = randInt(0, 3, rng);
+        const picked4 = shuffle(CLUE_ARCHETYPES, r).slice(0, 4);
+        const targetIdx = randInt(0, 3, r);
         const target = picked4[targetIdx];
 
         // 找出對 target 為真、且不會單靠 1 句就殺光全部 3 個干擾項的線索（逼出多線索排除！）
@@ -1124,7 +1177,7 @@ function generateUnit06ClueQuestion(
             const matchCount = picked4.filter((c) => p.test(c)).length;
             return matchCount >= 2 && matchCount <= 3;
           }),
-          rng
+          r
         );
 
         // 找 2 條或 3 條線索的組合，使交集嚴格為 [target]
@@ -1160,7 +1213,7 @@ function generateUnit06ClueQuestion(
             sideType: a.sideType,
             angleType: a.angleType,
             sides: a.sides,
-            rotationDeg: randomTiltedAngle(rng),
+            rotationDeg: randomTiltedAngle(r),
           })) as [ClueShieldCard, ClueShieldCard, ClueShieldCard, ClueShieldCard];
 
           const sig = `u6-s5-clue-${target.archetypeId}-${picked4.map((x) => x.archetypeId).sort().join('_')}`;
@@ -1189,7 +1242,7 @@ function generateUnit06ClueQuestion(
         sideType: a.sideType,
         angleType: a.angleType,
         sides: a.sides,
-        rotationDeg: randomTiltedAngle(rng),
+        rotationDeg: randomTiltedAngle(r),
       })) as [ClueShieldCard, ClueShieldCard, ClueShieldCard, ClueShieldCard];
       const sig = 'u6-s5-clue-fallback-iso-obtuse';
       return {
@@ -1204,9 +1257,8 @@ function generateUnit06ClueQuestion(
         targetCardId: cards[2].id,
       };
     },
-    (q) => q.signature,
-    used
-  );
+  });
+  return question;
 }
 
 function generateUnit06MasterPegboardQuestion(
@@ -1268,6 +1320,32 @@ function generateUnit06MasterPegboardQuestion(
     },
     {
       kind: 'pegboard_director',
+      id: 'u6-s5-peg-cong-3',
+      signature: 'u6-s5-peg-cong-3',
+      constraintType: 'congruent_diff_orientation',
+      title: 'F1 賽車尾翼全等翻轉（非唯一解）',
+      condition1Text: '與左側參考尾翼完全全等（邊長與大小相同）',
+      condition2Text: '方向必須與左側不同（旋轉或翻轉，不可單純平移）',
+      referenceTriangle: [
+        { x: 1, y: 2 },
+        { x: 4, y: 2 },
+        { x: 1, y: 4 },
+      ],
+      sampleSolutions: [
+        [
+          { x: 5, y: 1 },
+          { x: 5, y: 4 },
+          { x: 3, y: 1 },
+        ],
+        [
+          { x: 5, y: 5 },
+          { x: 2, y: 5 },
+          { x: 5, y: 3 },
+        ],
+      ],
+    },
+    {
+      kind: 'pegboard_director',
       id: 'u6-s5-peg-iso-obt-nobot',
       signature: 'u6-s5-peg-iso-obt-nobot',
       constraintType: 'isosceles_obtuse_no_bottom',
@@ -1284,6 +1362,27 @@ function generateUnit06MasterPegboardQuestion(
           { x: 1, y: 3 },
           { x: 5, y: 3 },
           { x: 3, y: 2 },
+        ],
+      ],
+    },
+    {
+      kind: 'pegboard_director',
+      id: 'u6-s5-peg-iso-obt-camp',
+      signature: 'u6-s5-peg-iso-obt-camp',
+      constraintType: 'isosceles_obtuse_no_bottom',
+      title: '星狐營地等腰鈍角帳棚（非唯一解）',
+      condition1Text: '必須是「等腰鈍角三角形」',
+      condition2Text: '三個頂點都不能碰到釘板最底下那一排',
+      sampleSolutions: [
+        [
+          { x: 0, y: 3 },
+          { x: 6, y: 3 },
+          { x: 3, y: 1 },
+        ],
+        [
+          { x: 1, y: 4 },
+          { x: 5, y: 4 },
+          { x: 3, y: 3 },
         ],
       ],
     },
@@ -1310,6 +1409,27 @@ function generateUnit06MasterPegboardQuestion(
     },
     {
       kind: 'pegboard_director',
+      id: 'u6-s5-peg-iso-rt-bakery',
+      signature: 'u6-s5-peg-iso-rt-bakery',
+      constraintType: 'isosceles_right_no_bottom',
+      title: '烘焙坊等腰直角三明治模（非唯一解）',
+      condition1Text: '必須是「等腰直角三角形」',
+      condition2Text: '三個頂點都不能碰到釘板最底下那一排',
+      sampleSolutions: [
+        [
+          { x: 2, y: 1 },
+          { x: 5, y: 1 },
+          { x: 2, y: 4 },
+        ],
+        [
+          { x: 1, y: 2 },
+          { x: 3, y: 4 },
+          { x: 5, y: 2 },
+        ],
+      ],
+    },
+    {
+      kind: 'pegboard_director',
       id: 'u6-s5-peg-sca-rt-tilt',
       signature: 'u6-s5-peg-sca-rt-tilt',
       constraintType: 'scalene_right_tilted',
@@ -1331,7 +1451,16 @@ function generateUnit06MasterPegboardQuestion(
     },
   ];
 
-  return pickDistinct(() => pickOne(templates, rng), (q) => q.signature, used);
+  const filtered = templates.filter((t) => !used.has(t.signature));
+  const pool = filtered.length > 0 ? filtered : templates;
+  const [picked] = drawFreshItems({
+    deckKey: 'math-4a-unit06:stage5:pegboard',
+    pool,
+    getId: (q) => q.id,
+    count: 1,
+    rng,
+  });
+  return picked;
 }
 
 /**

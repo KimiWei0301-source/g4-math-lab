@@ -16,6 +16,7 @@ import {
   generateUnit06Stage5DynamicRound,
   type Unit06RngFn,
 } from '../../src/units/math-4a-unit06/utils/unit06QuestionGenerator';
+import { resetRecentDecks } from '../../src/utils/antiRepeatDeck';
 import { playNewThinkingStep } from './thinkingTestHelper';
 
 function createSeededRng(seed: number): Unit06RngFn {
@@ -26,10 +27,17 @@ function createSeededRng(seed: number): Unit06RngFn {
   };
 }
 
+function peekSeededRound<T>(build: () => T): T {
+  resetRecentDecks();
+  const result = build();
+  resetRecentDecks();
+  return result;
+}
+
 describe('第 6 單元《三角形》五大關卡整合測試（能量尺、90° 角尺、釘板、疊合祭壇、邏輯挑戰室與重玩）', () => {
   it('關卡 1【護盾邊長鍛造爐】：驗證旋轉、能量尺逐邊量測、能量棒三角不等式動畫與過關重玩', () => {
     const seed = 60101;
-    const round1 = generateUnit06Stage1Round(createSeededRng(seed));
+    const round1 = peekSeededRound(() => generateUnit06Stage1Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -94,7 +102,7 @@ describe('第 6 單元《三角形》五大關卡整合測試（能量尺、90°
 
   it('關卡 2【角度雷達道館】：驗證 90° 角尺貼齊與答錯才標亮最大角迷思引導', () => {
     const seed = 60202;
-    const round1 = generateUnit06Stage2Round(createSeededRng(seed));
+    const round1 = peekSeededRound(() => generateUnit06Stage2Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -131,7 +139,7 @@ describe('第 6 單元《三角形》五大關卡整合測試（能量尺、90°
 
   it('關卡 3【雙重屬性進化釘板】：驗證共線提示、自由格點作圖過關與重玩', () => {
     const seed = 60303;
-    const round1 = generateUnit06Stage3Round(createSeededRng(seed));
+    const round1 = peekSeededRound(() => generateUnit06Stage3Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -168,7 +176,7 @@ describe('第 6 單元《三角形》五大關卡整合測試（能量尺、90°
 
   it('關卡 4【全等護盾疊合祭壇】：驗證前 2 題手動旋轉翻轉疊合、後 2 題答錯自動疊合揭密與過關', () => {
     const seed = 60404;
-    const round1 = generateUnit06Stage4Round(createSeededRng(seed));
+    const round1 = peekSeededRound(() => generateUnit06Stage4Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -211,7 +219,7 @@ describe('第 6 單元《三角形》五大關卡整合測試（能量尺、90°
 
   it('關卡 5【道館館主邏輯挑戰室】：驗證動態 5 選 3 輪替（新思維交替、既有抓錯/排除、開放多條件釘板）與家長本機紀錄', () => {
     const seed = 60505;
-    const expected = generateUnit06Stage5DynamicRound(createSeededRng(seed));
+    const expected = peekSeededRound(() => generateUnit06Stage5DynamicRound(createSeededRng(seed)));
 
     render(
       <ProgressProvider>

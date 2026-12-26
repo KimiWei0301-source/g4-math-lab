@@ -1,7 +1,6 @@
 import {
   buildShuffledCausalDominoQuestion,
   buildShuffledContradictionQuestion,
-  thinkingPickDistinct,
   thinkingPickOne,
   validateCausalDominoQuestion,
   validateContradictionCourtQuestion,
@@ -11,28 +10,37 @@ import {
   type ThinkingRngFn,
   type WitnessCluePredicate,
 } from '../../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 
 /* ============================================================================
  * 南一四上自然第 4 單元《電路好好玩》高階思維題庫（全中文零 TTS、零斜線、零紅叉）
- * - 3 組 4 步因果骨牌鏈（通路點亮鏈、燈泡串聯斷路鏈、LED 極性點亮鏈）
- * - 4 組雙見證唯一衝突矛盾法庭模板
+ * - 6 組 4 步因果骨牌鏈（通路點亮、串聯斷路、LED 極性、導體檢測、並聯備援、電池回收）
+ * - 6 組雙見證唯一衝突矛盾法庭模板
  * ========================================================================== */
 
 export type Sci4DominoTemplateId =
   | 'sci4_cd_closed_circuit'
   | 'sci4_cd_series_break'
-  | 'sci4_cd_led_polarity';
+  | 'sci4_cd_led_polarity'
+  | 'sci4_cd_conductor_test'
+  | 'sci4_cd_parallel_backup'
+  | 'sci4_cd_battery_recycle';
 
 export type Sci4CcTemplateId =
   | 'sci4_cc_series_still_lit'
   | 'sci4_cc_eraser_conductor'
   | 'sci4_cc_led_reverse'
-  | 'sci4_cc_battery_parallel_double';
+  | 'sci4_cc_battery_parallel_double'
+  | 'sci4_cc_pencil_lead_insulator'
+  | 'sci4_cc_short_circuit_lit';
 
 const SCI4_DOMINO_IDS: readonly Sci4DominoTemplateId[] = [
   'sci4_cd_closed_circuit',
   'sci4_cd_series_break',
   'sci4_cd_led_polarity',
+  'sci4_cd_conductor_test',
+  'sci4_cd_parallel_backup',
+  'sci4_cd_battery_recycle',
 ];
 
 const SCI4_CC_IDS: readonly Sci4CcTemplateId[] = [
@@ -40,21 +48,36 @@ const SCI4_CC_IDS: readonly Sci4CcTemplateId[] = [
   'sci4_cc_eraser_conductor',
   'sci4_cc_led_reverse',
   'sci4_cc_battery_parallel_double',
+  'sci4_cc_pencil_lead_insulator',
+  'sci4_cc_short_circuit_lit',
 ];
 
 const ENGINEER_NAMES = ['小電', '阿豪', '小芸', '小廷', '小澄'] as const;
 const LED_COLORS = ['紅色', '綠色', '黃色', '藍色'] as const;
 const CONDUCTOR_REFS = ['迴紋針', '銅製鑰匙', '鋁箔紙條'] as const;
 
-/** 產出自然 U4【因果骨牌排序】題目（3 組 4 步鏈，防原序洗牌驗證） */
+/** 產出自然 U4【因果骨牌排序】題目（6 組 4 步鏈，接上防膩牌庫與防原序洗牌驗證） */
 export function generateSci4CausalDomino(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceTemplateId?: Sci4DominoTemplateId
 ): CausalDominoQuestion {
-  return thinkingPickDistinct(
-    () => {
-      const tid = forceTemplateId ?? thinkingPickOne(SCI4_DOMINO_IDS, rng);
+  const [picked] = generateFreshProcedural<CausalDominoQuestion>({
+    deckKey: 'science-4a-unit04:stage5:causal-domino',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 18,
+    generator: () => {
+      const tid =
+        forceTemplateId ??
+        drawFreshItems({
+          deckKey: 'science-4a-unit04:stage5:cd-template',
+          pool: SCI4_DOMINO_IDS,
+          count: 1,
+          getId: (id) => id,
+          rng,
+        })[0];
       let q: CausalDominoQuestion;
 
       if (tid === 'sci4_cd_closed_circuit') {
@@ -107,7 +130,7 @@ export function generateSci4CausalDomino(
           summaryText: '燈泡串聯共用唯一路徑，只要拔掉 1 顆形成斷路，另一顆也會立刻熄滅！',
           rng,
         });
-      } else {
+      } else if (tid === 'sci4_cd_led_polarity') {
         const ledColor = thinkingPickOne(LED_COLORS, rng);
         q = buildShuffledCausalDominoQuestion({
           id: `sci4-cd-led-${ledColor}`,
@@ -130,6 +153,75 @@ export function generateSci4CausalDomino(
           summaryText: '先分清 LED 長腳正、短腳負 ➔ 正接正、負接負 ➔ 形成順向通路 ➔ LED 才會亮！',
           rng,
         });
+      } else if (tid === 'sci4_cd_conductor_test') {
+        const item = thinkingPickOne(['金屬迴紋針', '鉛筆芯石墨', '鋁箔紙條'] as const, rng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `sci4-cd-cond-${item}`,
+          signature: `sci4_cd_conductor_test:${item}`,
+          templateId: 'sci4_cd_conductor_test',
+          chainBadge: '導體因果鏈',
+          chainTitle: `排出「用檢測器驗證${item}能導電」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 't1', tag: '準備', text: '架好留有缺口的檢測器，先確認兩夾互碰會亮燈。' },
+            { id: 't2', tag: '夾入', text: `將「${item}」兩端穩穩夾在兩支鱷魚夾之間。` },
+            { id: 't3', tag: '導通', text: `電流穿過${item}補齊缺口，讓電路重新形成通路。` },
+            { id: 't4', tag: '驗證', text: `檢測器小燈泡亮起，證實${item}是良導體。` },
+          ],
+          slotHints: [
+            '測試待測物之前，第 1 步要先怎麼確認檢測器本身是正常的？',
+            '確認檢測器正常後，接著要對待測物做什麼操作？',
+            `把${item}夾進缺口後，電流與電路發生了什麼變化？`,
+            '最後一步才是從燈泡亮起得到的科學結論喔！',
+          ],
+          summaryText: '確認檢測器正常 ➔ 夾入待測物 ➔ 電流通過形成通路 ➔ 燈泡發亮證明是導體！',
+          rng,
+        });
+      } else if (tid === 'sci4_cd_parallel_backup') {
+        const place = thinkingPickOne(['棒球場燈塔', '教室兩排燈', '夜間跑道燈'] as const, rng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `sci4-cd-par-${place}`,
+          signature: `sci4_cd_parallel_backup:${place}`,
+          templateId: 'sci4_cd_parallel_backup',
+          chainBadge: '並聯因果鏈',
+          chainTitle: `排出「${place}並聯防熄燈」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'p1', tag: '並聯', text: `將${place}兩顆燈泡採並聯，各自獨立連回電池。` },
+            { id: 'p2', tag: '故障', text: '測試時拔掉 1 號燈泡，模擬其中一顆燒壞。' },
+            { id: 'p3', tag: '獨立', text: '2 號燈泡所在的獨立支路仍然完整維持通路。' },
+            { id: 'p4', tag: '續亮', text: '電流照常通過 2 號燈泡，現場依然持續發亮。' },
+          ],
+          slotHints: [
+            '第 1 步要先說明兩顆燈泡採用了哪一種接法！',
+            '接好並聯點亮後，接著做了什麼動作模擬燈泡故障？',
+            '1 號燈泡拔掉後，2 號燈泡所在的支路還完整嗎？',
+            '最後一步才是 2 號燈泡維持發亮的結果喔！',
+          ],
+          summaryText: '燈泡並聯各自獨立通路 ➔ 拆掉 1 顆不影響另一條支路 ➔ 另一顆燈泡依然明亮！',
+          rng,
+        });
+      } else {
+        const bat = thinkingPickOne(['遙控器乾電池', '手錶鈕扣電池', '老化充電電池'] as const, rng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `sci4-cd-rec-${bat}`,
+          signature: `sci4_cd_battery_recycle:${bat}`,
+          templateId: 'sci4_cd_battery_recycle',
+          chainBadge: '回收因果鏈',
+          chainTitle: `排出「妥善回收${bat}」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'r1', tag: '取出', text: `發現${bat}耗盡後，小心從電器取出收集。` },
+            { id: 'r2', tag: '分類', text: '不混入一般垃圾袋，改放專用廢電池容器。' },
+            { id: 'r3', tag: '投遞', text: '帶到超商或社區的廢電池回收桶投遞。' },
+            { id: 'r4', tag: '守護', text: '避免重金屬汙染土壤，並讓資源循環再生。' },
+          ],
+          slotHints: [
+            '電池沒電後，第 1 步要先做什麼動作？',
+            '取出來以後，要怎麼分類才不會誤丟進垃圾車？',
+            '集中收好廢電池後，應該拿到哪裡投遞回收？',
+            '最後一步才是做好廢電池回收對環境帶來的長遠好處喔！',
+          ],
+          summaryText: '取出廢電池 ➔ 單獨分類收集 ➔ 投入專用回收桶 ➔ 防止重金屬汙染、保護環境！',
+          rng,
+        });
       }
 
       const check = validateCausalDominoQuestion(q);
@@ -138,10 +230,10 @@ export function generateSci4CausalDomino(
       }
       return q;
     },
-    (q) => q.signature,
-    prevSignatures,
-    18
-  );
+    getSignature: (q) => q.signature,
+  });
+
+  return picked;
 }
 
 function buildSci4CcSeriesStillLit(rng: ThinkingRngFn): ContradictionCourtQuestion {
@@ -492,15 +584,198 @@ function buildSci4CcBatteryParallelDouble(rng: ThinkingRngFn): ContradictionCour
   });
 }
 
-/** 產出自然 U4【矛盾法庭】題目（4 組模板 × 雙見證唯一衝突證明） */
+function buildSci4CcPencilLeadInsulator(rng: ThinkingRngFn): ContradictionCourtQuestion {
+  const name = thinkingPickOne(ENGINEER_NAMES, rng);
+
+  interface World {
+    pencilLeadConducts: boolean;
+    claimNoConduct: boolean;
+    woodOutsideInsulates: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-graphite', satisfies: (w) => w.pencilLeadConducts && !w.claimNoConduct },
+    { id: 'c-claim', satisfies: (w) => w.claimNoConduct },
+    { id: 'c-wood', satisfies: (w) => w.woodOutsideInsulates },
+    { id: 'c-tester', satisfies: () => true },
+  ];
+  const sampleWorlds: World[] = [
+    { pencilLeadConducts: true, claimNoConduct: false, woodOutsideInsulates: true },
+    { pencilLeadConducts: false, claimNoConduct: true, woodOutsideInsulates: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-graphite', 'c-claim'],
+    { pencilLeadConducts: true, claimNoConduct: false, woodOutsideInsulates: true },
+    { pencilLeadConducts: false, claimNoConduct: true, woodOutsideInsulates: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`sci4_cc_pencil_lead_insulator witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  return buildShuffledContradictionQuestion({
+    id: `sci4-cc-pencil-${name}`,
+    signature: `sci4_cc_pencil_lead_insulator:${name}`,
+    templateId: 'sci4_cc_pencil_lead_insulator',
+    caseBadge: '石墨矛盾案',
+    caseTitle: `${name} 的「鉛筆芯導電實驗單」有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-graphite',
+        speaker: '材質成分卡',
+        badgeText: '成分',
+        text: '鉛筆芯的主要成分是「石墨」，雖然不是金屬，但它是能夠讓電流通過的良導體。',
+      },
+      {
+        id: 'c-claim',
+        speaker: `${name} 的分類筆記`,
+        badgeText: '筆記',
+        text: '筆記寫著：「只要不是金屬就絕對不會導電，所以把鱷魚夾夾在兩端鉛筆芯上時燈泡永遠不會亮！」',
+      },
+      {
+        id: 'c-wood',
+        speaker: '外層紀錄卡',
+        badgeText: '外層',
+        text: '鉛筆外面包覆的乾燥木頭筆身屬於絕緣體，不導電。',
+      },
+      {
+        id: 'c-tester',
+        speaker: '器材備註卡',
+        badgeText: '檢測器',
+        text: '本組檢測器的電池電量充足，小燈泡燈絲完好。',
+      },
+    ],
+    conflictPair: ['c-graphite', 'c-claim'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: '鉛筆芯（石墨）雖然是非金屬，但依然是能導電的導體！把兩支夾子直接夾在筆芯兩端時燈泡會亮！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: '其實鉛筆外面的乾燥木頭才是超級導體，鉛筆芯才不導電。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: '只有黃金與白銀會導電，其他材料都不可能讓燈泡發亮。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: '並非只有金屬會導電！鉛筆芯的石墨也是良導體，夾在檢測器上會讓燈泡亮起來！',
+    witnessVerified: true,
+    rng,
+  });
+}
+
+function buildSci4CcShortCircuitLit(rng: ThinkingRngFn): ContradictionCourtQuestion {
+  const name = thinkingPickOne(ENGINEER_NAMES, rng);
+
+  interface World {
+    bothOnSameThread: boolean;
+    bulbLitSafely: boolean;
+    batteryFresh: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-same', satisfies: (w) => w.bothOnSameThread && !w.bulbLitSafely },
+    { id: 'c-lit', satisfies: (w) => w.bulbLitSafely },
+    { id: 'c-bat', satisfies: (w) => w.batteryFresh },
+    { id: 'c-bulb', satisfies: () => true },
+  ];
+  const sampleWorlds: World[] = [
+    { bothOnSameThread: true, bulbLitSafely: false, batteryFresh: true },
+    { bothOnSameThread: false, bulbLitSafely: true, batteryFresh: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-same', 'c-lit'],
+    { bothOnSameThread: true, bulbLitSafely: false, batteryFresh: true },
+    { bothOnSameThread: false, bulbLitSafely: true, batteryFresh: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`sci4_cc_short_circuit_lit witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  return buildShuffledContradictionQuestion({
+    id: `sci4-cc-short-${name}`,
+    signature: `sci4_cc_short_circuit_lit:${name}`,
+    templateId: 'sci4_cc_short_circuit_lit',
+    caseBadge: '短路矛盾案',
+    caseTitle: `${name} 的「燈泡接點檢查單」有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-same',
+        speaker: '接點放大圖',
+        badgeText: '接點',
+        text: '正極紅線與負極藍線「同時都接在燈泡側邊螺紋」上，完全沒碰到燈泡底部錫點。',
+      },
+      {
+        id: 'c-lit',
+        speaker: `${name} 的驗收表`,
+        badgeText: '驗收',
+        text: '驗收欄寫著：「這樣接很安全，電流經過燈絲讓小燈泡明亮發光、電池也不會發燙。」',
+      },
+      {
+        id: 'c-bat',
+        speaker: '電源規格卡',
+        badgeText: '電池',
+        text: '這組實驗使用一顆全新的 3 號鹼性乾電池。',
+      },
+      {
+        id: 'c-bulb',
+        speaker: '構造說明卡',
+        badgeText: '構造',
+        text: '燈泡內部的燈絲兩端分別連接「側邊金屬螺紋」與「底部金屬錫點」。',
+      },
+    ],
+    conflictPair: ['c-same', 'c-lit'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: '兩條線都接在側邊螺紋時，電流不會通過燈絲而是直接短接回電池，燈泡不會亮還會讓電池危險發燙！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: '燈泡只需要碰一個金屬接點就能點亮，底部錫點只是裝飾用。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: '電池發燙代表燈泡正在快速充電，是最安全的接法。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: '兩線同接燈泡側邊螺紋會造成短路且電池發燙，必須分別接螺紋與底部錫點！',
+    witnessVerified: true,
+    rng,
+  });
+}
+
+/** 產出自然 U4【矛盾法庭】題目（6 組模板 × 雙見證唯一衝突證明 × 防膩牌庫） */
 export function generateSci4ContradictionCourt(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceTemplateId?: Sci4CcTemplateId
 ): ContradictionCourtQuestion {
-  return thinkingPickDistinct(
-    () => {
-      const tid = forceTemplateId ?? thinkingPickOne(SCI4_CC_IDS, rng);
+  const [picked] = generateFreshProcedural<ContradictionCourtQuestion>({
+    deckKey: 'science-4a-unit04:stage5:contradiction-court',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 24,
+    generator: () => {
+      const tid =
+        forceTemplateId ??
+        drawFreshItems({
+          deckKey: 'science-4a-unit04:stage5:cc-template',
+          pool: SCI4_CC_IDS,
+          count: 1,
+          getId: (id) => id,
+          rng,
+        })[0];
       const q =
         tid === 'sci4_cc_series_still_lit'
           ? buildSci4CcSeriesStillLit(rng)
@@ -508,15 +783,18 @@ export function generateSci4ContradictionCourt(
             ? buildSci4CcEraserConductor(rng)
             : tid === 'sci4_cc_led_reverse'
               ? buildSci4CcLedReverse(rng)
-              : buildSci4CcBatteryParallelDouble(rng);
+              : tid === 'sci4_cc_battery_parallel_double'
+                ? buildSci4CcBatteryParallelDouble(rng)
+                : tid === 'sci4_cc_pencil_lead_insulator'
+                  ? buildSci4CcPencilLeadInsulator(rng)
+                  : buildSci4CcShortCircuitLit(rng);
       const check = validateContradictionCourtQuestion(q);
       if (!check.valid) {
         throw new Error(`Sci4 contradiction court invalid: ${check.errors.join('; ')}`);
       }
       return q;
     },
-    (q) => q.signature,
-    prevSignatures,
-    24
-  );
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }

@@ -19,12 +19,9 @@ import {
   generateSoc3CausalDomino,
   generateSoc3ContradictionCourt,
 } from './socialUnit03ThinkingGenerators';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 
 export type RngFn = () => number;
-
-function pickOne<T>(items: readonly T[], rng: RngFn): T {
-  return items[Math.floor(rng() * items.length)];
-}
 
 function shuffle<T>(items: readonly T[], rng: RngFn): T[] {
   const copy = [...items];
@@ -115,6 +112,60 @@ const INDIGENOUS_POOL: Omit<SocialStage1Task, 'theme' | 'themeBadge'>[] = [
         text: '打算把整個森林砍光改建成大型百貨公司',
         isCorrect: false,
         feedback: '早年部落仰賴山林生活，敬畏與保護山林才是他們最重要的生活智慧喔！',
+      },
+    ],
+  },
+  {
+    id: 's1-ind-sea-fish',
+    title: '時空檔案：蘭嶼海濱的飛魚季節',
+    story: '蘭嶼的達悟族人依循大海與洋流節奏生活，每年飛魚季來臨前會舉行莊嚴的招魚祭並遵守捕魚禁忌，這展現了什麼生活智慧？',
+    envClue: '關鍵線索：只抓當季夠吃的魚、保護未成熟幼魚，讓海洋年年豐饒！',
+    correctOptionId: 'ind-ocean-sustain',
+    options: [
+      {
+        id: 'ind-ocean-sustain',
+        text: '順應海洋季節並透過祭儀規範保護漁業資源，展現永續共存智慧',
+        isCorrect: true,
+        feedback: '滿分理解！達悟族透過祭典與禁忌保護飛魚生態，讓大自然生生不息！',
+      },
+      {
+        id: 'ind-catch-all',
+        text: '想趁飛魚季把海裡所有大小魚一次全部撈光',
+        isCorrect: false,
+        feedback: '相反喔！達悟族嚴格遵守季節與魚種禁忌，絕不過度濫捕！',
+      },
+      {
+        id: 'ind-stop-ocean',
+        text: '為了從此不再靠近大海、全部搬到內陸住',
+        isCorrect: false,
+        feedback: '飛魚祭正是達悟族與海洋深厚情感與生活連結的展現喔！',
+      },
+    ],
+  },
+  {
+    id: 's1-ind-elders',
+    title: '時空檔案：部落歌謠與口傳記憶',
+    story: '在沒有文字紀錄的早年部落裡，長輩常在祭典與聚會中帶著年輕世代吟唱古調、講述祖先遷徙故事，這有什麼重要功能？',
+    envClue: '關鍵線索：透過歌謠與祭儀把部落歷史、生活規範與祖靈教誨一代代傳下去！',
+    correctOptionId: 'ind-pass-heritage',
+    options: [
+      {
+        id: 'ind-pass-heritage',
+        text: '傳承部落歷史記憶、祖先智慧與生活規範，讓文化延續不斷',
+        isCorrect: true,
+        feedback: '太棒了！祭典與歌謠不只是儀式，更是原住民族代代相傳的文化寶庫！',
+      },
+      {
+        id: 'ind-forget-past',
+        text: '為了讓年輕人忘記祖先過去住在哪些山谷',
+        isCorrect: false,
+        feedback: '剛好相反，長輩吟唱古調正是為了讓後代牢記家園與祖先故事！',
+      },
+      {
+        id: 'ind-sell-tickets',
+        text: '早年純粹為了跟外國電影公司談版權費',
+        isCorrect: false,
+        feedback: '想想早年沒有現代媒體時，歌謠和口傳故事對部落文化傳承有多重要！',
       },
     ],
   },
@@ -229,6 +280,60 @@ const HAN_LIVELIHOOD_POOL: Omit<SocialStage1Task, 'theme' | 'themeBadge'>[] = [
       },
     ],
   },
+  {
+    id: 's1-han-pioneer',
+    title: '時空檔案：開墾山林與鄉土守護',
+    story: '早年來自客庄或不同原鄉的先民移居丘陵開墾，開荒生活充滿未知與艱辛，因此興建三山國王廟或義民廟，這背後反映什麼心情？',
+    envClue: '關鍵線索：異鄉拓墾艱難，先民需要凝聚同鄉情感與保衛家園的精神支柱！',
+    correctOptionId: 'han-pioneer-guard',
+    options: [
+      {
+        id: 'han-pioneer-guard',
+        text: '祈求守護拓墾平安與家園安寧，同時凝聚同鄉鄉親互助的情感',
+        isCorrect: true,
+        feedback: '好深刻的理解！原鄉與鄉土守護神陪伴先民克服拓墾困難，也串起互助情誼！',
+      },
+      {
+        id: 'han-pioneer-vacation',
+        text: '純粹是為了興建豪華遊樂園收門票',
+        isCorrect: false,
+        feedback: '回頭看「開荒生活充滿艱辛」的線索，先民最需要的是平安與同鄉互相扶持喔！',
+      },
+      {
+        id: 'han-pioneer-rocket',
+        text: '為了幫當年剛發明的火箭祈求升空順利',
+        isCorrect: false,
+        feedback: '早年先民拓墾年代還沒有火箭喔，想想開墾丘陵家園最需要什麼庇佑！',
+      },
+    ],
+  },
+  {
+    id: 's1-han-trade',
+    title: '時空檔案：商號林立的誠信祈願',
+    story: '早期城鎮商業往來熱絡，許多商家店鋪會祭祀代表忠義與誠信的關聖帝君或土地公，希望生意長久興隆，這反映了什麼價值觀？',
+    envClue: '關鍵線索：做生意講求「講信用、童叟無欺」才能贏得顧客長久信任！',
+    correctOptionId: 'han-trade-honesty',
+    options: [
+      {
+        id: 'han-trade-honesty',
+        text: '提醒商號秉持誠信經營、童叟無欺，祈求生意興隆平安順利',
+        isCorrect: true,
+        feedback: '完全答對！傳統商業信仰除了祈求財源順利，更重視「誠信」的做人處事精神！',
+      },
+      {
+        id: 'han-trade-cheat',
+        text: '希望神明幫忙讓客人看不出東西偷工減料',
+        isCorrect: false,
+        feedback: '正好相反！信仰關聖帝君正是勉勵大家講求信用、誠實做生意喔！',
+      },
+      {
+        id: 'han-trade-close',
+        text: '祈求整條街從此不要有任何客人走進來',
+        isCorrect: false,
+        feedback: '商家希望生意興隆、客源長久，並以誠信贏得鄉親信賴喔！',
+      },
+    ],
+  },
 ];
 
 const TEMPLE_CENTER_POOL: Omit<SocialStage1Task, 'theme' | 'themeBadge'>[] = [
@@ -286,30 +391,109 @@ const TEMPLE_CENTER_POOL: Omit<SocialStage1Task, 'theme' | 'themeBadge'>[] = [
       },
     ],
   },
+  {
+    id: 's1-temple-opera',
+    title: '時空檔案：秋收後的廟口酬神戲台',
+    story: '過去家鄉沒有電影院和電視，每逢神明誕辰或秋收謝神，廟口廣場總會搭起布袋戲或歌仔戲台，大家搬著板凳來看戲，這有什麼社區意義？',
+    envClue: '關鍵線索：大人小孩一起看戲聊天，兼顧休閒娛樂、文化傳承與聯絡感情！',
+    correctOptionId: 'temple-culture-joy',
+    options: [
+      {
+        id: 'temple-culture-joy',
+        text: '提供鄉親珍貴的休閒娛樂，同時保存傳統戲曲藝術並增進鄰里情誼',
+        isCorrect: true,
+        feedback: '太準了！早年廟口戲台是大家最期待的文化盛會，讓整個聚落更緊密！',
+      },
+      {
+        id: 'temple-no-audience',
+        text: '戲台規定只能演給空椅子看，不准任何居民來觀賞',
+        isCorrect: false,
+        feedback: '正好相反！搬板凳相約到廟口看戲是早年最熱鬧的鄉親聚會喔！',
+      },
+      {
+        id: 'temple-cancel-farm',
+        text: '演戲的目的是要求農民從此不要再下田種稻',
+        isCorrect: false,
+        feedback: '酬神戲是在農忙收成後感謝庇佑並讓大家放鬆聯絡感情的活動喔！',
+      },
+    ],
+  },
+  {
+    id: 's1-temple-charity',
+    title: '時空檔案：災荒年代的廟口施粥與互助',
+    story: '老檔案記載早年若遇到颱風或欠收，地方大廟常號召熱心鄉親在廟埕煮平安粥、發放米糧幫助困難家庭，這展現廟宇的哪項功能？',
+    envClue: '關鍵線索：集結鄉親力量互相幫忙，照顧地方弱勢與急難救助！',
+    correctOptionId: 'temple-mutual-aid',
+    options: [
+      {
+        id: 'temple-mutual-aid',
+        text: '發揮慈善互助與社會關懷功能，成為聚落共度難關的溫暖支柱',
+        isCorrect: true,
+        feedback: '答對了！台灣許多傳統廟宇至今仍持續投入公益救濟，延續鄉親互助精神！',
+      },
+      {
+        id: 'temple-refuse-help',
+        text: '遇到困難時立刻關上大門，請鄰居自己想辦法',
+        isCorrect: false,
+        feedback: '看看檔案裡「煮平安粥、發放米糧」的紀錄，這正是溫暖互助的表現喔！',
+      },
+      {
+        id: 'temple-compete-rich',
+        text: '只發放免費食物給鎮上最有錢的大商人',
+        isCorrect: false,
+        feedback: '廟口施粥與物資發放主要是為了幫助遇到困難的家庭渡過難關喔！',
+      },
+    ],
+  },
 ];
 
 export function generateSocialStage1Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): SocialStage1Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const tInd = pickOne(INDIGENOUS_POOL, rng);
-    const tHan = pickOne(HAN_LIVELIHOOD_POOL, rng);
-    const tTemple = pickOne(TEMPLE_CENTER_POOL, rng);
+  const [picked] = generateFreshProcedural<SocialStage1Round>({
+    deckKey: 'social-4a-unit03:s1',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [tInd] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s1:indigenous',
+        pool: INDIGENOUS_POOL,
+        count: 1,
+        getId: (t) => t.id,
+        rng,
+      });
+      const [tHan] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s1:han',
+        pool: HAN_LIVELIHOOD_POOL,
+        count: 1,
+        getId: (t) => t.id,
+        rng,
+      });
+      const [tTemple] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s1:temple',
+        pool: TEMPLE_CENTER_POOL,
+        count: 1,
+        getId: (t) => t.id,
+        rng,
+      });
 
-    const sig = `${tInd.id}|${tHan.id}|${tTemple.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${tInd.id}|${tHan.id}|${tTemple.id}`;
+      const tasks: SocialStage1Task[] = [
+        { ...tInd, theme: 'indigenous', themeBadge: '原住民族文化', options: shuffle(tInd.options, rng) },
+        { ...tHan, theme: 'han_livelihood', themeBadge: '先民生活因果', options: shuffle(tHan.options, rng) },
+        { ...tTemple, theme: 'temple_center', themeBadge: '早年廟口功能', options: shuffle(tTemple.options, rng) },
+      ];
 
-    const tasks: SocialStage1Task[] = [
-      { ...tInd, theme: 'indigenous', themeBadge: '原住民族文化', options: shuffle(tInd.options, rng) },
-      { ...tHan, theme: 'han_livelihood', themeBadge: '先民生活因果', options: shuffle(tHan.options, rng) },
-      { ...tTemple, theme: 'temple_center', themeBadge: '早年廟口功能', options: shuffle(tTemple.options, rng) },
-    ];
+      return { signature: sig, tasks };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-    return { signature: sig, tasks };
-  }
-
-  return generateSocialStage1Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 2：環保與多元信仰顧問（3-1 現代轉變與尊重） ====================
@@ -402,6 +586,70 @@ const ECO_WORSHIP_POOL: Omit<SocialStage2Task, 'category'>[] = [
       },
     ],
   },
+  {
+    id: 's2-eco-central-burn',
+    title: '社區顧問案：大樓中庭焚燒紙錢濃煙四散',
+    story: '社區大樓每逢初二、十六都有住戶在一樓中庭設小型金爐燒金紙，煙霧飄進低樓層窗戶引起爭執。顧問建議怎麼做最兩全？',
+    bestOptionId: 'eco-central-collect',
+    options: [
+      {
+        id: 'eco-central-collect',
+        text: '配合環保局「紙錢集中清運」或改以鮮花素果祈福，減少住宅區煙霧',
+        isBest: true,
+        airScore: 93,
+        harmonyScore: 95,
+        outcomeText: '好貼心的方案！既尊重住戶祭拜心意，又讓整棟大樓保持清新好空氣！',
+      },
+      {
+        id: 'eco-burn-stairwell',
+        text: '改到沒有窗戶的地下室樓梯間點火焚燒紙錢',
+        isBest: false,
+        airScore: 12,
+        harmonyScore: 15,
+        outcomeText: '密閉室內生火非常危險，還可能引發濃煙窒息與火災喔！',
+      },
+      {
+        id: 'eco-more-stoves',
+        text: '在中庭多擺五座鐵桶同時燒，讓整條巷子煙霧迷漫',
+        isBest: false,
+        airScore: 16,
+        harmonyScore: 22,
+        outcomeText: '這樣只會讓空氣更差、鄰居摩擦更大，改集中清運或鮮花祈福更好！',
+      },
+    ],
+  },
+  {
+    id: 's2-eco-one-incense',
+    title: '社區顧問案：廟內多爐並燃燻到流淚',
+    story: '香火鼎盛的老廟原本有七座香爐，每人一次拿七柱香拜下來整座大殿煙霧迷漫。哪種做法最能守住莊嚴傳統又改善空氣？',
+    bestOptionId: 'eco-one-hearth',
+    options: [
+      {
+        id: 'eco-one-hearth',
+        text: '推動「一爐一香」或以手代香雙手合十，並加強通風守護長輩健康',
+        isBest: true,
+        airScore: 95,
+        harmonyScore: 94,
+        outcomeText: '滿分平衡！少香一樣虔誠，還能保護前來參拜的長輩與志工呼吸健康！',
+      },
+      {
+        id: 'eco-giant-incense',
+        text: '規定每個人一定要一次點三十支特粗線香才算有誠意',
+        isBest: false,
+        airScore: 14,
+        harmonyScore: 30,
+        outcomeText: '過多線香會產生大量懸浮微粒，對健康與古蹟彩繪都會造成傷害喔！',
+      },
+      {
+        id: 'eco-seal-windows',
+        text: '把廟宇所有門窗全釘死，讓香煙全部鎖在室內不要出來',
+        isBest: false,
+        airScore: 10,
+        harmonyScore: 20,
+        outcomeText: '空氣不流通會讓裡面的信眾與工作人員非常不舒服喔！',
+      },
+    ],
+  },
 ];
 
 const MULTI_RESPECT_POOL: Omit<SocialStage2Task, 'category'>[] = [
@@ -466,6 +714,70 @@ const MULTI_RESPECT_POOL: Omit<SocialStage2Task, 'category'>[] = [
         airScore: 85,
         harmonyScore: 20,
         outcomeText: '每個宗教都有勸人向善的價值，彼此尊重、和平共處才是最重要的！',
+      },
+    ],
+  },
+  {
+    id: 's2-multi-festival',
+    title: '多元共融案：社區裡同時有不同宗教節慶',
+    story: '家鄉巷口一邊是百年媽祖廟，另一邊是百年基督教堂，年底同時有平安遶境與聖誕報佳音活動。鄰居之間怎麼互動最和諧？',
+    bestOptionId: 'multi-mutual-wish',
+    options: [
+      {
+        id: 'multi-mutual-wish',
+        text: '彼此祝福並協調活動動線與音量，欣賞各自的文化特色共同守護社區',
+        isBest: true,
+        airScore: 92,
+        harmonyScore: 98,
+        outcomeText: '最美的家鄉風景！不同信仰互相祝福合作，讓社區充滿溫暖人情味！',
+      },
+      {
+        id: 'multi-block-road',
+        text: '故意把對方活動門口的道路堆滿雜物不讓人經過',
+        isBest: false,
+        airScore: 80,
+        harmonyScore: 15,
+        outcomeText: '干擾他人的合法信仰活動既不禮貌也破壞鄰里感情喔！',
+      },
+      {
+        id: 'multi-force-convert',
+        text: '要求整條巷子只能保留其中一種宗教建築，另一座馬上拆掉',
+        isBest: false,
+        airScore: 80,
+        harmonyScore: 14,
+        outcomeText: '台灣保障宗教信仰自由，多元文化共存正是家鄉珍貴的特色！',
+      },
+    ],
+  },
+  {
+    id: 's2-multi-tribal-taboo',
+    title: '多元共融案：觀賞原住民族豐年祭儀',
+    story: '暑假跟家人到東部部落旅行，正好遇上族人舉行莊嚴的歲時祭典，門口標示「祭儀進行區請勿闖入拍照」。我們應該怎麼做？',
+    bestOptionId: 'multi-follow-taboo',
+    options: [
+      {
+        id: 'multi-follow-taboo',
+        text: '遵守部落告示在觀眾區安靜欣賞，拍照前先徵求同意、尊重祭儀禁忌',
+        isBest: true,
+        airScore: 94,
+        harmonyScore: 98,
+        outcomeText: '滿分旅人禮儀！尊重原住民族祭典規範與禁忌，是深度認識文化的第一步！',
+      },
+      {
+        id: 'multi-rush-circle',
+        text: '不管告示直接衝進祭典圓圈正中間拉著長老自拍',
+        isBest: false,
+        airScore: 90,
+        harmonyScore: 14,
+        outcomeText: '隨意闖入莊嚴祭儀會打斷文化儀式，非常不禮貌喔！',
+      },
+      {
+        id: 'multi-laugh-song',
+        text: '在旁邊大聲模仿族語古調開玩笑嬉鬧',
+        isBest: false,
+        airScore: 90,
+        harmonyScore: 16,
+        outcomeText: '部落古調承載祖先記憶與敬意，應該專心傾聽並給予尊重喔！',
       },
     ],
   },
@@ -536,31 +848,121 @@ const SUSTAINABLE_BALANCE_POOL: Omit<SocialStage2Task, 'category'>[] = [
       },
     ],
   },
+  {
+    id: 's2-bal-pilgrimage-green',
+    title: '永續信仰案：萬人徒步進香的環保行動',
+    story: '春季家鄉迎來盛大的徒步進香活動，沿途熱心點心站常產生大量免洗碗筷與垃圾。哪種永續做法最值得推廣？',
+    bestOptionId: 'bal-bring-own-bowl',
+    options: [
+      {
+        id: 'bal-bring-own-bowl',
+        text: '號召香客自備環保餐具與水壺，並組成環保志工隊沿途分類回收',
+        isBest: true,
+        airScore: 94,
+        harmonyScore: 97,
+        outcomeText: '超讚的綠色進香！讓虔誠腳步留住祝福、不留垃圾，社區居民都鼓掌稱讚！',
+      },
+      {
+        id: 'bal-toss-roadside',
+        text: '吃飽的紙碗隨手丟在農田和水溝裡，反正之後會有人清',
+        isBest: false,
+        airScore: 35,
+        harmonyScore: 18,
+        outcomeText: '亂丟垃圾會堵塞水溝又傷害農田，愛護土地也是虔誠的表現喔！',
+      },
+      {
+        id: 'bal-burn-garbage',
+        text: '把免洗餐具跟寶特瓶全堆在路邊點火燒掉省事',
+        isBest: false,
+        airScore: 10,
+        harmonyScore: 20,
+        outcomeText: '露天焚燒塑膠垃圾會釋放有毒黑煙，對健康與空氣傷害非常大！',
+      },
+    ],
+  },
+  {
+    id: 's2-bal-digital-lamp',
+    title: '永續信仰案：節能祈福光明燈',
+    story: '百年大廟大殿上點著數千盞傳統鎢絲光明燈，長年點亮不只耗電量大、散發熱氣也容易燻黑屋頂彩繪。怎麼改善最聰明？',
+    bestOptionId: 'bal-led-heritage',
+    options: [
+      {
+        id: 'bal-led-heritage',
+        text: '全面汰換成省電低熱的 LED 光明燈，兼顧祈福寓意、節能減碳與保護古蹟彩繪',
+        isBest: true,
+        airScore: 95,
+        harmonyScore: 96,
+        outcomeText: '科技守護傳統！省電又能保護珍貴古蹟彩繪，一舉多得！',
+      },
+      {
+        id: 'bal-burn-candles',
+        text: '改成點三千根巨大蠟燭把整座木造古蹟燻得黑漆漆',
+        isBest: false,
+        airScore: 22,
+        harmonyScore: 25,
+        outcomeText: '木造古蹟靠近大量明火不但有火災風險，黑煙也會破壞歷史文物喔！',
+      },
+      {
+        id: 'bal-repaint-plastic',
+        text: '把百年木雕彩繪全部刷上白色水泥蓋掉比較省事',
+        isBest: false,
+        airScore: 70,
+        harmonyScore: 15,
+        outcomeText: '百年彩繪是珍貴文化資產，應該細心維護而非隨意覆蓋破壞喔！',
+      },
+    ],
+  },
 ];
 
 export function generateSocialStage2Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): SocialStage2Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const tEco = pickOne(ECO_WORSHIP_POOL, rng);
-    const tMulti = pickOne(MULTI_RESPECT_POOL, rng);
-    const tBal = pickOne(SUSTAINABLE_BALANCE_POOL, rng);
+  const [picked] = generateFreshProcedural<SocialStage2Round>({
+    deckKey: 'social-4a-unit03:s2',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [tEco] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s2:eco',
+        pool: ECO_WORSHIP_POOL,
+        count: 1,
+        getId: (t) => t.id,
+        rng,
+      });
+      const [tMulti] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s2:multi',
+        pool: MULTI_RESPECT_POOL,
+        count: 1,
+        getId: (t) => t.id,
+        rng,
+      });
+      const [tBal] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s2:balance',
+        pool: SUSTAINABLE_BALANCE_POOL,
+        count: 1,
+        getId: (t) => t.id,
+        rng,
+      });
 
-    const sig = `${tEco.id}|${tMulti.id}|${tBal.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${tEco.id}|${tMulti.id}|${tBal.id}`;
 
-    return {
-      signature: sig,
-      tasks: [
-        { ...tEco, category: 'eco_worship', options: shuffle(tEco.options, rng) },
-        { ...tMulti, category: 'multi_respect', options: shuffle(tMulti.options, rng) },
-        { ...tBal, category: 'sustainable_balance', options: shuffle(tBal.options, rng) },
-      ],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [
+          { ...tEco, category: 'eco_worship', options: shuffle(tEco.options, rng) },
+          { ...tMulti, category: 'multi_respect', options: shuffle(tMulti.options, rng) },
+          { ...tBal, category: 'sustainable_balance', options: shuffle(tBal.options, rng) },
+        ],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateSocialStage2Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 3：老街選址與建築解剖室（3-2） ====================
@@ -621,6 +1023,33 @@ const MAP_LOCATION_POOL: Omit<Stage3MapLocationTask, 'kind'>[] = [
     ],
   },
   {
+    id: 's3-map-port-warehouse',
+    focusSite: 'port',
+    title: '古早地圖偵探：渡口旁為何林立米行與茶行？',
+    story: '古早地圖顯示河港碼頭邊一字排開著米行、茶葉行與南北貨倉庫，商店緊挨著碼頭興建最關鍵的優勢是什麼？',
+    correctOptionId: 'map-port-load',
+    options: [
+      {
+        id: 'map-port-load',
+        text: '就近從船上裝卸大批稻米、茶葉與商品，大幅省下人力搬運時間與成本',
+        isCorrect: true,
+        feedback: '太內行了！碼頭就近裝卸與交易貨物最省力，因此河港旁常形成繁榮商街！',
+      },
+      {
+        id: 'map-port-wet',
+        text: '因為把茶葉和稻米泡到河水裡會賣得更貴',
+        isCorrect: false,
+        feedback: '稻米和茶葉最怕受潮喔！店家靠港是為了方便船隻裝卸與批發交易！',
+      },
+      {
+        id: 'map-port-no-boats',
+        text: '因為早年這條河完全乾涸，一艘船都進不來',
+        isCorrect: false,
+        feedback: '當年水運正興盛、帆船密集停靠，才帶動碼頭老街熱鬧起來喔！',
+      },
+    ],
+  },
+  {
     id: 's3-map-temple',
     focusSite: 'temple',
     title: '古早地圖偵探：為什麼老街在廟口旁興起？',
@@ -644,6 +1073,33 @@ const MAP_LOCATION_POOL: Omit<Stage3MapLocationTask, 'kind'>[] = [
         text: '因為廟口附近完全沒有道路能通往其他村莊',
         isCorrect: false,
         feedback: '看地圖上的道路線喔！廟口剛好連結了各聚落的往來人潮！',
+      },
+    ],
+  },
+  {
+    id: 's3-map-temple-pastry',
+    focusSite: 'temple',
+    title: '古早地圖偵探：大廟前為何總有老餅鋪與香燭店？',
+    story: '打開百年街區圖，發現大廟大門正對面開滿了漢餅鋪、鮮花水果攤與點心店，這背後反映老街與廟宇的什麼關係？',
+    correctOptionId: 'map-temple-supply',
+    options: [
+      {
+        id: 'map-temple-supply',
+        text: '前來參拜的信徒需要購買供品、糕餅與歇腳用餐，帶動周邊商業興盛',
+        isCorrect: true,
+        feedback: '觀察超敏銳！參拜人潮的飲食與供品需求，正是廟口老街繁榮的重要推手！',
+      },
+      {
+        id: 'map-temple-forbid',
+        text: '因為廟口禁止任何信徒經過，店家只好把餅全送給小鳥吃',
+        isCorrect: false,
+        feedback: '廟口可是人潮最旺的地方，商店正是為了服務絡繹不絕的參拜人潮喔！',
+      },
+      {
+        id: 'map-temple-random',
+        text: '純粹是大家閉著眼睛丟飛鏢決定開店地點',
+        isCorrect: false,
+        feedback: '先民開店很講究地點與人潮，廟口需求集中才會聚集這麼多老店喔！',
       },
     ],
   },
@@ -674,6 +1130,33 @@ const MAP_LOCATION_POOL: Omit<Stage3MapLocationTask, 'kind'>[] = [
       },
     ],
   },
+  {
+    id: 's3-map-crossroad-station',
+    focusSite: 'crossroad',
+    title: '古早地圖偵探：山區與平原交界古道街',
+    story: '早年山區茶農挑著茶葉下山、平原農民載著稻米上山交換，兩方人馬總在山腳古道交會口交易，久了便形成熱鬧老街，原因是？',
+    correctOptionId: 'map-cross-exchange',
+    options: [
+      {
+        id: 'map-cross-exchange',
+        text: '交會點方便山區與平原居民互換物產，交易頻繁便逐漸蓋起固定店鋪',
+        isCorrect: true,
+        feedback: '完美推理！不同地區物產在交通交會處交流買賣，讓許多山腳聚落發展成老街！',
+      },
+      {
+        id: 'map-cross-no-exchange',
+        text: '因為山區和平原居民完全不需要交換任何生活用品',
+        isCorrect: false,
+        feedback: '茶葉、木材與稻米正是兩地居民互相交換的重要物產喔！',
+      },
+      {
+        id: 'map-cross-too-far',
+        text: '因為挑夫刻意挑最難走、沒有路的懸崖去賣茶',
+        isCorrect: false,
+        feedback: '商旅最看重交通順暢，道路交會的平緩處才是最適合交易的市集地點！',
+      },
+    ],
+  },
 ];
 
 const ANATOMY_SCENARIOS: { id: string; targetPart: StreetPartId; title: string; story: string }[] = [
@@ -684,10 +1167,22 @@ const ANATOMY_SCENARIOS: { id: string; targetPart: StreetPartId; title: string; 
     story: '台灣夏天太陽好毒、午後又常下西北雨！請「直接在下方街屋剖面圖上點擊」能讓行人遮陽避雨、一路順暢逛街的構造！',
   },
   {
+    id: 's3-ana-arcade-2',
+    targetPart: 'arcade',
+    title: '建築解剖任務：沿街相連的「亭仔腳」在哪裡？',
+    story: '阿公說早年逛老街就算忘了帶傘也不怕淋濕，因為家家戶戶一樓前面都有相連的遮蔽走廊！請點擊街屋剖面圖中對應的構造！',
+  },
+  {
     id: 's3-ana-archway',
     targetPart: 'archway',
     title: '建築解剖任務：哪裡展現百年商號的氣派門面？',
     story: '老店老闆想把自家商號字樣和精細花草雕刻秀在屋頂最顯眼處，讓街上路人遠遠就認出來！請在街屋剖面圖上點擊該構造！',
+  },
+  {
+    id: 's3-ana-archway-2',
+    targetPart: 'archway',
+    title: '建築解剖任務：尋找抬頭仰望的雕花山牆',
+    story: '導覽員請大家抬頭往街屋正面最上方看，那裡刻著巴洛克風格花草與家族姓氏匾額！請在街屋剖面圖上點擊這個構造！',
   },
   {
     id: 's3-ana-front',
@@ -696,10 +1191,22 @@ const ANATOMY_SCENARIOS: { id: string; targetPart: StreetPartId; title: string; 
     story: '熱鬧老街的臨街地段寸土寸金，老闆利用較窄的面寬臨街開店、方便客人進門買貨！請在街屋剖面圖上點擊這個做生意的空間！',
   },
   {
+    id: 's3-ana-front-2',
+    targetPart: 'front_shop',
+    title: '建築解剖任務：「前店後住」的營業櫃台在哪？',
+    story: '客人穿過騎樓走進街屋大門後，立刻就會看到展示布匹、糕餅與收銀櫃台的營業空間！請在剖面圖上點擊這一區！',
+  },
+  {
     id: 's3-ana-back',
     targetPart: 'back_home',
     title: '建築解剖任務：鬧中取靜讓全家人休息起居',
     story: '馬路前面叫賣聲好熱鬧，老闆一家人晚上需要離街道遠一點、安靜休息與堆放存貨的空間！請在街屋剖面圖上點擊這個區域！',
+  },
+  {
+    id: 's3-ana-back-2',
+    targetPart: 'back_home',
+    title: '建築解剖任務：狹長街屋深處的廚房與臥室',
+    story: '為了同時顧店又照顧家人，狹長街屋往內延伸出遠離車馬喧囂的起居室與倉庫！請在剖面圖上點擊家人居住的區域！',
   },
 ];
 
@@ -707,31 +1214,61 @@ export function generateSocialStage3Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): SocialStage3Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const mapRaw = pickOne(MAP_LOCATION_POOL, rng);
-    const pickedAnatomy = shuffle(ANATOMY_SCENARIOS, rng).slice(0, 2);
+  const [picked] = generateFreshProcedural<SocialStage3Round>({
+    deckKey: 'social-4a-unit03:s3',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [mapRaw] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s3:map-loc',
+        pool: MAP_LOCATION_POOL,
+        count: 1,
+        getId: (m) => m.id,
+        rng,
+      });
 
-    const sig = `${mapRaw.id}|${pickedAnatomy.map((a) => a.targetPart).join(',')}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const [firstAna] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s3:anatomy-a',
+        pool: ANATOMY_SCENARIOS,
+        count: 1,
+        getId: (a) => a.id,
+        rng,
+      });
+      const differentPartPool = ANATOMY_SCENARIOS.filter((a) => a.targetPart !== firstAna.targetPart);
+      const [secondAna] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s3:anatomy-b',
+        pool: differentPartPool,
+        count: 1,
+        getId: (a) => a.id,
+        rng,
+      });
+      const pickedAnatomy = [firstAna, secondAna];
 
-    // 確認目標構造皆存在於 STREET_HOUSE_PARTS
-    for (const a of pickedAnatomy) {
-      if (!STREET_HOUSE_PARTS[a.targetPart]) {
-        throw new Error(`未知街屋構造：${a.targetPart}`);
+      const sig = `${mapRaw.id}|${pickedAnatomy.map((a) => a.id).join(',')}`;
+
+      // 確認目標構造皆存在於 STREET_HOUSE_PARTS
+      for (const a of pickedAnatomy) {
+        if (!STREET_HOUSE_PARTS[a.targetPart]) {
+          throw new Error(`未知街屋構造：${a.targetPart}`);
+        }
       }
-    }
 
-    return {
-      signature: sig,
-      tasks: [
-        { ...mapRaw, kind: 'map_location', options: shuffle(mapRaw.options, rng) },
-        { ...pickedAnatomy[0], kind: 'street_anatomy' },
-        { ...pickedAnatomy[1], kind: 'street_anatomy' },
-      ],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [
+          { ...mapRaw, kind: 'map_location', options: shuffle(mapRaw.options, rng) },
+          { ...pickedAnatomy[0], kind: 'street_anatomy' },
+          { ...pickedAnatomy[1], kind: 'street_anatomy' },
+        ],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateSocialStage3Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 4：老街時光變遷檔案（3-2 沒落與活化） ====================
@@ -820,6 +1357,84 @@ const ERA_COMPARE_POOL: Omit<SocialStage4Task, 'focus' | 'archive'>[] = [
       },
     ],
   },
+  {
+    id: 's4-era-crowd',
+    title: '檔案對照：誰是老街的主要訪客？',
+    story: '對照檔案中「100 年前」與「現代」的人潮備註，逛老街的主要人潮有什麼改變？',
+    correctOptionId: 'era-crowd-tourism',
+    options: [
+      {
+        id: 'era-crowd-tourism',
+        text: '從過去鄰近鄉親採買日常物資與商旅批貨，轉變為週末喜愛文化走讀與體驗的親子旅客',
+        isCorrect: true,
+        feedback: '分析好清楚！時代改變了消費習慣，老街也用在地故事迎接新世代的訪客！',
+      },
+      {
+        id: 'era-crowd-none',
+        text: '現代老街完全沒有任何遊客，只剩馬車每天經過',
+        isCorrect: false,
+        feedback: '再看看檔案表最右欄「現代（活化再生）」下方的人潮紀錄喔！',
+      },
+      {
+        id: 'era-crowd-ships',
+        text: '現代仍有數百艘大型古帆船天天停在老街門口卸米',
+        isCorrect: false,
+        feedback: '河道淤積與交通改變後，現代老街已轉型為文化觀光與歷史體驗場域囉！',
+      },
+    ],
+  },
+  {
+    id: 's4-era-building-use',
+    title: '檔案對照：老倉庫與老藥房的新生命',
+    story: '觀察「現代（活化再生）」欄位的老米倉故事館與老藥房文創空間，這展現哪一種對待老建築的態度？',
+    correctOptionId: 'era-reuse-old',
+    options: [
+      {
+        id: 'era-reuse-old',
+        text: '保留老建築原本外觀與歷史記憶，同時賦予展覽、手作或餐飲等全新用途',
+        isCorrect: true,
+        feedback: '完全正確！「舊建築、新靈魂」讓老屋繼續被使用，也能把家鄉故事傳下去！',
+      },
+      {
+        id: 'era-tear-old',
+        text: '把老建築全部推倒改蓋玻璃摩天大樓，抹去所有歷史痕跡',
+        isCorrect: false,
+        feedback: '檔案裡的老米倉與紅磚街屋都被好好保留下來並活化利用喔！',
+      },
+      {
+        id: 'era-lock-empty',
+        text: '把每一間老房子永遠上鎖空著，不讓人認識裡面的故事',
+        isCorrect: false,
+        feedback: '活化再生就是讓老屋在安全修繕後重新開放與生活連結喔！',
+      },
+    ],
+  },
+  {
+    id: 's4-era-three-stages',
+    title: '檔案對照：老街百年演變三部曲',
+    story: '把檔案表的三個時期從左到右連起來看，台灣許多老街經歷了哪一段典型的發展歷程？',
+    correctOptionId: 'era-rise-fall-revive',
+    options: [
+      {
+        id: 'era-rise-fall-revive',
+        text: '因交通便利而繁盛 ➔ 因路線變遷而一度沒落 ➔ 透過保存與創意活化再生',
+        isCorrect: true,
+        feedback: '抓到歷史脈絡了！了解老街的興衰與再生，就能更懂得珍惜家鄉文化資產！',
+      },
+      {
+        id: 'era-always-empty',
+        text: '100 年前空無一人 ➔ 30 年前變成巨蛋球場 ➔ 現代全部消失',
+        isCorrect: false,
+        feedback: '再核對檔案表上方三個時期的標題（繁盛期、沒落期、活化再生）喔！',
+      },
+      {
+        id: 'era-fall-first',
+        text: '還沒蓋起來就先沒落 ➔ 現代才剛開始蓋出第一間打鐵鋪',
+        isCorrect: false,
+        feedback: '打鐵鋪和米行屬於 100 年前的繁盛期，現代則是轉型文創與故事館喔！',
+      },
+    ],
+  },
 ];
 
 const DECLINE_CAUSE_POOL: Omit<SocialStage4Task, 'focus' | 'archive'>[] = [
@@ -872,6 +1487,58 @@ const DECLINE_CAUSE_POOL: Omit<SocialStage4Task, 'focus' | 'archive'>[] = [
         text: '因為全國突然禁止任何人使用紅磚頭',
         isCorrect: false,
         feedback: '不是紅磚被禁止喔，重新檢視檔案裡交通與人口的紀錄！',
+      },
+    ],
+  },
+  {
+    id: 's4-dec-shopping',
+    title: '檔案追蹤：為什麼雜貨店與打鐵鋪漸漸減少？',
+    story: '隨著時代進步，老街裡的傳統打鐵鋪與小型南北雜貨店逐漸減少，除了交通改道之外，還有哪一項生活型態改變？',
+    correctOptionId: 'dec-modern-mall',
+    options: [
+      {
+        id: 'dec-modern-mall',
+        text: '現代超市、大賣場與機器量產商品興起，改變了居民購買日用品的習慣',
+        isCorrect: true,
+        feedback: '好細心的觀察！商業型態與生活習慣改變，讓傳統手工店鋪必須尋找新出路！',
+      },
+      {
+        id: 'dec-no-need-tools',
+        text: '大家突然完全不需要吃飯也不用買任何生活用品',
+        isCorrect: false,
+        feedback: '人們還是要買生活用品，只是購物地點轉往超市與外圍大賣場囉！',
+      },
+      {
+        id: 'dec-forgot-street',
+        text: '大家一覺醒來全都忘記老街在什麼方向',
+        isCorrect: false,
+        feedback: '是交通路線與購物環境改變讓消費轉移，不是大家忘記路喔！',
+      },
+    ],
+  },
+  {
+    id: 's4-dec-silt',
+    title: '檔案追蹤：河港老街為何看不到商船了？',
+    story: '百年前帆船雲集的河港老街，在 30 年前檔案卻寫著「船進不來」，這通常是哪一種自然與交通變遷造成的？',
+    correctOptionId: 'dec-river-silt',
+    options: [
+      {
+        id: 'dec-river-silt',
+        text: '河道長期泥沙淤積變淺導致大船無法靠岸，同時陸路公路與鐵路取代了水運',
+        isCorrect: true,
+        feedback: '推理精準！泥沙淤積加上陸運興起，讓許多早年河港老街失去原本的航運地位！',
+      },
+      {
+        id: 'dec-fish-blocked',
+        text: '因為河裡的小魚手拉手排成一排不讓船過去',
+        isCorrect: false,
+        feedback: '再看看檔案裡「河道泥沙淤積」與「新公路改建」的線索喔！',
+      },
+      {
+        id: 'dec-river-froze',
+        text: '因為台灣平地河川一年四季都結成厚冰層',
+        isCorrect: false,
+        feedback: '台灣平地氣候溫暖不會結冰，主因是河道泥沙淤積與陸運興起喔！',
       },
     ],
   },
@@ -930,33 +1597,117 @@ const REVIVAL_ACTION_POOL: Omit<SocialStage4Task, 'focus' | 'archive'>[] = [
       },
     ],
   },
+  {
+    id: 's4-rev-youth-craft',
+    title: '活化提案：讓百年老手藝找到新世代傳人',
+    story: '老街上的竹編師傅和糕餅老店年紀漸大、快找不到接班人。哪一個社區合作方案最能幫助傳統技藝延續？',
+    correctOptionId: 'rev-craft-workshop',
+    options: [
+      {
+        id: 'rev-craft-workshop',
+        text: '邀請青年返鄉向老師傅拜師學藝，並結合手作體驗課與文創包裝吸引年輕客群',
+        isCorrect: true,
+        feedback: '超有遠見！老手藝結合年輕創意與體驗課程，就能讓家鄉技藝代代發光！',
+      },
+      {
+        id: 'rev-discard-tools',
+        text: '把老師傅的傳統工具全丟掉，改放夾娃娃機就好',
+        isCorrect: false,
+        feedback: '失傳的老手藝是最珍貴的文化寶藏，應該協助傳承而不是輕易捨棄喔！',
+      },
+      {
+        id: 'rev-forbid-teach',
+        text: '禁止老師傅把技術教給任何年輕人，讓手藝自然消失',
+        isCorrect: false,
+        feedback: '唯有積極培育接班人並開辦體驗分享，傳統工藝才能繼續活在家鄉裡！',
+      },
+    ],
+  },
+  {
+    id: 's4-rev-kids-guide',
+    title: '活化提案：小學生也能參與老街守護嗎？',
+    story: '學校就在百年老街旁邊，老師想帶四年級同學一起為家鄉老街盡一份心力，哪一種行動最合適又有意義？',
+    correctOptionId: 'rev-school-tour',
+    options: [
+      {
+        id: 'rev-school-tour',
+        text: '訪問老街長輩畫出「家鄉故事地圖」，培訓小小文化導覽員向遊客介紹老建築',
+        isCorrect: true,
+        feedback: '太讚了！小學生用行動認識並分享家鄉歷史，就是最棒的老街守護天使！',
+      },
+      {
+        id: 'rev-spray-wall',
+        text: '拿噴漆在百年紅磚牆與牌樓雕花上隨意塗鴉簽名',
+        isCorrect: false,
+        feedback: '在古蹟牆面上塗鴉會永久傷害歷史建築，我們要一起愛護它喔！',
+      },
+      {
+        id: 'rev-ignore-town',
+        text: '覺得老街很舊不值得了解，經過時都低頭滑手機',
+        isCorrect: false,
+        feedback: '老街藏著許多先民的生活智慧，抬起頭仔細看會發現滿滿的精彩故事喔！',
+      },
+    ],
+  },
 ];
 
 export function generateSocialStage4Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): SocialStage4Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const archive = rng() < 0.5 ? ARCHIVE_PORT_TOWN : ARCHIVE_RAIL_TOWN;
-    const t1 = pickOne(ERA_COMPARE_POOL, rng);
-    const t2 = pickOne(DECLINE_CAUSE_POOL, rng);
-    const t3 = pickOne(REVIVAL_ACTION_POOL, rng);
+  const [picked] = generateFreshProcedural<SocialStage4Round>({
+    deckKey: 'social-4a-unit03:s4',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [archiveKey] = drawFreshItems<'port' | 'rail'>({
+        deckKey: 'social-4a-unit03:s4:archive',
+        pool: ['port', 'rail'],
+        count: 1,
+        getId: (k) => k,
+        rng,
+      });
+      const archive = archiveKey === 'port' ? ARCHIVE_PORT_TOWN : ARCHIVE_RAIL_TOWN;
+      const [t1] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s4:era',
+        pool: ERA_COMPARE_POOL,
+        count: 1,
+        getId: (t) => t.id,
+        rng,
+      });
+      const [t2] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s4:decline',
+        pool: DECLINE_CAUSE_POOL,
+        count: 1,
+        getId: (t) => t.id,
+        rng,
+      });
+      const [t3] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s4:revival',
+        pool: REVIVAL_ACTION_POOL,
+        count: 1,
+        getId: (t) => t.id,
+        rng,
+      });
 
-    const archiveKey = archive === ARCHIVE_PORT_TOWN ? 'port' : 'rail';
-    const sig = `${archiveKey}|${t1.id}|${t2.id}|${t3.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${archiveKey}|${t1.id}|${t2.id}|${t3.id}`;
 
-    return {
-      signature: sig,
-      tasks: [
-        { ...t1, focus: 'era_compare', archive, options: shuffle(t1.options, rng) },
-        { ...t2, focus: 'decline_cause', archive, options: shuffle(t2.options, rng) },
-        { ...t3, focus: 'revival_action', archive, options: shuffle(t3.options, rng) },
-      ],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [
+          { ...t1, focus: 'era_compare', archive, options: shuffle(t1.options, rng) },
+          { ...t2, focus: 'decline_cause', archive, options: shuffle(t2.options, rng) },
+          { ...t3, focus: 'revival_action', archive, options: shuffle(t3.options, rng) },
+        ],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateSocialStage4Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 5：家鄉文化總監邏輯挑戰室 ====================
@@ -1032,6 +1783,32 @@ const GUIDE_MYTH_BANK: Omit<Stage5GuideMythTask, 'kind'>[] = [
     ],
   },
   {
+    id: 'myth-front-home-back-shop',
+    mythKind: 'arcade_decoration',
+    title: '菜鳥導覽員抓錯偵探：街屋前面睡覺後面開店？',
+    guideClaim:
+      '菜鳥導覽員說：「早年老街的長條街屋都是『前住後店』，臨馬路最吵的地方用來睡覺，客人要穿過廚房走到最後面買東西！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-front-shop-back-home',
+    reasons: [
+      {
+        id: 'r-front-shop-back-home',
+        text: '說反囉！傳統街屋是「前店後住」，前面臨街做生意招攬客人，後面遠離馬路才讓家人安靜起居',
+        isCorrect: true,
+      },
+      {
+        id: 'r-only-rooftop-shop',
+        text: '早年商店全都開在屋頂牌樓上面，客人都要爬梯子買東西',
+        isCorrect: false,
+      },
+      {
+        id: 'r-no-family-inside',
+        text: '老街街屋規定裡面絕對不能住人，只能放稻草',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
     id: 'myth-reduce-incense',
     mythKind: 'reduce_incense_ban',
     title: '菜鳥導覽員抓錯偵探：減香就不能拜拜？',
@@ -1053,6 +1830,32 @@ const GUIDE_MYTH_BANK: Omit<Stage5GuideMythTask, 'kind'>[] = [
       {
         id: 'r-no-tradition',
         text: '現代社會已經不需要任何傳統信仰與文化活動了',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
+    id: 'myth-rice-must-burn',
+    mythKind: 'reduce_incense_ban',
+    title: '菜鳥導覽員抓錯偵探：平安米要丟進金爐燒？',
+    guideClaim:
+      '菜鳥導覽員說：「廟方推動『以米代金』後，信眾買完平安米一定要整包丟進金爐點火燒光才算有誠意！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-rice-share-not-burn',
+    reasons: [
+      {
+        id: 'r-rice-share-not-burn',
+        text: '「以米代金」是用米取代紙錢來減少焚燒空汙，祭拜後的平安米可帶回家吃或捐贈助人，絕不能拿去燒',
+        isCorrect: true,
+      },
+      {
+        id: 'r-rice-makes-smoke',
+        text: '燒白米產生的黑煙比紙錢更香，所以一定要全部燒掉',
+        isCorrect: false,
+      },
+      {
+        id: 'r-rice-only-plastic',
+        text: '平安米是用塑膠粒做的假米，本來就不能吃',
         isCorrect: false,
       },
     ],
@@ -1084,6 +1887,32 @@ const GUIDE_MYTH_BANK: Omit<Stage5GuideMythTask, 'kind'>[] = [
     ],
   },
   {
+    id: 'myth-demolish-revives',
+    mythKind: 'decline_bad_food',
+    title: '菜鳥導覽員抓錯偵探：拆光老屋才能活化？',
+    guideClaim:
+      '菜鳥導覽員說：「想讓百年老街重新繁榮，最好的方法就是把整排紅磚老街屋全部拆除，改建成大型水泥停車場！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-preserve-soul',
+    reasons: [
+      {
+        id: 'r-preserve-soul',
+        text: '歷史建築與故事才是老街最珍貴的靈魂！拆除老屋就永遠回不來，應修繕保存並結合外圍停車與文化體驗',
+        isCorrect: true,
+      },
+      {
+        id: 'r-parking-is-heritage',
+        text: '水泥停車場過了三天就會自動變成百年古蹟',
+        isCorrect: false,
+      },
+      {
+        id: 'r-tourists-hate-history',
+        text: '遊客逛老街完全不想看老建築，只想看空蕩蕩的柏油路',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
     id: 'myth-force-religion',
     mythKind: 'force_same_religion',
     title: '菜鳥導覽員抓錯偵探：信仰不同該叫同學改信？',
@@ -1105,6 +1934,32 @@ const GUIDE_MYTH_BANK: Omit<Stage5GuideMythTask, 'kind'>[] = [
       {
         id: 'r-only-one-allowed',
         text: '台灣法律規定每個家鄉只能存在一種宗教建築',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
+    id: 'myth-mock-diet',
+    mythKind: 'force_same_religion',
+    title: '菜鳥導覽員抓錯偵探：宗教飲食禁忌只是挑食？',
+    guideClaim:
+      '菜鳥導覽員說：「有些同學因為宗教信仰吃素或不吃豬肉，那只是故意挑食而已，團體訂餐根本不需要替他們著想！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-respect-diet-faith',
+    reasons: [
+      {
+        id: 'r-respect-diet-faith',
+        text: '不同宗教的飲食規範承載了莊嚴的信仰意義，並非挑食！事先貼心準備合適餐點才是真正的多元尊重',
+        isCorrect: true,
+      },
+      {
+        id: 'r-force-eat-meat',
+        text: '應該偷偷把肉藏進飯裡叫同學吃下去測試看看',
+        isCorrect: false,
+      },
+      {
+        id: 'r-skip-lunch',
+        text: '有飲食禁忌的同學以後同樂會都不用吃午餐就好',
         isCorrect: false,
       },
     ],
@@ -1267,6 +2122,158 @@ const ELIMINATION_PRESETS: {
       { text: '線索 1：這條街保留了百年雕飾「牌樓」。', predicateKey: 'has_archway' },
       { text: '線索 2：這裡沒有連通的「騎樓」。', predicateKey: 'no_arcade' },
       { text: '線索 3：早年形成於「交通要道交會處」。', predicateKey: 'is_crossroad' },
+    ],
+  },
+  {
+    id: 'elim-temple-local-food',
+    story: '美食小記者正在尋找一條古早味老街！請先排除不合條件的區域，鎖定唯一正確的老街！',
+    districts: [
+      {
+        id: 'd-old-mazu',
+        name: '保寧廟口老街',
+        locationType: 'temple',
+        locationLabel: '大廟廣場正前方',
+        hasArcade: true,
+        hasArchway: false,
+        revivalFeature: 'local_food',
+        featureLabel: '百年米苔目與傳統漢餅鋪',
+      },
+      {
+        id: 'd-grand-temple',
+        name: '金龍大廟老街',
+        locationType: 'temple',
+        locationLabel: '大廟旁商圈',
+        hasArcade: true,
+        hasArchway: true,
+        revivalFeature: 'local_food',
+        featureLabel: '雕花牌樓與傳統點心街',
+      },
+      {
+        id: 'd-pier-snack',
+        name: '渡船頭小吃街',
+        locationType: 'port',
+        locationLabel: '河岸碼頭邊',
+        hasArcade: true,
+        hasArchway: false,
+        revivalFeature: 'local_food',
+        featureLabel: '河港魚丸與茶行',
+      },
+      {
+        id: 'd-hill-orchard',
+        name: '柑橘山坡聚落',
+        locationType: 'hillside',
+        locationLabel: '山腰果園旁',
+        hasArcade: false,
+        hasArchway: false,
+        revivalFeature: 'quiet_farm',
+        featureLabel: '果園農莊',
+      },
+    ],
+    clues: [
+      { text: '線索 1：早年是從「廟口廣場」周邊發展起來的。', predicateKey: 'is_temple' },
+      { text: '線索 2：這條街主打「在地美食與傳統點心」。', predicateKey: 'is_local_food' },
+      { text: '線索 3：屋頂上方並沒有華麗雕花的「牌樓」。', predicateKey: 'no_archway' },
+    ],
+  },
+  {
+    id: 'elim-port-eco-fair',
+    story: '綠色旅遊手冊要收錄一條河港永續老街！利用線索逐一排除，找出唯一符合的地點！',
+    districts: [
+      {
+        id: 'd-green-pier',
+        name: '清溪渡口老街',
+        locationType: 'port',
+        locationLabel: '舊河港碼頭旁',
+        hasArcade: true,
+        hasArchway: false,
+        revivalFeature: 'eco_fair',
+        featureLabel: '環保餐具市集與走讀導覽',
+      },
+      {
+        id: 'd-old-wharf-craft',
+        name: '紅帆碼頭老街',
+        locationType: 'port',
+        locationLabel: '舊河港渡口旁',
+        hasArcade: true,
+        hasArchway: true,
+        revivalFeature: 'craft_museum',
+        featureLabel: '老船塢工藝館',
+      },
+      {
+        id: 'd-temple-eco-no-arcade',
+        name: '平安廟邊巷弄',
+        locationType: 'temple',
+        locationLabel: '廟宇旁小巷',
+        hasArcade: false,
+        hasArchway: false,
+        revivalFeature: 'eco_fair',
+        featureLabel: '減香環保小市集',
+      },
+      {
+        id: 'd-ridge-village',
+        name: '茶嶺山腰村',
+        locationType: 'hillside',
+        locationLabel: '山坡茶園聚落',
+        hasArcade: false,
+        hasArchway: false,
+        revivalFeature: 'quiet_farm',
+        featureLabel: '靜謐茶園',
+      },
+    ],
+    clues: [
+      { text: '線索 1：早年靠「河港渡口」水運興起。', predicateKey: 'is_port' },
+      { text: '線索 2：現代轉型主打「環保市集」活動。', predicateKey: 'is_eco_fair' },
+    ],
+  },
+  {
+    id: 'elim-cross-craft-arcade',
+    story: '戶外教學要挑一條雨天也能安心參觀手作工坊的老街！根據線索排除，選出唯一地點！',
+    districts: [
+      {
+        id: 'd-tea-gate',
+        name: '茶驛古道老街',
+        locationType: 'crossroad',
+        locationLabel: '山海陸路交會口',
+        hasArcade: true,
+        hasArchway: true,
+        revivalFeature: 'craft_museum',
+        featureLabel: '竹編與製茶工藝故事館',
+      },
+      {
+        id: 'd-open-cross',
+        name: '石板古道街',
+        locationType: 'crossroad',
+        locationLabel: '兩條古道交會處',
+        hasArcade: false,
+        hasArchway: true,
+        revivalFeature: 'craft_museum',
+        featureLabel: '露天陶藝工坊（無騎樓）',
+      },
+      {
+        id: 'd-port-museum',
+        name: '白鷺河港老街',
+        locationType: 'port',
+        locationLabel: '河港渡口旁',
+        hasArcade: true,
+        hasArchway: true,
+        revivalFeature: 'craft_museum',
+        featureLabel: '港邊漁具故事館',
+      },
+      {
+        id: 'd-temple-rice',
+        name: '豐年廟口街',
+        locationType: 'temple',
+        locationLabel: '大廟廣場前',
+        hasArcade: true,
+        hasArchway: false,
+        revivalFeature: 'local_food',
+        featureLabel: '古早味米食老店',
+      },
+    ],
+    clues: [
+      { text: '線索 1：早年形成於「交通要道交會處」。', predicateKey: 'is_crossroad' },
+      { text: '線索 2：整條街有可遮陽避雨的「騎樓」。', predicateKey: 'has_arcade' },
+      { text: '線索 3：現代主打「工藝故事館」體驗。', predicateKey: 'is_craft_museum' },
     ],
   },
 ];
@@ -1434,67 +2441,255 @@ const MAYOR_SPECS: MayorChallengeSpec[] = [
       },
     ],
   },
+  {
+    id: 'mayor-harbor-d',
+    townName: '古渡藍染老街',
+    budgetLimit: 10,
+    minCultureScore: 10,
+    minVitalityScore: 10,
+    proposals: [
+      {
+        id: 'restore_archway',
+        name: '修復百年牌樓與老染坊門面',
+        shortDesc: '保存傳統雕花牌樓與染布架',
+        cost: 4,
+        cultureScore: 6,
+        vitalityScore: 3,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'clear_arcade',
+        name: '騎樓淨空與外圍接駁車',
+        shortDesc: '把車輛引導到外圍，還給行人安心步道',
+        cost: 3,
+        cultureScore: 3,
+        vitalityScore: 5,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'story_tour',
+        name: '老屋藍染工坊與走讀導覽',
+        shortDesc: '結合手作染布與河港歷史解說',
+        cost: 3,
+        cultureScore: 5,
+        vitalityScore: 4,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'eco_temple_fair',
+        name: '綠色廟口農產與手作市集',
+        shortDesc: '推動以米代金並租借環保餐具',
+        cost: 3,
+        cultureScore: 4,
+        vitalityScore: 6,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'demolish_parking',
+        name: '拆除老染坊改蓋水泥停車場',
+        shortDesc: '夷平百年老屋換取大量車位',
+        cost: 2,
+        cultureScore: 0,
+        vitalityScore: 9,
+        isHeritageTrap: true,
+      },
+    ],
+  },
+  {
+    id: 'mayor-mountain-e',
+    townName: '山城餅藝老街',
+    budgetLimit: 10,
+    minCultureScore: 11,
+    minVitalityScore: 10,
+    proposals: [
+      {
+        id: 'restore_archway',
+        name: '修繕百年牌樓與老餅鋪立面',
+        shortDesc: '守護經典磚雕招牌與木造門窗',
+        cost: 4,
+        cultureScore: 6,
+        vitalityScore: 3,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'clear_arcade',
+        name: '騎樓連通無障礙遮雨步道',
+        shortDesc: '讓推嬰兒車與長輩都能平順逛老街',
+        cost: 3,
+        cultureScore: 3,
+        vitalityScore: 5,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'story_tour',
+        name: '百年漢餅體驗館與故事導覽',
+        shortDesc: '由老餅師帶領親子手作並說歷史',
+        cost: 3,
+        cultureScore: 5,
+        vitalityScore: 4,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'eco_temple_fair',
+        name: '減香祈福與多元文化市集',
+        shortDesc: '邀請各族群分享點心與減塑市集',
+        cost: 3,
+        cultureScore: 4,
+        vitalityScore: 6,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'demolish_parking',
+        name: '拆除整排老餅鋪蓋露天停車場',
+        shortDesc: '直接推平歷史街屋騰出停車格',
+        cost: 2,
+        cultureScore: 0,
+        vitalityScore: 9,
+        isHeritageTrap: true,
+      },
+    ],
+  },
+  {
+    id: 'mayor-canal-f',
+    townName: '水圳米倉老街',
+    budgetLimit: 11,
+    minCultureScore: 12,
+    minVitalityScore: 11,
+    proposals: [
+      {
+        id: 'restore_archway',
+        name: '修復百年牌樓與紅磚米倉',
+        shortDesc: '保留古早穀倉木構與雕花牌樓',
+        cost: 4,
+        cultureScore: 6,
+        vitalityScore: 4,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'clear_arcade',
+        name: '水圳騎樓漫步徒步區',
+        shortDesc: '假日淨空騎樓打造友善步行街區',
+        cost: 4,
+        cultureScore: 4,
+        vitalityScore: 5,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'story_tour',
+        name: '水圳歷史故事館與小小導覽員',
+        shortDesc: '號召在地學童為遊客介紹百年水圳',
+        cost: 3,
+        cultureScore: 5,
+        vitalityScore: 4,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'eco_temple_fair',
+        name: '環保謝神米食節與低碳市集',
+        shortDesc: '減香祈福並展示在地良米料理',
+        cost: 3,
+        cultureScore: 4,
+        vitalityScore: 6,
+        isHeritageTrap: false,
+      },
+      {
+        id: 'demolish_parking',
+        name: '拆除百年米倉改建大型停車場',
+        shortDesc: '推倒古早米倉改鋪柏油停車格',
+        cost: 2,
+        cultureScore: 0,
+        vitalityScore: 10,
+        isHeritageTrap: true,
+      },
+    ],
+  },
 ];
 
 export function generateSocialStage5Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): SocialStage5Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const mythRaw = pickOne(GUIDE_MYTH_BANK, rng);
-    const mythTask: Stage5GuideMythTask = {
-      ...mythRaw,
-      kind: 'guide_myth',
-      reasons: shuffle(mythRaw.reasons, rng),
-    };
+  const [picked] = generateFreshProcedural<SocialStage5Round>({
+    deckKey: 'social-4a-unit03:s5',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [mythRaw] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s5:myth',
+        pool: GUIDE_MYTH_BANK,
+        count: 1,
+        getId: (m) => m.id,
+        rng,
+      });
+      const mythTask: Stage5GuideMythTask = {
+        ...mythRaw,
+        kind: 'guide_myth',
+        reasons: shuffle(mythRaw.reasons, rng),
+      };
 
-    const elimRaw = pickOne(ELIMINATION_PRESETS, rng);
-    const shuffledDistricts = shuffle(elimRaw.districts, rng);
-    const matched = solveDistrictClues(shuffledDistricts, elimRaw.clues);
-    if (matched.length !== 1) {
-      throw new Error(`排除法題組 ${elimRaw.id} 未能保證唯一解 (matches=${matched.length})`);
-    }
-    const eliminationTask: Stage5MapEliminationTask = {
-      id: elimRaw.id,
-      kind: 'map_elimination',
-      title: '老街地圖線索推理（排除法）',
-      story: elimRaw.story,
-      districts: shuffledDistricts,
-      clues: elimRaw.clues,
-      correctDistrictId: matched[0].id,
-    };
+      const [elimRaw] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s5:elim',
+        pool: ELIMINATION_PRESETS,
+        count: 1,
+        getId: (e) => e.id,
+        rng,
+      });
+      const shuffledDistricts = shuffle(elimRaw.districts, rng);
+      const matched = solveDistrictClues(shuffledDistricts, elimRaw.clues);
+      if (matched.length !== 1) {
+        throw new Error(`排除法題組 ${elimRaw.id} 未能保證唯一解 (matches=${matched.length})`);
+      }
+      const eliminationTask: Stage5MapEliminationTask = {
+        id: elimRaw.id,
+        kind: 'map_elimination',
+        title: '老街地圖線索推理（排除法）',
+        story: elimRaw.story,
+        districts: shuffledDistricts,
+        clues: elimRaw.clues,
+        correctDistrictId: matched[0].id,
+      };
 
-    const baseMayorSpec = pickOne(MAYOR_SPECS, rng);
-    const shuffledSpec: MayorChallengeSpec = {
-      ...baseMayorSpec,
-      proposals: shuffle(baseMayorSpec.proposals, rng),
-    };
-    const inv = verifyMayorSpecInvariants(shuffledSpec);
-    if (inv.validPlans.length < 3 || !inv.trapAlwaysFails || !inv.allPositiveExceedsBudget) {
-      throw new Error(`小鎮長題組 ${baseMayorSpec.id} 未滿足多解與陷阱不變量`);
-    }
+      const [baseMayorSpec] = drawFreshItems({
+        deckKey: 'social-4a-unit03:s5:mayor',
+        pool: MAYOR_SPECS,
+        count: 1,
+        getId: (s) => s.id,
+        rng,
+      });
+      const shuffledSpec: MayorChallengeSpec = {
+        ...baseMayorSpec,
+        proposals: shuffle(baseMayorSpec.proposals, rng),
+      };
+      const inv = verifyMayorSpecInvariants(shuffledSpec);
+      if (inv.validPlans.length < 3 || !inv.trapAlwaysFails || !inv.allPositiveExceedsBudget) {
+        throw new Error(`小鎮長題組 ${baseMayorSpec.id} 未滿足多解與陷阱不變量`);
+      }
 
-    const mayorTask: Stage5OldStreetMayorTask = {
-      id: `s5-mayor-${baseMayorSpec.id}`,
-      kind: 'oldstreet_mayor',
-      title: `老街復興小鎮長：${baseMayorSpec.townName}`,
-      story: `鎮民大會總預算上限 ${baseMayorSpec.budgetLimit} 萬元，須同時達成「文化保存至少 ${baseMayorSpec.minCultureScore} 分」與「觀光活力至少 ${baseMayorSpec.minVitalityScore} 分」，且絕不可拆除歷史老屋！請自己算好再提交表決。`,
-      spec: shuffledSpec,
-      validPlanCount: inv.validPlans.length,
-    };
+      const mayorTask: Stage5OldStreetMayorTask = {
+        id: `s5-mayor-${baseMayorSpec.id}`,
+        kind: 'oldstreet_mayor',
+        title: `老街復興小鎮長：${baseMayorSpec.townName}`,
+        story: `鎮民大會總預算上限 ${baseMayorSpec.budgetLimit} 萬元，須同時達成「文化保存至少 ${baseMayorSpec.minCultureScore} 分」與「觀光活力至少 ${baseMayorSpec.minVitalityScore} 分」，且絕不可拆除歷史老屋！請自己算好再提交表決。`,
+        spec: shuffledSpec,
+        validPlanCount: inv.validPlans.length,
+      };
 
-    const sig = `${mythTask.id}|${eliminationTask.id}|${baseMayorSpec.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${mythTask.id}|${eliminationTask.id}|${baseMayorSpec.id}`;
 
-    return {
-      signature: sig,
-      mythTask,
-      eliminationTask,
-      mayorTask,
-    };
-  }
+      return {
+        signature: sig,
+        mythTask,
+        eliminationTask,
+        mayorTask,
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateSocialStage5Round(rng);
+  return picked;
 }
 
 export type Soc3Stage5NewTask = ContradictionCourtQuestion | CausalDominoQuestion;

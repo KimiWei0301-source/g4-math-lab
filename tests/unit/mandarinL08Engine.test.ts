@@ -192,8 +192,8 @@ describe('翰林四上國語 L8《平凡的大俠》純邏輯引擎與 100 輪�
       expect(evaluateL08Stage3Sequence(seq, [...seq.correctOrder]).passed).toBe(true);
     }
 
-    expect(seenExpandIds.size).toBe(3);
-    expect(seenSeqIds.size).toBe(2);
+    expect(seenExpandIds.size).toBeGreaterThanOrEqual(6);
+    expect(seenSeqIds.size).toBeGreaterThanOrEqual(4);
   });
 
   it('第 4 關 100 輪壓力測試：雙軌時光軸防原序洗牌、順敘／倒敘快篩與寫作好處推理全覆蓋', () => {
@@ -237,9 +237,9 @@ describe('翰林四上國語 L8《平凡的大俠》純邏輯引擎與 100 輪�
       }
     }
 
-    expect(seenTlIds.size).toBe(2);
+    expect(seenTlIds.size).toBeGreaterThanOrEqual(4);
     expect(seenMethods).toEqual(new Set(['chronological', 'flashback']));
-    expect(seenEffectIds.size).toBe(2);
+    expect(seenEffectIds.size).toBeGreaterThanOrEqual(4);
   });
 
   it('第 5 關 100 輪壓力測試：因果骨牌與矛盾法庭雙見證全數合法、相鄰輪次交替切換且大俠思辨正確', () => {

@@ -159,6 +159,10 @@ export const SHORT_I_WORDS: readonly PhonicsWordItem[] = [
   { word: 'sit', kind: 'short_i', zhHint: '坐下' },
   { word: 'dig', kind: 'short_i', zhHint: '挖掘' },
   { word: 'lip', kind: 'short_i', zhHint: '嘴唇' },
+  { word: 'kid', kind: 'short_i', zhHint: '小朋友' },
+  { word: 'lid', kind: 'short_i', zhHint: '蓋子' },
+  { word: 'win', kind: 'short_i', zhHint: '獲勝' },
+  { word: 'zip', kind: 'short_i', zhHint: '拉鍊' },
 ] as const;
 
 export const LONG_IE_WORDS: readonly PhonicsWordItem[] = [
@@ -172,6 +176,10 @@ export const LONG_IE_WORDS: readonly PhonicsWordItem[] = [
   { word: 'bite', kind: 'long_ie', zhHint: '咬一口' },
   { word: 'hide', kind: 'long_ie', zhHint: '躲藏' },
   { word: 'ride', kind: 'long_ie', zhHint: '騎車' },
+  { word: 'time', kind: 'long_ie', zhHint: '時間' },
+  { word: 'side', kind: 'long_ie', zhHint: '旁邊／側面' },
+  { word: 'dive', kind: 'long_ie', zhHint: '跳水／潛水' },
+  { word: 'mine', kind: 'long_ie', zhHint: '我的東西' },
 ] as const;
 
 const SHORT_I_SET = new Set(SHORT_I_WORDS.map((w) => w.word));

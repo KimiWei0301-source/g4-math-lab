@@ -10,6 +10,7 @@ import {
   type ClassicLogicSlot,
   type ContradictionCourtQuestion,
 } from '../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems, generateFreshProcedural, getDeckSnapshot } from '../../utils/antiRepeatDeck';
 
 /**
  * 翰林四上國語第 8 課《平凡的大俠》純邏輯引擎
@@ -682,17 +683,56 @@ export function generateL08Stage1Round(
   rng: MandarinL08RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L08Stage1Round {
-  return pickDistinctL08(
-    () => {
-      const tuns = shuffleL08Items(L08_STAGE1_TUN_BANK, rng);
-      const confs = shuffleL08Items(L08_STAGE1_CONFUSABLE_BANK, rng);
-      const polys = shuffleL08Items(L08_STAGE1_POLYPHONE_BANK, rng);
+  return generateFreshProcedural<L08Stage1Round>({
+    deckKey: 'mandarin-l08-s1-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const prevRoundIds = new Set(
+        (getDeckSnapshot('mandarin-l08-s1-round')?.lastRoundIds ?? []).flatMap((sig) =>
+          sig.split('|')
+        )
+      );
+      const freshTun = L08_STAGE1_TUN_BANK.filter((q) => !prevRoundIds.has(q.id));
+      const freshConf = L08_STAGE1_CONFUSABLE_BANK.filter((q) => !prevRoundIds.has(q.id));
+      const freshPoly = L08_STAGE1_POLYPHONE_BANK.filter((q) => !prevRoundIds.has(q.id));
 
-      const pTun = tuns[0];
-      const pConf = confs[0];
-      const pPoly = polys[0];
-      const extraPool = [...tuns.slice(1), ...confs.slice(1), ...polys.slice(1)];
-      const pExtra = shuffleL08Items(extraPool, rng)[0] ?? tuns[1];
+      const [pTun] = drawFreshItems({
+        deckKey: 'mandarin-l08-s1-tun',
+        pool: freshTun.length > 0 ? freshTun : L08_STAGE1_TUN_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const [pConf] = drawFreshItems({
+        deckKey: 'mandarin-l08-s1-conf',
+        pool: freshConf.length > 0 ? freshConf : L08_STAGE1_CONFUSABLE_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const [pPoly] = drawFreshItems({
+        deckKey: 'mandarin-l08-s1-poly',
+        pool: freshPoly.length > 0 ? freshPoly : L08_STAGE1_POLYPHONE_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+
+      const pickedIds = new Set([pTun.id, pConf.id, pPoly.id]);
+      const extraPoolAll = L08_STAGE1_QUESTION_BANK.filter((q) => !pickedIds.has(q.id));
+      const extraPoolFresh = extraPoolAll.filter((q) => !prevRoundIds.has(q.id));
+      const [pExtra] = drawFreshItems({
+        deckKey: 'mandarin-l08-s1-extra',
+        pool: extraPoolFresh.length > 0 ? extraPoolFresh : extraPoolAll,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
 
       const chosen = shuffleL08Items([pTun, pConf, pPoly, pExtra], rng).map((q) => ({
         ...q,
@@ -703,9 +743,7 @@ export function generateL08Stage1Round(
         questions: chosen,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL08Stage1Answer(
@@ -970,6 +1008,44 @@ const L08_STAGE2_SYNONYM_BANK: readonly L08Stage2Question[] = [
     ],
     explanation: '「大概」和「也許」都帶有溫和推測的語氣，輪流使用能讓對話更生動自然！',
   },
+  {
+    id: 'l08-s2-syn-sudden',
+    kind: 'synonym_swap',
+    badgeLabel: '相似詞升級替換',
+    sceneText: '天空突然暗了下來，接著【突然】落下豆大的雨點，讓沒帶傘的同學急忙衝進騎樓。',
+    prompt: '句中連續出現兩次「突然」，替第二個【突然】換上哪一個相似詞最通順有變化？',
+    options: [
+      {
+        id: 'opt-huran',
+        label: '忽然',
+        sublabel: '出乎意料、很快地發生',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'opt-often',
+        label: '經常',
+        sublabel: '常常、反覆發生',
+        isCorrect: false,
+        wrongHint: '「經常」表示常常如此，沒有「出乎意料一下子發生」的語氣喔！找找意思相近的詞！',
+      },
+      {
+        id: 'opt-gradual',
+        label: '緩緩',
+        sublabel: '動作非常緩慢、不急促',
+        isCorrect: false,
+        wrongHint: '豆大的雨點是一下子落下的，「緩緩」太慢了，跟原詞意思相反喔！',
+      },
+      {
+        id: 'opt-longago',
+        label: '從前',
+        sublabel: '很久以前的過去',
+        isCorrect: false,
+        wrongHint: '「從前」用來講過去很久的事，沒辦法表現雨勢說來就來的急促感喔！',
+      },
+    ],
+    explanation: '「忽然」和「突然」意思相近，替換使用能避免字詞重複，也讓下雨前的節奏更生動！',
+  },
 ];
 
 const L08_STAGE2_VOCAB_BANK: readonly L08Stage2Question[] = [
@@ -1133,6 +1209,34 @@ const L08_STAGE2_VOCAB_BANK: readonly L08Stage2Question[] = [
     ],
     explanation: '「脫口而出」是不加思索立刻說出，思考三天、刪改十遍才交稿絕不能用「脫口而出」！',
   },
+  {
+    id: 'l08-s2-misuse-3',
+    kind: 'spot_misuse',
+    badgeLabel: '抓出語詞誤用句',
+    sceneText: '下面 3 句話都運用了本課學過的語詞，其中有 1 句把語詞放進完全不合的情境裡了！',
+    prompt: '請仔細閱讀前後語意，點出「語詞用錯情境」的那 1 句話：',
+    options: [
+      {
+        id: 'm3-wrong',
+        label: '小華每天照著預習清單從容準備，考試前一天早就複習完畢，真是「不知所措」。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'm3-ok1',
+        label: '雨停後陽光透出雲層，原本焦急的心情「頓時」輕鬆了許多。',
+        isCorrect: false,
+        wrongHint: '這一句用得很自然喔！心情一下子變輕鬆用「頓時」非常貼切，再檢查看看另外兩句！',
+      },
+      {
+        id: 'm3-ok2',
+        label: '看見同學提著一大疊課本快掉地上，阿倫順手接過一半，真是「熱情助人」。',
+        isCorrect: false,
+        wrongHint: '主動幫忙同學搬課本確實非常「熱情助人」喔！看看哪一句前後情緒互相矛盾！',
+      },
+    ],
+    explanation: '「不知所措」是慌張到不知道該怎麼辦，早就從容複習完畢絕不會不知所措！',
+  },
 ];
 
 const L08_STAGE2_ONOMATOPOEIA_BANK: readonly L08Stage2Question[] = [
@@ -1232,6 +1336,102 @@ const L08_STAGE2_ONOMATOPOEIA_BANK: readonly L08Stage2Question[] = [
     ],
     explanation: '「轟隆轟隆」生動傳達雷聲低沉震撼的氣勢，和雨聲「嘩啦嘩啦」、踩水聲「叭達叭達」截然不同！',
   },
+  {
+    id: 'l08-s2-ono-dida',
+    kind: 'onomatopoeia',
+    badgeLabel: '雨天擬聲詞配對',
+    visualCue: '💧 屋簷雨珠一滴一滴落下',
+    sceneText: '大雨漸漸停歇後，陽臺上晾著的紅色折疊傘還順著傘尖，發出【？】的水珠滴落聲。',
+    prompt: '哪一個擬聲詞最適合描寫「雨珠一滴一滴從傘尖落到地磚」的細微聲音？',
+    options: [
+      {
+        id: 'dida',
+        label: '滴答滴答',
+        sublabel: '水珠一滴一滴落下的清脆聲',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'honglong',
+        label: '轟隆轟隆',
+        sublabel: '天空打雷的低沉巨響',
+        isCorrect: false,
+        wrongHint: '「轟隆轟隆」是震撼的打雷巨響，形容傘尖細小的水珠滴落聲太大聲囉！',
+      },
+      {
+        id: 'huala',
+        label: '嘩啦嘩啦',
+        sublabel: '大雨傾盆或水流奔流聲',
+        isCorrect: false,
+        wrongHint: '「嘩啦嘩啦」是豪大雨直洩的聲音，這裡大雨已經停了，只剩水珠一滴一滴落下喔！',
+      },
+    ],
+    explanation: '「滴答滴答」精準表現雨停後水珠從傘尖或屋簷一滴一滴落下的清脆節奏！',
+  },
+  {
+    id: 'l08-s2-ono-huhu',
+    kind: 'onomatopoeia',
+    badgeLabel: '雨天擬聲詞配對',
+    visualCue: '🌬️ 傍晚強風吹過騎樓轉角',
+    sceneText: '暴風雨來臨前，一陣冷風吹過空蕩蕩的騎樓柱子旁，發出【？】的呼嘯風聲。',
+    prompt: '哪一個擬聲詞最適合描寫「強風陣陣吹過街角」的聲音？',
+    options: [
+      {
+        id: 'huhu',
+        label: '呼呼呼',
+        sublabel: '強風陣陣吹拂掠過的風聲',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'bada',
+        label: '叭達叭達',
+        sublabel: '雨鞋踩水窪濺起水花聲',
+        isCorrect: false,
+        wrongHint: '「叭達叭達」是鞋子踩在積水裡發出的聲音，不是陣風吹過柱子的聲音喔！',
+      },
+      {
+        id: 'dida',
+        label: '滴答滴答',
+        sublabel: '細小水滴落地的清脆聲',
+        isCorrect: false,
+        wrongHint: '「滴答滴答」是水珠滴落的聲音，這裡描寫的是暴風雨來臨前刮起的強風喔！',
+      },
+    ],
+    explanation: '「呼呼呼」最能表現強風吹過騎樓與樹梢時的呼嘯感，讓讀者身歷其境！',
+  },
+  {
+    id: 'l08-s2-ono-pili',
+    kind: 'onomatopoeia',
+    badgeLabel: '雨天擬聲詞配對',
+    visualCue: '☔ 豆大雨珠急促敲打鐵皮雨遮',
+    sceneText: '突如其來的豪雨越下越急，豆大的雨點打在騎樓鐵皮雨遮上，發出【？】的急促敲擊聲。',
+    prompt: '哪一個擬聲詞最適合描寫「大雨點急促密集敲打在雨遮或傘面」的清脆聲響？',
+    options: [
+      {
+        id: 'pipa',
+        label: '劈里啪啦',
+        sublabel: '雨點密集急促拍打物體的聲響',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'huhu',
+        label: '呼呼呼',
+        sublabel: '陣風吹過的風聲',
+        isCorrect: false,
+        wrongHint: '「呼呼呼」描寫的是風吹聲，這題要描寫雨點急促敲打鐵皮雨遮的拍擊聲喔！',
+      },
+      {
+        id: 'dida',
+        label: '滴答滴答',
+        sublabel: '稀疏緩慢的水滴聲',
+        isCorrect: false,
+        wrongHint: '「滴答滴答」適合形容慢慢滴落的小水珠，和「豆大雨點急促敲打」的氣勢不同喔！',
+      },
+    ],
+    explanation: '「劈里啪啦」展現豆大雨點密集敲打鐵皮雨遮的急促聲響，讓畫面更有臨場感！',
+  },
 ];
 
 /**
@@ -1241,16 +1441,50 @@ export function generateL08Stage2Round(
   rng: MandarinL08RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L08Stage2Round {
-  return pickDistinctL08(
-    () => {
-      const syns = shuffleL08Items(L08_STAGE2_SYNONYM_BANK, rng);
-      const vocs = shuffleL08Items(L08_STAGE2_VOCAB_BANK, rng);
-      const onos = shuffleL08Items(L08_STAGE2_ONOMATOPOEIA_BANK, rng);
+  return generateFreshProcedural<L08Stage2Round>({
+    deckKey: 'mandarin-l08-s2-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const [syn] = drawFreshItems({
+        deckKey: 'mandarin-l08-s2-syn',
+        pool: L08_STAGE2_SYNONYM_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const [voc] = drawFreshItems({
+        deckKey: 'mandarin-l08-s2-voc',
+        pool: L08_STAGE2_VOCAB_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const [ono] = drawFreshItems({
+        deckKey: 'mandarin-l08-s2-ono',
+        pool: L08_STAGE2_ONOMATOPOEIA_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
 
-      const extraPool = [syns[1], vocs[1]];
-      const extra = shuffleL08Items(extraPool, rng)[0];
+      const pickedIds = new Set([syn.id, voc.id, ono.id]);
+      const extraPool = [...L08_STAGE2_SYNONYM_BANK, ...L08_STAGE2_VOCAB_BANK].filter(
+        (q) => !pickedIds.has(q.id)
+      );
+      const [extra] = drawFreshItems({
+        deckKey: 'mandarin-l08-s2-extra',
+        pool: extraPool,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
 
-      const chosen = shuffleL08Items([syns[0], vocs[0], onos[0], extra], rng).map((q) => ({
+      const chosen = shuffleL08Items([syn, voc, ono, extra], rng).map((q) => ({
         ...q,
         options: shuffleL08OptionsAntiOrigin(q.options, rng),
       }));
@@ -1259,9 +1493,7 @@ export function generateL08Stage2Round(
         questions: chosen,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL08Stage2Answer(
@@ -1475,6 +1707,117 @@ const L08_STAGE3_EXPAND_BANK: readonly Stage3ExpandTask[] = [
       '小芸聽見哭聲立刻停下腳步，快步走到跑道旁輕輕蹲下；她先溫柔拍掉妹妹膝蓋上的沙粒，再伸出雙手穩穩扶她起身；最後牽著妹妹的手慢慢走進保健室，請護理師幫忙擦藥。',
     explanation: '聚焦人物的腳步、手勢與後續陪伴動作，就能把 1 句平淡短句擴寫成感人的小段落！',
   },
+  {
+    kind: 'expand_shots',
+    id: 'l08-s3-exp-bus',
+    plainSentence: '阿凱在公車上讓座給奶奶。',
+    requiredCount: 3,
+    prompt: '把「讓座」擴寫成慢動作鏡頭！請挑出 3 張描寫「連續讓座動作」的卡片，避開 1 張離題雜訊卡：',
+    shots: [
+      {
+        id: 'sh-spot',
+        tag: '眼神鏡頭',
+        text: '阿凱一抬頭看見白髮奶奶扶著欄杆搖晃，馬上把書包抱回胸前',
+        isValidAction: true,
+      },
+      {
+        id: 'sh-stand',
+        tag: '起身鏡頭',
+        text: '他緊握扶手穩穩站起身，微彎腰向奶奶招手示意',
+        isValidAction: true,
+      },
+      {
+        id: 'sh-guide',
+        tag: '攙扶鏡頭',
+        text: '接著輕扶奶奶手臂坐進博愛座，自己退到走道旁拉好吊環',
+        isValidAction: true,
+      },
+      {
+        id: 'sh-noise',
+        tag: '路邊資訊',
+        text: '這班公車每天上午每隔十五分鐘會從總站發車一次',
+        isValidAction: false,
+        noiseHint: '「公車發車間隔」只是時刻表資訊，沒有描寫阿凱主動讓座的動作細節喔！把這張雜訊卡換掉！',
+      },
+    ],
+    assembledParagraph:
+      '阿凱一抬頭看見白髮奶奶扶著欄杆搖晃，馬上把書包抱回胸前；他緊握扶手穩穩站起身，微彎腰向奶奶招手示意；接著輕扶奶奶手臂坐進博愛座，自己退到走道旁拉好吊環。',
+    explanation: '拆解成「抱起書包 ➔ 起身招手 ➔ 輕扶就座」三個連續動作，讓體貼的心意歷歷在目！',
+  },
+  {
+    kind: 'expand_shots',
+    id: 'l08-s3-exp-books',
+    plainSentence: '小宇幫老師搬起作業本。',
+    requiredCount: 3,
+    prompt: '化身文字小導演！挑出 3 張「連續動作鏡頭卡」來擴寫小宇幫忙的過程，避開離題卡：',
+    shots: [
+      {
+        id: 'sh-jog',
+        tag: '腳步鏡頭',
+        text: '小宇看見老師懷裡抱滿搖搖欲墜的習作，立刻快步跑上前去',
+        isValidAction: true,
+      },
+      {
+        id: 'sh-split',
+        tag: '手部鏡頭',
+        text: '他雙手穩穩接過最上面那半疊本子，用下巴輕輕抵住防止滑落',
+        isValidAction: true,
+      },
+      {
+        id: 'sh-door',
+        tag: '推門鏡頭',
+        text: '走到導師室門口時，他先側身用肩膀頂開門扇，等老師先進去',
+        isValidAction: true,
+      },
+      {
+        id: 'sh-noise',
+        tag: '離題補充',
+        text: '這本國語習作的封面今年改印成淡藍色的海洋圖案',
+        isValidAction: false,
+        noiseHint: '「習作封面圖案」跟小宇熱心幫忙搬本子的連續動作沒有關聯喔！取消勾選這張卡吧！',
+      },
+    ],
+    assembledParagraph:
+      '小宇看見老師懷裡抱滿搖搖欲墜的習作，立刻快步跑上前去；他雙手穩穩接過最上面那半疊本子，用下巴輕輕抵住防止滑落；走到導師室門口時，他先側身用肩膀頂開門扇，等老師先進去。',
+    explanation: '寫出「跑上前 ➔ 接本抵住 ➔ 側身頂門」三個連貫細節，平凡的幫忙就充滿畫面感！',
+  },
+  {
+    kind: 'expand_shots',
+    id: 'l08-s3-exp-puppy',
+    plainSentence: '姐姐用毛巾擦乾淋濕的小狗。',
+    requiredCount: 3,
+    prompt: '請挑出 3 張最能呈現「連續細心照顧動作」的鏡頭卡，避開 1 張離題雜訊卡：',
+    shots: [
+      {
+        id: 'sh-towel',
+        tag: '準備鏡頭',
+        text: '姐姐趕緊從櫃子拿出厚毛巾，蹲下身把發抖的小狗輕輕抱進懷裡',
+        isValidAction: true,
+      },
+      {
+        id: 'sh-wipe',
+        tag: '手部鏡頭',
+        text: '她順著毛流輕柔按壓小狗的耳朵與背毛，把雨水一點點吸乾',
+        isValidAction: true,
+      },
+      {
+        id: 'sh-wrap',
+        tag: '保暖鏡頭',
+        text: '接著替牠裹上乾爽的暖毯，又倒了一碗溫水放在小狗面前',
+        isValidAction: true,
+      },
+      {
+        id: 'sh-noise',
+        tag: '離題補充',
+        text: '鄰居家客廳牆上掛著一幅去年旅遊時買的風景油畫',
+        isValidAction: false,
+        noiseHint: '「客廳牆上的油畫」跟擦乾小狗的動作完全無關喔！把這張雜訊卡移掉吧！',
+      },
+    ],
+    assembledParagraph:
+      '姐姐趕緊從櫃子拿出厚毛巾，蹲下身把發抖的小狗輕輕抱進懷裡；她順著毛流輕柔按壓小狗的耳朵與背毛，把雨水一點點吸乾；接著替牠裹上乾爽的暖毯，又倒了一碗溫水放在小狗面前。',
+    explanation: '運用「拿巾蹲抱 ➔ 順毛吸乾 ➔ 裹毯倒水」三個連續鏡頭，溫柔體貼的感覺瞬間滿出來！',
+  },
 ];
 
 interface RawSequenceSpec {
@@ -1528,6 +1871,42 @@ const L08_STAGE3_SEQ_SPECS: readonly RawSequenceSpec[] = [
     ],
     summaryText: '放進紅傘 ➔ 說出江湖台詞 ➔ 轉身踏進雨中 ➔ 踩水漸漸遠去，就像電影慢鏡頭！',
   },
+  {
+    id: 'l08-s3-seq-rain-start',
+    sceneTitle: '慢動作分鏡：放學突遇大雨四連拍',
+    prompt: '依序點擊 4 張動作分鏡卡，排出「放學突然變天下雨、主角衝進騎樓躲雨」的連續畫面：',
+    orderedSteps: [
+      { id: 'rs-1', tag: '分鏡卡', text: '放學鐘聲響起，背起書包剛走出校門不久' },
+      { id: 'rs-2', tag: '分鏡卡', text: '抬頭驚見天空烏雲密布，瞬間落下豆大雨點' },
+      { id: 'rs-3', tag: '分鏡卡', text: '雙手護著頭快步跑向路旁店家騎樓下躲雨' },
+      { id: 'rs-4', tag: '分鏡卡', text: '翻找書包發現沒帶傘，只好靠在柱子旁焦急張望' },
+    ],
+    slotHints: [
+      '第 1 格是事件起點：得先放學走出校門，才會半路遇到大雨喔！',
+      '第 2 格承接走出校門：抬頭看到天色巨變、大雨落下，才會開始找地方躲雨！',
+      '第 3 格下起大雨後，身體本能會先衝到騎樓底下避雨喔！',
+      '最後第 4 格躲進騎樓後，檢查書包才確認忘記帶傘、焦急張望！',
+    ],
+    summaryText: '走出校門 ➔ 天降大雨 ➔ 衝進騎樓 ➔ 發現沒傘焦急張望，緊張節奏清楚分明！',
+  },
+  {
+    id: 'l08-s3-seq-home',
+    sceneTitle: '慢動作分鏡：撐紅傘平安回家四連拍',
+    prompt: '依序點擊 4 張動作分鏡卡，排出「收到紅傘後撐傘回家、陽臺晾傘」的連續鏡頭：',
+    orderedSteps: [
+      { id: 'hm-1', tag: '分鏡卡', text: '握緊大姐姐送的紅色折疊傘，用力一按撐開傘面' },
+      { id: 'hm-2', tag: '分鏡卡', text: '走進雨中一步步跨過水窪，心裡暖呼呼地往家走' },
+      { id: 'hm-3', tag: '分鏡卡', text: '平安抵達家門口，收起紅傘甩掉傘面上的水珠' },
+      { id: 'hm-4', tag: '分鏡卡', text: '把紅傘拿到陽臺撐開晾乾，成為晚餐後媽媽發問的起點' },
+    ],
+    slotHints: [
+      '第 1 格要先按下開關把紅色折疊傘撐開，才能走進雨裡回家喔！',
+      '第 2 格承接撐開紅傘：接著才是一路跨過水窪、帶著溫暖心情往家走！',
+      '第 3 格抵達家門口時，會先收起雨傘並甩掉傘面雨水！',
+      '最後第 4 格才是放到陽臺晾乾，正好銜接課文第一段媽媽看到紅傘的畫面！',
+    ],
+    summaryText: '撐開紅傘 ➔ 跨水窪回家 ➔ 門口甩水珠 ➔ 陽臺晾乾，完美串聯起全課首尾！',
+  },
 ];
 
 function buildStage3SequenceTask(spec: RawSequenceSpec, rng: MandarinL08RngFn): Stage3SequenceTask {
@@ -1554,20 +1933,39 @@ export function generateL08Stage3Round(
   rng: MandarinL08RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L08Stage3Round {
-  return pickDistinctL08(
-    () => {
-      const shuffledExps = shuffleL08Items(L08_STAGE3_EXPAND_BANK, rng);
+  return generateFreshProcedural<L08Stage3Round>({
+    deckKey: 'mandarin-l08-s3-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const drawnExps = drawFreshItems({
+        deckKey: 'mandarin-l08-s3-expand',
+        pool: L08_STAGE3_EXPAND_BANK,
+        getId: (t) => t.id,
+        count: 2,
+        rng,
+      });
       const pickedExps: readonly [Stage3ExpandTask, Stage3ExpandTask] = [
         {
-          ...shuffledExps[0],
-          shots: shuffleL08OptionsAntiOrigin(shuffledExps[0].shots, rng),
+          ...drawnExps[0],
+          shots: shuffleL08OptionsAntiOrigin(drawnExps[0].shots, rng),
         },
         {
-          ...shuffledExps[1],
-          shots: shuffleL08OptionsAntiOrigin(shuffledExps[1].shots, rng),
+          ...drawnExps[1],
+          shots: shuffleL08OptionsAntiOrigin(drawnExps[1].shots, rng),
         },
       ];
-      const seqSpec = shuffleL08Items(L08_STAGE3_SEQ_SPECS, rng)[0];
+      const [seqSpec] = drawFreshItems({
+        deckKey: 'mandarin-l08-s3-seq',
+        pool: L08_STAGE3_SEQ_SPECS,
+        getId: (s) => s.id,
+        count: 1,
+        rng,
+      });
       const sequenceTask = buildStage3SequenceTask(seqSpec, rng);
       const signature = `${pickedExps[0].id}|${pickedExps[1].id}|${sequenceTask.id}`;
       return {
@@ -1576,9 +1974,7 @@ export function generateL08Stage3Round(
         sequenceTask,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL08Stage3Expand(
@@ -1798,6 +2194,86 @@ const L08_STAGE4_TIMELINE_RAW: readonly Omit<Stage4TimelineTask, 'shuffledOption
     ],
     explanation: '先從「開學後拿起泛黃車票」這個現在畫面寫起，再倒轉回暑假海景旅行，正是生動的倒敘法！',
   },
+  {
+    id: 'l08-s4-tl-medal',
+    storyName: '《接力賽的銅牌》時光軸',
+    prompt: '小晴用倒敘法寫了運動會故事！請從上方真實時間軸選出發生在最晚、卻被搬到第一段破題的那一幕：',
+    chronologicalNodes: [
+      {
+        id: 'md-practice',
+        orderLabel: '賽前兩週',
+        shortLabel: '每天操場練接棒',
+        detail: '放學後全班留在操場反覆練習交接棒默契。',
+        isFlashbackOpening: false,
+        wrongHint: '「賽前練習」發生在最早期，如果從這裡起頭屬於順敘法喔！找找最晚發生在現在的畫面！',
+      },
+      {
+        id: 'md-drop',
+        orderLabel: '比賽中段',
+        shortLabel: '轉彎處不慎掉棒',
+        detail: '決賽進行到第三棒時不小心掉棒，全班瞬間落後。',
+        isFlashbackOpening: false,
+        wrongHint: '「比賽掉棒」是回憶裡最緊張的轉折經過，不是搬到第一段用來引出回憶的結果畫面喔！',
+      },
+      {
+        id: 'md-sprint',
+        orderLabel: '最後一棒',
+        shortLabel: '全力衝刺奪銅牌',
+        detail: '全班齊聲加油，最後一棒奮力追趕驚險搶下第三名。',
+        isFlashbackOpening: false,
+        wrongHint: '「衝刺奪牌」還是當時比賽現場的經過，找找賽後很久、用來啟動回憶的那一幕！',
+      },
+      {
+        id: 'md-wall',
+        orderLabel: '學期末',
+        shortLabel: '望著牆上銅牌微笑',
+        detail: '學期末整理教室時望著牆上發亮的銅牌，想起運動會的熱血回憶。',
+        isFlashbackOpening: true,
+        wrongHint: '',
+      },
+    ],
+    explanation: '先寫「學期末望著牆上銅牌微笑」這個最新畫面，再倒轉回賽前苦練與逆轉奪牌，正是精彩倒敘法！',
+  },
+  {
+    id: 'l08-s4-tl-scarf',
+    storyName: '《一條溫暖的圍巾》時光軸',
+    prompt: '阿豪用倒敘法記錄奶奶織的圍巾！請從真實時間軸找出時間最晚、卻放在文章第一段的那一幕：',
+    chronologicalNodes: [
+      {
+        id: 'sc-buy',
+        orderLabel: '秋天',
+        shortLabel: '挑選暖黃毛線球',
+        detail: '秋天微涼時，奶奶帶著阿豪去手藝行挑選柔軟的暖黃毛線。',
+        isFlashbackOpening: false,
+        wrongHint: '「挑選毛線」是整件事最早的起點，照這樣寫起會是順敘法喔！找找時間排在最後的一幕！',
+      },
+      {
+        id: 'sc-knit',
+        orderLabel: '十一月',
+        shortLabel: '燈下一針針編織',
+        detail: '每晚客廳燈光下，奶奶戴著老花眼鏡一針一線細心編織。',
+        isFlashbackOpening: false,
+        wrongHint: '「燈下編織」是故事中段的溫暖過程，還不是用來破題的現在畫面喔！',
+      },
+      {
+        id: 'sc-gift',
+        orderLabel: '寒流夜',
+        shortLabel: '親手替阿豪圍上',
+        detail: '第一波寒流來襲那晚，奶奶把剛織好的圍巾圍在阿豪脖子上。',
+        isFlashbackOpening: false,
+        wrongHint: '「寒流夜圍上」是去年冬天的回憶高潮，看看哪一幕發生在隔年現在、引出整段回憶！',
+      },
+      {
+        id: 'sc-now',
+        orderLabel: '今年冬天',
+        shortLabel: '打開衣櫃摸著圍巾',
+        detail: '今年冬天一打開衣櫃摸到那條暖黃圍巾，便想起奶奶慈祥的笑容。',
+        isFlashbackOpening: true,
+        wrongHint: '',
+      },
+    ],
+    explanation: '從「今年冬天摸著暖黃圍巾」這個眼前畫面破題，再回溯奶奶挑線編織的回憶，就是經典倒敘法！',
+  },
 ];
 
 const L08_STAGE4_CLASSIFY_BANK: readonly Stage4ClassifyTask[] = [
@@ -1904,6 +2380,58 @@ const L08_STAGE4_EFFECT_BANK: readonly Stage4EffectTask[] = [
     ],
     explanation: '用紀念物或難忘結果破題，能開門見山聚焦情感、製造懸念，讓讀者立刻被故事吸引！',
   },
+  {
+    id: 'l08-s4-eff-contrast',
+    openingQuote: '「看著運動會合照裡全班哭笑交織的臉龐，誰能想到半小時前我們才剛面臨掉棒危機……」',
+    prompt: '像這樣一開頭就先點出「最後的歡笑結果」，再回頭揭開「半小時前的危機」，有什麼寫作妙處？',
+    options: [
+      {
+        id: 'eff-curiosity',
+        label: '製造強烈反差與好奇心，讓讀者迫不及待想知道中途怎麼逆轉成功',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'eff-skip-middle',
+        label: '只要先寫結果，中間比賽的過程就可以跳過完全不用寫',
+        isCorrect: false,
+        wrongHint: '倒敘法還是要把中間精彩逆轉的經過寫出來喔！想想開頭先放「反差結果」對讀者有什麼效果！',
+      },
+      {
+        id: 'eff-longer',
+        label: '只是為了湊字數，讓文章前面多出一段和內容無關的開場白',
+        isCorrect: false,
+        wrongHint: '這段開頭緊緊扣住全篇最精彩的反差時刻，不是無關的湊字數喔！再想想它怎麼抓住讀者目光！',
+      },
+    ],
+    explanation: '先亮出結局與危機的反差，能瞬間拉高閱讀張力，讓讀者迫不及待想一探究竟！',
+  },
+  {
+    id: 'l08-s4-eff-echo',
+    openingQuote: '「每當放學下起傾盆大雨，我就會撐起陽臺那把紅色折疊傘，想起那位平凡的大俠。」',
+    prompt: '倒敘法文章常在結尾再次回到開頭出現的物品（如紅傘），這樣首尾呼應有什麼好處？',
+    options: [
+      {
+        id: 'eff-structure',
+        label: '讓時光從回憶平順回到現在，使文章結構完整、感動餘韻更深刻',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'eff-repeat',
+        label: '因為作者忘記第一段已經寫過紅傘，不小心在結尾又重複寫一次',
+        isCorrect: false,
+        wrongHint: '這可不是不小心重複，而是高明作家常用的「首尾呼應」技巧喔！想想它對結構與情感的幫助！',
+      },
+      {
+        id: 'eff-change-topic',
+        label: '可以把文章主題突然換成介紹雨傘的製造工廠與價格',
+        isCorrect: false,
+        wrongHint: '首尾呼應是為了扣緊原本的感動主題，不會突然偏題去介紹工廠價格喔！',
+      },
+    ],
+    explanation: '倒敘法搭配首尾呼應，能讓故事從現在進入回憶再自然回到現在，結構更緊密、情感更有餘韻！',
+  },
 ];
 
 export const STAGE4_METHOD_OPTIONS: readonly [Stage4ClassifyOption, Stage4ClassifyOption] = [
@@ -1923,15 +2451,40 @@ export function generateL08Stage4Round(
   rng: MandarinL08RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L08Stage4Round {
-  return pickDistinctL08(
-    () => {
-      const rawTl = shuffleL08Items(L08_STAGE4_TIMELINE_RAW, rng)[0];
+  return generateFreshProcedural<L08Stage4Round>({
+    deckKey: 'mandarin-l08-s4-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const [rawTl] = drawFreshItems({
+        deckKey: 'mandarin-l08-s4-timeline',
+        pool: L08_STAGE4_TIMELINE_RAW,
+        getId: (t) => t.id,
+        count: 1,
+        rng,
+      });
       const timelineTask: Stage4TimelineTask = {
         ...rawTl,
         shuffledOptions: shuffleL08OptionsAntiOrigin(rawTl.chronologicalNodes, rng),
       };
-      const classifyTask = shuffleL08Items(L08_STAGE4_CLASSIFY_BANK, rng)[0];
-      const rawEff = shuffleL08Items(L08_STAGE4_EFFECT_BANK, rng)[0];
+      const [classifyTask] = drawFreshItems({
+        deckKey: 'mandarin-l08-s4-classify',
+        pool: L08_STAGE4_CLASSIFY_BANK,
+        getId: (c) => c.id,
+        count: 1,
+        rng,
+      });
+      const [rawEff] = drawFreshItems({
+        deckKey: 'mandarin-l08-s4-effect',
+        pool: L08_STAGE4_EFFECT_BANK,
+        getId: (e) => e.id,
+        count: 1,
+        rng,
+      });
       const effectTask: Stage4EffectTask = {
         ...rawEff,
         options: shuffleL08OptionsAntiOrigin(rawEff.options, rng) as [
@@ -1947,9 +2500,7 @@ export function generateL08Stage4Round(
         effectTask,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL08Stage4Timeline(
@@ -2196,13 +2747,104 @@ export function buildMandarinL08CausalDomino(
         summaryText: '先寫結果破題 ➔ 激起好奇懸念 ➔ 倒轉回憶經過 ➔ 首尾呼應表達感謝，這就是倒敘法的魔力！',
         rng,
       }),
+    () =>
+      buildShuffledCausalDominoQuestion({
+        id: 'md-l08-cd-action-expand',
+        signature: 'md-l08-cd-action-expand',
+        templateId: 'md-l08-cd-action-expand',
+        chainBadge: '擴寫技法骨牌',
+        chainTitle: '平淡的「大姐姐借我雨傘」如何變成動人段落？',
+        orderedSteps: [
+          {
+            id: 'a-step-1',
+            tag: '擴寫步驟',
+            text: '先把「借傘」拆成停步回頭、倒退走回與開包取傘等連續小動作',
+          },
+          {
+            id: 'a-step-2',
+            tag: '擴寫步驟',
+            text: '加入「像電影慢動作般」與「叭達叭達」等畫面和聲音細節',
+          },
+          {
+            id: 'a-step-3',
+            tag: '擴寫步驟',
+            text: '再配上「江湖救急，義所當為」的豪氣對話突顯大姐姐個性',
+          },
+          {
+            id: 'a-step-4',
+            tag: '擴寫步驟',
+            text: '讀者彷彿親眼看見騎樓送傘畫面，深刻感受到平凡大俠的溫暖',
+          },
+        ],
+        slotHints: [
+          '第 1 步是擴寫的起點：得先把一個大動作拆成多個連續小動作喔！',
+          '第 2 步承接動作拆解：接著替這些動作加上視覺畫面和擬聲詞細節！',
+          '第 3 步有了動作與畫面，再加上人物脫口而出的對話，形象就更立體！',
+          '最後一步才是這樣擴寫完成後，帶給讀者的身歷其境感受！',
+        ],
+        summaryText: '拆解連續動作 ➔ 加入畫面與聲音 ➔ 配上豪氣對話 ➔ 讓讀者身歷其境感受溫暖！',
+        rng,
+      }),
+    () =>
+      buildShuffledCausalDominoQuestion({
+        id: 'md-l08-cd-kindness',
+        signature: 'md-l08-cd-kindness',
+        templateId: 'md-l08-cd-kindness',
+        chainBadge: '善意傳遞骨牌',
+        chainTitle: '一把紅色折疊傘如何讓「平凡大俠」精神延續下去？',
+        orderedSteps: [
+          {
+            id: 'k-step-1',
+            tag: '善意鏈條',
+            text: '陌生大姐姐細心察覺騎樓小學生沒傘淋雨的慌張',
+          },
+          {
+            id: 'k-step-2',
+            tag: '善意鏈條',
+            text: '她不求回報地主動遞出備用紅傘並豪氣化解尷尬',
+          },
+          {
+            id: 'k-step-3',
+            tag: '善意鏈條',
+            text: '主角在受助後深受感動，把這份溫暖牢牢記在心裡',
+          },
+          {
+            id: 'k-step-4',
+            tag: '善意鏈條',
+            text: '未來看見他人有急難時，主角也願意化身為下一個平凡大俠',
+          },
+        ],
+        slotHints: [
+          '第 1 步要有細心的起點：大姐姐得先察覺主角的困境喔！',
+          '第 2 步察覺困境後，大姐姐立刻做出什麼熱心行動？',
+          '第 3 步收到這份不求回報的幫助後，主角心裡產生了什麼感受？',
+          '最後一步才是這份感動往未來延續，讓善意繼續傳遞出去！',
+        ],
+        summaryText: '細心察覺困境 ➔ 主動無私贈傘 ➔ 主角感動銘記 ➔ 未來延續俠義善意！',
+        rng,
+      }),
   ];
 
-  return pickDistinctL08(
-    () => templates[Math.floor(rng() * templates.length)](),
-    (q) => q.signature,
-    prevSignatures
-  );
+  const entries = templates.map((build, idx) => ({ id: `l08-cd-${idx}`, build }));
+  return generateFreshProcedural<CausalDominoQuestion>({
+    deckKey: 'mandarin-l08-s5-cd-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 16,
+    maxHistorySize: 6,
+    getSignature: (q) => q.signature,
+    generator: () => {
+      const [picked] = drawFreshItems({
+        deckKey: 'mandarin-l08-s5-cd-tpl',
+        pool: entries,
+        getId: (e) => e.id,
+        count: 1,
+        rng,
+      });
+      return picked.build();
+    },
+  })[0];
 }
 
 interface UmbrellaSourceWorld {
@@ -2378,13 +3020,194 @@ export function buildMandarinL08ContradictionCourt(
         rng,
       });
     },
+    () => {
+      interface LeaveRewardWorld {
+        askedForMoney: boolean;
+        steppedInPuddles: boolean;
+        leftNameAndPhone: boolean;
+      }
+      const predicates = [
+        { id: 'free_help', satisfies: (w: LeaveRewardWorld) => !w.askedForMoney },
+        { id: 'fee_claim', satisfies: (w: LeaveRewardWorld) => w.askedForMoney },
+        { id: 'puddle_sound', satisfies: (w: LeaveRewardWorld) => w.steppedInPuddles },
+        { id: 'no_contact', satisfies: (w: LeaveRewardWorld) => !w.leftNameAndPhone },
+      ];
+      const allWorlds: LeaveRewardWorld[] = [];
+      for (const a of [false, true]) {
+        for (const b of [false, true]) {
+          for (const c of [false, true]) {
+            allWorlds.push({ askedForMoney: a, steppedInPuddles: b, leftNameAndPhone: c });
+          }
+        }
+      }
+      const witnessCheck = verifyUniqueContradictionWitness(
+        predicates,
+        ['free_help', 'fee_claim'],
+        { askedForMoney: false, steppedInPuddles: true, leftNameAndPhone: false },
+        { askedForMoney: true, steppedInPuddles: true, leftNameAndPhone: false },
+        allWorlds
+      );
+
+      return buildShuffledContradictionQuestion({
+        id: 'md-l08-cc-reward',
+        signature: 'md-l08-cc-reward',
+        templateId: 'md-l08-cc-reward',
+        caseBadge: '騎樓矛盾法庭',
+        caseTitle: '大姐姐借出紅傘時到底有沒有收租金？',
+        rawClues: [
+          {
+            id: 'free_help',
+            speaker: '主角日記',
+            text: '大姐姐免費把紅色折疊傘借給我，說完「江湖救急，義所當為」就走進雨中，半毛錢也沒收。',
+            badgeText: '當事人紀錄',
+          },
+          {
+            id: 'fee_claim',
+            speaker: '街坊傳聞',
+            text: '大姐姐借出紅傘前先向主角收了押金和雨傘租金，才願意把傘交給他。',
+            badgeText: '街坊說法',
+          },
+          {
+            id: 'puddle_sound',
+            speaker: '現場聲景',
+            text: '離去時她踩過馬路積水，發出「叭達叭達」濺起水花的腳步聲。',
+            badgeText: '現場觀察',
+          },
+          {
+            id: 'no_contact',
+            speaker: '家人確認',
+            text: '紅傘傘柄上沒有寫姓名或聯絡電話，主角也不知道大姐姐住在哪裡。',
+            badgeText: '家中紀錄',
+          },
+        ],
+        conflictPair: ['free_help', 'fee_claim'],
+        rawReasons: [
+          {
+            id: 'r-ok',
+            text: '一張說大姐姐免費贈傘、半毛錢也沒收，另一張卻說她先收了押金和租金才交傘，兩者直接互相衝突！',
+            isCorrect: true,
+          },
+          {
+            id: 'r-w1',
+            text: '因為雨傘傘柄上一定會刻著電話號碼，所以家人確認的紀錄一定不正確。',
+            isCorrect: false,
+          },
+          {
+            id: 'r-w2',
+            text: '因為下雨天馬路上不會有積水，所以不可能出現踩水花的聲音。',
+            isCorrect: false,
+          },
+        ],
+        resolutionSummary: '大姐姐是出於不求回報的俠義善意才把紅傘借給主角，根本沒有收押金或租金！',
+        witnessVerified: witnessCheck.valid,
+        rng,
+      });
+    },
+    () => {
+      interface NarrativeOrderWorld {
+        startsAtDinner: boolean;
+        momAskedQuestion: boolean;
+        rainedAfterSchool: boolean;
+      }
+      const predicates = [
+        { id: 'text_opening', satisfies: (w: NarrativeOrderWorld) => w.startsAtDinner },
+        { id: 'note_opening', satisfies: (w: NarrativeOrderWorld) => !w.startsAtDinner },
+        { id: 'mom_clue', satisfies: (w: NarrativeOrderWorld) => w.momAskedQuestion },
+        { id: 'rain_clue', satisfies: (w: NarrativeOrderWorld) => w.rainedAfterSchool },
+      ];
+      const allWorlds: NarrativeOrderWorld[] = [];
+      for (const a of [false, true]) {
+        for (const b of [false, true]) {
+          for (const c of [false, true]) {
+            allWorlds.push({ startsAtDinner: a, momAskedQuestion: b, rainedAfterSchool: c });
+          }
+        }
+      }
+      const witnessCheck = verifyUniqueContradictionWitness(
+        predicates,
+        ['text_opening', 'note_opening'],
+        { startsAtDinner: true, momAskedQuestion: true, rainedAfterSchool: true },
+        { startsAtDinner: false, momAskedQuestion: true, rainedAfterSchool: true },
+        allWorlds
+      );
+
+      return buildShuffledContradictionQuestion({
+        id: 'md-l08-cc-opening',
+        signature: 'md-l08-cc-opening',
+        templateId: 'md-l08-cc-opening',
+        caseBadge: '騎樓矛盾法庭',
+        caseTitle: '課文第一段到底是從哪一個時間點寫起？',
+        rawClues: [
+          {
+            id: 'text_opening',
+            speaker: '課文原文',
+            text: '《平凡的大俠》第一段採用倒敘法，先從晚餐後陽臺多出紅傘的畫面寫起。',
+            badgeText: '課文紀錄',
+          },
+          {
+            id: 'note_opening',
+            speaker: '同學筆記',
+            text: '《平凡的大俠》第一段是照順敘法，從早上主角起床吃早餐、忘了帶傘開始寫起。',
+            badgeText: '筆記紀錄',
+          },
+          {
+            id: 'mom_clue',
+            speaker: '對話觀察',
+            text: '媽媽在陽臺看見紅色雨傘後好奇發問，引出主角對下午大雨的回憶。',
+            badgeText: '情節觀察',
+          },
+          {
+            id: 'rain_clue',
+            speaker: '天氣紀錄',
+            text: '主角是在下午放學時段遇見烏雲密布與滂沱大雨，才躲進騎樓柱子旁。',
+            badgeText: '事件背景',
+          },
+        ],
+        conflictPair: ['text_opening', 'note_opening'],
+        rawReasons: [
+          {
+            id: 'r-ok',
+            text: '一張指出第一段用倒敘法從晚餐後陽臺紅傘破題，另一張卻說第一段從早上起床順敘寫起，兩者不可能同時成立！',
+            isCorrect: true,
+          },
+          {
+            id: 'r-w1',
+            text: '因為放學時間不可能下大雨，所以天氣紀錄一定是虛構的。',
+            isCorrect: false,
+          },
+          {
+            id: 'r-w2',
+            text: '因為媽媽不會去陽臺看雨傘，所以對話觀察的線索有問題。',
+            isCorrect: false,
+          },
+        ],
+        resolutionSummary: '課文確實用倒敘法從晚餐後陽臺的紅色雨傘起頭，製造懸念後再倒轉回憶放學遇雨經過！',
+        witnessVerified: witnessCheck.valid,
+        rng,
+      });
+    },
   ];
 
-  return pickDistinctL08(
-    () => templates[Math.floor(rng() * templates.length)](),
-    (q) => q.signature,
-    prevSignatures
-  );
+  const entries = templates.map((build, idx) => ({ id: `l08-cc-${idx}`, build }));
+  return generateFreshProcedural<ContradictionCourtQuestion>({
+    deckKey: 'mandarin-l08-s5-cc-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 16,
+    maxHistorySize: 6,
+    getSignature: (q) => q.signature,
+    generator: () => {
+      const [picked] = drawFreshItems({
+        deckKey: 'mandarin-l08-s5-cc-tpl',
+        pool: entries,
+        getId: (e) => e.id,
+        count: 1,
+        rng,
+      });
+      return picked.build();
+    },
+  })[0];
 }
 
 const L08_STAGE5_MYTH_BANK: readonly L08MythTask[] = [
@@ -2443,6 +3266,62 @@ const L08_STAGE5_MYTH_BANK: readonly L08MythTask[] = [
       },
     ],
     explanation: '不用超能力或武功，願意在別人需要時細心伸出援手的普通人，就是最帥氣的平凡大俠！',
+  },
+  {
+    id: 'l08-s5-myth-expand',
+    title: '擴寫技法抓錯偵探',
+    reporterClaim:
+      '菜鳥小記者報導：「把句子擴寫變精彩最好的方法，就是在後面一直加上跟人物動作無關的店面營業時間和菜價！」',
+    expectedVerdict: 'wrong',
+    reasons: [
+      {
+        id: 'ex-ok',
+        text: '寫錯了！擴寫要拆解人物的眼神、腳步、手部動作與聲音細節，加入無關的離題資訊只會讓文章失焦！',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'ex-w1',
+        text: '寫錯了！因為文章只要越短越好，完全不需要任何動作描寫。',
+        isCorrect: false,
+        wrongHint: '適當的動作擴寫能讓故事像電影慢動作一樣生動喔！想想看小記者加錯了哪一種內容！',
+      },
+      {
+        id: 'ex-w2',
+        text: '寫對了！只要字數變長，管它跟故事有沒有關係都能讓文章變生動。',
+        isCorrect: false,
+        wrongHint: '加上跟主角動作無關的菜價或營業時間只是離題雜訊喔！想想真正有效的擴寫要寫什麼！',
+      },
+    ],
+    explanation: '好的擴寫就像電影慢動作分鏡，要聚焦連續動作、神情與聲音細節，避開無關雜訊！',
+  },
+  {
+    id: 'l08-s5-myth-sound',
+    title: '雨天擬聲詞抓錯偵探',
+    reporterClaim:
+      '菜鳥小記者報導：「課文裡大姐姐踩著馬路積水離去時，腳步踩起水花發出的聲音被形容成『轟隆轟隆』！」',
+    expectedVerdict: 'wrong',
+    reasons: [
+      {
+        id: 'sd-ok',
+        text: '寫錯了！「轟隆轟隆」是天空打雷的巨響，課文描寫大姐姐踩過水窪的腳步聲是「叭達叭達」！',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'sd-w1',
+        text: '寫錯了！因為大姐姐送完紅傘後直接坐太空船飛走，沒有走路。',
+        isCorrect: false,
+        wrongHint: '大姐姐確實是踩著積水走進雨裡離去的喔！比對一下「雷聲」和「踩水聲」的擬聲詞差別！',
+      },
+      {
+        id: 'sd-w2',
+        text: '寫對了！所有跟下雨天有關的聲音都可以通通寫成「轟隆轟隆」。',
+        isCorrect: false,
+        wrongHint: '打雷聲、大雨聲和鞋子踩水花的聲音聽起來完全不同喔！再確認一次課文用的擬聲詞！',
+      },
+    ],
+    explanation: '「叭達叭達」傳神描寫踩踏水花的腳步聲，「轟隆轟隆」則是低沉震撼的打雷聲，不能混用喔！',
   },
 ];
 
@@ -2531,6 +3410,90 @@ const L08_STAGE5_DEDUCTION_BANK: readonly L08DeductionTask[] = [
     correctCardId: 'red-umbrella',
     explanation: '從大姐姐背包取出、陪主角回家、又在開頭陽臺引發媽媽疑問的，正是那把「紅色折疊傘」！',
   },
+  {
+    id: 'l08-s5-ded-scene',
+    title: '寫作時間點線索推理',
+    story: '課文裡有 4 個重要時刻，請用 3 條線索逐一排除，找出作者放進第一段用來製造懸念的倒敘破題時刻！',
+    clues: [
+      '線索 1：這件事發生在全天 4 個時刻裡的最後一個',
+      '線索 2：發生地點在主角家中的陽臺，而不是馬路騎樓',
+      '線索 3：它出現在文章開頭第一段，引發整段回憶',
+    ],
+    cards: [
+      {
+        id: 'dinner-balcony',
+        name: '晚餐後的陽臺發問',
+        roleTag: '倒敘起點',
+        clueA: '全天時間最晚，發生地點在家中陽臺',
+        clueB: '放在文章第一段，瞬間拋出紅傘從哪來的懸念',
+      },
+      {
+        id: 'morning-rush',
+        name: '早上匆忙出門',
+        roleTag: '事件起因',
+        clueA: '全天最早發生，忘了把傘裝進書包',
+        clueB: '不在陽臺發生，也不是課文第一段畫面',
+      },
+      {
+        id: 'rain-pillar',
+        name: '放學騎樓遇大雨',
+        roleTag: '困境經過',
+        clueA: '發生在馬路旁的騎樓柱子邊',
+        clueB: '屬於倒轉進入回憶後的中段情節',
+      },
+      {
+        id: 'sister-gift',
+        name: '大姐姐折返送傘',
+        roleTag: '溫暖高潮',
+        clueA: '發生在傍晚傾盆大雨的騎樓前',
+        clueB: '是回憶裡最感人的轉折，不是家中陽臺畫面',
+      },
+    ],
+    correctCardId: 'dinner-balcony',
+    explanation: '時間最晚、在家中陽臺發生、卻被搬到第一段破題的，正是「晚餐後的陽臺發問」！',
+  },
+  {
+    id: 'l08-s5-ded-word',
+    title: '關鍵語詞偵探排除推理',
+    story: '本課有 4 個精彩語詞，請依據 3 條語意線索逐一排除，找出真正符合所有條件的語詞卡！',
+    clues: [
+      '線索 1：這個語詞用來描寫「人說話的樣子」，不是描寫天氣',
+      '線索 2：它帶有「不假思索、立刻自然說出來」的意思',
+      '線索 3：課文用它形容大姐姐帥氣說出「江湖救急，義所當為」',
+    ],
+    cards: [
+      {
+        id: 'tuokou-word',
+        name: '脫口而出',
+        roleTag: '說話神態',
+        clueA: '形容話語不加思索直接隨口說出',
+        clueB: '正是描寫大姐姐說出江湖台詞的直爽語氣',
+      },
+      {
+        id: 'wuyun-word',
+        name: '烏雲密布',
+        roleTag: '天氣景象',
+        clueA: '描寫天空堆滿厚重黑雲、快下雨的樣子',
+        clueB: '用來形容天色，不是形容人說話',
+      },
+      {
+        id: 'buzhi-word',
+        name: '不知所措',
+        roleTag: '焦急神態',
+        clueA: '形容慌張到不知道該怎麼辦才好',
+        clueB: '用來形容受困騎樓的主角，不是大姐姐說話',
+      },
+      {
+        id: 'bada-word',
+        name: '叭達叭達',
+        roleTag: '擬聲詞',
+        clueA: '模擬鞋子踩過積水濺起水花的聲響',
+        clueB: '描寫腳步聲，不是描寫人說話的態度',
+      },
+    ],
+    correctCardId: 'tuokou-word',
+    explanation: '描寫人說話、不假思索立刻說出、又用來形容大姐姐帥氣台詞的正是「脫口而出」！',
+  },
 ];
 
 const L08_STAGE5_MORAL_BANK: readonly L08MoralTask[] = [
@@ -2618,6 +3581,90 @@ const L08_STAGE5_MORAL_BANK: readonly L08MoralTask[] = [
     ],
     explanation: '真正的平凡大俠不只熱心，更懂得保護自己安全：先處理安全範圍並善用大人協助，既勇敢又有智慧！',
   },
+  {
+    id: 'l08-s5-moral-newstudent',
+    title: '平凡大俠品德思辨・轉學生適應篇',
+    quoteBanner: '「細心察覺旁人的不知所措，主動伸手最溫暖！」',
+    scenario:
+      '班上新來的轉學生小澄第一天上課，午餐打菜時站在教室角落緊張得不知所措。哪一種做法最像平凡大俠？',
+    options: [
+      {
+        id: 'n-ok',
+        label: '笑著上前自我介紹，帶他熟悉打菜動線並邀請他一起坐下來吃午餐',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'n-w1',
+        label: '覺得反正過幾天他自己就會習慣，繼續和原本的朋友聊天完全不理會',
+        isCorrect: false,
+        wrongHint: '剛到陌生環境難免孤單慌張，主動釋出善意就像大姐姐回頭遞傘一樣能瞬間暖化人心喔！',
+      },
+      {
+        id: 'n-w2',
+        label: '大聲在全班面前指著他笑說「你怎麼連排隊都不會」',
+        isCorrect: false,
+        wrongHint: '這樣會讓新同學更尷尬害怕喔！試著用友善體貼的語氣幫他化解緊張！',
+      },
+    ],
+    explanation: '細心看見新同學的緊張並主動陪伴指引，不需要驚天動地，一句友善邀請就是最棒的俠義！',
+  },
+  {
+    id: 'l08-s5-moral-library',
+    title: '平凡大俠品德思辨・圖書館互助篇',
+    quoteBanner: '「舉手之勞的貼心幫忙，讓公共空間更友善！」',
+    scenario:
+      '在學校圖書館還書時，你看見坐輪椅的同學想拿高處書架上的一本故事書，卻怎麼伸手都差一點點。怎麼做最合適？',
+    options: [
+      {
+        id: 'l-ok',
+        label: '先禮貌詢問「需要我幫忙拿這本書嗎？」，得到同意後細心把書雙手遞給他',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'l-w1',
+        label: '什麼話都沒說就直接搶著把整排書全部搬下來塞到他腿上',
+        isCorrect: false,
+        wrongHint: '熱心幫忙也要尊重對方的意願與需求喔！先禮貌詢問需要哪一本會更貼心！',
+      },
+      {
+        id: 'l-w2',
+        label: '心想反正書太高拿不到就算了，假裝沒看見轉身離開',
+        isCorrect: false,
+        wrongHint: '對你來說只要踮個腳尖或請館員協助就能幫上大忙，主動詢問能讓同學好感動喔！',
+      },
+    ],
+    explanation: '先禮貌詢問需求再溫柔協助，把尊重放進善意裡，就是最成熟體貼的平凡大俠！',
+  },
+  {
+    id: 'l08-s5-moral-pencil',
+    title: '平凡大俠品德思辨・考前急難篇',
+    quoteBanner: '「江湖救急，義所當為」——化解同學的燃眉之急！',
+    scenario:
+      '期中考鈴聲快響了，鄰座同學才發現鉛筆盒忘在安親班，焦急得滿頭大汗。你鉛筆盒裡有三支削好的鉛筆和兩塊橡皮擦，怎麼做最好？',
+    options: [
+      {
+        id: 'p-ok',
+        label: '大方遞出一支鉛筆和一塊橡皮擦，笑著安慰他「別緊張，快收下安心考試！」',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'p-w1',
+        label: '把筆藏起來，說「誰叫你昨天不整理書包，自己想辦法」',
+        isCorrect: false,
+        wrongHint: '考前忘帶文具已經夠緊張了，伸出援手借出多餘文具就能幫他順利應考喔！',
+      },
+      {
+        id: 'p-w2',
+        label: '說要借他鉛筆，但條件是考試時要把最後一大題答案偷寫給你看',
+        isCorrect: false,
+        wrongHint: '考試作弊違反誠實原則，也不是不求回報的俠義精神喔！找找最光明正大的助人方式！',
+      },
+    ],
+    explanation: '慷慨分享備用文具並給予溫暖鼓勵，不求回報、守住正直，就是教室裡的平凡大俠！',
+  },
 ];
 
 export function generateMandarinL08Stage5Round(
@@ -2634,7 +3681,13 @@ export function generateMandarinL08Stage5Round(
   const classicTask: L08Stage5ClassicTask =
     classicSlot === 'detective'
       ? (() => {
-          const picked = shuffleL08Items(L08_STAGE5_MYTH_BANK, rng)[0];
+          const [picked] = drawFreshItems({
+            deckKey: 'mandarin-l08-s5-myth',
+            pool: L08_STAGE5_MYTH_BANK,
+            getId: (m) => m.id,
+            count: 1,
+            rng,
+          });
           return {
             kind: 'myth',
             task: {
@@ -2648,7 +3701,13 @@ export function generateMandarinL08Stage5Round(
           };
         })()
       : (() => {
-          const picked = shuffleL08Items(L08_STAGE5_DEDUCTION_BANK, rng)[0];
+          const [picked] = drawFreshItems({
+            deckKey: 'mandarin-l08-s5-deduction',
+            pool: L08_STAGE5_DEDUCTION_BANK,
+            getId: (d) => d.id,
+            count: 1,
+            rng,
+          });
           return {
             kind: 'deduction',
             task: {
@@ -2663,7 +3722,13 @@ export function generateMandarinL08Stage5Round(
           };
         })();
 
-  const pickedMoral = shuffleL08Items(L08_STAGE5_MORAL_BANK, rng)[0];
+  const [pickedMoral] = drawFreshItems({
+    deckKey: 'mandarin-l08-s5-moral',
+    pool: L08_STAGE5_MORAL_BANK,
+    getId: (m) => m.id,
+    count: 1,
+    rng,
+  });
   const moralTask: L08MoralTask = {
     ...pickedMoral,
     options: shuffleL08OptionsAntiOrigin(pickedMoral.options, rng) as [

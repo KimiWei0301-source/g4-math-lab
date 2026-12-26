@@ -9,6 +9,7 @@ import {
   type ClassicLogicSlot,
   type ContradictionCourtQuestion,
 } from '../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems, generateFreshProcedural, getDeckSnapshot } from '../../utils/antiRepeatDeck';
 
 /**
  * 翰林四上國語第 7 課《松鼠先生的麵包》（作者：林哲璋）純邏輯引擎
@@ -571,6 +572,70 @@ const STAGE1_CONFUSABLE_BANK: readonly Stage1Question[] = [
     ],
     explanation: '把帶子或鞋帶綁起來和繩線有關，所以「繫圍裙、聯繫」下方是絲線部首「糸」的「繫」！',
   },
+  {
+    id: 's1-conf-kao-bake',
+    category: 'confusable',
+    categoryLabel: '形近字語境辨析',
+    focusBadge: '烤 ／ 考',
+    sentence: '松鼠先生每天清晨準時點燃紅磚爐火烘【？】麵包，讓整棵大樹飄滿香氣。',
+    prompt: '表示「用火加熱把食物弄熟」，空格裡應該填入哪一個字？',
+    options: [
+      {
+        id: 'kao-bake',
+        label: '烤',
+        sublabel: '用火烘熟（火部，如烤麵包、烤爐）',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'kao-test',
+        label: '考',
+        sublabel: '測驗、查核（老部，如考試、考驗）',
+        isCorrect: false,
+        wrongHint: '「考」是用在考試、思考的字，沒有「火」部喔！把生麵團加熱變熟需要哪個部首？',
+      },
+      {
+        id: 'kao-cuff',
+        label: '拷',
+        sublabel: '拍打、拷貝（手部，如拷打、拷貝）',
+        isCorrect: false,
+        wrongHint: '「拷」左邊是提手旁（扌），和紅磚爐裡用火加熱烘熟食物無關喔！',
+      },
+    ],
+    explanation: '烘熟麵包需要用到爐火，所以「烘烤、烤爐」左邊必須加上火部，寫作「烤」！',
+  },
+  {
+    id: 's1-conf-kao-test',
+    category: 'confusable',
+    categoryLabel: '形近字語境辨析',
+    focusBadge: '烤 ／ 考',
+    sentence: '面對一次次失敗與朋友的真實建議，松鼠先生勇敢通過了烘焙路上的【？】驗。',
+    prompt: '表示「檢驗、測試能力與毅力」，應該填入哪一個字？',
+    options: [
+      {
+        id: 'kao-test',
+        label: '考',
+        sublabel: '檢驗、思考（如考驗、考試、思考）',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'kao-bake',
+        label: '烤',
+        sublabel: '用火烘熟（火部，如烤麵包、烘烤）',
+        isCorrect: false,
+        wrongHint: '「烤」左邊有火部，專門用來烘食物喔！這裡說的是面對困難的測驗與磨練！',
+      },
+      {
+        id: 'kao-cuff',
+        label: '拷',
+        sublabel: '拷問、拷貝（手部）',
+        isCorrect: false,
+        wrongHint: '「拷」是手部，常用於拷問或拷貝，和「測驗、磨練」的意思不同喔！',
+      },
+    ],
+    explanation: '「考驗、思考」表示查核與測驗，不涉及用火烘熟食物，所以不加火部，寫作「考」！',
+  },
 ];
 
 const STAGE1_POLYPHONE_BANK: readonly Stage1Question[] = [
@@ -702,6 +767,70 @@ const STAGE1_POLYPHONE_BANK: readonly Stage1Question[] = [
     ],
     explanation: '在「請教、教導、教室」等詞彙中，「教」唸四聲「ㄐㄧㄠˋ」！',
   },
+  {
+    id: 's1-poly-tiao2',
+    category: 'polyphone',
+    categoryLabel: '多音字語境選音',
+    focusBadge: '必要的「調」味',
+    sentence: '松鼠先生在筆記寫下感悟：原來失敗也是讓麵包更美味的必要「調」味。',
+    prompt: '這裡的「調」表示「搭配調和滋味」，應該唸哪一個讀音？',
+    options: [
+      {
+        id: 'tiao2',
+        label: 'ㄊㄧㄠˊ',
+        sublabel: '搭配調和、調整（調味、調和、調整）',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'diao4',
+        label: 'ㄉㄧㄠˋ',
+        sublabel: '曲調、語調或調動（曲調、調查）',
+        isCorrect: false,
+        wrongHint: '四聲「ㄉㄧㄠˋ」常用在曲調、語調或調查；把鹹甜滋味均勻混合搭配時唸哪個音呢？',
+      },
+      {
+        id: 'tiao3',
+        label: 'ㄊㄧㄠˇ',
+        sublabel: '挑選（不是「調」的讀音）',
+        isCorrect: false,
+        wrongHint: '「調」沒有三聲讀音喔！想想平常說「＿味料、＿整火候」時怎麼唸！',
+      },
+    ],
+    explanation: '表示混合搭配或使之適中時，「調」唸二聲「ㄊㄧㄠˊ」（如調味、調整、調和）！',
+  },
+  {
+    id: 's1-poly-diao4',
+    category: 'polyphone',
+    categoryLabel: '多音字語境選音',
+    focusBadge: '輕快曲「調」',
+    sentence: '海鹽麵包大賣後，森林動物排隊買麵包時，口中哼著輕快的曲「調」。',
+    prompt: '這裡的「調」表示「音樂旋律或說話腔調」，應該唸哪一個讀音？',
+    options: [
+      {
+        id: 'diao4',
+        label: 'ㄉㄧㄠˋ',
+        sublabel: '旋律、語氣、查核（曲調、語調、調查）',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'tiao2',
+        label: 'ㄊㄧㄠˊ',
+        sublabel: '混合調整（調味、調和、調整）',
+        isCorrect: false,
+        wrongHint: '二聲「ㄊㄧㄠˊ」多用於調味、調整；形容唱歌的旋律或說話腔＿要唸哪個音？',
+      },
+      {
+        id: 'diao3',
+        label: 'ㄉㄧㄠˇ',
+        sublabel: '不是「調」的標準讀音',
+        isCorrect: false,
+        wrongHint: '「調」只有二聲和四聲兩種讀音喔！念念看「曲＿、語＿」感受聲母與聲調！',
+      },
+    ],
+    explanation: '表示音樂旋律、說話腔調或查核調動時，「調」唸四聲「ㄉㄧㄠˋ」（如曲調、語調、調查）！',
+  },
 ];
 
 export const STAGE1_QUESTION_BANK: readonly Stage1Question[] = [
@@ -717,30 +846,71 @@ export function generateStage1Round(
   rng: MandarinRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): Stage1Round {
-  return pickDistinctBySignature(
-    () => {
-      const radicals = shuffleMandarinItems(STAGE1_RADICAL_BANK, rng);
-      const confusables = shuffleMandarinItems(STAGE1_CONFUSABLE_BANK, rng);
-      const polyphones = shuffleMandarinItems(STAGE1_POLYPHONE_BANK, rng);
+  return generateFreshProcedural<Stage1Round>({
+    deckKey: 'mandarin-4a-l07:stage1:round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (round) => round.signature,
+    generator: () => {
+      const prevRoundIds = new Set(
+        (getDeckSnapshot('mandarin-4a-l07:stage1:round')?.lastRoundIds ?? []).flatMap((sig) =>
+          sig.split('|')
+        )
+      );
+      const freshRad = STAGE1_RADICAL_BANK.filter((q) => !prevRoundIds.has(q.id));
+      const freshConf = STAGE1_CONFUSABLE_BANK.filter((q) => !prevRoundIds.has(q.id));
+      const freshPoly = STAGE1_POLYPHONE_BANK.filter((q) => !prevRoundIds.has(q.id));
 
-      // 強制挑 1 部件 + 1 形近字 + 1 多音字 + 1 額外不同字組的部件或形近字
-      const pickedRadical = radicals[0];
-      const pickedConfusable = confusables[0];
-      const pickedPolyphone = polyphones[0];
+      const [pickedRadical] = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage1:radical',
+        pool: freshRad.length > 0 ? freshRad : STAGE1_RADICAL_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const [pickedConfusable] = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage1:confusable',
+        pool: freshConf.length > 0 ? freshConf : STAGE1_CONFUSABLE_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const [pickedPolyphone] = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage1:polyphone',
+        pool: freshPoly.length > 0 ? freshPoly : STAGE1_POLYPHONE_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
 
-      const extraPool = [
-        ...radicals.slice(1).filter((q) => {
-          const pickedAns = pickedRadical.options.find((o) => o.isCorrect)?.id;
+      const pickedRadAns = pickedRadical.options.find((o) => o.isCorrect)?.id;
+      const extraPoolAll = [
+        ...STAGE1_RADICAL_BANK.filter((q) => {
+          if (q.id === pickedRadical.id) return false;
           const curAns = q.options.find((o) => o.isCorrect)?.id;
-          return curAns !== pickedAns;
+          return curAns !== pickedRadAns;
         }),
-        ...confusables.slice(1).filter((q) => q.focusBadge !== pickedConfusable.focusBadge),
-        ...polyphones.slice(1).filter((q) => q.focusBadge !== pickedPolyphone.focusBadge),
+        ...STAGE1_CONFUSABLE_BANK.filter(
+          (q) => q.id !== pickedConfusable.id && q.focusBadge !== pickedConfusable.focusBadge
+        ),
+        ...STAGE1_POLYPHONE_BANK.filter(
+          (q) => q.id !== pickedPolyphone.id && q.focusBadge !== pickedPolyphone.focusBadge
+        ),
       ];
-      const extra = shuffleMandarinItems(extraPool, rng)[0] ?? radicals[1];
+      const extraPoolFresh = extraPoolAll.filter((q) => !prevRoundIds.has(q.id));
+      const [extra] = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage1:extra',
+        pool: extraPoolFresh.length > 0 ? extraPoolFresh : extraPoolAll,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
 
       const chosen = shuffleMandarinItems(
-        [pickedRadical, pickedConfusable, pickedPolyphone, extra],
+        [pickedRadical, pickedConfusable, pickedPolyphone, extra ?? STAGE1_RADICAL_BANK[1]],
         rng
       ).map((q) => ({
         ...q,
@@ -750,9 +920,7 @@ export function generateStage1Round(
       const signature = chosen.map((q) => q.id).join('|');
       return { signature, questions: chosen };
     },
-    (round) => round.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateStage1Answer(
@@ -1156,6 +1324,66 @@ const STAGE2_MISUSE_BANK: readonly Stage2MisuseQuestion[] = [
     ],
     explanation: '「堆積如山」是形容數量極多堆成山，只有孤零零一塊餅乾絕不能這樣用！',
   },
+  {
+    kind: 'spot_misuse',
+    id: 's2-misuse-lei',
+    targetIdiomId: 'lei_ru_yu_xia',
+    prompt: '請找出下面 3 句話裡，哪 1 句把「如」字成語用錯了情境：',
+    sentences: [
+      {
+        id: 'm7-bad',
+        idiomId: 'lei_ru_yu_xia',
+        text: '星期天在家裡輕鬆吃著餅乾看漫畫，小凱開心得哈哈大笑、一滴淚也沒流，簡直「淚如雨下」。',
+        isMisused: true,
+        wrongHint: '',
+      },
+      {
+        id: 'm7-ok1',
+        idiomId: 'hui_han_ru_yu',
+        text: '大太陽下幫忙搬運麵粉和柴火，狗先生熱得「揮汗如雨」。',
+        isMisused: false,
+        wrongHint: '大熱天搬重物滿頭大汗，用「揮汗如雨」很合適喔！找找看哪一句根本沒有流眼淚！',
+      },
+      {
+        id: 'm7-ok2',
+        idiomId: 'yi_ru_fan_zhang',
+        text: '這道二位數加法對已經熟練的小晴來說，算起來「易如反掌」。',
+        isMisused: false,
+        wrongHint: '非常熟練輕鬆算出來，用「易如反掌」完全正確喔！再看看剩下哪一句前後矛盾！',
+      },
+    ],
+    explanation: '「淚如雨下」形容眼淚像大雨般止不住，哈哈大笑又一滴淚也沒流的情境完全不能這樣用！',
+  },
+  {
+    kind: 'spot_misuse',
+    id: 's2-misuse-hui',
+    targetIdiomId: 'hui_han_ru_yu',
+    prompt: '請找出下面 3 句話裡，哪 1 句把「如」字成語用錯了情境：',
+    sentences: [
+      {
+        id: 'm8-bad',
+        idiomId: 'hui_han_ru_yu',
+        text: '寒流來襲的清晨，小兔子裹著厚毛毯坐在冷風裡發抖，冷得「揮汗如雨」。',
+        isMisused: true,
+        wrongHint: '',
+      },
+      {
+        id: 'm8-ok1',
+        idiomId: 'lei_ru_yu_xia',
+        text: '松鼠先生看到第一批金黃麵包出爐，感動得「淚如雨下」。',
+        isMisused: false,
+        wrongHint: '辛苦許久終於成功而感動落淚，用「淚如雨下」非常貼切喔！再看哪一句冷熱顛倒了！',
+      },
+      {
+        id: 'm8-ok2',
+        idiomId: 'dan_xiao_ru_shu',
+        text: '那隻小貓只要聽到一點門鈴聲就躲進床底，真是「膽小如鼠」。',
+        isMisused: false,
+        wrongHint: '聽到一點動靜就害怕躲起來，用「膽小如鼠」很正確喔！看看哪一句寒流發抖卻在流汗！',
+      },
+    ],
+    explanation: '「揮汗如雨」形容天氣炎熱或辛勤勞動而滿身大汗，在寒流裡發抖絕不能這樣用！',
+  },
 ];
 
 function buildStage2FillQuestion(spec: RawFillSpec, rng: MandarinRngFn): Stage2FillQuestion {
@@ -1197,10 +1425,21 @@ export function generateStage2Round(
   rng: MandarinRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): Stage2Round {
-  return pickDistinctBySignature(
-    () => {
-      const shuffledFill = shuffleMandarinItems(STAGE2_FILL_SPECS, rng);
-      const pickedFills = shuffledFill.slice(0, 2);
+  const [picked] = generateFreshProcedural<Stage2Round>({
+    deckKey: 'mandarin-4a-l07:stage2:round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    generator: () => {
+      const pickedFills = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage2:fill',
+        pool: STAGE2_FILL_SPECS,
+        getId: (f) => f.id,
+        count: 2,
+        rng,
+      });
       const usedTargets = new Set<IdiomId>(pickedFills.map((f) => f.target));
 
       const nonOverlappingMisuse = STAGE2_MISUSE_BANK.filter(
@@ -1208,15 +1447,18 @@ export function generateStage2Round(
       );
       const misusePool =
         nonOverlappingMisuse.length >= 2 ? nonOverlappingMisuse : STAGE2_MISUSE_BANK;
-      const pickedMisuses = shuffleMandarinItems(misusePool, rng)
-        .slice(0, 2)
-        .map((m) => ({
-          ...m,
-          sentences: shuffleOptionsAntiOrigin(m.sentences, rng),
-        }));
+      const pickedMisuses = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage2:misuse',
+        pool: misusePool,
+        getId: (m) => m.id,
+        count: 2,
+        rng,
+      }).map((m) => ({
+        ...m,
+        sentences: shuffleOptionsAntiOrigin(m.sentences, rng),
+      }));
 
       const builtFills = pickedFills.map((spec) => buildStage2FillQuestion(spec, rng));
-      // 交錯排列：選詞 ➔ 抓誤用 ➔ 選詞 ➔ 抓誤用（或洗牌順序）
       const questions: Stage2Question[] = shuffleMandarinItems(
         [builtFills[0], pickedMisuses[0], builtFills[1], pickedMisuses[1]],
         rng
@@ -1224,9 +1466,9 @@ export function generateStage2Round(
       const signature = questions.map((q) => q.id).join('|');
       return { signature, questions };
     },
-    (round) => round.signature,
-    prevSignatures
-  );
+    getSignature: (round) => round.signature,
+  });
+  return picked;
 }
 
 export function evaluateStage2Answer(
@@ -1462,6 +1704,92 @@ const STAGE3_CURVE_TEMPLATES: readonly Stage3CurveTask[] = [
     ],
     summaryText: '跟著事件把情緒畫成折線圖，就能一眼看懂主角怎麼從挫折走進轉機、迎來喜悅！',
   },
+  {
+    id: 's3-curve-helper-journey',
+    title: '追蹤請教好幫手前後的心情變化',
+    storyPrompt: '從面對黑麵包發愁、請教貓小姐與狗先生，到終於品嘗成功滋味，點出 5 個節點的心情高度！',
+    nodes: [
+      {
+        id: 'h1-burnt-pile',
+        shortLabel: '1. 焦黑堆積',
+        eventDesc: '看著桌上堆積如山的焦黑麵包，松鼠先生覺得很洩氣。',
+        expectedLevel: 1,
+        wrongHint: '第 1 站面對焦黑麵包「覺得很洩氣」，心情是在最底層喔！',
+      },
+      {
+        id: 'h2-ask-cat',
+        shortLabel: '2. 靜心揉麵',
+        eventDesc: '收起沮喪，專心觀察貓小姐示範揉麵折疊的步驟。',
+        expectedLevel: 2,
+        wrongHint: '第 2 站他「收起沮喪、專心觀察」學習揉麵，心情已經平穩下來了！',
+      },
+      {
+        id: 'h3-ask-dog',
+        shortLabel: '3. 專注控火',
+        eventDesc: '接著跟著狗先生耐心學習搧火與觀察爐溫變化。',
+        expectedLevel: 2,
+        wrongHint: '第 3 站持續「耐心學習控火」，保持穩定專心的狀態喔！',
+      },
+      {
+        id: 'h4-golden-out',
+        shortLabel: '4. 金黃出爐',
+        eventDesc: '終於烤出鬆軟香噴噴的金黃麵包，高興得眼淚直流！',
+        expectedLevel: 3,
+        wrongHint: '第 4 站終於成功烤出金黃麵包「高興得眼淚直流」，心情躍上高點囉！',
+      },
+      {
+        id: 'h5-share-joy',
+        shortLabel: '5. 海鹽分享',
+        eventDesc: '加鹽改良後舉辦試吃會，聽見森林朋友讚不絕口，滿心歡喜！',
+        expectedLevel: 3,
+        wrongHint: '第 5 站大家讚不絕口讓他「滿心歡喜」，心情同樣停在最高點喔！',
+      },
+    ],
+    summaryText: '從洩氣 ➔ 靜心請教揉麵與控火 ➔ 成功感動與分享喜悅，一步步穩扎穩打就能逆轉挫折！',
+  },
+  {
+    id: 's3-curve-notice-story',
+    title: '追蹤布告欄試吃會籌備心情曲線',
+    storyPrompt: '海鹽麵包研發成功後，松鼠先生籌辦試吃會的 5 個時刻心情如何起伏？一起畫出折線圖！',
+    nodes: [
+      {
+        id: 'c1-plan',
+        shortLabel: '1. 寫好啟事',
+        eventDesc: '平靜仔細地核對試吃啟事的時間、地點與聯絡人。',
+        expectedLevel: 2,
+        wrongHint: '第 1 站「平靜仔細核對」布告欄要素，心情在平穩的中間層喔！',
+      },
+      {
+        id: 'c2-rain-worry',
+        shortLabel: '2. 烏雲密布',
+        eventDesc: '清晨突然飄起小雨，擔心動物朋友不來參加，心裡有點低落。',
+        expectedLevel: 1,
+        wrongHint: '第 2 站看到下雨擔心沒人來「心裡有點低落」，往低處點選喔！',
+      },
+      {
+        id: 'c3-sky-clear',
+        shortLabel: '3. 雨停放晴',
+        eventDesc: '快到十點時雨停了，松鼠先生冷靜把試吃麵包擺上木桌。',
+        expectedLevel: 2,
+        wrongHint: '第 3 站雨停後他「冷靜把麵包擺上桌」，心情恢復平靜囉！',
+      },
+      {
+        id: 'c4-friends-come',
+        shortLabel: '4. 朋友到齊',
+        eventDesc: '看見貓小姐、狗先生與許多森林動物依約前來，開心揮手迎接！',
+        expectedLevel: 3,
+        wrongHint: '第 4 站大家依約出現讓他「開心揮手迎接」，心情衝上最高峰啦！',
+      },
+      {
+        id: 'c5-praise',
+        shortLabel: '5. 齊聲稱讚',
+        eventDesc: '試吃一口鹹甜交織的海鹽麵包，大家齊聲鼓掌，松鼠先生感動不已！',
+        expectedLevel: 3,
+        wrongHint: '第 5 站獲得全場鼓掌「感動不已」，心情持續停在最高點！',
+      },
+    ],
+    summaryText: '遇到突發小狀況先冷靜準備，誠意滿滿的好作品與清楚啟事最終迎來熱烈迴響！',
+  },
 ];
 
 const STAGE3_CONTRAST_BANK: readonly Stage3ContrastTask[] = [
@@ -1512,6 +1840,30 @@ const STAGE3_CONTRAST_BANK: readonly Stage3ContrastTask[] = [
       { id: 'c4', text: '出爐時', isContrastPair: false },
     ],
     explanation: '「輕聲細語」對比「大聲歡呼」，鮮明呈現兩位好幫手截然不同的個性與熱鬧氣氛！',
+  },
+  {
+    id: 's3-contrast-dark-golden',
+    sentence: '從前烤出的麵包總是「黑漆漆」的，請教改良後終於變得「金黃黃」的。',
+    prompt: '請點出這句話裡，用顏色明暗形成強烈「映襯對比」的 2 個詞語：',
+    chips: [
+      { id: 'c1', text: '黑漆漆', isContrastPair: true },
+      { id: 'c2', text: '金黃黃', isContrastPair: true },
+      { id: 'c3', text: '請教改良', isContrastPair: false },
+      { id: 'c4', text: '麵包', isContrastPair: false },
+    ],
+    explanation: '「黑漆漆」與「金黃黃」視覺對比鮮明，立刻突顯松鼠先生技藝大幅進步的喜悅！',
+  },
+  {
+    id: 's3-contrast-sweet-salty',
+    sentence: '原來單吃「甜膩膩」會讓朋友皺眉，加一點「鹹滋滋」的海鹽反而剛剛好！',
+    prompt: '請點出這句話裡，把兩種不同味道並列形成「映襯」的 2 個詞語：',
+    chips: [
+      { id: 'c1', text: '甜膩膩', isContrastPair: true },
+      { id: 'c2', text: '鹹滋滋', isContrastPair: true },
+      { id: 'c3', text: '海鹽', isContrastPair: false },
+      { id: 'c4', text: '朋友皺眉', isContrastPair: false },
+    ],
+    explanation: '透過「甜膩膩」和「鹹滋滋」的味覺對照，清楚點出鹹甜平衡的烘焙祕訣！',
   },
 ];
 
@@ -1624,21 +1976,99 @@ const STAGE3_ELLIPSIS_BANK: readonly Stage3EllipsisTask[] = [
     ],
     explanation: '刪節號除了表示說話停頓、欲言又止，也能用來表示列舉未盡、還有更多項目！',
   },
+  {
+    id: 's3-ellip-tears-joy',
+    speaker: '松鼠先生捧著熱騰騰的麵包哽咽說',
+    dialogue: '「謝謝你們……沒有你們教我揉麵和搧火，我真的……」',
+    prompt: '句中與句尾的刪節號（……）在這裡展現出什麼情感語氣？',
+    options: [
+      {
+        id: 'moved',
+        label: '感動哽咽、千言萬語一時說不出口',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'refuse',
+        label: '生氣拒絕大家再踏進麵包店一步',
+        isCorrect: false,
+        wrongHint: '他開頭才說「謝謝你們」，怎麼會是生氣拒絕呢？體會一下感動哽咽的停頓！',
+      },
+      {
+        id: 'math',
+        label: '正在心裡默算麵粉一共花掉多少錢',
+        isCorrect: false,
+        wrongHint: '這句話在感謝貓小姐和狗先生的幫忙，不是在算帳喔！再讀讀另外兩個選項！',
+      },
+    ],
+    explanation: '刪節號表現出說話時因過度感動而哽咽停頓、話語未盡的真摯情緒！',
+  },
+  {
+    id: 's3-ellip-guests-list',
+    speaker: '森林早報記者報導',
+    dialogue: '「週六試吃會來了兔子、梅花鹿、貓頭鷹、刺蝟……把大麵包樹下擠得熱鬧極了！」',
+    prompt: '這句報導裡的刪節號（……）最主要的作用是什麼？',
+    options: [
+      {
+        id: 'more-guests',
+        label: '表示前來參加的森林動物還有很多，沒有全部一一列出',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'lonely',
+        label: '表示現場冷清清的，沒有半隻動物想來',
+        isCorrect: false,
+        wrongHint: '後面寫著「擠得熱鬧極了」，正好相反喔！觀察前面連續列出的動物名稱！',
+      },
+      {
+        id: 'whisper',
+        label: '表示記者在偷偷說小聲的祕密話',
+        isCorrect: false,
+        wrongHint: '這是熱鬧的公開報導，前面列了四種動物後接刪節號，想想看代表什麼意思！',
+      },
+    ],
+    explanation: '在列舉多位來賓或物品後加上刪節號，能簡潔表達「還有許多未列出的項目」！',
+  },
 ];
 
 export function generateStage3Round(
   rng: MandarinRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): Stage3Round {
-  return pickDistinctBySignature(
-    () => {
-      const curveTask = shuffleMandarinItems(STAGE3_CURVE_TEMPLATES, rng)[0];
-      const rawContrast = shuffleMandarinItems(STAGE3_CONTRAST_BANK, rng)[0];
+  const [picked] = generateFreshProcedural<Stage3Round>({
+    deckKey: 'mandarin-4a-l07:stage3:round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    generator: () => {
+      const [curveTask] = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage3:curve',
+        pool: STAGE3_CURVE_TEMPLATES,
+        getId: (t) => t.id,
+        count: 1,
+        rng,
+      });
+      const [rawContrast] = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage3:contrast',
+        pool: STAGE3_CONTRAST_BANK,
+        getId: (t) => t.id,
+        count: 1,
+        rng,
+      });
       const contrastTask: Stage3ContrastTask = {
         ...rawContrast,
         chips: shuffleOptionsAntiOrigin(rawContrast.chips, rng),
       };
-      const rawEllipsis = shuffleMandarinItems(STAGE3_ELLIPSIS_BANK, rng)[0];
+      const [rawEllipsis] = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage3:ellipsis',
+        pool: STAGE3_ELLIPSIS_BANK,
+        getId: (t) => t.id,
+        count: 1,
+        rng,
+      });
       const ellipsisTask: Stage3EllipsisTask = {
         ...rawEllipsis,
         options: shuffleOptionsAntiOrigin(rawEllipsis.options, rng),
@@ -1646,9 +2076,9 @@ export function generateStage3Round(
       const signature = `${curveTask.id}|${contrastTask.id}|${ellipsisTask.id}`;
       return { signature, curveTask, contrastTask, ellipsisTask };
     },
-    (round) => round.signature,
-    prevSignatures
-  );
+    getSignature: (round) => round.signature,
+  });
+  return picked;
 }
 
 export function evaluateStage3Curve(
@@ -1969,6 +2399,80 @@ const STAGE4_MISSING_BANK: readonly Stage4NoticeMissingQuestion[] = [
     ],
     explanation: '「事由」是啟事的核心，一定要清楚寫出舉辦什麼活動或通知什麼事情！',
   },
+  {
+    kind: 'missing_element',
+    id: 's4-miss-lost-contact',
+    noticeTitle: '尋物啟事',
+    missingFieldKey: 'contact',
+    fields: [
+      { key: 'audience', label: '請求協助對象', value: '請親愛的森林鄰居們幫忙留意' },
+      { key: 'purpose', label: '遺失物品與特徵', value: '遺失一把刻有松果花紋的木頭大湯匙' },
+      { key: 'timePlace', label: '時間與地點', value: '週三傍晚・大麵包樹旁的草坪步道' },
+      { key: 'contact', label: '聯絡人', value: null },
+    ],
+    prompt: '撿到湯匙的動物想把東西還回去，卻不知道該找誰聯絡！請幫布告欄補上缺漏的要素：',
+    options: [
+      {
+        id: 'opt-contact',
+        label: '補上聯絡人：請送至麵包樹烘焙屋櫃檯找松鼠先生',
+        previewText: '請送至麵包樹烘焙屋櫃檯找松鼠先生',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'opt-color',
+        label: '補上天氣紀錄：今天森林裡吹著涼爽的微風',
+        previewText: '今天森林裡吹著涼爽的微風',
+        isCorrect: false,
+        wrongHint: '天氣好不好沒辦法讓撿到東西的朋友知道該拿去給誰喔！找找看哪一張寫明了聯絡方式！',
+      },
+      {
+        id: 'opt-menu',
+        label: '補上今日特餐：海鹽麵包每人限購兩顆',
+        previewText: '海鹽麵包每人限購兩顆',
+        isCorrect: false,
+        wrongHint: '特餐消息和歸還湯匙沒有關係喔！想想看遺失物該送到哪裡、找誰最清楚？',
+      },
+    ],
+    explanation: '尋物啟事一定要留下清楚的「聯絡人或歸還地點」，好心撿到的人才能順利物歸原主！',
+  },
+  {
+    kind: 'missing_element',
+    id: 's4-miss-recruit-time',
+    noticeTitle: '小小學徒徵才啟事',
+    missingFieldKey: 'timePlace',
+    fields: [
+      { key: 'audience', label: '徵求對象', value: '誠徵愛護烤爐、做事細心的森林小幫手一名' },
+      { key: 'purpose', label: '工作內容', value: '協助擦拭烤盤、整理麵粉袋與招呼客人' },
+      { key: 'timePlace', label: '時間與地點', value: null },
+      { key: 'contact', label: '聯絡人', value: '請洽松鼠先生（紅磚烤爐旁報名）' },
+    ],
+    prompt: '小兔子很想報名當烘焙屋學徒，但布告欄漏寫了什麼時候面試、在哪裡集合！請幫它補齊：',
+    options: [
+      {
+        id: 'opt-timeplace',
+        label: '補上時間與地點：本週日上午 9 點・大麵包樹烘焙屋門口',
+        previewText: '本週日上午 9 點・大麵包樹烘焙屋門口',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'opt-hobby',
+        label: '補上店長興趣：松鼠先生最喜歡在下午聽鳥兒唱歌',
+        previewText: '松鼠先生最喜歡在下午聽鳥兒唱歌',
+        isCorrect: false,
+        wrongHint: '大家想知道的是「幾點、在哪裡報名集合」，再挑挑看哪張便利貼寫得最清楚！',
+      },
+      {
+        id: 'opt-flour',
+        label: '補上食材產地：麵粉是由金黃小麥磨成的',
+        previewText: '麵粉是由金黃小麥磨成的',
+        isCorrect: false,
+        wrongHint: '麵粉產地不是報名集合的時間與地點喔！看看另外兩張便利貼！',
+      },
+    ],
+    explanation: '徵才或活動啟事必須清楚標示「時間與地點」，大家才不會白跑一趟！',
+  },
 ];
 
 const STAGE4_QISHI_BANK: readonly Stage4QishiDistinctionQuestion[] = [
@@ -2100,6 +2604,70 @@ const STAGE4_QISHI_BANK: readonly Stage4QishiDistinctionQuestion[] = [
     ],
     explanation: '從經驗中獲得啟發、明白道理，就要使用「啟示」！',
   },
+  {
+    kind: 'qishi_distinction',
+    id: 's4-qishi-notice-3',
+    boardLabel: '社區服務公告欄',
+    sentenceBefore: '烘焙屋即將搬到陽光更充足的新樹洞，門口貼出了「搬遷',
+    sentenceAfter: '」提醒老顧客新地址。',
+    prompt: '這裡是「張貼公告向顧客通知搬家這件事」，應該選哪一個詞？',
+    options: [
+      {
+        id: 'qishi-event',
+        label: '啟事（公開張貼、通知事情）',
+        previewText: '啟事',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'qishi-lesson',
+        label: '啟示（受到啟發、領悟道理）',
+        previewText: '啟示',
+        isCorrect: false,
+        wrongHint: '「啟示」是指領悟到的啟發道理；貼在門口公開通知搬家這件事要用哪個字呢？',
+      },
+      {
+        id: 'qishi-start',
+        label: '起始（剛剛開始、起頭）',
+        previewText: '起始',
+        isCorrect: false,
+        wrongHint: '「起始」代表開頭，並不是公告通知的名稱喔！再比較看看！',
+      },
+    ],
+    explanation: '向大家公開告知搬家、徵才、尋物等事情，一律寫作「啟事」！',
+  },
+  {
+    kind: 'qishi_distinction',
+    id: 's4-qishi-lesson-3',
+    boardLabel: '森林自然觀察日記',
+    sentenceBefore: '觀察貓小姐細心揉麵的模樣，帶給松鼠先生一個重要',
+    sentenceAfter: '：原來凡事按部就班，成果才會扎實。',
+    prompt: '這裡是指從觀察別人當中「領悟到的道理與收穫」，應該填哪一個詞？',
+    options: [
+      {
+        id: 'qishi-lesson',
+        label: '啟示（受到啟發、領悟道理）',
+        previewText: '啟示',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'qishi-event',
+        label: '啟事（公開張貼、通知事情）',
+        previewText: '啟事',
+        isCorrect: false,
+        wrongHint: '這裡沒有要張貼公告通知事情，而是心裡受到啟發悟出道理喔！',
+      },
+      {
+        id: 'qishi-start',
+        label: '起始（剛剛開始、起頭）',
+        previewText: '起始',
+        isCorrect: false,
+        wrongHint: '「起始」是指開始起頭，和內心領悟道理不同喔！再挑挑看！',
+      },
+    ],
+    explanation: '從觀察、閱讀或生活經驗中受到啟發並領悟道理，都要用「啟示」！',
+  },
 ];
 
 /**
@@ -2109,15 +2677,31 @@ export function generateStage4Round(
   rng: MandarinRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): Stage4Round {
-  return pickDistinctBySignature(
-    () => {
-      const pickedMissing = shuffleMandarinItems(STAGE4_MISSING_BANK, rng)
-        .slice(0, 2)
-        .map((q) => ({
-          ...q,
-          options: shuffleOptionsAntiOrigin(q.options, rng),
-        }));
-      const pickedQishiRaw = shuffleMandarinItems(STAGE4_QISHI_BANK, rng)[0];
+  const [picked] = generateFreshProcedural<Stage4Round>({
+    deckKey: 'mandarin-4a-l07:stage4:round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    generator: () => {
+      const pickedMissing = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage4:missing',
+        pool: STAGE4_MISSING_BANK,
+        getId: (q) => q.id,
+        count: 2,
+        rng,
+      }).map((q) => ({
+        ...q,
+        options: shuffleOptionsAntiOrigin(q.options, rng),
+      }));
+      const [pickedQishiRaw] = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage4:qishi',
+        pool: STAGE4_QISHI_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
       const pickedQishi: Stage4QishiDistinctionQuestion = {
         ...pickedQishiRaw,
         options: shuffleOptionsAntiOrigin(pickedQishiRaw.options, rng),
@@ -2126,9 +2710,9 @@ export function generateStage4Round(
       const signature = questions.map((q) => q.id).join('|');
       return { signature, questions };
     },
-    (round) => round.signature,
-    prevSignatures
-  );
+    getSignature: (round) => round.signature,
+  });
+  return picked;
 }
 
 export function evaluateStage4Answer(
@@ -2324,13 +2908,105 @@ export function buildMandarinL07CausalDomino(
         summaryText: '有好作品 ➔ 寫清楚啟事要素 ➔ 大家準時赴約 ➔ 試吃大獲好評，好溝通讓好麵包被看見！',
         rng,
       }),
+    () =>
+      buildShuffledCausalDominoQuestion({
+        id: 'md-l07-cd-mentor',
+        signature: 'md-l07-cd-mentor',
+        templateId: 'md-l07-cd-mentor',
+        chainBadge: '請教學習骨牌',
+        chainTitle: '松鼠先生怎麼突破連續烤焦的難關？',
+        orderedSteps: [
+          {
+            id: 'm1-burnt',
+            tag: '發現問題',
+            text: '連續烤出焦黑麵包堆積如山，松鼠先生意識到自己方法有誤',
+          },
+          {
+            id: 'm2-cat',
+            tag: '請教揉麵',
+            text: '主動向擅長烘焙的貓小姐請教，學習反覆折疊揉麵技巧',
+          },
+          {
+            id: 'm3-dog',
+            tag: '請教控火',
+            text: '接著跟著狗先生練習搧火控溫，讓紅磚烤爐火力均勻穩定',
+          },
+          {
+            id: 'm4-gold',
+            tag: '成功出爐',
+            text: '把兩位好朋友的訣竅合在一起實作，終於烤出金黃香軟的麵包',
+          },
+        ],
+        slotHints: [
+          '第 1 步是先發現自己遇到什麼困難，才會有請教的動機喔！',
+          '第 2 步是先準備好進烤爐前的麵團，要先找誰學揉麵呢？',
+          '第 3 步是把揉好的麵團放進紅磚烤爐後，要找誰學控制火候？',
+          '最後一步才是綜合學到的技巧、成功烤出金黃麵包！',
+        ],
+        summaryText: '發現烤焦問題 ➔ 虛心學揉麵 ➔ 認真學控火 ➔ 烤出金黃麵包，虛心請教讓進步更快！',
+        rng,
+      }),
+    () =>
+      buildShuffledCausalDominoQuestion({
+        id: 'md-l07-cd-feedback',
+        signature: 'md-l07-cd-feedback',
+        templateId: 'md-l07-cd-feedback',
+        chainBadge: '回饋改良骨牌',
+        chainTitle: '誠實回饋怎麼幫麵包變得更美味？',
+        orderedSteps: [
+          {
+            id: 'f1-share',
+            tag: '邀請試吃',
+            text: '第一批金黃麵包出爐後，松鼠先生端出來請貓小姐與狗先生試吃',
+          },
+          {
+            id: 'f2-honest',
+            tag: '真誠回饋',
+            text: '好朋友坦白說出「這塊麵包味道好像有點太甜」，沒有敷衍稱讚',
+          },
+          {
+            id: 'f3-check',
+            tag: '對比找因',
+            text: '松鼠先生疑惑地回想兩塊麵包的差異，驚覺自己那塊沾了鹹眼淚',
+          },
+          {
+            id: 'f4-recipe',
+            tag: '改良配方',
+            text: '在麵團中加入適量鹽巴平衡甜度，研發出人人稱讚的海鹽招牌麵包',
+          },
+        ],
+        slotHints: [
+          '第 1 步要先有「端出麵包請朋友品嘗」的動作喔！',
+          '第 2 步是朋友品嘗完之後，給了什麼真誠的味覺建議？',
+          '第 3 步是聽見建議後，松鼠先生動腦對比，發現了什麼關鍵差異？',
+          '最後一步才是把發現變成穩定配方，做出海鹽招牌麵包！',
+        ],
+        summaryText: '邀請試吃 ➔ 傾聽誠實回饋 ➔ 對比找差異 ➔ 加鹽改良配方，好建議是進步的禮物！',
+        rng,
+      }),
   ];
 
-  return pickDistinctBySignature(
-    () => templates[Math.floor(rng() * templates.length)](),
-    (q) => q.signature,
-    prevSignatures
-  );
+  const indexed = templates.map((build, idx) => ({ id: `l07-cd-${idx}`, build }));
+  const [picked] = generateFreshProcedural<CausalDominoQuestion>({
+    deckKey: 'mandarin-4a-l07:stage5:domino',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 16,
+    maxHistorySize: 8,
+    generator: () => {
+      const [chosen] = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage5:domino:tpl',
+        pool: indexed,
+        getId: (t) => t.id,
+        count: 1,
+        rng,
+      });
+      return chosen.build();
+    },
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }
 
 interface SaltCourtWorld {
@@ -2343,6 +3019,18 @@ interface HelperCourtWorld {
   everBurntBread: boolean;
   catDemonstratedDough: boolean;
   dogControlledFire: boolean;
+}
+
+interface NoticeCourtWorld {
+  hasTimeAndPlace: boolean;
+  isPublicNoticeWord: boolean;
+  heldAtBreadTree: boolean;
+}
+
+interface LessonCourtWorld {
+  failureHelpedImprove: boolean;
+  friendsGaveHonestTip: boolean;
+  breadSoldWell: boolean;
 }
 
 export function buildMandarinL07ContradictionCourt(
@@ -2532,13 +3220,187 @@ export function buildMandarinL07ContradictionCourt(
         rng,
       });
     },
+    () => {
+      const predicates = [
+        { id: 'board_copy', satisfies: (w: NoticeCourtWorld) => w.hasTimeAndPlace },
+        { id: 'memo_blank', satisfies: (w: NoticeCourtWorld) => !w.hasTimeAndPlace },
+        { id: 'word_check', satisfies: (w: NoticeCourtWorld) => w.isPublicNoticeWord },
+        { id: 'tree_venue', satisfies: (w: NoticeCourtWorld) => w.heldAtBreadTree },
+      ];
+      const allWorlds: NoticeCourtWorld[] = [];
+      for (const a of [false, true]) {
+        for (const b of [false, true]) {
+          for (const c of [false, true]) {
+            allWorlds.push({ hasTimeAndPlace: a, isPublicNoticeWord: b, heldAtBreadTree: c });
+          }
+        }
+      }
+      const witnessCheck = verifyUniqueContradictionWitness(
+        predicates,
+        ['board_copy', 'memo_blank'],
+        { hasTimeAndPlace: true, isPublicNoticeWord: true, heldAtBreadTree: true },
+        { hasTimeAndPlace: false, isPublicNoticeWord: true, heldAtBreadTree: true },
+        allWorlds
+      );
+
+      return buildShuffledContradictionQuestion({
+        id: 'md-l07-cc-notice',
+        signature: 'md-l07-cc-notice',
+        templateId: 'md-l07-cc-notice',
+        caseBadge: '布告欄矛盾法庭',
+        caseTitle: '試吃啟事到底有沒有寫時間和地點？',
+        rawClues: [
+          {
+            id: 'board_copy',
+            speaker: '布告欄照片存檔',
+            text: '貼在樹幹上的試吃啟事清清楚楚寫著「週六上午十點・大麵包樹廣場」。',
+            badgeText: '存檔照片',
+          },
+          {
+            id: 'memo_blank',
+            speaker: '森林訪客回報',
+            text: '這張試吃啟事完全漏寫了活動時間與地點，根本看不出何時何地參加。',
+            badgeText: '訪客回報',
+          },
+          {
+            id: 'word_check',
+            speaker: '主編用字備忘',
+            text: '張貼在布告欄公開通知活動的標題，應正確寫作「試吃啟事」。',
+            badgeText: '用字備忘',
+          },
+          {
+            id: 'tree_venue',
+            speaker: '現場佈置紀錄',
+            text: '試吃當天木桌和麵包籃都整齊擺放在大麵包樹下。',
+            badgeText: '場地紀錄',
+          },
+        ],
+        conflictPair: ['board_copy', 'memo_blank'],
+        rawReasons: [
+          {
+            id: 'r-correct',
+            text: '一張存檔顯示時間與地點寫得很清楚，另一張卻說完全漏寫時間地點，兩者互相打架！',
+            isCorrect: true,
+          },
+          {
+            id: 'r-wrong-1',
+            text: '因為「啟事」只能用來找遺失物，不能拿來辦試吃活動。',
+            isCorrect: false,
+          },
+          {
+            id: 'r-wrong-2',
+            text: '因為大麵包樹下不能擺放木桌與麵包籃。',
+            isCorrect: false,
+          },
+        ],
+        resolutionSummary:
+          '一份合格的啟事必須清楚交代事由、時間地點與聯絡人，照片存檔和漏寫回報不可能同時為真！',
+        witnessVerified: witnessCheck.valid,
+        rng,
+      });
+    },
+    () => {
+      const predicates = [
+        { id: 'story_quote', satisfies: (w: LessonCourtWorld) => w.failureHelpedImprove },
+        { id: 'claim_useless', satisfies: (w: LessonCourtWorld) => !w.failureHelpedImprove },
+        { id: 'friend_tip', satisfies: (w: LessonCourtWorld) => w.friendsGaveHonestTip },
+        { id: 'bakery_hit', satisfies: (w: LessonCourtWorld) => w.breadSoldWell },
+      ];
+      const allWorlds: LessonCourtWorld[] = [];
+      for (const a of [false, true]) {
+        for (const b of [false, true]) {
+          for (const c of [false, true]) {
+            allWorlds.push({ failureHelpedImprove: a, friendsGaveHonestTip: b, breadSoldWell: c });
+          }
+        }
+      }
+      const witnessCheck = verifyUniqueContradictionWitness(
+        predicates,
+        ['story_quote', 'claim_useless'],
+        { failureHelpedImprove: true, friendsGaveHonestTip: true, breadSoldWell: true },
+        { failureHelpedImprove: false, friendsGaveHonestTip: true, breadSoldWell: true },
+        allWorlds
+      );
+
+      return buildShuffledContradictionQuestion({
+        id: 'md-l07-cc-theme',
+        signature: 'md-l07-cc-theme',
+        templateId: 'md-l07-cc-theme',
+        caseBadge: '讀後感矛盾法庭',
+        caseTitle: '失敗經驗對松鼠先生到底有沒有幫助？',
+        rawClues: [
+          {
+            id: 'story_quote',
+            speaker: '課文心得摘錄',
+            text: '松鼠先生體悟到「失敗是一種必要的調味」，挫折幫他發現加鹽改良的關鍵。',
+            badgeText: '課文摘錄',
+          },
+          {
+            id: 'claim_useless',
+            speaker: '森林讀書筆記',
+            text: '松鼠先生認為先前的失敗經驗毫無幫助，早知道就該立刻放棄不再試烤。',
+            badgeText: '讀書筆記',
+          },
+          {
+            id: 'friend_tip',
+            speaker: '試吃紀錄卡',
+            text: '動物朋友誠實提醒麵包太甜，幫助松鼠先生察覺鹹味差異。',
+            badgeText: '試吃紀錄',
+          },
+          {
+            id: 'bakery_hit',
+            speaker: '烘焙屋帳本',
+            text: '海鹽麵包改良推出後深受歡迎，森林動物紛紛排隊品嘗。',
+            badgeText: '店務紀錄',
+          },
+        ],
+        conflictPair: ['story_quote', 'claim_useless'],
+        rawReasons: [
+          {
+            id: 'r-correct',
+            text: '一張指出失敗是必要的調味並帶來改良關鍵，另一張卻說失敗毫無幫助應該放棄，完全矛盾！',
+            isCorrect: true,
+          },
+          {
+            id: 'r-wrong-1',
+            text: '因為朋友誠實提醒太甜是不友善的表現，所以和帳本衝突。',
+            isCorrect: false,
+          },
+          {
+            id: 'r-wrong-2',
+            text: '因為海鹽麵包大受歡迎就代表松鼠先生從來沒流過淚。',
+            isCorrect: false,
+          },
+        ],
+        resolutionSummary:
+          '《松鼠先生的麵包》想傳遞的是接納挫折並轉化為成長養分，而非遇到失敗就放棄！',
+        witnessVerified: witnessCheck.valid,
+        rng,
+      });
+    },
   ];
 
-  return pickDistinctBySignature(
-    () => templates[Math.floor(rng() * templates.length)](),
-    (q) => q.signature,
-    prevSignatures
-  );
+  const indexed = templates.map((build, idx) => ({ id: `l07-cc-${idx}`, build }));
+  const [picked] = generateFreshProcedural<ContradictionCourtQuestion>({
+    deckKey: 'mandarin-4a-l07:stage5:court',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 16,
+    maxHistorySize: 8,
+    generator: () => {
+      const [chosen] = drawFreshItems({
+        deckKey: 'mandarin-4a-l07:stage5:court:tpl',
+        pool: indexed,
+        getId: (t) => t.id,
+        count: 1,
+        rng,
+      });
+      return chosen.build();
+    },
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }
 
 const STAGE5_MYTH_BANK: readonly MandarinMythTask[] = [
@@ -2597,6 +3459,62 @@ const STAGE5_MYTH_BANK: readonly MandarinMythTask[] = [
       },
     ],
     explanation: '張貼公告要寫「啟事」而非「啟示」，且要素齊全才能讓別人順利幫忙！',
+  },
+  {
+    id: 's5-myth-cat-dog',
+    title: '森林報稿件抓錯偵探',
+    reporterClaim:
+      '菜鳥記者寫道：「松鼠先生完全不問任何人意見，自己一個人閉門造車就烤出金黃麵包。」',
+    expectedVerdict: 'wrong',
+    reasons: [
+      {
+        id: 'cd-ok',
+        text: '寫錯了！松鼠先生在烤焦後虛心向貓小姐學揉麵、跟狗先生學搧火控溫，靠請教合作才突破難關！',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'cd-w1',
+        text: '寫錯了！因為貓小姐和狗先生根本不住在同一片森林裡。',
+        isCorrect: false,
+        wrongHint: '貓小姐和狗先生都在森林裡熱心幫忙松鼠先生喔！回想他們分別教了什麼技巧！',
+      },
+      {
+        id: 'cd-w2',
+        text: '寫對了！問朋友意見會顯得沒自信，自己亂烤最快成功。',
+        isCorrect: false,
+        wrongHint: '自己亂烤時麵包烤焦堆積如山喔！想想虛心請教帶來什麼改變！',
+      },
+    ],
+    explanation: '松鼠先生願意向擅長揉麵與控火的朋友虛心請教，才成功走出烤焦挫折！',
+  },
+  {
+    id: 's5-myth-ellipsis',
+    title: '標點符號抓錯偵探',
+    reporterClaim:
+      '菜鳥記者寫道：「狗先生說『嗯……有點太甜了……』裡的刪節號，是用來表示他非常生氣在罵人。」',
+    expectedVerdict: 'wrong',
+    reasons: [
+      {
+        id: 'el-ok',
+        text: '寫錯了！這裡的刪節號表示語氣猶豫停頓、欲言又止，展現狗先生顧慮朋友心情的體貼！',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'el-w1',
+        text: '寫錯了！因為中文句子裡絕對不可以使用刪節號。',
+        isCorrect: false,
+        wrongHint: '刪節號（……）是常用的中文標點符號喔！想想它在對話中傳達什麼語氣！',
+      },
+      {
+        id: 'el-w2',
+        text: '寫對了！只要文章出現刪節號就代表說話的人在大發脾氣。',
+        isCorrect: false,
+        wrongHint: '大發脾氣多半會用驚嘆號大喊，刪節號反而是語氣放慢、停頓猶豫喔！',
+      },
+    ],
+    explanation: '對話裡的刪節號能細膩呈現說話停頓、猶豫或感動哽咽的情緒！',
   },
 ];
 
@@ -2685,6 +3603,90 @@ const STAGE5_DEDUCTION_BANK: readonly MandarinDeductionTask[] = [
     correctCardId: 'sea_salt',
     explanation: '同時符合金黃不烤焦、不嫌太甜、且在配方刻意加鹽大獲好評的，正是「改良海鹽招牌麵包」！',
   },
+  {
+    id: 's5-ded-cat',
+    title: '揉麵達人線索推理',
+    story: '森林裡有 4 位和麵包樹烘焙屋有關的夥伴，請依 3 條線索淘汰不符合的卡片，找出真正答案！',
+    clues: [
+      '線索 1：他不是在紅磚烤爐前幫忙搧火的那一位',
+      '線索 2：他不是第一次來試吃的普通顧客',
+      '線索 3：他熱心示範反覆按壓折疊麵團的訣竅',
+    ],
+    cards: [
+      {
+        id: 'cat',
+        name: '貓小姐',
+        roleTag: '揉麵專家',
+        clueA: '耐心教松鼠先生把麵團揉得香軟有彈性',
+        clueB: '不是負責烤爐搧火的幫手',
+      },
+      {
+        id: 'dog',
+        name: '狗先生',
+        roleTag: '控火幫手',
+        clueA: '在紅磚烤爐旁示範搧火控溫',
+        clueB: '協助確認第一批麵包味道',
+      },
+      {
+        id: 'squirrel',
+        name: '松鼠先生',
+        roleTag: '烘焙屋老闆',
+        clueA: '是虛心向朋友學習揉麵的主角',
+        clueB: '並非示範揉麵技巧的指導者',
+      },
+      {
+        id: 'deer',
+        name: '梅花鹿顧客',
+        roleTag: '試吃來賓',
+        clueA: '看到試吃啟事而來的新客人',
+        clueB: '沒有參與烘焙技巧示範',
+      },
+    ],
+    correctCardId: 'cat',
+    explanation: '不負責搧火、不是普通顧客、且示範揉麵折疊技巧的，正是溫柔熱心的貓小姐！',
+  },
+  {
+    id: 's5-ded-notice-card',
+    title: '合格布告欄啟事線索推理',
+    story: '桌上有 4 張待審核的森林布告欄稿件，請用 3 條線索排除不合格的草稿，挑出唯一能張貼的成品！',
+    clues: [
+      '線索 1：標題正確使用公開通知事情的「啟事」，沒有寫成「啟示」',
+      '線索 2：清楚寫明了活動的時間與地點',
+      '線索 3：有留下明確的聯絡人方便大家詢問',
+    ],
+    cards: [
+      {
+        id: 'notice_perfect',
+        name: '完整版試吃啟事',
+        roleTag: '四要素齊全',
+        clueA: '標題寫作「免費試吃啟事」',
+        clueB: '時間、地點、事由與聯絡人松鼠先生皆完整',
+      },
+      {
+        id: 'notice_wrong_word',
+        name: '錯字版試吃「啟示」',
+        roleTag: '標題誤用',
+        clueA: '將公告誤寫成道理領悟的「啟示」',
+        clueB: '時間地點與聯絡人都有寫',
+      },
+      {
+        id: 'notice_no_time',
+        name: '漏時間版徵才啟事',
+        roleTag: '缺時間地點',
+        clueA: '標題正確寫作「徵才啟事」',
+        clueB: '忘記寫面試時間與地點',
+      },
+      {
+        id: 'notice_no_contact',
+        name: '漏聯絡人版尋物啟事',
+        roleTag: '缺聯絡人',
+        clueA: '標題正確寫作「尋物啟事」且有時間地點',
+        clueB: '沒有留下聯絡人姓名或歸還處',
+      },
+    ],
+    correctCardId: 'notice_perfect',
+    explanation: '同時寫對「啟事」且事由、時間地點、聯絡人缺一不可的，正是「完整版試吃啟事」！',
+  },
 ];
 
 const STAGE5_INFERENCE_BANK: readonly MandarinCoreInferenceTask[] = [
@@ -2772,6 +3774,90 @@ const STAGE5_INFERENCE_BANK: readonly MandarinCoreInferenceTask[] = [
     ],
     explanation: '傾聽朋友真誠的回饋，才讓松鼠先生對比出「眼淚的鹹味」，找到讓每一顆麵包都好吃的方法！',
   },
+  {
+    id: 's5-inf-honest-friend',
+    title: '人際溝通與善意回饋思辨',
+    quoteBanner: '「嗯……這麵包的味道好像……有點太甜了……」',
+    scenario:
+      '好朋友做了一張海報請你給意見，你發現標題少寫了活動時間。效法狗先生的做法，怎麼回應最貼心又有幫助？',
+    options: [
+      {
+        id: 'fb-ok',
+        label: '先肯定海報插畫很用心，再溫和提醒「如果補上活動時間，大家就更清楚什麼時候參加喔！」',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'fb-w1',
+        label: '怕他難過，所以明知漏掉時間也只說「完美極了，一個字都不用改」。',
+        isCorrect: false,
+        wrongHint: '如果都不提醒，到時候大家不知道幾點集合就可惜了！想想怎麼把真話說得既誠懇又溫柔！',
+      },
+      {
+        id: 'fb-w2',
+        label: '當著全班的面大笑說他做事粗心大意、整張海報都沒用。',
+        isCorrect: false,
+        wrongHint: '嘲笑會傷了朋友的心！回想狗先生說話時的小心翼翼與善意！',
+      },
+    ],
+    explanation: '像狗先生一樣「誠實又顧慮對方感受」地提出具體建議，才是最珍貴的好友回饋！',
+  },
+  {
+    id: 's5-inf-team-learning',
+    title: '學習策略・虛心請教推論',
+    quoteBanner: '「向貓小姐學揉麵 ➔ 向狗先生學搧火 ➔ 融會貫通烤出金黃麵包」',
+    scenario:
+      '松鼠先生同時向貓小姐和狗先生學習不同的本領，這件事在我們平常課業與生活學習上給了什麼啟發？',
+    options: [
+      {
+        id: 'tm-ok',
+        label: '每個人都有不同專長，拆解問題並向對的人虛心學習，能幫自己更快突破瓶頸！',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'tm-w1',
+        label: '只要全部事情都交給朋友代做，自己站在旁邊看就不用練習了。',
+        isCorrect: false,
+        wrongHint: '松鼠先生不是請朋友代烤，而是自己親手跟著練習揉麵和控火喔！',
+      },
+      {
+        id: 'tm-w2',
+        label: '遇到不會的題目千萬不能問別人，問了就代表自己很笨。',
+        isCorrect: false,
+        wrongHint: '主動請教不懂的地方反而是聰明又勇敢的表現喔！再讀讀第一個選項！',
+      },
+    ],
+    explanation: '拆解難題、虛心向各有所長的夥伴學習並親自練習，是克服困難的高效策略！',
+  },
+  {
+    id: 's5-inf-contrast-effect',
+    title: '寫作手法深度鑑賞',
+    quoteBanner: '「原本信心滿滿 ➔ 烤焦垂頭喪氣 ➔ 加鹽大獲讚賞」',
+    scenario:
+      '作者在課文中安排了「信心滿滿」與「垂頭喪氣」等多次情緒起伏與映襯對比，對讀故事有什麼效果？',
+    options: [
+      {
+        id: 'ef-ok',
+        label: '讓讀者更能感同身受主角經歷挫折的辛苦，也讓最後成功時的感動與道理更深刻！',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'ef-w1',
+        label: '只是為了湊字數把課文寫長，跟故事想表達的道理完全無關。',
+        isCorrect: false,
+        wrongHint: '如果把挫折全都刪掉，我們還能體會「失敗是必要的調味」嗎？想想高低對比的力量！',
+      },
+      {
+        id: 'ef-w2',
+        label: '是為了證明松鼠先生的心情很不穩定、不適合開麵包店。',
+        isCorrect: false,
+        wrongHint: '松鼠先生的心情起伏很真實自然，而且他沒有被低落打敗喔！再挑挑看！',
+      },
+    ],
+    explanation: '透過情緒起伏與映襯對比，讓讀者在高低轉折中深刻感受到主角努力不懈的成長力量！',
+  },
 ];
 
 /**
@@ -2794,7 +3880,13 @@ export function generateMandarinL07Stage5Round(
   const classicTask: MandarinStage5ClassicTask =
     classicSlot === 'detective'
       ? (() => {
-          const picked = shuffleMandarinItems(STAGE5_MYTH_BANK, rng)[0];
+          const [picked] = drawFreshItems({
+            deckKey: 'mandarin-4a-l07:stage5:myth',
+            pool: STAGE5_MYTH_BANK,
+            getId: (t) => t.id,
+            count: 1,
+            rng,
+          });
           const shuffledReasons = shuffleOptionsAntiOrigin(picked.reasons, rng) as [
             MandarinMythReason,
             MandarinMythReason,
@@ -2806,7 +3898,13 @@ export function generateMandarinL07Stage5Round(
           };
         })()
       : (() => {
-          const picked = shuffleMandarinItems(STAGE5_DEDUCTION_BANK, rng)[0];
+          const [picked] = drawFreshItems({
+            deckKey: 'mandarin-4a-l07:stage5:deduction',
+            pool: STAGE5_DEDUCTION_BANK,
+            getId: (t) => t.id,
+            count: 1,
+            rng,
+          });
           const shuffledCards = shuffleOptionsAntiOrigin(picked.cards, rng) as [
             MandarinDeductionCard,
             MandarinDeductionCard,
@@ -2819,7 +3917,13 @@ export function generateMandarinL07Stage5Round(
           };
         })();
 
-  const pickedInf = shuffleMandarinItems(STAGE5_INFERENCE_BANK, rng)[0];
+  const [pickedInf] = drawFreshItems({
+    deckKey: 'mandarin-4a-l07:stage5:inference',
+    pool: STAGE5_INFERENCE_BANK,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
   const inferenceTask: MandarinCoreInferenceTask = {
     ...pickedInf,
     options: shuffleOptionsAntiOrigin(pickedInf.options, rng) as [

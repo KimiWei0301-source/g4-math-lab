@@ -15,6 +15,7 @@ import {
   generateUnit08Stage5DynamicRound,
   type Unit08RngFn,
 } from '../../src/units/math-4a-unit08/utils/unit08QuestionGenerator';
+import { resetRecentDecks } from '../../src/utils/antiRepeatDeck';
 import { playNewThinkingStep } from './thinkingTestHelper';
 
 function createSeededRng(seed: number): Unit08RngFn {
@@ -23,6 +24,13 @@ function createSeededRng(seed: number): Unit08RngFn {
     state = (1664525 * state + 1013904223) >>> 0;
     return state / 0x100000000;
   };
+}
+
+function peekSeededRound<T>(build: () => T): T {
+  resetRecentDecks();
+  const result = build();
+  resetRecentDecks();
+  return result;
 }
 
 function typeOnPad(padPrefix: string, num: number) {
@@ -35,7 +43,7 @@ function typeOnPad(padPrefix: string, num: number) {
 describe('第 8 單元《整數四則計算》五大關卡整合測試（受控隨機、答錯因果回饋、絕不代算與重玩新題）', () => {
   it('關卡 1【球袋管理員】：驗證點錯順序演出球數矛盾、分步自填、破關與重玩新題', () => {
     const seed = 80101;
-    const round1 = generateUnit08Stage1Round(createSeededRng(seed));
+    const round1 = peekSeededRound(() => generateUnit08Stage1Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -74,7 +82,7 @@ describe('第 8 單元《整數四則計算》五大關卡整合測試（受控�
 
   it('關卡 2【球場販賣部收銀機】：驗證誤先算加減印出天價帳單抗議與過關重玩', () => {
     const seed = 80202;
-    const round1 = generateUnit08Stage2Round(createSeededRng(seed));
+    const round1 = peekSeededRound(() => generateUnit08Stage2Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -111,7 +119,7 @@ describe('第 8 單元《整數四則計算》五大關卡整合測試（受控�
 
   it('關卡 3【套餐括號包裝機】：驗證漏加括號觸發空盤子警報、不需加括號防盲目亂加與過關', () => {
     const seed = 80303;
-    const round1 = generateUnit08Stage3Round(createSeededRng(seed));
+    const round1 = peekSeededRound(() => generateUnit08Stage3Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -144,7 +152,7 @@ describe('第 8 單元《整數四則計算》五大關卡整合測試（受控�
 
   it('關卡 4【逐次減項計分板】：驗證 4 題三行標準拆解與過關解鎖獎牌', () => {
     const seed = 80404;
-    const round1 = generateUnit08Stage4Round(createSeededRng(seed));
+    const round1 = peekSeededRound(() => generateUnit08Stage4Round(createSeededRng(seed)));
 
     render(
       <ProgressProvider>
@@ -172,7 +180,7 @@ describe('第 8 單元《整數四則計算》五大關卡整合測試（受控�
 
   it('關卡 5【總教練邏輯挑戰室】：驗證動態 5 選 3 輪替（新思維交替、既有抓錯/倒推、預算策略絕不代算）與重玩', () => {
     const seed = 80505;
-    const expected = generateUnit08Stage5DynamicRound(createSeededRng(seed));
+    const expected = peekSeededRound(() => generateUnit08Stage5DynamicRound(createSeededRng(seed)));
 
     render(
       <ProgressProvider>

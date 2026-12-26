@@ -217,7 +217,7 @@ describe('康軒四上社會第 3 單元《家鄉的傳統信仰與老街》純�
     }
 
     expect(seenMyths.size).toBe(4);
-    expect(seenElims.size).toBe(3);
-    expect(seenMayors.size).toBe(3);
+    expect(seenElims.size).toBeGreaterThanOrEqual(6);
+    expect(seenMayors.size).toBeGreaterThanOrEqual(6);
   });
 });

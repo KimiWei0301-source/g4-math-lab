@@ -9,6 +9,7 @@ import {
   type ClassicLogicSlot,
   type ContradictionCourtQuestion,
 } from '../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems, generateFreshProcedural, getDeckSnapshot } from '../../utils/antiRepeatDeck';
 
 /**
  * 翰林四上國語第 9 課《王子折箭》（劇本）純邏輯引擎
@@ -553,16 +554,58 @@ export function generateL09Stage1Round(
   rng: MandarinL09RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L09Stage1Round {
-  return pickDistinctL09(
-    () => {
-      const rads = shuffleL09Items(L09_STAGE1_RADICAL_BANK, rng);
-      const confs = shuffleL09Items(L09_STAGE1_CONFUSABLE_BANK, rng);
-      const polys = shuffleL09Items(L09_STAGE1_POLYPHONE_BANK, rng);
+  return generateFreshProcedural<L09Stage1Round>({
+    deckKey: 'mandarin-l09-s1-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const prevRoundIds = new Set(
+        (getDeckSnapshot('mandarin-l09-s1-round')?.lastRoundIds ?? []).flatMap((sig) =>
+          sig.split('|')
+        )
+      );
+      const freshRad = L09_STAGE1_RADICAL_BANK.filter((q) => !prevRoundIds.has(q.id));
+      const freshConf = L09_STAGE1_CONFUSABLE_BANK.filter((q) => !prevRoundIds.has(q.id));
+      const freshPoly = L09_STAGE1_POLYPHONE_BANK.filter((q) => !prevRoundIds.has(q.id));
 
-      const extraPool = [...rads.slice(1), ...confs.slice(1), ...polys.slice(1)];
-      const extra = shuffleL09Items(extraPool, rng)[0] ?? rads[1];
+      const [pRad] = drawFreshItems({
+        deckKey: 'mandarin-l09-s1-rad',
+        pool: freshRad.length > 0 ? freshRad : L09_STAGE1_RADICAL_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const [pConf] = drawFreshItems({
+        deckKey: 'mandarin-l09-s1-conf',
+        pool: freshConf.length > 0 ? freshConf : L09_STAGE1_CONFUSABLE_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const [pPoly] = drawFreshItems({
+        deckKey: 'mandarin-l09-s1-poly',
+        pool: freshPoly.length > 0 ? freshPoly : L09_STAGE1_POLYPHONE_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
 
-      const chosen = shuffleL09Items([rads[0], confs[0], polys[0], extra], rng).map((q) => ({
+      const pickedIds = new Set([pRad.id, pConf.id, pPoly.id]);
+      const extraPoolAll = L09_STAGE1_QUESTION_BANK.filter((q) => !pickedIds.has(q.id));
+      const extraPoolFresh = extraPoolAll.filter((q) => !prevRoundIds.has(q.id));
+      const [extra] = drawFreshItems({
+        deckKey: 'mandarin-l09-s1-extra',
+        pool: extraPoolFresh.length > 0 ? extraPoolFresh : extraPoolAll,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+
+      const chosen = shuffleL09Items([pRad, pConf, pPoly, extra], rng).map((q) => ({
         ...q,
         options: shuffleL09OptionsAntiOrigin(q.options, rng),
       }));
@@ -571,9 +614,7 @@ export function generateL09Stage1Round(
         questions: chosen,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL09Stage1Answer(
@@ -833,6 +874,178 @@ const L09_STAGE2_TONE_BANK: readonly L09Stage2Question[] = [
       },
     ],
     explanation: '「肯定」是語氣溫度計裡把握度最高的一格，精準傳達可強自信滿滿的模樣！',
+  },
+  {
+    id: 'l09-s2-tone-kongpa-2',
+    kind: 'tone_meter',
+    badgeLabel: '語氣溫度計・擔心推測',
+    targetTag: 'kongpa',
+    sceneText: '大臣望著門外爭吵的四位王子，憂心地搖頭：「若敵國趁機來犯，王國【？】難以抵擋啊！」',
+    prompt: '大臣帶著「深深的擔憂與不安」做推測，空格裡最適合填入哪一個語氣詞？',
+    options: [
+      {
+        id: 'kongpa',
+        label: '恐怕',
+        sublabel: '帶著擔憂與不安的推測',
+        toneLevel: 1,
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'kending',
+        label: '肯定',
+        sublabel: '語氣堅定、百分之百有把握',
+        toneLevel: 4,
+        isCorrect: false,
+        wrongHint: '「肯定」聽起來像在斬釘截鐵下判斷，少了大臣搖頭憂心的擔憂語氣喔！',
+      },
+      {
+        id: 'dagai',
+        label: '大概',
+        sublabel: '隨口約略估計、不太確定',
+        toneLevel: 2,
+        isCorrect: false,
+        wrongHint: '「大概」太輕描淡寫了，表現不出大臣擔心國家危難的焦急心情喔！',
+      },
+      {
+        id: 'yinggai',
+        label: '應該',
+        sublabel: '依情理平靜推論',
+        toneLevel: 3,
+        isCorrect: false,
+        wrongHint: '「應該」偏向理性推估，沒有特別強調「害怕不好結果發生」的擔憂感喔！',
+      },
+    ],
+    explanation: '表達擔心不好的事情發生時，用「恐怕」最能呈現大臣憂國憂民的語氣！',
+  },
+  {
+    id: 'l09-s2-tone-dagai-2',
+    kind: 'tone_meter',
+    badgeLabel: '語氣溫度計・約略猜測',
+    targetTag: 'dagai',
+    sceneText: '三王子可仁看著桌上那捆綁好的箭袋，隨口猜著：「裡面【？】裝了十來枝箭吧，我沒仔細數。」',
+    prompt: '可仁沒仔細數、只是「約略估計猜猜看」，填入哪一個語氣詞最貼切？',
+    options: [
+      {
+        id: 'dagai',
+        label: '大概',
+        sublabel: '約略估計、不太確定的猜測',
+        toneLevel: 2,
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'kending',
+        label: '肯定',
+        sublabel: '百分之百毫無疑問',
+        toneLevel: 4,
+        isCorrect: false,
+        wrongHint: '都說「沒仔細數」了，怎麼能用把握度最高的「肯定」呢？找一個表示約略估計的詞！',
+      },
+      {
+        id: 'kongpa',
+        label: '恐怕',
+        sublabel: '帶著擔憂怕出事的推測',
+        toneLevel: 1,
+        isCorrect: false,
+        wrongHint: '只是數一數箭袋裡有幾枝箭，沒有什麼令人擔憂的壞事，不用選「恐怕」喔！',
+      },
+      {
+        id: 'yinggai',
+        label: '應該',
+        sublabel: '依明確線索較有把握的推論',
+        toneLevel: 3,
+        isCorrect: false,
+        wrongHint: '可仁完全是隨口猜數量，把握度比「應該」更低、更偏向約略估計喔！',
+      },
+    ],
+    explanation: '約略估計數量又不太確定時，「大概」最符合隨口猜測的自然語氣！',
+  },
+  {
+    id: 'l09-s2-tone-yinggai-2',
+    kind: 'tone_meter',
+    badgeLabel: '語氣溫度計・合理推論',
+    targetTag: 'yinggai',
+    sceneText: '四王子可智冷靜分析：「既然連力氣最大的大哥都折不斷這捆箭，我們輪流試【？】也很難折斷。」',
+    prompt: '可智依據大哥試折的線索做「有根據、較有把握的推論」，填入哪一個語氣詞最合理？',
+    options: [
+      {
+        id: 'yinggai',
+        label: '應該',
+        sublabel: '依線索情理較有把握地推論',
+        toneLevel: 3,
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'kongpa',
+        label: '恐怕',
+        sublabel: '充滿憂慮與不安的猜測',
+        toneLevel: 1,
+        isCorrect: false,
+        wrongHint: '可智是在冷靜分析力氣與箭捆的線索，不是表現恐懼擔憂喔！',
+      },
+      {
+        id: 'dagai',
+        label: '大概',
+        sublabel: '毫無根據的隨口猜想',
+        toneLevel: 2,
+        isCorrect: false,
+        wrongHint: '可智已經看到力氣最大的大哥都折不斷了，這是有明確依據的推論，把握度比「大概」更高喔！',
+      },
+      {
+        id: 'kending',
+        label: '肯定',
+        sublabel: '語氣完全不留餘地',
+        toneLevel: 4,
+        isCorrect: false,
+        wrongHint: '其他弟弟還沒真正動手試過，可智冷靜推論並留了一點餘地，語氣比「肯定」略柔和喔！',
+      },
+    ],
+    explanation: '根據明確線索做合理推論時，「應該」最能表現冷靜思考且有相當把握的語氣！',
+  },
+  {
+    id: 'l09-s2-tone-kending-2',
+    kind: 'tone_meter',
+    badgeLabel: '語氣溫度計・十足把握',
+    targetTag: 'kending',
+    sceneText: '四位王子握手言和後齊聲發誓：「只要我們兄弟同心協力，王國【？】會比從前更加強盛！」',
+    prompt: '四位王子信心十足、語氣最堅定地立下誓言，空格裡應填入哪一個語氣詞？',
+    options: [
+      {
+        id: 'kending',
+        label: '肯定',
+        sublabel: '語氣堅定、百分之百有把握',
+        toneLevel: 4,
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'kongpa',
+        label: '恐怕',
+        sublabel: '擔心不好的事發生',
+        toneLevel: 1,
+        isCorrect: false,
+        wrongHint: '王國變得更強盛是天大的好消息，絕不能用表示擔憂壞事的「恐怕」喔！',
+      },
+      {
+        id: 'dagai',
+        label: '大概',
+        sublabel: '不太確定的模糊猜測',
+        toneLevel: 2,
+        isCorrect: false,
+        wrongHint: '立下團結誓言時用「大概」顯得太沒信心啦！換上把握度最強的語氣詞！',
+      },
+      {
+        id: 'yinggai',
+        label: '應該',
+        sublabel: '溫和推論、稍留餘地',
+        toneLevel: 3,
+        isCorrect: false,
+        wrongHint: '「應該」語氣還是偏溫和；四兄弟齊聲立誓需要信心最飽滿、把握度最高的那個詞！',
+      },
+    ],
+    explanation: '立下堅定承諾與滿滿信心時，用把握度最高的「肯定」最能展現決心！',
   },
 ];
 
@@ -1161,6 +1374,93 @@ const L09_STAGE2_MISUSE_BANK: readonly L09Stage2Question[] = [
     ],
     explanation: '公正的法官應該是「明辨是非」，「不分善惡」反而是指是非好壞分不清，意思整個用反了！',
   },
+  {
+    id: 'l09-s2-mis-bici',
+    kind: 'spot_misuse',
+    badgeLabel: '成語靶場・抓出誤用句',
+    targetTag: '不分彼此',
+    sceneText: '下面 3 句話都運用了本課的成語，其中有 1 句把語詞放進完全矛盾的情境裡了！',
+    prompt: '請當成語裁判，抓出「把語詞用錯情境」的那 1 句話：',
+    options: [
+      {
+        id: 'mis-bici-wrong',
+        label: '兩位吵翻天的同學在桌子中間畫了一條界線，互不借東西也不說話，真是「不分彼此」。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'mis-bici-ok1',
+        label: '這兩支躲避球隊實力相當，打到延長賽最後一分鐘仍然「不分高下」。',
+        isCorrect: false,
+        wrongHint: '延長賽仍然難分勝負，用「不分高下」非常精準喔！再檢查看看另外兩句！',
+      },
+      {
+        id: 'mis-bici-ok2',
+        label: '大家在園遊會發揮「各有所長」，有人畫海報、有人叫賣，攤位生意好極了。',
+        isCorrect: false,
+        wrongHint: '每人拿出自己最擅長的本領分工合作，「各有所長」用得非常棒喔！',
+      },
+    ],
+    explanation: '「不分彼此」形容親密融洽不計較你我，在桌上畫界線互不借東西正好是計較彼此，完全用反了！',
+  },
+  {
+    id: 'l09-s2-mis-yikou',
+    kind: 'spot_misuse',
+    badgeLabel: '成語靶場・抓出誤用句',
+    targetTag: '異口同聲',
+    sceneText: '下面 3 句話都出現了本課重點成語，其中有 1 句前後意思完全打架囉！',
+    prompt: '仔細核對每個成語的意思，點出用錯的那 1 句話：',
+    options: [
+      {
+        id: 'mis-yikou-wrong',
+        label: '討論班服顏色時，有人想選紅、有人堅持藍、有人要黃，大家意見分歧得「異口同聲」。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'mis-yikou-ok1',
+        label: '醫護人員在病房裡「不分晝夜」照顧病患，大家都很感謝他們的付出。',
+        isCorrect: false,
+        wrongHint: '白天晚上輪班不停歇照顧病人，「不分晝夜」用得很恰當喔！再比對另外兩句！',
+      },
+      {
+        id: 'mis-yikou-ok2',
+        label: '四位王子原本為了爭王位「勾心鬥角」，幸好國王用十枝箭點醒了大家。',
+        isCorrect: false,
+        wrongHint: '形容彼此暗中較勁爭奪王位，「勾心鬥角」非常符合課文原意喔！',
+      },
+    ],
+    explanation: '「異口同聲」指大家不約而同說出一樣的話，大家意見完全分歧絕不能用「異口同聲」！',
+  },
+  {
+    id: 'l09-s2-mis-zhouye',
+    kind: 'spot_misuse',
+    badgeLabel: '成語靶場・抓出誤用句',
+    targetTag: '不分晝夜',
+    sceneText: '下面 3 句話都藏著一個四字語詞，但有 1 句把語詞放進完全不搭的場景了！',
+    prompt: '請化身語文主編，點出把語詞用錯情境的那 1 句：',
+    options: [
+      {
+        id: 'mis-zhouye-wrong',
+        label: '小傑每天只寫五分鐘功課就跑去打電動、晚上九點準時呼呼大睡，真是「不分晝夜」地用功。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'mis-zhouye-ok1',
+        label: '如果班上同學只顧自己不願合作，比賽時就會像「一盤散沙」一樣缺乏默契。',
+        isCorrect: false,
+        wrongHint: '形容缺乏團結默契像散開的沙子，「一盤散沙」用得很正確喔！再看看另外兩句！',
+      },
+      {
+        id: 'mis-zhouye-ok2',
+        label: '小晴和小芸從幼稚園就常一起分享點心和玩具，感情好得「不分彼此」。',
+        isCorrect: false,
+        wrongHint: '形容好朋友親密無間分享東西，「不分彼此」非常自然喔！',
+      },
+    ],
+    explanation: '「不分晝夜」指白天黑夜不停歇地努力投入，只寫五分鐘功課就去玩可不能這樣形容喔！',
+  },
 ];
 
 /**
@@ -1170,13 +1470,38 @@ export function generateL09Stage2Round(
   rng: MandarinL09RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L09Stage2Round {
-  return pickDistinctL09(
-    () => {
-      const tones = shuffleL09Items(L09_STAGE2_TONE_BANK, rng);
-      const idioms = shuffleL09Items(L09_STAGE2_IDIOM_CONTEXT_BANK, rng);
-      const misuses = shuffleL09Items(L09_STAGE2_MISUSE_BANK, rng);
+  return generateFreshProcedural<L09Stage2Round>({
+    deckKey: 'mandarin-l09-s2-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const tones = drawFreshItems({
+        deckKey: 'mandarin-l09-s2-tone',
+        pool: L09_STAGE2_TONE_BANK,
+        getId: (q) => q.id,
+        count: 2,
+        rng,
+      });
+      const [idiom] = drawFreshItems({
+        deckKey: 'mandarin-l09-s2-idiom',
+        pool: L09_STAGE2_IDIOM_CONTEXT_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const [misuse] = drawFreshItems({
+        deckKey: 'mandarin-l09-s2-misuse',
+        pool: L09_STAGE2_MISUSE_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
 
-      const chosen = shuffleL09Items([tones[0], tones[1], idioms[0], misuses[0]], rng).map((q) => ({
+      const chosen = shuffleL09Items([tones[0], tones[1], idiom, misuse], rng).map((q) => ({
         ...q,
         options: shuffleL09OptionsAntiOrigin(q.options, rng),
       }));
@@ -1185,9 +1510,7 @@ export function generateL09Stage2Round(
         questions: chosen,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL09Stage2Answer(
@@ -1394,6 +1717,111 @@ const L09_STAGE3_IDENTIFY_BANK: readonly Stage3IdentifyTask[] = [
     },
     explanation: '劇本開頭的「幕次、地點與人物表」能幫助導演、演員和道具組快速準備佈景與走位！',
   },
+  {
+    id: 'l09-s3-id-dialogue',
+    scriptTitle: '王宮小劇場・《王子折箭》第三幕節錄',
+    blocks: [
+      {
+        id: 'act_header',
+        displayLabel: '區塊 A',
+        text: '【第三幕】地點：國王的房間　人物：國王、四位王子',
+      },
+      {
+        id: 'narrator',
+        displayLabel: '區塊 B',
+        text: '旁白：四位王子輪流試折十枝綁在一起的箭，個個累得滿頭大汗。',
+      },
+      {
+        id: 'stage_direction',
+        displayLabel: '區塊 C',
+        text: '（靠在枕頭上欣慰地微笑，伸手指了指桌上完好無缺的十枝箭）',
+      },
+      {
+        id: 'dialogue',
+        displayLabel: '區塊 D',
+        text: '國王：「孩子們，你們現在明白一枝箭和十枝箭的差別了嗎？」',
+      },
+    ],
+    targetBlockId: 'dialogue',
+    prompt: '飾演國王的小演員要開口唸給觀眾聽的台詞在哪裡？請直接點擊「角色對白」區塊！',
+    wrongHints: {
+      act_header: '區塊 A 是「幕次、地點與人物表」，用來標註場景設定，不是國王要說出口的台詞喔！',
+      narrator: '區塊 B 是「旁白」，由說故事的人向觀眾補充經過，不是國王親自開口的對白喔！',
+      stage_direction: '區塊 C 在括號（）裡面，是提醒演員微笑與比手勢的動作提示，不能唸出口喔！',
+      dialogue: '',
+    },
+    explanation: '寫在角色名稱與冒號後面、加上引號「」的句子，就是演員在舞台上要唸出來的「角色對白」！',
+  },
+  {
+    id: 'l09-s3-id-direction-2',
+    scriptTitle: '王宮小劇場・《王子折箭》第二幕節錄',
+    blocks: [
+      {
+        id: 'act_header',
+        displayLabel: '區塊 A',
+        text: '【第二幕】地點：國王房間外走廊　人物：四位王子、王后',
+      },
+      {
+        id: 'narrator',
+        displayLabel: '區塊 B',
+        text: '旁白：走廊上吵鬧聲越來越大，王后聽見動靜推開房門走了出來。',
+      },
+      {
+        id: 'stage_direction',
+        displayLabel: '區塊 C',
+        text: '（雙手輕舉示意大家安靜，眼神溫和卻帶著威嚴）',
+      },
+      {
+        id: 'dialogue',
+        displayLabel: '區塊 D',
+        text: '王后：「父王在房裡等你們許久了，快整齊走進去吧！」',
+      },
+    ],
+    targetBlockId: 'stage_direction',
+    prompt: '飾演王后的同學想知道「出場時雙手和眼神該怎麼做動作」，要看哪一個區塊？',
+    wrongHints: {
+      act_header: '區塊 A 標示的是幕次、地點與登場名單，沒有寫王后的手勢與眼神喔！',
+      narrator: '區塊 B 是旁白交代故事推進，想看單一角色的表情與手勢提示要找括號（）喔！',
+      stage_direction: '',
+      dialogue: '區塊 D 是王后說出口的台詞，動作和眼神提示會寫在括號（）裡面喔！',
+    },
+    explanation: '劇本把角色的動作、眼神與手勢放進括號（）裡，讓演員知道怎麼用肢體把戲演活！',
+  },
+  {
+    id: 'l09-s3-id-narrator-2',
+    scriptTitle: '王宮小劇場・《王子折箭》尾聲節錄',
+    blocks: [
+      {
+        id: 'act_header',
+        displayLabel: '區塊 A',
+        text: '【第三幕尾聲】地點：國王的房間　人物：國王、王后、四位王子',
+      },
+      {
+        id: 'narrator',
+        displayLabel: '區塊 B',
+        text: '旁白：從那一天起，四位王子不再互相猜忌，一起把王國治理得繁榮富強。',
+      },
+      {
+        id: 'stage_direction',
+        displayLabel: '區塊 C',
+        text: '（四兄弟齊聲向父王母后鞠躬，臉上洋溢著自信與笑容）',
+      },
+      {
+        id: 'dialogue',
+        displayLabel: '區塊 D',
+        text: '四位王子：「請父王放心，我們絕不讓國家變成一盤散沙！」',
+      },
+    ],
+    targetBlockId: 'narrator',
+    prompt: '這段結尾裡，負責向觀眾總結「從那一天起王國後來的發展」的是哪一個區塊？',
+    wrongHints: {
+      act_header: '區塊 A 只有標註幕次、地點和人物表，沒有向觀眾交代故事後來的發展喔！',
+      narrator: '',
+      stage_direction: '區塊 C 是括號裡的鞠躬微笑動作提示，不是用來向觀眾總結結局的旁白喔！',
+      dialogue: '區塊 D 是四位王子現場說的對白；交代「從那一天起」長遠結局的要找旁白區塊！',
+    },
+    explanation: '「旁白」不只可以開場鋪陳，也很適合在尾聲跨越時間，向觀眾交代故事溫馨的結局！',
+  },
 ];
 
 const L09_STAGE3_BRACKET_RULE_BANK: readonly Stage3BracketRuleTask[] = [
@@ -1452,6 +1880,62 @@ const L09_STAGE3_BRACKET_RULE_BANK: readonly Stage3BracketRuleTask[] = [
       },
     ],
     explanation: '括號內的動作與語氣提示要靠演員的「肢體＋表情＋聲音語調」演出來，不用唸出文字！',
+  },
+  {
+    id: 'l09-s3-rule-king',
+    speaker: '國王',
+    bracketText: '（微微咳嗽兩聲，眼神慈祥卻語氣堅定地望著四個兒子）',
+    dialogueText: '「把這十枝箭綁在一起，誰能折斷它呢？」',
+    prompt: '彩排到國王這段戲時，飾演國王的小演員該怎麼運用括號（）裡的文字？',
+    options: [
+      {
+        id: 'act-only',
+        label: '輕咳兩聲並露出慈祥堅定的眼神再唸台詞，不要把括號裡的說明唸出來',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'read-aloud',
+        label: '先把「微微咳嗽兩聲眼神慈祥」大聲唸出來，再咳嗽一次唸台詞',
+        isCorrect: false,
+        wrongHint: '括號裡是導演給你的表演指示，直接演動作和語氣就好，唸出來會讓觀眾出戲喔！',
+      },
+      {
+        id: 'skip-cue',
+        label: '活蹦亂跳地大喊台詞，不用理會括號裡提醒的生病神情與眼神',
+        isCorrect: false,
+        wrongHint: '劇中設定國王正生重病臥床呢！照著括號提示調整神情和語氣，演出才會逼真動人！',
+      },
+    ],
+    explanation: '照著括號提示做出輕咳、慈祥與堅定語氣，就能讓生病國王的智慧形象栩栩如生！',
+  },
+  {
+    id: 'l09-s3-rule-keren',
+    speaker: '可仁',
+    bracketText: '（接過十枝箭試折不成，搔搔頭不好意思地笑著遞給四弟）',
+    dialogueText: '「哎呀，這捆箭真結實，還是換聰明的四弟來試試吧！」',
+    prompt: '排練可仁這句戲時，看到括號（）裡的表演提示應該怎麼處理？',
+    options: [
+      {
+        id: 'act-only',
+        label: '演出使力折不斷、搔頭微笑再遞箭給弟弟的連貫動作，只把引號裡的台詞說出來',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'read-aloud',
+        label: '站在原地不動，用平平的聲音把括號裡每個字都照唸一遍',
+        isCorrect: false,
+        wrongHint: '把動作提示照唸出來會變成念課文而不是演話劇喔！應該用身體和表情做出來！',
+      },
+      {
+        id: 'skip-cue',
+        label: '直接把箭丟在桌上生氣大吼，完全不管括號裡寫的溫和神情',
+        isCorrect: false,
+        wrongHint: '三王子可仁心地良善溫和，演戲要緊扣括號提示呈現角色性格喔！',
+      },
+    ],
+    explanation: '跟著括號做出折箭、搔頭微笑與遞箭的動作，只唸出引號台詞，就是最專業的小演員！',
   },
 ];
 
@@ -1584,16 +2068,99 @@ const L09_STAGE3_DIRECTION_BANK: readonly Stage3DirectionTask[] = [
     ],
     explanation: '「相視一笑、四手緊疊、異口同聲」讓舞台畫面瞬間點亮「團結一心」的劇本主題！',
   },
+  {
+    id: 'l09-s3-dir-keren',
+    actLabel: '第二幕・門外爭論',
+    speaker: '可仁',
+    situation: '看見大哥、二哥吵個不停，心地良善卻有點懶散的三王子可仁慢悠悠勸和。',
+    dialogueLine: '「哎呀別吵了嘛，治國最重要的是體恤百姓，讓我慢慢來管理就好……」',
+    prompt: '替溫和卻慢吞吞的三王子可仁，挑出最符合性格的（括號表情／動作提示）：',
+    options: [
+      {
+        id: 'dir-gentle',
+        bracketCue: '（靠在廊柱旁輕輕伸個懶腰，語氣溫和慢條斯理地勸說）',
+        moodTag: '溫和緩慢',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'dir-fist',
+        bracketCue: '（氣得漲紅臉大力拍打石桌，大吼要大家立刻去跑操場）',
+        moodTag: '暴怒大吼',
+        isCorrect: false,
+        wrongHint: '可仁的特色是心地良善卻有些懶散，暴怒拍桌大吼跟他的溫和台詞完全不符喔！',
+      },
+      {
+        id: 'dir-sprint',
+        bracketCue: '（像閃電一樣在走廊來回百米衝刺，邊跑邊抄寫法條）',
+        moodTag: '急速衝刺',
+        isCorrect: false,
+        wrongHint: '台詞裡可仁正說著「讓我慢慢來」，像閃電衝刺就不符合他的慢節奏性格囉！',
+      },
+    ],
+    explanation: '「靠柱伸懶腰、語氣溫和慢條斯理」同時演活了可仁「心地良善」與「做事懶散」的雙面特質！',
+  },
+  {
+    id: 'l09-s3-dir-king-plan',
+    actLabel: '第一幕・床前定計',
+    speaker: '國王',
+    situation: '臥病在床的國王原本眉頭深鎖，突然望見牆上箭袋靈機一動想到好主意。',
+    dialogueLine: '「王后，我有辦法讓那四個孩子親眼看懂什麼是團結了！」',
+    prompt: '替剛想出折箭妙計的國王，挑出最貼切的（括號表情／動作提示）：',
+    options: [
+      {
+        id: 'dir-spark',
+        bracketCue: '（眼神突然一亮，微微抬手指向牆上箭袋，露出欣慰的微笑）',
+        moodTag: '靈機一動',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'dir-despair',
+        bracketCue: '（把被子拉過頭頂蓋住整張臉，小聲哭著說完全沒救了）',
+        moodTag: '絕望放棄',
+        isCorrect: false,
+        wrongHint: '國王台詞正開心地說「我有辦法了」，拉被子絕望哭泣和台詞心情正好相反喔！',
+      },
+      {
+        id: 'dir-dance',
+        bracketCue: '（從床上跳起來連翻三個跟斗，在房間裡大聲唱歌跳舞）',
+        moodTag: '翻跟斗狂歡',
+        isCorrect: false,
+        wrongHint: '別忘了第一幕設定國王正「生重病臥床」喔！演戲動作一定要符合人物當下的身體狀態！',
+      },
+    ],
+    explanation: '「眼神一亮、抬手指箭袋微笑」既符合生病臥床的設定，又生動傳達靈機一動的智慧感！',
+  },
 ];
 
 export function generateL09Stage3Round(
   rng: MandarinL09RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L09Stage3Round {
-  return pickDistinctL09(
-    () => {
-      const identifyTask = shuffleL09Items(L09_STAGE3_IDENTIFY_BANK, rng)[0];
-      const rawRule = shuffleL09Items(L09_STAGE3_BRACKET_RULE_BANK, rng)[0];
+  return generateFreshProcedural<L09Stage3Round>({
+    deckKey: 'mandarin-l09-s3-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const [identifyTask] = drawFreshItems({
+        deckKey: 'mandarin-l09-s3-identify',
+        pool: L09_STAGE3_IDENTIFY_BANK,
+        getId: (t) => t.id,
+        count: 1,
+        rng,
+      });
+      const [rawRule] = drawFreshItems({
+        deckKey: 'mandarin-l09-s3-rule',
+        pool: L09_STAGE3_BRACKET_RULE_BANK,
+        getId: (t) => t.id,
+        count: 1,
+        rng,
+      });
       const bracketRuleTask: Stage3BracketRuleTask = {
         ...rawRule,
         options: shuffleL09OptionsAntiOrigin(rawRule.options, rng) as [
@@ -1602,19 +2169,25 @@ export function generateL09Stage3Round(
           Stage3RuleOption,
         ],
       };
-      const shuffledDirs = shuffleL09Items(L09_STAGE3_DIRECTION_BANK, rng);
+      const drawnDirs = drawFreshItems({
+        deckKey: 'mandarin-l09-s3-dir',
+        pool: L09_STAGE3_DIRECTION_BANK,
+        getId: (t) => t.id,
+        count: 2,
+        rng,
+      });
       const directionTasks: readonly [Stage3DirectionTask, Stage3DirectionTask] = [
         {
-          ...shuffledDirs[0],
-          options: shuffleL09OptionsAntiOrigin(shuffledDirs[0].options, rng) as [
+          ...drawnDirs[0],
+          options: shuffleL09OptionsAntiOrigin(drawnDirs[0].options, rng) as [
             Stage3DirectionOption,
             Stage3DirectionOption,
             Stage3DirectionOption,
           ],
         },
         {
-          ...shuffledDirs[1],
-          options: shuffleL09OptionsAntiOrigin(shuffledDirs[1].options, rng) as [
+          ...drawnDirs[1],
+          options: shuffleL09OptionsAntiOrigin(drawnDirs[1].options, rng) as [
             Stage3DirectionOption,
             Stage3DirectionOption,
             Stage3DirectionOption,
@@ -1628,9 +2201,7 @@ export function generateL09Stage3Round(
         directionTasks,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL09Stage3Identify(
@@ -1959,6 +2530,126 @@ const L09_STAGE4_PRINCE_BANK: readonly Stage4PrinceTask[] = [
     ],
     explanation: '四王子可智「博學多識」卻「愛挑哥哥毛病」，若把智慧用來協助兄弟就能發揮大作用！',
   },
+  {
+    id: 'l09-s4-pr-keqiang-2',
+    princeId: 'keqiang',
+    clueQuote: '課文線索：門外爭論時搶先強調自己「力氣最大」，卻見不得弟弟們出風頭，胸襟不夠寬廣。',
+    prompt: '透過門外爭執表現幫大王子【可強】核對檔案！哪張卡同時對應他的優點與盲點？',
+    options: [
+      {
+        id: 'kq2-ok',
+        strengthText: '力氣大',
+        blindspotText: '心眼小',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'kq2-w1',
+        strengthText: '忠心不二',
+        blindspotText: '不分善惡',
+        isCorrect: false,
+        wrongHint: '忠心不二卻不分善惡是二王子可忠喔！想想搶著比誰力氣大的大哥是哪組特質！',
+      },
+      {
+        id: 'kq2-w2',
+        strengthText: '博學多識',
+        blindspotText: '愛挑哥哥毛病',
+        isCorrect: false,
+        wrongHint: '那是排行第四的可智喔！大王子靠的是過人力氣，盲點則是容不下別人！',
+      },
+    ],
+    explanation: '無論是折一枝箭還是門外爭王位，都能看出大王子可強「力氣大、心眼小」的特質！',
+  },
+  {
+    id: 'l09-s4-pr-kezhong-2',
+    princeId: 'kezhong',
+    clueQuote: '課文線索：最引以為傲的是「凡是父王的命令全都照辦」，但沒思考對錯好壞就盲目執行。',
+    prompt: '根據這段說話風格幫二王子【可忠】建檔！哪張卡寫對他的「長處」與「盲點」？',
+    options: [
+      {
+        id: 'kz2-ok',
+        strengthText: '忠心不二',
+        blindspotText: '不分善惡',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'kz2-w1',
+        strengthText: '心地良善',
+        blindspotText: '做事懶散',
+        isCorrect: false,
+        wrongHint: '心地良善卻懶散的是三王子可仁喔！可忠強調的是「什麼命令都照辦」的忠誠！',
+      },
+      {
+        id: 'kz2-w2',
+        strengthText: '力氣大',
+        blindspotText: '心眼小',
+        isCorrect: false,
+        wrongHint: '力氣大卻心眼小是大王子可強喔！找找和「忠心」及「沒辨別對錯」對應的檔案！',
+      },
+    ],
+    explanation: '凡事照辦展現了二王子可忠「忠心不二」的長處，但也暴露「不分善惡」的盲點！',
+  },
+  {
+    id: 'l09-s4-pr-keren-2',
+    princeId: 'keren',
+    clueQuote: '課文線索：最關心百姓生活、心腸非常柔軟，卻總愛拖拖拉拉提不起勁辦事。',
+    prompt: '從日常作風幫三王子【可仁】配對檔案！哪一張卡同時對準他的長處與盲點？',
+    options: [
+      {
+        id: 'kr2-ok',
+        strengthText: '心地良善',
+        blindspotText: '做事懶散',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'kr2-w1',
+        strengthText: '博學多識',
+        blindspotText: '愛挑哥哥毛病',
+        isCorrect: false,
+        wrongHint: '博學多識愛挑剔是四王子可智喔！三王子最突出的優點是體恤百姓的好心腸！',
+      },
+      {
+        id: 'kr2-w2',
+        strengthText: '忠心不二',
+        blindspotText: '不分善惡',
+        isCorrect: false,
+        wrongHint: '忠心不二卻不分善惡是二王子可忠喔！三王子名字的「仁」代表善良，缺點則是拖拉！',
+      },
+    ],
+    explanation: '三王子可仁擁有「心地良善」的好心腸，只要改掉「做事懶散」的習慣便能更出色！',
+  },
+  {
+    id: 'l09-s4-pr-kezhi-2',
+    princeId: 'kezhi',
+    clueQuote: '課文線索：平時書卷不離手、腦袋動得最快，但每次開口總愛數落三位哥哥不夠聰明。',
+    prompt: '從言行舉止幫四王子【可智】配對檔案！哪張卡準確寫出他的長處與盲點？',
+    options: [
+      {
+        id: 'kzh2-ok',
+        strengthText: '博學多識',
+        blindspotText: '愛挑哥哥毛病',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'kzh2-w1',
+        strengthText: '力氣大',
+        blindspotText: '心眼小',
+        isCorrect: false,
+        wrongHint: '力氣大卻心眼小是大王子可強喔！四王子可智擅長的是讀書動腦筋！',
+      },
+      {
+        id: 'kzh2-w2',
+        strengthText: '心地良善',
+        blindspotText: '做事懶散',
+        isCorrect: false,
+        wrongHint: '心地良善卻做事懶散是三王子可仁喔！想想書卷不離手又愛數落哥哥的是哪張卡！',
+      },
+    ],
+    explanation: '書卷不離手展現四王子可智「博學多識」，動輒數落哥哥則顯露「愛挑哥哥毛病」的盲點！',
+  },
 ];
 
 const L09_STAGE4_ACT_BANK: readonly Stage4ActTask[] = [
@@ -1997,6 +2688,42 @@ const L09_STAGE4_ACT_BANK: readonly Stage4ActTask[] = [
       3: '',
     },
     explanation: '第三幕回到國王房間上演「折一枝箭 vs. 折十枝箭」高潮，圓滿化解兄弟心結！',
+  },
+  {
+    id: 'l09-s4-act-1b',
+    eventTitle: '病床前國王向王后傾訴煩惱：擔心國家交給不和的王子會四分五裂',
+    eventDetail: '在召見王子之前，國王與王后在房裡談起四位王子的優缺點與未來隱憂。',
+    expectedAct: 1,
+    wrongHints: {
+      1: '',
+      2: '第二幕場景已經切換到房門外，主角是爭吵的四位王子喔！國王與王后單獨商量是在開場哪一幕？',
+      3: '第三幕是王子們進房折箭悟理的高潮，鋪陳憂慮與談話是在最前面那一幕喔！',
+    },
+    explanation: '第一幕透過國王與王后在房間內的對話，清楚交代「病重＋擔心王子不和」的故事背景！',
+  },
+  {
+    id: 'l09-s4-act-2b',
+    eventTitle: '可智在走廊當面挑剔哥哥們只會比力氣，四兄弟各誇自己最適合繼位',
+    eventDetail: '還沒踏進父王房間，四位王子就在門外各自吹噓長處、互相指責盲點。',
+    expectedAct: 2,
+    wrongHints: {
+      1: '第一幕四位王子還沒出場呢！在房門外互相吹噓與挑毛病發生在哪一幕？',
+      2: '',
+      3: '第三幕王子們進房後專心接受父王的折箭考驗，在走廊門外吵架的是中段哪一幕？',
+    },
+    explanation: '第二幕就在「國王房間外」讓四位王子輪番登場爭執，一次呈現各自的長處與盲點！',
+  },
+  {
+    id: 'l09-s4-act-3b',
+    eventTitle: '四位王子緊握雙手異口同聲發誓，要像十枝箭一樣團結守護王國',
+    eventDetail: '體會到單箭易折、十箭難斷之後，兄弟四人放下心結並向病床上的國王許下承諾。',
+    expectedAct: 3,
+    wrongHints: {
+      1: '第一幕國王還在憂愁想辦法，兄弟們還沒進房和好喔！',
+      2: '第二幕四位王子正在門外吵得不可開交呢！握手言和、圓滿解決衝突的是最後哪一幕？',
+      3: '',
+    },
+    explanation: '第三幕不只演出折箭高潮，也以四兄弟團結立誓替整齣劇本畫下溫暖句點！',
   },
 ];
 
@@ -2053,35 +2780,120 @@ const L09_STAGE4_PURPOSE_BANK: readonly Stage4PurposeTask[] = [
     ],
     explanation: '先輕易折斷一枝箭、再合力也折不斷十枝箭，鮮明對比讓道理不用說教就深深印在心裡！',
   },
+  {
+    id: 'l09-s4-purp-experience',
+    questionBadge: '教育智慧深度推理',
+    prompt: '國王為什麼不直接訓斥四位王子「以後不准吵架、一定要團結」，而要設計「親手折箭」的活動？',
+    options: [
+      {
+        id: 'p-hands-on',
+        label: '光用嘴巴說教容易左耳進右耳出，讓王子們親手體驗失敗再自己想通，印象會更深刻且心服口服',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'p-no-voice',
+        label: '因為國王生病後完全不能開口說話，只好改用比手畫腳請大家折箭',
+        isCorrect: false,
+        wrongHint: '第一幕和第三幕國王都有清楚開口對話喔！想想「親自體驗」比「直接說教」好在哪裡！',
+      },
+      {
+        id: 'p-old-arrows',
+        label: '因為牆上那袋箭放太久生鏽了，想找四個兒子免費幫忙把舊箭折壞丟掉',
+        isCorrect: false,
+        wrongHint: '國王是為了教育王子如何守護國家才拿弓箭來當比喻，不是為了清理舊箭喔！',
+      },
+    ],
+    explanation: '親身動手試折再自己領悟，遠比長篇大論的訓話更能讓四位王子心服口服！',
+  },
+  {
+    id: 'l09-s4-purp-naming',
+    questionBadge: '角色命名巧思推理',
+    prompt: '劇本刻意把四位王子取名為「可強、可忠、可仁、可智」，作者這樣設計名字有什麼巧妙用意？',
+    options: [
+      {
+        id: 'p-name-clue',
+        label: '把每人最鮮明的長處藏進名字裡，讓觀眾一眼就記住角色個性，也突顯四人缺一不可、各有所長',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'p-random-name',
+        label: '只是隨便從字典翻出四個筆畫一樣的字，跟王子的性格完全沒有任何關聯',
+        isCorrect: false,
+        wrongHint: '仔細看「強、忠、仁、智」四個字，正好分別對應力氣大、忠心、善良與聰明喔！',
+      },
+      {
+        id: 'p-secret-code',
+        label: '是為了幫王宮藏寶圖藏密碼，跟劇本裡的團結主題毫無關係',
+        isCorrect: false,
+        wrongHint: '這四個名字可是直接幫觀眾認識角色特質、呼應「各有所長」主題的大功臣喔！',
+      },
+    ],
+    explanation: '「強、忠、仁、智」把四人的優點直接寫進名字裡，既好記又點出四人合體才最完整！',
+  },
 ];
 
 export function generateL09Stage4Round(
   rng: MandarinL09RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L09Stage4Round {
-  return pickDistinctL09(
-    () => {
-      const shuffledPrinces = shuffleL09Items(L09_STAGE4_PRINCE_BANK, rng);
+  return generateFreshProcedural<L09Stage4Round>({
+    deckKey: 'mandarin-l09-s4-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const [firstPrince] = drawFreshItems({
+        deckKey: 'mandarin-l09-s4-prince-a',
+        pool: L09_STAGE4_PRINCE_BANK,
+        getId: (t) => t.id,
+        count: 1,
+        rng,
+      });
+      const secondPool = L09_STAGE4_PRINCE_BANK.filter((t) => t.princeId !== firstPrince.princeId);
+      const [secondPrince] = drawFreshItems({
+        deckKey: 'mandarin-l09-s4-prince-b',
+        pool: secondPool,
+        getId: (t) => t.id,
+        count: 1,
+        rng,
+      });
       const princeTasks: readonly [Stage4PrinceTask, Stage4PrinceTask] = [
         {
-          ...shuffledPrinces[0],
-          options: shuffleL09OptionsAntiOrigin(shuffledPrinces[0].options, rng) as [
+          ...firstPrince,
+          options: shuffleL09OptionsAntiOrigin(firstPrince.options, rng) as [
             Stage4PrinceOption,
             Stage4PrinceOption,
             Stage4PrinceOption,
           ],
         },
         {
-          ...shuffledPrinces[1],
-          options: shuffleL09OptionsAntiOrigin(shuffledPrinces[1].options, rng) as [
+          ...secondPrince,
+          options: shuffleL09OptionsAntiOrigin(secondPrince.options, rng) as [
             Stage4PrinceOption,
             Stage4PrinceOption,
             Stage4PrinceOption,
           ],
         },
       ];
-      const actTask = shuffleL09Items(L09_STAGE4_ACT_BANK, rng)[0];
-      const rawPurpose = shuffleL09Items(L09_STAGE4_PURPOSE_BANK, rng)[0];
+      const [actTask] = drawFreshItems({
+        deckKey: 'mandarin-l09-s4-act',
+        pool: L09_STAGE4_ACT_BANK,
+        getId: (a) => a.id,
+        count: 1,
+        rng,
+      });
+      const [rawPurpose] = drawFreshItems({
+        deckKey: 'mandarin-l09-s4-purpose',
+        pool: L09_STAGE4_PURPOSE_BANK,
+        getId: (p) => p.id,
+        count: 1,
+        rng,
+      });
       const purposeTask: Stage4PurposeTask = {
         ...rawPurpose,
         options: shuffleL09OptionsAntiOrigin(rawPurpose.options, rng) as [
@@ -2098,9 +2910,7 @@ export function generateL09Stage4Round(
         purposeTask,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL09Stage4Prince(
@@ -2343,13 +3153,104 @@ export function buildMandarinL09CausalDomino(
         summaryText: '第一幕埋伏筆 ➔ 第二幕演衝突 ➔ 第三幕親身折箭悟理 ➔ 同心協力圓滿落幕！',
         rng,
       }),
+    () =>
+      buildShuffledCausalDominoQuestion({
+        id: 'md-l09-cd-rehearsal',
+        signature: 'md-l09-cd-rehearsal',
+        templateId: 'md-l09-cd-rehearsal',
+        chainBadge: '劇本排練骨牌',
+        chainTitle: '小演員拿到《王子折箭》劇本後，怎麼一步步把戲演活？',
+        orderedSteps: [
+          {
+            id: 'rh-1',
+            tag: '排練流程',
+            text: '先看每幕開頭的地點與登場人物表，擺好病床與箭袋道具',
+          },
+          {
+            id: 'rh-2',
+            tag: '排練流程',
+            text: '由旁白交代國王病重與王宮背景，帶領觀眾進入劇情',
+          },
+          {
+            id: 'rh-3',
+            tag: '排練流程',
+            text: '演員照括號（）裡的表情與動作提示演出肢體戲，但不唸出括號字',
+          },
+          {
+            id: 'rh-4',
+            tag: '排練流程',
+            text: '搭配角色個性唸出冒號後的台詞，讓四位王子形象躍然台上',
+          },
+        ],
+        slotHints: [
+          '第 1 步在開演之前要先把舞台、地點和登場人物都確認準備好喔！',
+          '第 2 步開演時要先交代故事背景與前情提要，這是由誰負責的？',
+          '第 3 步輪到角色登場演出動作神情時，要怎麼善用括號（）裡的文字？',
+          '最後一步才是讓神情動作與角色台詞合而為一，把四位王子演活！',
+        ],
+        summaryText: '看幕次備道具 ➔ 旁白帶背景 ➔ 照括號演動作 ➔ 配台詞把角色演活！',
+        rng,
+      }),
+    () =>
+      buildShuffledCausalDominoQuestion({
+        id: 'md-l09-cd-teamwork',
+        signature: 'md-l09-cd-teamwork',
+        templateId: 'md-l09-cd-teamwork',
+        chainBadge: '合作轉折骨牌',
+        chainTitle: '四位王子如何從「各吹各的調」轉變成「各有所長」的團隊？',
+        orderedSteps: [
+          {
+            id: 'tm-1',
+            tag: '團隊蛻變',
+            text: '四兄弟原本只盯著彼此的盲點互挑毛病，像一盤散沙',
+          },
+          {
+            id: 'tm-2',
+            tag: '團隊蛻變',
+            text: '進房後連力氣最大的可強也折不斷緊綁在一起的十枝箭',
+          },
+          {
+            id: 'tm-3',
+            tag: '團隊蛻變',
+            text: '大家親眼看懂單打獨鬥容易折斷、緊密團結才堅不可摧',
+          },
+          {
+            id: 'tm-4',
+            tag: '團隊蛻變',
+            text: '從此互相包容補位，把強、忠、仁、智四種長處合力守護國家',
+          },
+        ],
+        slotHints: [
+          '第 1 步先呈現轉變前的問題：四兄弟一開始為什麼像一盤散沙？',
+          '第 2 步是扭轉觀念的震撼體驗：進房後發生了哪件出乎意料的事？',
+          '第 3 步有了親身體驗，四兄弟才自己領悟了哪個道理？',
+          '最後一步才是帶著領悟走向未來，把四種長處合在一起！',
+        ],
+        summaryText: '互挑盲點像散沙 ➔ 折不斷十枝箭 ➔ 親身悟出團結威力 ➔ 發揮四種長處合力護國！',
+        rng,
+      }),
   ];
 
-  return pickDistinctL09(
-    () => templates[Math.floor(rng() * templates.length)](),
-    (q) => q.signature,
-    prevSignatures
-  );
+  const entries = templates.map((build, idx) => ({ id: `l09-cd-${idx}`, build }));
+  return generateFreshProcedural<CausalDominoQuestion>({
+    deckKey: 'mandarin-l09-s5-cd-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 16,
+    maxHistorySize: 6,
+    getSignature: (q) => q.signature,
+    generator: () => {
+      const [picked] = drawFreshItems({
+        deckKey: 'mandarin-l09-s5-cd-tpl',
+        pool: entries,
+        getId: (e) => e.id,
+        count: 1,
+        rng,
+      });
+      return picked.build();
+    },
+  })[0];
 }
 
 interface TenArrowsWorld {
@@ -2525,13 +3426,194 @@ export function buildMandarinL09ContradictionCourt(
         rng,
       });
     },
+    () => {
+      interface BracketReadWorld {
+        readBracketsAloud: boolean;
+        narratorIntroduces: boolean;
+        hasThreeActs: boolean;
+      }
+      const predicates = [
+        { id: 'director_rule', satisfies: (w: BracketReadWorld) => !w.readBracketsAloud },
+        { id: 'novice_note', satisfies: (w: BracketReadWorld) => w.readBracketsAloud },
+        { id: 'narrator_job', satisfies: (w: BracketReadWorld) => w.narratorIntroduces },
+        { id: 'act_count', satisfies: (w: BracketReadWorld) => w.hasThreeActs },
+      ];
+      const allWorlds: BracketReadWorld[] = [];
+      for (const a of [false, true]) {
+        for (const b of [false, true]) {
+          for (const c of [false, true]) {
+            allWorlds.push({ readBracketsAloud: a, narratorIntroduces: b, hasThreeActs: c });
+          }
+        }
+      }
+      const witnessCheck = verifyUniqueContradictionWitness(
+        predicates,
+        ['director_rule', 'novice_note'],
+        { readBracketsAloud: false, narratorIntroduces: true, hasThreeActs: true },
+        { readBracketsAloud: true, narratorIntroduces: true, hasThreeActs: true },
+        allWorlds
+      );
+
+      return buildShuffledContradictionQuestion({
+        id: 'md-l09-cc-brackets',
+        signature: 'md-l09-cc-brackets',
+        templateId: 'md-l09-cc-brackets',
+        caseBadge: '王宮矛盾法庭',
+        caseTitle: '演劇本時括號（）裡的文字到底要不要唸出來？',
+        rawClues: [
+          {
+            id: 'director_rule',
+            speaker: '戲劇社導演',
+            text: '上台演出《王子折箭》時，括號（）裡的表情與動作只要演出來，不可當台詞唸出口。',
+            badgeText: '排練指南',
+          },
+          {
+            id: 'novice_note',
+            speaker: '排練筆記',
+            text: '上台演出《王子折箭》時，所有演員都必須把括號（）裡每個字大聲唸給觀眾聽。',
+            badgeText: '同學筆記',
+          },
+          {
+            id: 'narrator_job',
+            speaker: '旁白備忘',
+            text: '旁白負責在幕次開始或轉場時，向觀眾交代國王生病與場景背景。',
+            badgeText: '舞台分工',
+          },
+          {
+            id: 'act_count',
+            speaker: '節目單紀錄',
+            text: '《王子折箭》全劇共分為三幕，場景依序在國王房間、房間外與國王房間。',
+            badgeText: '節目單',
+          },
+        ],
+        conflictPair: ['director_rule', 'novice_note'],
+        rawReasons: [
+          {
+            id: 'r-ok',
+            text: '一張指出括號裡的動作表情提示只能演出來不可唸出口，另一張卻說必須把括號裡每個字大聲唸給觀眾聽，兩者直接矛盾！',
+            isCorrect: true,
+          },
+          {
+            id: 'r-w1',
+            text: '因為這齣劇本只有一幕沒有換場，所以節目單的紀錄不可能成立。',
+            isCorrect: false,
+          },
+          {
+            id: 'r-w2',
+            text: '因為劇本裡不需要旁白交代背景，所以旁白備忘寫反了。',
+            isCorrect: false,
+          },
+        ],
+        resolutionSummary: '劇本括號（）裡的文字是給演員用肢體和表情「演出來」的提示，絕不是唸給觀眾聽的台詞！',
+        witnessVerified: witnessCheck.valid,
+        rng,
+      });
+    },
+    () => {
+      interface PrinceTraitWorld {
+        kerenIsStrongest: boolean;
+        kezhiIsLearned: boolean;
+        kezhongIsLoyal: boolean;
+      }
+      const predicates = [
+        { id: 'script_bio', satisfies: (w: PrinceTraitWorld) => !w.kerenIsStrongest },
+        { id: 'guest_guess', satisfies: (w: PrinceTraitWorld) => w.kerenIsStrongest },
+        { id: 'kezhi_bio', satisfies: (w: PrinceTraitWorld) => w.kezhiIsLearned },
+        { id: 'kezhong_bio', satisfies: (w: PrinceTraitWorld) => w.kezhongIsLoyal },
+      ];
+      const allWorlds: PrinceTraitWorld[] = [];
+      for (const a of [false, true]) {
+        for (const b of [false, true]) {
+          for (const c of [false, true]) {
+            allWorlds.push({ kerenIsStrongest: a, kezhiIsLearned: b, kezhongIsLoyal: c });
+          }
+        }
+      }
+      const witnessCheck = verifyUniqueContradictionWitness(
+        predicates,
+        ['script_bio', 'guest_guess'],
+        { kerenIsStrongest: false, kezhiIsLearned: true, kezhongIsLoyal: true },
+        { kerenIsStrongest: true, kezhiIsLearned: true, kezhongIsLoyal: true },
+        allWorlds
+      );
+
+      return buildShuffledContradictionQuestion({
+        id: 'md-l09-cc-traits',
+        signature: 'md-l09-cc-traits',
+        templateId: 'md-l09-cc-traits',
+        caseBadge: '王宮矛盾法庭',
+        caseTitle: '以力氣最大著稱的是大王子還是三王子？',
+        rawClues: [
+          {
+            id: 'script_bio',
+            speaker: '王室人物冊',
+            text: '力氣最大的是大王子可強，三王子可仁的長處是心地良善而不是天生神力。',
+            badgeText: '人物檔案',
+          },
+          {
+            id: 'guest_guess',
+            speaker: '宮外訪客筆記',
+            text: '四位兄弟之中以三王子可仁力氣最大，天生神力無人能敵。',
+            badgeText: '訪客紀錄',
+          },
+          {
+            id: 'kezhi_bio',
+            speaker: '藏書閣紀錄',
+            text: '四王子可智博學多識，平時讀過許多治國典籍。',
+            badgeText: '書閣資料',
+          },
+          {
+            id: 'kezhong_bio',
+            speaker: '侍衛長證詞',
+            text: '二王子可忠對國王向來忠心不二，執行命令非常賣力。',
+            badgeText: '侍衛紀錄',
+          },
+        ],
+        conflictPair: ['script_bio', 'guest_guess'],
+        rawReasons: [
+          {
+            id: 'r-ok',
+            text: '一張指出三王子可仁的長處是心地良善而非力氣最大，另一張卻說三王子可仁是四兄弟裡力氣最大的人，兩張互相衝突！',
+            isCorrect: true,
+          },
+          {
+            id: 'r-w1',
+            text: '因為四王子可智從來不讀書，所以藏書閣紀錄一定是偽造的。',
+            isCorrect: false,
+          },
+          {
+            id: 'r-w2',
+            text: '因為二王子可忠一點也不忠心，所以侍衛長的證詞不可採信。',
+            isCorrect: false,
+          },
+        ],
+        resolutionSummary: '大王子可強「力氣大」、二王子可忠「忠心不二」、三王子可仁「心地良善」、四王子可智「博學多識」，各有所長！',
+        witnessVerified: witnessCheck.valid,
+        rng,
+      });
+    },
   ];
 
-  return pickDistinctL09(
-    () => templates[Math.floor(rng() * templates.length)](),
-    (q) => q.signature,
-    prevSignatures
-  );
+  const entries = templates.map((build, idx) => ({ id: `l09-cc-${idx}`, build }));
+  return generateFreshProcedural<ContradictionCourtQuestion>({
+    deckKey: 'mandarin-l09-s5-cc-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 16,
+    maxHistorySize: 6,
+    getSignature: (q) => q.signature,
+    generator: () => {
+      const [picked] = drawFreshItems({
+        deckKey: 'mandarin-l09-s5-cc-tpl',
+        pool: entries,
+        getId: (e) => e.id,
+        count: 1,
+        rng,
+      });
+      return picked.build();
+    },
+  })[0];
 }
 
 const L09_STAGE5_MYTH_BANK: readonly L09MythTask[] = [
@@ -2590,6 +3672,62 @@ const L09_STAGE5_MYTH_BANK: readonly L09MythTask[] = [
       },
     ],
     explanation: '沒有人是十全十美的，就像十枝箭合在一起才堅不可摧，兄弟各有所長、同心協力才最強大！',
+  },
+  {
+    id: 'l09-s5-myth-tone',
+    title: '語氣溫度計抓錯偵探',
+    reporterClaim:
+      '糊塗小劇評寫道：「國王生病嘆氣說國家交給不團結的王子『恐怕』會出事，這裡的『恐怕』跟『肯定』一樣，代表國王超開心又非常有把握！」',
+    expectedVerdict: 'wrong',
+    reasons: [
+      {
+        id: 'mt-ok',
+        text: '寫錯了！「恐怕」表示帶著擔心與不安的推測，和把握度最高、語氣堅定的「肯定」完全不同！',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'mt-w1',
+        text: '寫錯了！因為「恐怕」是形容走路速度很快，跟語氣推測無關。',
+        isCorrect: false,
+        wrongHint: '「恐怕」確實是推測語氣詞喔！想想它在語氣溫度計裡表達的是「擔心」還是「十足把握」？',
+      },
+      {
+        id: 'mt-w2',
+        text: '寫對了！「恐怕、大概、應該、肯定」四個詞語氣強弱完全一模一樣。',
+        isCorrect: false,
+        wrongHint: '這四個詞從擔心推測到非常有把握是有明確溫差層次的喔！再想想「恐怕」真正的心情！',
+      },
+    ],
+    explanation: '「恐怕」帶著擔憂不安的推測語氣，「肯定」則是把握度最高的堅定語氣，不能畫上等號喔！',
+  },
+  {
+    id: 'l09-s5-myth-act2',
+    title: '三幕結構抓錯偵探',
+    reporterClaim:
+      '糊塗小劇評寫道：「《王子折箭》第二幕裡，四位王子在國王房間外早就彼此謙讓、相親相愛，一點也沒有爭吵！」',
+    expectedVerdict: 'wrong',
+    reasons: [
+      {
+        id: 'ma-ok',
+        text: '寫錯了！第二幕正是四位王子在房門外為王位互不相讓、互挑毛病的衝突高潮，到第三幕折箭後才握手言和！',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'ma-w1',
+        text: '寫錯了！因為整齣《王子折箭》根本沒有第二幕，演完第一幕就直接結束了。',
+        isCorrect: false,
+        wrongHint: '這齣劇本確實有完整三幕喔！想想第二幕在「國王房間外」發生了什麼戲劇衝突！',
+      },
+      {
+        id: 'ma-w2',
+        text: '寫對了！四位王子從故事第一秒到最後一秒感情都好得不分彼此。',
+        isCorrect: false,
+        wrongHint: '如果一開始就感情很好，國王就不需要生病還費心想出「折箭」妙計啦！再想想第二幕劇情！',
+      },
+    ],
+    explanation: '第二幕刻意安排四兄弟在門外爭吵凸顯矛盾，才能襯托第三幕折箭後同心協力的感人轉變！',
   },
 ];
 
@@ -2678,6 +3816,90 @@ const L09_STAGE5_DEDUCTION_BANK: readonly L09DeductionTask[] = [
     correctCardId: 'keren',
     explanation: '心地良善、卻被點出做事懶散的正是三王子「可仁」！',
   },
+  {
+    id: 'l09-s5-ded-kezhong',
+    title: '王宮侍衛檔案推理',
+    story: '對照 3 條性格線索，先「標記排除」不吻合的人物卡，再「選為真身」找出這位王子！',
+    clues: [
+      '線索 1：他對父王的命令向來忠心不二、全力執行',
+      '線索 2：他不是博學愛挑剔的四弟，也不是做事懶散的三弟',
+      '線索 3：他最需要改進的盲點是容易盲目服從、不分善惡',
+    ],
+    cards: [
+      {
+        id: 'kezhong',
+        name: '二王子可忠',
+        roleTag: '忠心不二',
+        clueA: '忠誠服從、絕不背叛父王',
+        clueB: '盲點是有時不分善惡是非',
+      },
+      {
+        id: 'keqiang',
+        name: '大王子可強',
+        roleTag: '天生神力',
+        clueA: '力氣大、率先折斷一枝箭',
+        clueB: '盲點是心眼小、愛計較',
+      },
+      {
+        id: 'keren',
+        name: '三王子可仁',
+        roleTag: '仁慈溫和',
+        clueA: '心地良善、照顧弱小',
+        clueB: '盲點是做事拖拉懶散',
+      },
+      {
+        id: 'kezhi',
+        name: '四王子可智',
+        roleTag: '博學多識',
+        clueA: '讀書最多、點子靈活',
+        clueB: '盲點是愛挑三位哥哥毛病',
+      },
+    ],
+    correctCardId: 'kezhong',
+    explanation: '忠心不二、卻容易盲目服從而不分善惡的正是二王子「可忠」！',
+  },
+  {
+    id: 'l09-s5-ded-keqiang',
+    title: '折箭考驗現場人物推理',
+    story: '根據第三幕折箭現場的 3 條觀察線索，排除不符合的王子，找出真正的主角！',
+    clues: [
+      '線索 1：他是四位兄弟之中排行最大、力氣最強的一位',
+      '線索 2：他第一個拍胸脯輕鬆把「一枝箭」喀擦折斷',
+      '線索 3：他在門外爭執時顯露出心眼小、容不下弟弟的盲點',
+    ],
+    cards: [
+      {
+        id: 'keqiang',
+        name: '大王子可強',
+        roleTag: '力氣最大',
+        clueA: '天生神力、一秒折斷單箭',
+        clueB: '盲點是心眼小、愛計較',
+      },
+      {
+        id: 'kezhong',
+        name: '二王子可忠',
+        roleTag: '忠心不二',
+        clueA: '凡事聽從父王指令',
+        clueB: '盲點是不分善惡',
+      },
+      {
+        id: 'keren',
+        name: '三王子可仁',
+        roleTag: '心地良善',
+        clueA: '心腸柔軟、待人親切',
+        clueB: '盲點是做事懶散',
+      },
+      {
+        id: 'kezhi',
+        name: '四王子可智',
+        roleTag: '博學多識',
+        clueA: '博學聰明、重視頭腦策略',
+        clueB: '盲點是愛挑哥哥毛病',
+      },
+    ],
+    correctCardId: 'keqiang',
+    explanation: '排行最大、力氣最強、輕鬆折斷一枝箭卻心眼小的正是大王子「可強」！',
+  },
 ];
 
 const L09_STAGE5_TEAMWORK_BANK: readonly L09TeamworkTask[] = [
@@ -2765,6 +3987,90 @@ const L09_STAGE5_TEAMWORK_BANK: readonly L09TeamworkTask[] = [
     ],
     explanation: '彼此鼓勵、練習默契交棒並妥善安排棒次，全班才能像緊綁在一起的十枝箭一樣發揮最大力量！',
   },
+  {
+    id: 'l09-s5-team-drama',
+    title: '各有所長思辨・班級話劇公演篇',
+    quoteBanner: '「台前幕後缺一不可，團結合作讓整齣戲閃閃發亮！」',
+    scenario:
+      '班級要演出《王子折箭》話劇，大家全都搶著演戲份最多的國王和王子，沒人願意負責製作弓箭道具與操控燈光旁白。怎麼協調最恰當？',
+    options: [
+      {
+        id: 'tw-ok',
+        label: '肯定道具、旁白和燈光同樣是成功關鍵，依大家的手作、朗讀與表演專長公平分工並輪流彩排',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'tw-w1',
+        label: '決定全部人都上台演國王，道具和旁白通通不要做，上台直接比誰大聲',
+        isCorrect: false,
+        wrongHint: '沒有旁白和弓箭道具，這齣戲就演不出完整劇情啦！想想怎麼讓每位組員發揮專長！',
+      },
+      {
+        id: 'tw-w2',
+        label: '嘲笑負責做道具和旁白的同學是「沒人要的小角色」，讓大家更不願分工',
+        isCorrect: false,
+        wrongHint: '每一個角色和幕後崗位都像十枝箭裡的其中一枝，缺一不可喔！',
+      },
+    ],
+    explanation: '尊重並肯定台前與幕後每一種專長，像十枝箭般緊密合作，才能成就最棒的舞台演出！',
+  },
+  {
+    id: 'l09-s5-team-cleanup',
+    title: '各有所長思辨・教室大掃除篇',
+    quoteBanner: '「分工合作效率高，眾志成城沒煩惱！」',
+    scenario:
+      '期末大掃除只剩二十分鐘，個子高的同學勾得到黑板上緣，細心的同學擅長分類回收物，力氣大的同學搬得動重桌椅，但大家站在原地互相推託。怎麼做最有效率？',
+    options: [
+      {
+        id: 'tw-ok',
+        label: '善用每人優勢立刻分工：高個子擦高處、力氣大搬桌椅、細心同學整理分類，掃完再互相支援',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'tw-w1',
+        label: '各自把垃圾掃到鄰座同學的座位底下，假裝自己那塊地板最乾淨就好',
+        isCorrect: false,
+        wrongHint: '把垃圾掃到別人那裡只會越掃越亂，就像勾心鬥角一樣害全班無法準時完工喔！',
+      },
+      {
+        id: 'tw-w2',
+        label: '全部人同時擠在同一個講台旁發呆聊天，等到鐘響都沒動手',
+        isCorrect: false,
+        wrongHint: '不分工不合作就會變成一盤散沙喔！試著把大家的長處配對到最適合的工作上！',
+      },
+    ],
+    explanation: '照著身高、力氣與細心程度靈活分工並彼此支援，正是「各有所長、同心協力」的最佳實踐！',
+  },
+  {
+    id: 'l09-s5-team-choir',
+    title: '各有所長思辨・校際合唱比賽篇',
+    quoteBanner: '「傾聽彼此聲部、和諧配合，合聲才會最動聽！」',
+    scenario:
+      '合唱團練唱二部合聲時，高音部和低音部各自為了蓋過對方越唱越大聲，結果整首歌聽起來像在吵架。身為組員應該提出什麼建議？',
+    options: [
+      {
+        id: 'tw-ok',
+        label: '提醒大家合唱不是比誰大聲，兩聲部要互相傾聽音量與節拍，彼此襯托才能唱出動人和聲',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'tw-w1',
+        label: '建議高音部乾脆把低音部趕下台，只留自己這一組單獨清唱就好',
+        isCorrect: false,
+        wrongHint: '只剩單一聲部就失去二部合唱豐富的層次感囉！想想怎麼讓不同特色彼此加分！',
+      },
+      {
+        id: 'tw-w2',
+        label: '叫自己這一組拿出更大力氣嘶吼，一定要把隔壁聲部完全壓過去',
+        isCorrect: false,
+        wrongHint: '互不相讓比大聲只會讓整首歌走音失控喔！想想《王子折箭》教我們的互補精神！',
+      },
+    ],
+    explanation: '不同聲部彼此傾聽、相互襯托，就像四位王子互補長處一樣，合在一起最震撼動人！',
+  },
 ];
 
 export function generateMandarinL09Stage5Round(
@@ -2781,7 +4087,13 @@ export function generateMandarinL09Stage5Round(
   const classicTask: L09Stage5ClassicTask =
     classicSlot === 'detective'
       ? (() => {
-          const picked = shuffleL09Items(L09_STAGE5_MYTH_BANK, rng)[0];
+          const [picked] = drawFreshItems({
+            deckKey: 'mandarin-l09-s5-myth',
+            pool: L09_STAGE5_MYTH_BANK,
+            getId: (m) => m.id,
+            count: 1,
+            rng,
+          });
           return {
             kind: 'myth',
             task: {
@@ -2795,7 +4107,13 @@ export function generateMandarinL09Stage5Round(
           };
         })()
       : (() => {
-          const picked = shuffleL09Items(L09_STAGE5_DEDUCTION_BANK, rng)[0];
+          const [picked] = drawFreshItems({
+            deckKey: 'mandarin-l09-s5-deduction',
+            pool: L09_STAGE5_DEDUCTION_BANK,
+            getId: (d) => d.id,
+            count: 1,
+            rng,
+          });
           return {
             kind: 'deduction',
             task: {
@@ -2810,7 +4128,13 @@ export function generateMandarinL09Stage5Round(
           };
         })();
 
-  const pickedTeamwork = shuffleL09Items(L09_STAGE5_TEAMWORK_BANK, rng)[0];
+  const [pickedTeamwork] = drawFreshItems({
+    deckKey: 'mandarin-l09-s5-teamwork',
+    pool: L09_STAGE5_TEAMWORK_BANK,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
   const teamworkTask: L09TeamworkTask = {
     ...pickedTeamwork,
     options: shuffleL09OptionsAntiOrigin(pickedTeamwork.options, rng) as [

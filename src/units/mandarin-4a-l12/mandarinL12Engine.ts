@@ -17,6 +17,7 @@ import {
   type CausalThinkingGameKind,
   type ContradictionCourtQuestion,
 } from '../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems } from '../../utils/antiRepeatDeck';
 
 export type MandarinL12RngFn = () => number;
 
@@ -45,19 +46,6 @@ export function shuffleWithoutOriginalOrder<T>(
 
   // 確定性防呆回退：左旋 1 格確保永不維持原序
   return [...items.slice(1), items[0]];
-}
-
-function pickUniqueSubset<T>(
-  pool: readonly T[],
-  count: number,
-  rng: MandarinL12RngFn
-): T[] {
-  const copy = [...pool];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, Math.min(count, copy.length));
 }
 
 export interface MandarinL12EvalResult {
@@ -552,9 +540,27 @@ const STAGE1_SIMILAR_POOL: readonly L12Stage1Task[] = [
 export function generateMandarinL12Stage1Round(
   rng: MandarinL12RngFn = Math.random
 ): L12Stage1Task[] {
-  const comp = pickUniqueSubset(STAGE1_COMPONENT_POOL, 1, rng);
-  const poly = pickUniqueSubset(STAGE1_POLYPHONE_POOL, 1, rng);
-  const sim = pickUniqueSubset(STAGE1_SIMILAR_POOL, 2, rng);
+  const comp = drawFreshItems({
+    deckKey: 'mandarin-l12-s1-comp',
+    pool: STAGE1_COMPONENT_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
+  const poly = drawFreshItems({
+    deckKey: 'mandarin-l12-s1-poly',
+    pool: STAGE1_POLYPHONE_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
+  const sim = drawFreshItems({
+    deckKey: 'mandarin-l12-s1-sim',
+    pool: STAGE1_SIMILAR_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  });
 
   const combined = [...comp, ...poly, ...sim].map((task) => ({
     ...task,
@@ -765,6 +771,96 @@ const STAGE2_POLYSEMY_POOL: readonly L12Stage2Task[] = [
     correctOptionId: 'reply_action',
     explanation: '詩中的「回應」不只是嘴上答話，更是人類以「有教養、友愛護海」的行動溫暖回報深海萬物！',
   },
+  {
+    id: 'l12-s2-jy-noun-tidepool',
+    category: 'polysemy_jiaoyang',
+    categoryBadge: '多義詞「教養」語境快篩',
+    focusChip: '① 教育、撫養（動詞） vs. ② 禮貌與品德修養（名詞）',
+    prompt: '讀一讀這句潮間帶觀察紀錄，句中的「教養」屬於哪一種意思與詞性？',
+    sampleSentence: '導覽員稱讚我們班不抓寄居蟹也不留垃圾，展現出極佳的海洋【教養】。',
+    options: [
+      {
+        id: 'noun_manners',
+        label: '禮貌與品德修養（名詞）',
+        subLabel: '形容懂得尊重自然與守規矩的良好品德素養',
+        wrongHint: '',
+      },
+      {
+        id: 'verb_raise',
+        label: '教育、撫養（動詞）',
+        subLabel: '表示長輩照顧並教導晚輩成長的動作',
+        wrongHint: '看看句型「展現出極佳的海洋【教養】」，前面有「極佳的」修飾，這是用來形容品德修養的名詞喔！',
+      },
+      {
+        id: 'noun_ticket',
+        label: '參觀音樂會的入場券（名詞）',
+        subLabel: '表示進入場館所需出示的票券',
+        wrongHint: '「教養」和門票無關喔！這裡稱讚小朋友在海邊懂禮貌、不破壞生態的好修養！',
+      },
+    ],
+    correctOptionId: 'noun_manners',
+    explanation: '「展現出極佳的海洋教養」裡的「教養」是名詞，指尊重生命、愛護環境的良好品德修養！',
+  },
+  {
+    id: 'l12-s2-jy-verb-teacher',
+    category: 'polysemy_jiaoyang',
+    categoryBadge: '多義詞「教養」語境快篩',
+    focusChip: '① 教育、撫養（動詞） vs. ② 禮貌與品德修養（名詞）',
+    prompt: '讀一讀這句校園故事，句中的「教養」屬於哪一種意思與詞性？',
+    sampleSentence: '育幼院的院長多年來細心【教養】院童，陪著孩子們培養同理心與獨立生活能力。',
+    options: [
+      {
+        id: 'verb_raise',
+        label: '教育、撫養（動詞）',
+        subLabel: '表示細心照顧生活並教導品德學識的動作',
+        wrongHint: '',
+      },
+      {
+        id: 'noun_manners',
+        label: '禮貌與品德修養（名詞）',
+        subLabel: '形容個人談吐有禮的內在素養',
+        wrongHint: '留意句型：「細心【教養】院童」，後面直接接對象「院童」，這是在說照顧與教導的動作喔！',
+      },
+      {
+        id: 'noun_song',
+        label: '音樂會上的安可曲（名詞）',
+        subLabel: '表示演出最後加碼演奏的歌曲',
+        wrongHint: '「教養」和歌曲曲目無關喔！看到「細心＿＿院童」，就是教育與撫養的動詞用法！',
+      },
+    ],
+    correctOptionId: 'verb_raise',
+    explanation: '「細心教養院童」直接帶著對象「院童」，表示「教育與撫養」的動詞用法！',
+  },
+  {
+    id: 'l12-s2-jy-noun-guest',
+    category: 'polysemy_jiaoyang',
+    categoryBadge: '多義詞「教養」語境快篩',
+    focusChip: '① 教育、撫養（動詞） vs. ② 禮貌與品德修養（名詞）',
+    prompt: '讀一讀這句讀詩心得，句中的「教養」屬於哪一種意思與詞性？',
+    sampleSentence: '面對大自然的邀請，學會輕聲細語、不打擾魚群，就是一個人最美的【教養】。',
+    options: [
+      {
+        id: 'noun_manners',
+        label: '禮貌與品德修養（名詞）',
+        subLabel: '形容人對待萬物溫柔有禮的內在素養',
+        wrongHint: '',
+      },
+      {
+        id: 'verb_raise',
+        label: '教育、撫養（動詞）',
+        subLabel: '表示父母長輩撫育孩子長大的動作',
+        wrongHint: '「一個人最美的【教養】」前面接著形容詞「最美的」，不是「撫養誰」的動作，而是名詞喔！',
+      },
+      {
+        id: 'verb_swim',
+        label: '在海底自由潛水（動詞）',
+        subLabel: '表示穿著裝備游進深海的動作',
+        wrongHint: '這句在讚美對待大自然的溫柔禮貌與品德修養，不是在說潛水動作喔！',
+      },
+    ],
+    correctOptionId: 'noun_manners',
+    explanation: '「最美的教養」是名詞用法，呼應詩歌希望我們成為溫柔有禮、尊重萬物的海洋嘉賓！',
+  },
 ];
 
 const STAGE2_VOCAB_POOL: readonly L12Stage2Task[] = [
@@ -888,6 +984,66 @@ const STAGE2_VOCAB_POOL: readonly L12Stage2Task[] = [
     correctOptionId: 'dance_sing',
     explanation: '「載歌載舞」生動勾勒出珊瑚、海星與章魚在深海無聲舞台上盡情歡舞的詩意畫面！',
   },
+  {
+    id: 'l12-s2-voc-heartvoice',
+    category: 'vocab_context',
+    categoryBadge: '詩歌詞彙情境活用',
+    focusChip: '翻譯・嘉賓・寧靜・心聲・載歌載舞',
+    prompt: '形容海洋生物埋藏在內心深處「最真誠的想法與期盼」，空格應該填入哪一個詞？',
+    sampleSentence: '安靜凝望微笑的魚群與搖曳珊瑚，我們彷彿讀懂了大海盼望潔淨和平的【？】。',
+    options: [
+      {
+        id: 'heart_voice',
+        label: '心聲',
+        subLabel: '內心真誠的情感、想法與期盼',
+        wrongHint: '',
+      },
+      {
+        id: 'guest',
+        label: '嘉賓',
+        subLabel: '受邀參與聚會的尊貴客人',
+        wrongHint: '「讀懂大海盼望潔淨和平的嘉賓」語句不通喔！這裡要填表示「內心真誠話語」的語詞！',
+      },
+      {
+        id: 'translate',
+        label: '翻譯',
+        subLabel: '轉換不同語言文字的動作',
+        wrongHint: '「翻譯」是動詞或職業，不能接在「盼望潔淨和平的＿＿」後面代表內心的話喔！',
+      },
+    ],
+    correctOptionId: 'heart_voice',
+    explanation: '「心聲」指內心最真摯的情感與願望，用心傾聽才能聽見大海無聲卻動人的心聲！',
+  },
+  {
+    id: 'l12-s2-voc-perfect',
+    category: 'vocab_context',
+    categoryBadge: '詩歌詞彙情境活用',
+    focusChip: '完美・友愛・寧靜・心聲・載歌載舞',
+    prompt: '形容魚兒微笑的嘴脣線條「優美得找不到一點缺點」，空格裡應填入哪一個詞？',
+    sampleSentence: '在清澈海水裡悠游的魚兒，微微上揚的嘴脣勾勒出一道【？】的微笑弧線。',
+    options: [
+      {
+        id: 'perfect',
+        label: '完美',
+        subLabel: '美好完整、毫無缺陷的樣子',
+        wrongHint: '',
+      },
+      {
+        id: 'guest',
+        label: '嘉賓',
+        subLabel: '受邀前來的尊貴客人',
+        wrongHint: '「一道嘉賓的微笑弧線」唸起來不合理喔！找一個形容弧線「優美無缺」的形容詞！',
+      },
+      {
+        id: 'dance_sing',
+        label: '載歌載舞',
+        subLabel: '一邊唱歌一邊跳舞的熱鬧動作',
+        wrongHint: '「一道載歌載舞的微笑弧線」搭配起來很奇怪喔！想想詩句裡怎麼稱讚魚兒嘴脣的曲線！',
+      },
+    ],
+    correctOptionId: 'perfect',
+    explanation: '「完美」形容魚兒嘴脣自然勾勒出的動人弧線，展現詩人細膩觀察海洋之美的溫柔眼光！',
+  },
 ];
 
 const STAGE2_MISUSE_POOL: readonly L12Stage2Task[] = [
@@ -981,14 +1137,122 @@ const STAGE2_MISUSE_POOL: readonly L12Stage2Task[] = [
     correctOptionId: 'mis_jiaoyang_rude',
     explanation: '在圖書館大聲喧嘩又插隊正是缺少公德與禮貌的表現，與形容品德修養的「有教養」完全背道而馳！',
   },
+  {
+    id: 'l12-s2-mis-singdance',
+    category: 'misuse_detective',
+    categoryBadge: '詩歌詞彙抓誤用句',
+    focusChip: '找出 1 句詞彙使用「不恰當」的句子',
+    prompt: '下面三句都用到了本課重要語詞，請揪出哪一句的語詞使用「最不合理」！',
+    sampleSentence: '語詞檢驗任務：比對三句前後語境，找出用錯詞的那一句！',
+    options: [
+      {
+        id: 'mis_singdance_sleep',
+        label: '午休時間教室熄燈後，大家都安靜趴在桌上睡著了，全班顯得「載歌載舞」。',
+        subLabel: '檢驗語詞：「載歌載舞」的語境搭配',
+        wrongHint: '',
+      },
+      {
+        id: 'ok_quiet',
+        label: '傍晚微風拂過無人的海灣，整片沙灘顯得格外「寧靜」祥和。',
+        subLabel: '檢驗語詞：「寧靜」的語境搭配',
+        wrongHint: '形容無人微風的海灣非常安靜祥和，「寧靜」用得很正確喔！再看看哪一句把又唱又跳用在睡午覺上！',
+      },
+      {
+        id: 'ok_love',
+        label: '我們用溫柔不打擾的態度對待潮間帶生物，傳遞人類的「友愛」。',
+        subLabel: '檢驗語詞：「友愛」的語境搭配',
+        wrongHint: '「傳遞人類的友愛」語意溫暖又通順喔！再檢查另外兩句哪一句前後矛盾！',
+      },
+    ],
+    correctOptionId: 'mis_singdance_sleep',
+    explanation: '「載歌載舞」形容又唱又跳的歡樂場面，絕不能用來描寫大家熄燈趴著睡午覺的安靜教室！',
+  },
+  {
+    id: 'l12-s2-mis-translate',
+    category: 'misuse_detective',
+    categoryBadge: '詩歌詞彙抓誤用句',
+    focusChip: '找出 1 句詞彙使用「不恰當」的句子',
+    prompt: '下面三句都用到了本課重要語詞，請揪出哪一句的語詞使用「最不合理」！',
+    sampleSentence: '語詞檢驗任務：比對三句前後語境，找出用錯詞的那一句！',
+    options: [
+      {
+        id: 'mis_translate_paint',
+        label: '美術課時我把紅色和黃色水彩倒進調色盤裡攪勻，「翻譯」出一桶亮橘色顏料。',
+        subLabel: '檢驗語詞：「翻譯」的語境搭配',
+        wrongHint: '',
+      },
+      {
+        id: 'ok_guest',
+        label: '學校邀請海洋生態攝影師擔任演講「嘉賓」，分享深海魚群的故事。',
+        subLabel: '檢驗語詞：「嘉賓」的語境搭配',
+        wrongHint: '受邀來校演講的攝影師稱作「嘉賓」完全恰當喔！再找找哪一句把轉換語言的詞用在調水彩上了！',
+      },
+      {
+        id: 'ok_heart',
+        label: '寫在聯絡簿上的這段話，真誠表達了全班同學守護海洋的「心聲」。',
+        subLabel: '檢驗語詞：「心聲」的語境搭配',
+        wrongHint: '用「心聲」形容聯絡簿上表達的真誠想法非常貼切喔！看看哪一句動作詞用錯了！',
+      },
+    ],
+    correctOptionId: 'mis_translate_paint',
+    explanation: '「翻譯」是指轉換不同語言或文字，把兩種水彩顏料混合應該用「調配／調出」，絕不是「翻譯」！',
+  },
+  {
+    id: 'l12-s2-mis-respond',
+    category: 'misuse_detective',
+    categoryBadge: '詩歌詞彙抓誤用句',
+    focusChip: '找出 1 句詞彙使用「不恰當」的句子',
+    prompt: '下面三句都用到了本課重要語詞，請揪出哪一句的語詞使用「最不合理」！',
+    sampleSentence: '語詞檢驗任務：比對三句前後語境，找出用錯詞的那一句！',
+    options: [
+      {
+        id: 'mis_respond_ignore',
+        label: '同學揮手向他打招呼，他卻故意轉頭摀住耳朵完全不理睬，真是熱情「回應」。',
+        subLabel: '檢驗語詞：「回應」的語境搭配',
+        wrongHint: '',
+      },
+      {
+        id: 'ok_raise',
+        label: '爺爺奶奶在鄉下辛勤耕作，用心「教養」爸爸和姑姑長大。',
+        subLabel: '檢驗語詞：「教養」的語境搭配',
+        wrongHint: '「用心教養孩子長大」是正確的動詞用法喔！再檢查哪一句前後行為互相打架！',
+      },
+      {
+        id: 'ok_perfect',
+        label: '這場無聲的深海音樂會展現了自然萬物和諧共處的「完美」節奏。',
+        subLabel: '檢驗語詞：「完美」的語境搭配',
+        wrongHint: '用「完美」形容深海和諧的節奏非常合適喔！看看哪一句把完全不理人說成熱情「回應」！',
+      },
+    ],
+    correctOptionId: 'mis_respond_ignore',
+    explanation: '轉頭摀住耳朵完全不理睬是冷漠忽視，和給予答覆與回饋的「熱情回應」正好完全相反！',
+  },
 ];
 
 export function generateMandarinL12Stage2Round(
   rng: MandarinL12RngFn = Math.random
 ): L12Stage2Task[] {
-  const polysemy = pickUniqueSubset(STAGE2_POLYSEMY_POOL, 2, rng);
-  const vocab = pickUniqueSubset(STAGE2_VOCAB_POOL, 1, rng);
-  const misuse = pickUniqueSubset(STAGE2_MISUSE_POOL, 1, rng);
+  const polysemy = drawFreshItems({
+    deckKey: 'mandarin-l12-s2-polysemy',
+    pool: STAGE2_POLYSEMY_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  });
+  const vocab = drawFreshItems({
+    deckKey: 'mandarin-l12-s2-vocab',
+    pool: STAGE2_VOCAB_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
+  const misuse = drawFreshItems({
+    deckKey: 'mandarin-l12-s2-misuse',
+    pool: STAGE2_MISUSE_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
 
   const combined = [...polysemy, ...vocab, ...misuse].map((task) => ({
     ...task,
@@ -1169,6 +1433,126 @@ const STAGE3_RHETORIC_POOL: readonly L12Stage3Task[] = [
     correctOptionId: 'poetic_contrast',
     explanation: '「寧靜」與「音樂會」看似相反卻在深海完美融合——當人們安靜下來用心看、用心聽，萬物自在悠游本身就是最甜美的音樂！',
   },
+  {
+    kind: 'rhetoric_match',
+    id: 'l12-s3-rhet-coral-dance',
+    badgeLabel: '詩歌修辭魔法配對',
+    highlightPerformer: 'coral',
+    poemExcerpt: '溫柔的海流輕輕拂過，繽紛的珊瑚舉起雙手隨著節拍搖擺起舞。',
+    prompt: '這句描寫讓原本靜靜生長的珊瑚「舉起雙手搖擺起舞」，最主要運用了哪一種修辭？',
+    options: [
+      {
+        id: 'personification',
+        label: '擬人修辭',
+        detail: '賦予珊瑚像人類舞者一樣舉手起舞的動作與神情',
+        wrongHint: '',
+      },
+      {
+        id: 'rhetorical_question',
+        label: '疑問／設問修辭',
+        detail: '透過發問句引導讀者動腦思考',
+        wrongHint: '這句結尾是句號，並沒有提出問題喔！留意珊瑚「舉起雙手、起舞」是把牠寫得像誰一樣？',
+      },
+      {
+        id: 'quoting',
+        label: '引用修辭',
+        detail: '直接引用古書名言或格言來佐證觀點',
+        wrongHint: '句子裡沒有引用古人名言或諺語喔！看看珊瑚「舉手起舞」的生動動作屬於哪一種修辭魔法！',
+      },
+    ],
+    correctOptionId: 'personification',
+    explanation: '把隨海流擺動的珊瑚寫成會舉手起舞的舞者，就是讓自然景物活靈活現的「擬人修辭」！',
+  },
+  {
+    kind: 'rhetoric_match',
+    id: 'l12-s3-rhet-ocean-hall',
+    badgeLabel: '詩歌修辭魔法配對',
+    highlightPerformer: 'fish',
+    poemExcerpt: '湛藍的深海，是一座鋪滿陽光碎金與細沙的天然音樂廳。',
+    prompt: '句子把「湛藍的深海」比成「天然音樂廳」，主要運用了哪一種修辭手法？',
+    options: [
+      {
+        id: 'metaphor',
+        label: '譬喻修辭',
+        detail: '用「是」把深海比喻成充滿美感的音樂廳',
+        wrongHint: '',
+      },
+      {
+        id: 'onomatopoeia',
+        label: '摹聲修辭',
+        detail: '用狀聲詞直接模仿物體碰撞或叫聲',
+        wrongHint: '這句裡沒有「嘩啦啦、咚咚」之類的聲音詞喔！仔細看「深海是天然音樂廳」這個打比方的寫法！',
+      },
+      {
+        id: 'question',
+        label: '設問修辭',
+        detail: '用問句引起讀者的好奇與共鳴',
+        wrongHint: '這是一句優美的直述句，沒有問號或提問語氣喔！再找找哪一種修辭是用來打比方的！',
+      },
+    ],
+    correctOptionId: 'metaphor',
+    explanation: '用「是…」把深海比喻成「鋪滿陽光碎金的天然音樂廳」，讓畫面立刻在腦海亮起來，這就是「譬喻修辭」！',
+  },
+  {
+    kind: 'rhetoric_match',
+    id: 'l12-s3-rhet-starfish-listen',
+    badgeLabel: '詩歌修辭魔法配對',
+    highlightPerformer: 'starfish',
+    poemExcerpt: '海星張開五隻小手，像專心聆聽演奏的小小觀眾般靜靜沉醉。',
+    prompt: '這句話同時把海星比喻成「小小觀眾」，又讓牠「專心聆聽、靜靜沉醉」，其中包含哪種修辭效果？',
+    options: [
+      {
+        id: 'metaphor_personify',
+        label: '兼具譬喻與擬人修辭，讓海底生態畫面溫暖又富童趣',
+        detail: '「像小小觀眾」是譬喻，「專心聆聽、沉醉」是擬人',
+        wrongHint: '',
+      },
+      {
+        id: 'pure_data',
+        label: '純粹列舉科學測量數字的客觀統計寫法',
+        detail: '用精準公分與重量數據記錄海洋生物',
+        wrongHint: '這句詩沒有出現測量數字，而是充滿童趣的想像——看看「像小小觀眾」和「專心聆聽」用了哪些修辭！',
+      },
+      {
+        id: 'irony_scold',
+        label: '用反話諷刺海星都不愛聽音樂的嚴厲批評',
+        detail: '刻意說反話來責怪海星不專心',
+        wrongHint: '詩句溫暖地寫海星「專心聆聽、靜靜沉醉」，完全不是責怪或反諷喔！再找找描述生動想像的修辭！',
+      },
+    ],
+    correctOptionId: 'metaphor_personify',
+    explanation: '「像小小觀眾」用了譬喻，「專心聆聽、靜靜沉醉」用了擬人，兩者搭配讓整幅深海畫面洋溢幸福感！',
+  },
+  {
+    kind: 'rhetoric_match',
+    id: 'l12-s3-rhet-octopus-echo',
+    badgeLabel: '詩歌修辭魔法配對',
+    highlightPerformer: 'octopus',
+    poemExcerpt: '我們能用同樣的溫柔，回應這份來自深海的邀請嗎？',
+    prompt: '詩歌結尾或延伸讀後寫出這樣的提問句，主要運用了哪一種修辭與語氣力量？',
+    options: [
+      {
+        id: 'question_reflect',
+        label: '設問／疑問修辭，把溫柔的提醒留給每位讀者自我省思',
+        detail: '不直接下命令，而是透過輕聲提問喚起內心的行動意願',
+        wrongHint: '',
+      },
+      {
+        id: 'exaggeration',
+        label: '誇飾修辭，把章魚體型誇張形容得比整座島還大',
+        detail: '大幅放大實際尺寸來製造驚訝效果',
+        wrongHint: '這句沒有誇大章魚的大小，而是用問號向我們輕輕發問喔！想想哪一種修辭最擅長用提問引發思考！',
+      },
+      {
+        id: 'onomatopoeia',
+        label: '疊字摹聲修辭，反覆模仿海浪拍岸的轟隆聲響',
+        detail: '靠重複聲音詞營造熱鬧節奏',
+        wrongHint: '句中沒有模擬聲響的狀聲詞，最醒目的線索是句尾的「嗎？」喔！',
+      },
+    ],
+    correctOptionId: 'question_reflect',
+    explanation: '溫柔的提問句（設問／疑問）比生硬的口號更有力量，讓讀者在心裡悄悄回答「我願意守護海洋」！',
+  },
 ];
 
 const STAGE3_MEANING_POOL: readonly L12Stage3Task[] = [
@@ -1292,16 +1676,88 @@ const STAGE3_MEANING_POOL: readonly L12Stage3Task[] = [
     correctOptionId: 'humble_coexist',
     explanation: '把自己定位成大自然的「嘉賓」而非高高在上的主人，正是學會謙遜、懂得尊重生命的第一步！',
   },
+  {
+    kind: 'poetry_meaning',
+    id: 'l12-s3-mean-no-translate',
+    badgeLabel: '深海詩意深度解讀',
+    highlightPerformer: 'fish',
+    poemExcerpt: '那是不用翻譯的甜美語言，只要敞開心就能聽懂海底萬物的問候。',
+    prompt: '為什麼詩人說魚兒的歌聲是「不用翻譯的甜美語言」？這表達了什麼樣的感受？',
+    options: [
+      {
+        id: 'heart_empathy',
+        label: '愛、善意與和平超越物種與語言限制，只要懷著同理心就能彼此相通',
+        detail: '不需要文字辭典，靠用心感受就能體會萬物自由快樂的心聲',
+        wrongHint: '',
+      },
+      {
+        id: 'fish_speak_mandarin',
+        label: '因為海底每條魚都去補習班學過國語，所以可以直接朗讀課文',
+        detail: '照字面以為魚兒真的會講人類語言',
+        wrongHint: '詩歌是用溫柔想像來表達「心意相通」，並不是說魚兒真的會講人類的話喔！想想什麼能超越語言界線？',
+      },
+      {
+        id: 'never_communicate',
+        label: '表示人類永遠無法感受大自然的美，乾脆放棄觀察海洋',
+        detail: '認為不同物種之間完全沒有任何情感共鳴',
+        wrongHint: '「不用翻譯」正是因為能直接聽懂、直接感動，跟「無法感受」剛好相反喔！',
+      },
+    ],
+    correctOptionId: 'heart_empathy',
+    explanation: '善良與友愛是全宇宙共通的語言——不用字典翻譯，只要靜下心尊重生命，就能聽見海洋最甜美的心聲！',
+  },
+  {
+    kind: 'poetry_meaning',
+    id: 'l12-s3-mean-ripple-joy',
+    badgeLabel: '深海詩意深度解讀',
+    highlightPerformer: 'coral',
+    poemExcerpt: '魚兒微笑著唱歌，感動了珊瑚、海星和章魚，也跟著一起唱歌跳舞。',
+    prompt: '從魚兒唱歌「感動了珊瑚、海星和章魚」這段接力共舞，能看出深海世界怎樣的氛圍？',
+    options: [
+      {
+        id: 'shared_harmony',
+        label: '彼此欣賞、互相感染快樂，展現和諧共榮的海洋生命大家庭',
+        detail: '從單一主角的微笑擴散到整個生態系共同歡慶的溫暖連結',
+        wrongHint: '',
+      },
+      {
+        id: 'forced_practice',
+        label: '珊瑚和海星是被魚兒強迫排練，不跳就會被罰站',
+        detail: '把自然共舞誤解成勉強受迫的表演',
+        wrongHint: '詩句用的是「感動了」而不是「強迫」，是因為聽見甜美歌聲而發自內心一起歡樂起舞喔！',
+      },
+      {
+        id: 'solo_contest',
+        label: '大家正在互相比較誰跳得最厲害，要把輸的夥伴趕出深海',
+        detail: '把和諧畫面解讀成彼此排擠的比賽',
+        wrongHint: '牠們是「一起唱歌跳舞」，呈現的是和平共融而不是互相排擠喔！再感受詩句裡的溫暖詞彙！',
+      },
+    ],
+    correctOptionId: 'shared_harmony',
+    explanation: '一份微笑感動整個海底，珊瑚、海星與章魚接力共舞——這正是萬物彼此相依、和諧共榮的美好寫照！',
+  },
 ];
 
 export function generateMandarinL12Stage3Round(
   rng: MandarinL12RngFn = Math.random
 ): L12Stage3Task[] {
-  const rhetorics = pickUniqueSubset(STAGE3_RHETORIC_POOL, 2, rng).map((task) => ({
+  const rhetorics = drawFreshItems({
+    deckKey: 'mandarin-l12-s3-rhetoric',
+    pool: STAGE3_RHETORIC_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  }).map((task) => ({
     ...task,
     options: shuffleWithoutOriginalOrder(task.options, rng, (o) => o.id),
   }));
-  const meanings = pickUniqueSubset(STAGE3_MEANING_POOL, 2, rng).map((task) => ({
+  const meanings = drawFreshItems({
+    deckKey: 'mandarin-l12-s3-meaning',
+    pool: STAGE3_MEANING_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  }).map((task) => ({
     ...task,
     options: shuffleWithoutOriginalOrder(task.options, rng, (o) => o.id),
   }));
@@ -1467,6 +1923,66 @@ const STAGE4_MATCH_POOL: readonly L12Stage4LessonMatchTask[] = [
     },
     explanation: '長句縮寫與「息息相關 vs. 生生不息」正是說明文 L10《海中的熱帶雨林》的招牌語文重點！',
   },
+  {
+    kind: 'lesson_match',
+    id: 'l12-s4-match-l11-dash',
+    badgeLabel: '閱讀策略對應歸位',
+    clueText:
+      '運用破折號「——」與「大大小小、五顏六色」等疊字短語，先營造美味假象再峰迴路轉揭開海洋垃圾危機。',
+    prompt: '這項語文與結構重點屬於第肆單元哪一課？點選對應的課文卡！',
+    correctLessonId: 'l11',
+    wrongHints: {
+      l10: 'L10《海中的熱帶雨林》是客觀科普說明文，重點在長句縮寫和「息」字成語，不是先喜後憂的破折號反轉童話喔！',
+      l11: '',
+      l12: 'L12《寧靜的音樂會》是溫柔的抒情兒童詩歌，重點在多義詞「教養」和擬人修辭，不是揭開垃圾島真相喔！',
+    },
+    explanation: '善用破折號語氣轉折、疊字描繪再揭穿海洋塑膠陷阱，正是反諷童話 L11《美食島》的特色！',
+  },
+  {
+    kind: 'lesson_match',
+    id: 'l12-s4-match-l12-polysemy',
+    badgeLabel: '閱讀策略對應歸位',
+    clueText:
+      '語文學習包含辨別「夂／夊」部件字形、多音字「載／曲」，並深入分辨多義詞「教養」作名詞與動詞的不同語境。',
+    prompt: '這張語文學習筆記屬於第肆單元哪一課？點選對應的課文卡！',
+    correctLessonId: 'l12',
+    wrongHints: {
+      l10: 'L10 的成語焦點在「息息相關／生生不息」，不是辨別「夂／夊」部件和多義詞「教養」喔！',
+      l11: 'L11 的學習重點在破折號與反諷童話，辨別「教養」動名用法與「載歌載舞」讀音的是下一課喔！',
+      l12: '',
+    },
+    explanation: '「夂／夊」辨字、「載／曲」多音字與「教養」多義詞，全都是壓軸詩歌 L12《寧靜的音樂會》的語文寶藏！',
+  },
+  {
+    kind: 'lesson_match',
+    id: 'l12-s4-match-l10-coral-home',
+    badgeLabel: '課文知識對應歸位',
+    clueText:
+      '介紹珊瑚礁面積雖不到海洋總面積的百分之一，卻養活了超過百萬種海洋生物，宛如繽紛熱鬧的「海中熱帶雨林」。',
+    prompt: '這段海洋生態數據出自第肆單元哪一課？點選對應的課文卡！',
+    correctLessonId: 'l10',
+    wrongHints: {
+      l10: '',
+      l11: 'L11《美食島》以翻車魚、白鯨、小燈籠魚與海龜誤食垃圾為主軸，並沒有科普珊瑚礁面積與共生海藻喔！',
+      l12: 'L12《寧靜的音樂會》用詩歌想像深海共舞，客觀點出「海中熱帶雨林」與百萬種生物數據的是說明文那一課喔！',
+    },
+    explanation: '以清晰科普數據介紹珊瑚礁生態與共生奧祕，正是 L10《海中的熱帶雨林》的核心內容！',
+  },
+  {
+    kind: 'lesson_match',
+    id: 'l12-s4-match-l11-stars',
+    badgeLabel: '結尾手法對應歸位',
+    clueText:
+      '故事結尾沒有直接說教，而是透過天上星星好奇發問「美食島是誰建的？為什麼大家逃走了？」留給讀者自己思考。',
+    prompt: '這個「只問不答、留白省思」的精彩結尾出自第肆單元哪一課？點選對應的課文卡！',
+    correctLessonId: 'l11',
+    wrongHints: {
+      l10: 'L10 結尾直接條列出四條清楚的海洋活動規範，而不是讓天上的星星提問留白喔！',
+      l11: '',
+      l12: 'L12 最後是問「這場深海裡寧靜的音樂會，每年都舉行嗎？」；讓星星提問「美食島是誰建的」的是前一課喔！',
+    },
+    explanation: '藉天上星星的純真提問收尾、把環保答案交給讀者思考，正是 L11《美食島》最動人的留白巧思！',
+  },
 ];
 
 const STAGE4_SYNTH_POOL: readonly L12Stage4SynthesisTask[] = [
@@ -1590,13 +2106,85 @@ const STAGE4_SYNTH_POOL: readonly L12Stage4SynthesisTask[] = [
     correctOptionId: 'tri_pact',
     explanation: '日常減塑＋遵守海洋規範＋溫柔有禮共生，你已經把第肆單元三課的精華融會貫通成行動力了！',
   },
+  {
+    kind: 'unit_theme_synthesis',
+    id: 'l12-s4-synth-ending-compare',
+    badgeLabel: '統整活動四：結尾呼應比較',
+    contextText:
+      '比較 L11 結尾由星星提問「美食島是誰建的？」與 L12 結尾提問「這場深海音樂會，每年都舉行嗎？」——',
+    prompt: '這兩課都選擇用「問句」作結，兩者共同想在讀者心中點燃什麼樣的力量？',
+    options: [
+      {
+        id: 'awake_responsibility',
+        label: '把答案交給每位讀者思考，喚起珍惜海洋並化為守護行動的責任感',
+        detail: 'L11 反思垃圾來源、L12 期盼美好延續，共同指向人類的選擇與行動',
+        wrongHint: '',
+      },
+      {
+        id: 'author_forgot',
+        label: '表示兩位作者寫到最後忘記答案是什麼，只好隨便加上問號交卷',
+        detail: '誤以為提問結尾是作者沒有寫完',
+        wrongHint: '這可是文學上超厲害的「留白設問」技巧！讓讀者自己停下來想一想，比直接說教更令人難忘喔！',
+      },
+      {
+        id: 'exam_trick',
+        label: '只是想考考大家記不記得星星和魚的總共有幾隻',
+        detail: '把深刻主旨誤解成單純數數字的測驗',
+        wrongHint: '兩個問句都在關心海洋的現在與未來，並不是在考數數字喔！想想它們共同想喚醒我們哪一份心意！',
+      },
+    ],
+    correctOptionId: 'awake_responsibility',
+    explanation: 'L11 問「誰造成危機」、L12 問「美好能否年年延續」，兩個問句一警示一期盼，把守護大海的鑰匙交到我們手上！',
+  },
+  {
+    kind: 'unit_theme_synthesis',
+    id: 'l12-s4-synth-coral-link',
+    badgeLabel: '統整活動四：跨課角色串聯',
+    contextText:
+      '在 L10 我們讀到「珊瑚礁白化危機」，在 L12 我們看到「珊瑚跟著魚兒一起唱歌跳舞」。',
+    prompt: '把這兩課裡的「珊瑚」放在一起思考，最能體會出哪一層深刻的跨課連結？',
+    options: [
+      {
+        id: 'protect_stage',
+        label: '唯有先解決暖化與汙染讓珊瑚礁維持健康（L10），深海裡珊瑚共舞的音樂會（L12）才不會消失',
+        detail: '把科普危機感轉化為珍惜與守護生命舞台的溫柔動力',
+        wrongHint: '',
+      },
+      {
+        id: 'coral_unrelated',
+        label: '說明文裡的珊瑚和詩歌裡的珊瑚完全無關，白化了也能開音樂會',
+        detail: '忽略生態健康與生命活力之間的因果連結',
+        wrongHint: '如果珊瑚白化死亡、失去繽紛家園，魚群和海星就無處可住，深海音樂會也會跟著黯淡喔！',
+      },
+      {
+        id: 'coral_move_land',
+        label: '只要把珊瑚搬到陸地公園裡種，就永遠不必擔心海洋環境問題',
+        detail: '誤以為珊瑚可以離開海水在陸地存活',
+        wrongHint: '珊瑚必須生活在潔淨合適溫度的海水中！想想 L10 的保護行動和 L12 的深海音樂會如何彼此相連！',
+      },
+    ],
+    correctOptionId: 'protect_stage',
+    explanation: '跨課對照太精彩了！L10 的科學守護，正是讓 L12 繽紛珊瑚與魚群年年開演的必要前提！',
+  },
 ];
 
 export function generateMandarinL12Stage4Round(
   rng: MandarinL12RngFn = Math.random
 ): L12Stage4Task[] {
-  const matches = pickUniqueSubset(STAGE4_MATCH_POOL, 2, rng);
-  const synths = pickUniqueSubset(STAGE4_SYNTH_POOL, 2, rng).map((t) => ({
+  const matches = drawFreshItems({
+    deckKey: 'mandarin-l12-s4-match',
+    pool: STAGE4_MATCH_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  });
+  const synths = drawFreshItems({
+    deckKey: 'mandarin-l12-s4-synth',
+    pool: STAGE4_SYNTH_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  }).map((t) => ({
     ...t,
     options: shuffleWithoutOriginalOrder(t.options, rng, (o) => o.id),
   }));
@@ -1733,6 +2321,68 @@ const STAGE5_DOMINO_TEMPLATES: readonly L12DominoTemplate[] = [
     summaryText:
       'L10 懂生態 ➔ L11 知減塑 ➔ L12 懷教養 ➔ 日常實踐守護大海生生不息，完美收官第肆單元！',
   },
+  {
+    templateId: 'l12_tidepool_guest_chain',
+    chainBadge: '潮間帶嘉賓因果骨牌',
+    chainTitle: '排出拜訪潮間帶時，如何用有教養的行動讓海洋生態保持生機的 4 步因果鏈！',
+    orderedSteps: [
+      {
+        id: 'tg-1',
+        text: '出發前先自備水壺與環保袋，並認識不踩踏、不翻石、不抓生物的禮儀',
+      },
+      {
+        id: 'tg-2',
+        text: '抵達礁岩區後放輕腳步、蹲下靜靜觀察，只用眼睛與鏡頭記錄小生命',
+      },
+      {
+        id: 'tg-3',
+        text: '寄居蟹、海星與潮池魚群不受驚嚇，家園也保持原貌完整無缺',
+      },
+      {
+        id: 'tg-4',
+        text: '離去時帶走所有隨身垃圾，留下一片能迎接下一批訪客的潔淨海洋',
+      },
+    ],
+    slotHints: [
+      '第 1 步是「行前準備」：出發去海邊前，有教養的嘉賓會先準備什麼與學習什麼？',
+      '第 2 步是「現場觀察」：到達潮間帶時，應該用什麼輕柔的動作親近生物？',
+      '第 3 步是「生態回應」：因為我們不打擾也不翻動石頭，潮間帶生物會處於什麼狀態？',
+      '第 4 步是「完美收尾」：離開海邊時帶走垃圾，為大海留下什麼美好延續？',
+    ],
+    summaryText:
+      '行前減塑懂禮儀 ➔ 現場輕聲靜靜看 ➔ 生物安心家園完整 ➔ 帶走垃圾守護潔淨，這就是滿分潮間帶嘉賓！',
+  },
+  {
+    templateId: 'l12_empathy_action_chain',
+    chainBadge: '詩歌共鳴因果骨牌',
+    chainTitle: '排出閱讀《寧靜的音樂會》如何從「看見微笑」轉化為「護海行動」的 4 步因果鏈！',
+    orderedSteps: [
+      {
+        id: 'ea-1',
+        text: '靜下心細讀詩歌，想像魚兒嘴脣勾勒出微笑曲線並感動珊瑚與章魚共舞',
+      },
+      {
+        id: 'ea-2',
+        text: '透過擬人與譬喻產生深刻同理，聽懂海洋萬物期盼和平自由的甜美心聲',
+      },
+      {
+        id: 'ea-3',
+        text: '自我定位為謙虛受邀的「嘉賓」而非掠奪者，決定用同樣的友愛回應大海',
+      },
+      {
+        id: 'ea-4',
+        text: '在生活中減少一次性塑膠並提醒身邊親友愛海，讓深海音樂會年年延續',
+      },
+    ],
+    slotHints: [
+      '第 1 步是「細讀畫面」：先在詩句裡看見魚兒、珊瑚、海星與章魚的哪一幅深海景象？',
+      '第 2 步是「心靈共鳴」：運用擬人與譬喻的想像，我們從中聽懂了什麼心聲？',
+      '第 3 步是「角色體悟」：聽懂心聲後，我們怎麼定位自己與大海的關係？',
+      '第 4 步是「日常實踐」：把有教養嘉賓的心意落實到日常生活，帶來什麼結果？',
+    ],
+    summaryText:
+      '細讀深海畫面 ➔ 同理甜美心聲 ➔ 謙虛自許嘉賓 ➔ 日常減塑愛海，讓文學感動長出真實行動力！',
+  },
 ];
 
 interface L12CourtRawClue {
@@ -1863,6 +2513,108 @@ const STAGE5_COURT_TEMPLATES: readonly L12CourtTemplate[] = [
     resolutionSummary:
       '深海音樂會最迷人的正是「寧靜」中的生命和諧，而非吵雜的搖滾喇叭！兩張筆記正面衝突，一對照就水落石出！',
   },
+  {
+    templateId: 'l12_court_souvenir_rule',
+    caseBadge: '深海矛盾法庭',
+    caseTitle: '海岸導覽檔案：參加潮間帶生態導覽時，能不能把珊瑚和海星帶回家？',
+    rawClues: [
+      {
+        id: 'clue-a',
+        speaker: '潮間帶志工隊',
+        badgeText: '導覽守則',
+        text: '愛護海洋就要遵守不採集原則，珊瑚、海星與活貝殼都應該留在原來的海裡生活。',
+      },
+      {
+        id: 'clue-b',
+        speaker: '濱海留言板',
+        badgeText: '訪客心得',
+        text: '每次逛潮間帶都應該多抓幾隻活海星和珊瑚裝進瓶子帶回家，才算真的愛大海。',
+      },
+      {
+        id: 'clue-c',
+        speaker: '閱讀共學組',
+        badgeText: '課文整理',
+        text: '第肆單元透過說明文、童話與詩歌三種不同文體，從不同角度傳達守護海洋的主旨。',
+      },
+      {
+        id: 'clue-d',
+        speaker: '字形研究站',
+        badgeText: '部件筆記',
+        text: '「冬、各、條」上半部是「夂」，而「夏、復、愛」字形中帶有「夊」部件。',
+      },
+    ],
+    conflictPair: ['clue-a', 'clue-b'],
+    rawReasons: [
+      {
+        id: 'r-direct',
+        text: '一張強調不採集、應讓珊瑚與海星留在海裡生活，另一張卻主張多抓活海星與珊瑚裝瓶帶回家，兩張直接矛盾！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-wrong-1',
+        text: '因為第肆單元三課全都屬於說明文，所以閱讀共學組的課文整理自相矛盾。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-wrong-2',
+        text: '因為「冬」和「夏」字形部件完全無關季節，所以字形研究站的紀錄互相衝突。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary:
+      '不採集、不帶走才是真正尊重海洋生物的表現！潮間帶志工隊與濱海留言板對是否能抓走生物的說法正好相反！',
+  },
+  {
+    templateId: 'l12_court_aquarium_flash',
+    caseBadge: '深海矛盾法庭',
+    caseTitle: '海洋館參觀紀錄：在水族館隧道拍照留念時，應該怎麼對待水裡的魚群？',
+    rawClues: [
+      {
+        id: 'clue-a',
+        speaker: '海洋館導覽員',
+        badgeText: '館內說明',
+        text: '進館欣賞海洋生物應先關閉相機閃光燈，避免突如其來的強光驚嚇對光線敏感的魚群。',
+      },
+      {
+        id: 'clue-b',
+        speaker: '旅遊攝影手札',
+        badgeText: '拍照筆記',
+        text: '在水族館拍照一定要把最亮的閃光燈緊貼玻璃連閃，魚群最喜歡被強光近距離照射。',
+      },
+      {
+        id: 'clue-c',
+        speaker: '多義詞筆記組',
+        badgeText: '詞義紀錄',
+        text: '「有教養的人」中的「教養」指品德與禮貌修養，而「教養子女」中的「教養」指教育撫養。',
+      },
+      {
+        id: 'clue-d',
+        speaker: '環境守護社',
+        badgeText: '月刊摘錄',
+        text: '減少一次性塑膠餐具與吸管，能降低塑膠微粒進入海洋生態鏈的風險。',
+      },
+    ],
+    conflictPair: ['clue-a', 'clue-b'],
+    rawReasons: [
+      {
+        id: 'r-direct',
+        text: '一張提醒必須關閉閃光燈以免強光驚嚇魚群，另一張卻堅持要貼玻璃連閃強光並稱魚群喜歡，兩張正面衝突！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-wrong-1',
+        text: '因為「教養」在國語裡只有一種固定用法，所以多義詞筆記組的紀錄有矛盾。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-wrong-2',
+        text: '因為塑膠微粒只會停留在教室裡不會入海，所以環境守護社的摘錄互相矛盾。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary:
+      '海洋館導覽員明確提醒要關閉閃光燈保護魚群視覺，旅遊攝影手札卻主張開最強閃光燈貼玻璃連拍，一比對就看出矛盾！',
+  },
 ];
 
 export interface L12Stage5MythTask {
@@ -1930,6 +2682,60 @@ const STAGE5_MYTH_POOL: readonly L12Stage5MythTask[] = [
     ],
     correctReasonId: 'r-true',
     explanation: '懂得依上下文判斷多義詞「教養」的名詞與動詞用法，閱讀理解功力就更上一層樓！',
+  },
+  {
+    kind: 'poetry_myth',
+    id: 'l12-s5-myth-sunscreen',
+    badgeLabel: '海洋教養迷思抓錯',
+    statementQuote:
+      '有人準備去珊瑚礁海域浮潛時說：「不管擦哪一種防晒乳都無所謂，反正下水沖掉之後對海底珊瑚完全沒有影響！」',
+    isStatementCorrect: false,
+    reasons: [
+      {
+        id: 'r-true',
+        text: '不對！含特定化學成分的防晒乳溶入海水會傷害珊瑚共生海藻、加速白化，應選用海洋友善防晒或物理防晒！',
+        wrongHint: '',
+      },
+      {
+        id: 'r-wrong-1',
+        text: '不對！因為防晒乳只會讓海星變成螢光粉紅色，和珊瑚礁健康完全無關。',
+        wrongHint: '重點不在海星變色，而是特定化學防晒成分會傷害珊瑚與共生海藻喔！再想想 L10 與 L12 的護海知識！',
+      },
+      {
+        id: 'r-wrong-2',
+        text: '沒錯！大海面積那麼大，人類擦的化學防晒乳絕對不會對珊瑚礁造成任何影響。',
+        wrongHint: '熱門浮潛海域累積的化學防晒成分已證實會傷害珊瑚幼蟲並加劇白化，選擇物理或海洋友善防晒才是好嘉賓喔！',
+      },
+    ],
+    correctReasonId: 'r-true',
+    explanation: '穿長袖水母衣物理防晒或選用海洋友善防晒，能保護珊瑚不受化學傷害，讓深海舞台永遠繽紛！',
+  },
+  {
+    kind: 'poetry_myth',
+    id: 'l12-s5-myth-theme-scope',
+    badgeLabel: '統整活動迷思抓錯',
+    statementQuote:
+      '同學總結第肆單元時說：「統整文章主旨只要隨便抄下課文第一句就好，根本不必管後面有沒有轉折或結局！」',
+    isStatementCorrect: false,
+    reasons: [
+      {
+        id: 'r-true',
+        text: '不對！整合主旨必須串聯各段核心重點與轉折呼應，只抄開頭第一句很容易漏掉作者真正的中心思想！',
+        wrongHint: '',
+      },
+      {
+        id: 'r-wrong-1',
+        text: '不對！因為整合主旨應該只數整篇課文共有幾個驚嘆號，不必看句子內容。',
+        wrongHint: '標點數量不是主旨喔！想想我們怎麼從各段重點與結尾呼應提煉作者真正想傳達的觀念！',
+      },
+      {
+        id: 'r-wrong-2',
+        text: '沒錯！每一篇文章的第一句都已經把全部主旨寫完，後面的段落只是多餘的。',
+        wrongHint: '像 L11《美食島》前半段先寫美味大拼盤、後半段才揭露垃圾真相，如果只看第一句就會完全誤解主旨喔！',
+      },
+    ],
+    correctReasonId: 'r-true',
+    explanation: '統整主旨要瞻前顧後、串起各段重點與作者心意，絕不能斷章取義只抄第一句！',
   },
 ];
 
@@ -2029,6 +2835,84 @@ const STAGE5_DEDUCTION_POOL: readonly L12Stage5DeductionTask[] = [
     ],
     correctCardId: 'card-fish',
     explanation: '正是「微笑的魚兒」！牠嘴脣的完美曲線奏響了不用翻譯的甜美歌聲，感動整座深海一起共舞！',
+  },
+  {
+    kind: 'unit4_deduction',
+    id: 'l12-s5-ded-polysemy-card',
+    badgeLabel: '深海詞庫檔案推理',
+    prompt: '根據三條語文詞庫線索，逐一排除不合的詞語卡，找出本課最關鍵的多義詞！',
+    clues: [
+      '線索一：這個詞不是用來形容「又唱又跳」的四字成語。',
+      '線索二：它也不是指「把一種語言轉換成另一種語言」的動詞。',
+      '線索三：它既可當名詞指「禮貌品德修養」，又可當動詞指「教育撫養子女」。',
+    ],
+    cards: [
+      {
+        id: 'card-jiaoyang',
+        title: '教養',
+        subtitle: '多義詞：品德修養（名）與教育撫養（動）',
+        wrongHint: '',
+      },
+      {
+        id: 'card-singdance',
+        title: '載歌載舞',
+        subtitle: '四字成語：一邊唱歌一邊跳舞的歡樂場面',
+        wrongHint: '線索一已經排除了形容又唱又跳的四字成語，把「載歌載舞」排除再比對吧！',
+      },
+      {
+        id: 'card-translate',
+        title: '翻譯',
+        subtitle: '動詞：將某種語言文字轉換成另一種語言',
+        wrongHint: '線索二排除了轉換語言的動詞，再看看線索三描述的名詞與動詞雙重用法！',
+      },
+      {
+        id: 'card-guest',
+        title: '嘉賓',
+        subtitle: '名詞：受邀光臨的尊貴與受歡迎的客人',
+        wrongHint: '「嘉賓」只指尊貴的客人，沒有「教育撫養子女」的動詞意思喔！對照線索三再挑一張！',
+      },
+    ],
+    correctCardId: 'card-jiaoyang',
+    explanation: '線索三直接鎖定多義詞「教養」——名詞指品德禮貌修養，動詞指教育撫養，一詞兩用超精彩！',
+  },
+  {
+    kind: 'unit4_deduction',
+    id: 'l12-s5-ded-rhetoric-card',
+    badgeLabel: '詩歌魔法道具推理',
+    prompt: '根據三條修辭線索，排除不合的魔法卡，找出讓「珊瑚、海星和章魚感動跳舞」的核心修辭！',
+    clues: [
+      '線索一：它不是在句尾用「嗎？」向讀者發問的提問語氣。',
+      '線索二：它也不是用「像、彷彿、是」把深海比喻成音樂廳的寫法。',
+      '線索三：它把海洋生物寫成會微笑、會感動、會一起唱歌跳舞的好朋友。',
+    ],
+    cards: [
+      {
+        id: 'card-personify',
+        title: '擬人修辭',
+        subtitle: '賦予動植物人類的表情、心情與動作',
+        wrongHint: '',
+      },
+      {
+        id: 'card-question',
+        title: '設問／疑問修辭',
+        subtitle: '透過提問句引發讀者思考與餘韻',
+        wrongHint: '線索一已經排除了句尾用「嗎？」提問的語氣，先把設問卡排除吧！',
+      },
+      {
+        id: 'card-metaphor',
+        title: '譬喻修辭',
+        subtitle: '借用另一種熟悉事物來打比方',
+        wrongHint: '線索二排除了用「像、彷彿、是」打比方的修辭，再看線索三強調把動物寫得像人一樣！',
+      },
+      {
+        id: 'card-onomatopoeia',
+        title: '摹聲修辭',
+        subtitle: '用狀聲詞直接模仿大自然或物體聲音',
+        wrongHint: '線索三說的是讓珊瑚與章魚「微笑、感動、跳舞」，不是模仿「嘩啦、轟隆」的聲音喔！',
+      },
+    ],
+    correctCardId: 'card-personify',
+    explanation: '賦予海洋生物微笑、感動與共舞的人類情感與動作，正是讓《寧靜的音樂會》暖意滿滿的「擬人修辭」！',
   },
 ];
 
@@ -2134,6 +3018,90 @@ const STAGE5_DECISION_POOL: readonly L12Stage5DecisionTask[] = [
     correctOptionId: 'full_guardian',
     explanation: '恭喜你成為滿分海洋嘉賓！把 L10 規範、L11 減塑與 L12 教養融進日常，深海音樂會一定年年精彩上演！',
   },
+  {
+    id: 'l12-s5-dec-snorkel',
+    badgeLabel: '海洋有教養嘉賓思辨',
+    scenario: '暑假跟著合格教練到離島珊瑚礁海域浮潛，近距離看見成群熱帶魚穿梭在色彩繽紛的珊瑚間。',
+    prompt: '下水親近這座「深海音樂廳」時，哪一種做法才是有教養的海洋嘉賓？',
+    options: [
+      {
+        id: 'float_no_touch',
+        label: '穿長袖水母衣物理防晒、保持浮力不踩踏珊瑚，也不伸手觸摸或追逐海龜與魚群',
+        detail: '避免化學防晒與肢體碰撞傷害脆弱珊瑚礁，安心共享海底美景',
+        wrongHint: '',
+      },
+      {
+        id: 'stand_on_coral',
+        label: '游累了就直接站到巨大的軸孔珊瑚上休息，順手折一小枝帶回岸上留念',
+        detail: '踩踏與折斷會讓生長數十年的珊瑚礁瞬間受傷死亡',
+        wrongHint: '珊瑚是非常脆弱的活體生物，踩踏或折斷會毀掉魚群的家園喔！想想該怎麼浮潛才零傷害！',
+      },
+      {
+        id: 'feed_bread',
+        label: '偷偷帶一大包吐司麵包下水亂灑餵魚，讓所有魚都衝過來搶食方便拍照',
+        detail: '隨意餵食人類食物會破壞海洋生態平衡與水質',
+        wrongHint: '人類麵包會讓魚兒生病、汙染水質並改變自然覓食習性，靜靜欣賞不餵食才是有教養的嘉賓喔！',
+      },
+    ],
+    correctOptionId: 'float_no_touch',
+    explanation: '物理防晒、不踩不摸不餵食，你把 L10 科學規範和 L12 嘉賓教養結合得無懈可擊！',
+  },
+  {
+    id: 'l12-s5-dec-campus-fair',
+    badgeLabel: '海洋有教養嘉賓思辨',
+    scenario: '班上籌辦「海洋世界主題成果展」，要向全校同學分享第肆單元三課的收穫並準備現場小點心。',
+    prompt: '身為策展小隊長，哪一個規劃最能貫徹《寧靜的音樂會》的護海與教養精神？',
+    options: [
+      {
+        id: 'zero_waste_expo',
+        label: '邀請參觀同學自備水壺與環保餐盒，用再生紙做三課跨文體導覽板並設計減塑承諾卡',
+        detail: '從校園日常活動源頭減塑，並把三課護海精神分享給更多人',
+        wrongHint: '',
+      },
+      {
+        id: 'plastic_cups_galore',
+        label: '大量採購五百個一次性塑膠杯與吸管裝飲料，用完直接堆成一座「塑膠山」當背景',
+        detail: '在環保展覽中反而製造大量一次性塑膠垃圾',
+        wrongHint: '製造五百個一次性塑膠杯和 L11、L12 減塑護海的精神互相矛盾喔！換一個言行一致的策展方案！',
+      },
+      {
+        id: 'live_fish_bowls',
+        label: '買二十隻野生熱帶珊瑚礁魚裝進極小塑膠袋送給猜謎答對的人',
+        detail: '把海洋生物當作活動贈品容易造成動物緊迫與死亡',
+        wrongHint: '尊重生命絕不把野生珊瑚礁魚裝進小袋子當獎品送人！想想怎麼用友善又環保的方式辦展覽！',
+      },
+    ],
+    correctOptionId: 'zero_waste_expo',
+    explanation: '言行一致從校園成果展落實減塑，把海洋三課的知識與溫暖傳遞給全校，太有小隊長風範了！',
+  },
+  {
+    id: 'l12-s5-dec-beach-cleanup',
+    badgeLabel: '海洋有教養嘉賓思辨',
+    scenario: '週日全家一起報名參加海灘淨灘活動，在沙灘上發現許多被浪打上岸的寶特瓶蓋、吸管與斷裂漁網。',
+    prompt: '完成淨灘並做好垃圾分類後，哪一個後續想法最能展現長遠的「海洋嘉賓」素養？',
+    options: [
+      {
+        id: 'cleanup_plus_source',
+        label: '除了把撿到的海廢分類交給回收單位，更在日常生活中落實減塑、從源頭減少垃圾入海',
+        detail: '行動清理與源頭減量雙管齊下，才能真正守住潔淨海洋',
+        wrongHint: '',
+      },
+      {
+        id: 'dump_back_later',
+        label: '覺得反正以後還會有人來淨灘，平常買飲料還是照常多拿塑膠袋和吸管沒關係',
+        detail: '只靠事後撿拾卻不減少源頭塑膠消耗',
+        wrongHint: '如果源頭不斷製造一次性塑膠，再怎麼淨灘也撿不完喔！想想怎樣才能從根本守護大海！',
+      },
+      {
+        id: 'take_hermit_shells',
+        label: '順手把沙灘上所有完整漂亮的天然空貝殼全部掃光裝袋帶回家做裝飾',
+        detail: '把寄居蟹需要的天然空貝殼全部帶走',
+        wrongHint: '沙灘上的空貝殼正是寄居蟹長大換殼時珍貴的新家！只帶走人造垃圾、把自然物留給大海才是有教養的嘉賓喔！',
+      },
+    ],
+    correctOptionId: 'cleanup_plus_source',
+    explanation: '淨灘清除人造海廢＋日常源頭減塑＋把天然貝殼留給寄居蟹，讓深海音樂會永遠純淨動人！',
+  },
 ];
 
 export type L12Stage5NewTask = CausalDominoQuestion | ContradictionCourtQuestion;
@@ -2158,7 +3126,13 @@ export function generateMandarinL12Stage5Round(
   if (newKind === 'causal_domino') {
     const candidates = STAGE5_DOMINO_TEMPLATES.filter((t) => !excluded?.has(`cd:${t.templateId}`));
     const pool = candidates.length > 0 ? candidates : STAGE5_DOMINO_TEMPLATES;
-    const tpl = pool[Math.floor(rng() * pool.length)];
+    const [tpl] = drawFreshItems({
+      deckKey: 'mandarin-l12-s5-domino',
+      pool,
+      getId: (t) => t.templateId,
+      count: 1,
+      rng,
+    });
     newTask = buildShuffledCausalDominoQuestion({
       id: `md-l12-cd-${tpl.templateId}`,
       signature: `cd:${tpl.templateId}`,
@@ -2173,7 +3147,13 @@ export function generateMandarinL12Stage5Round(
   } else {
     const candidates = STAGE5_COURT_TEMPLATES.filter((t) => !excluded?.has(`cc:${t.templateId}`));
     const pool = candidates.length > 0 ? candidates : STAGE5_COURT_TEMPLATES;
-    const tpl = pool[Math.floor(rng() * pool.length)];
+    const [tpl] = drawFreshItems({
+      deckKey: 'mandarin-l12-s5-court',
+      pool,
+      getId: (t) => t.templateId,
+      count: 1,
+      rng,
+    });
 
     type SimpleWorld = { claimA: boolean; factC: boolean; factD: boolean };
     const predicates = [
@@ -2215,20 +3195,38 @@ export function generateMandarinL12Stage5Round(
 
   let classicTask: L12Stage5ClassicTask;
   if (classicSlot === 'detective') {
-    const raw = STAGE5_MYTH_POOL[Math.floor(rng() * STAGE5_MYTH_POOL.length)];
+    const [raw] = drawFreshItems({
+      deckKey: 'mandarin-l12-s5-myth',
+      pool: STAGE5_MYTH_POOL,
+      getId: (t) => t.id,
+      count: 1,
+      rng,
+    });
     classicTask = {
       ...raw,
       reasons: shuffleWithoutOriginalOrder(raw.reasons, rng, (r) => r.id),
     };
   } else {
-    const raw = STAGE5_DEDUCTION_POOL[Math.floor(rng() * STAGE5_DEDUCTION_POOL.length)];
+    const [raw] = drawFreshItems({
+      deckKey: 'mandarin-l12-s5-deduction',
+      pool: STAGE5_DEDUCTION_POOL,
+      getId: (t) => t.id,
+      count: 1,
+      rng,
+    });
     classicTask = {
       ...raw,
       cards: shuffleWithoutOriginalOrder(raw.cards, rng, (c) => c.id),
     };
   }
 
-  const rawDec = STAGE5_DECISION_POOL[Math.floor(rng() * STAGE5_DECISION_POOL.length)];
+  const [rawDec] = drawFreshItems({
+    deckKey: 'mandarin-l12-s5-decision',
+    pool: STAGE5_DECISION_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
   const decisionTask: L12Stage5DecisionTask = {
     ...rawDec,
     options: shuffleWithoutOriginalOrder(rawDec.options, rng, (o) => o.id),

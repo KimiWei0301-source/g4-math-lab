@@ -21,12 +21,9 @@ import {
   generateSoc4CausalDomino,
   generateSoc4ContradictionCourt,
 } from './socialUnit04ThinkingGenerators';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 
 export type RngFn = () => number;
-
-function pickOne<T>(items: readonly T[], rng: RngFn): T {
-  return items[Math.floor(rng() * items.length)];
-}
 
 function shuffle<T>(items: readonly T[], rng: RngFn): T[] {
   const copy = [...items];
@@ -166,6 +163,87 @@ const CLOCK_READ_POOL: Omit<Stage1ClockReadTask, 'kind'>[] = [
       },
     ],
   },
+  {
+    id: 's1-clock-dawn-farm',
+    focusHighlight: 'daylight',
+    title: '作息圓盤判讀：清晨下田避開正午酷熱',
+    story: '阿公回憶以前在農村種田，天剛亮就下田工作，中午太陽最烈時會回家吃飯午休。這展現早期農民怎麼運用自然時間？',
+    correctOptionId: 'clk-fit-sun',
+    options: [
+      {
+        id: 'clk-fit-sun',
+        text: '配合日照與氣溫變化分配勞動與休息，兼顧農事效率與身體健康',
+        isCorrect: true,
+        feedback: '真聰明！順應天色與氣候安排勞動與休息，是先民貼近自然的生活智慧！',
+      },
+      {
+        id: 'clk-midday-snow',
+        text: '因為台灣農村每天中午都會下大雪不能出門',
+        isCorrect: false,
+        feedback: '台灣平地中午大多是陽光最炙熱的時候，不是下大雪喔！',
+      },
+      {
+        id: 'clk-no-morning',
+        text: '因為早期農民都習慣半夜十二點才開始插秧',
+        isCorrect: false,
+        feedback: '半夜沒有陽光也沒有路燈，很難看清楚田裡的秧苗喔！',
+      },
+    ],
+  },
+  {
+    id: 's1-clock-evening-life',
+    focusHighlight: 'night_active',
+    title: '作息圓盤判讀：夜晚社區公園與夜市',
+    story: '現代人吃過晚飯後，常會到明亮的公園散步、去圖書館看書或逛夜市。這和早期「天黑點油燈很少出門」最大的差異是什麼？',
+    correctOptionId: 'clk-bright-safe',
+    options: [
+      {
+        id: 'clk-bright-safe',
+        text: '路燈照明與公共空間完善，讓現代人的夜間休閒選擇更安全多元',
+        isCorrect: true,
+        feedback: '沒錯！現代電力照明與完善公共設施，延伸了大家晚上的休閒與學習時光！',
+      },
+      {
+        id: 'clk-oil-brighter',
+        text: '因為早年的煤油燈比現代的 LED 路燈亮十倍',
+        isCorrect: false,
+        feedback: '煤油燈光線微弱又需要小心用火，不像現代路燈能照亮整條街道喔！',
+      },
+      {
+        id: 'clk-no-daytime',
+        text: '因為現代人白天都不出門，全部改在半夜上學',
+        isCorrect: false,
+        feedback: '大家白天一樣上學上班，只是夜晚多了更安全便利的休閒選擇喔！',
+      },
+    ],
+  },
+  {
+    id: 's1-clock-precision',
+    focusHighlight: 'schedule',
+    title: '作息圓盤判讀：為什麼現代特別需要精準時鐘？',
+    story: '現代人搭高鐵、看門診、上第一節課，都會精確約定幾點幾分。為什麼現代社會比早期農村更依賴精準的時鐘？',
+    correctOptionId: 'clk-coord-modern',
+    options: [
+      {
+        id: 'clk-coord-modern',
+        text: '現代社會職業分工細密，大眾運輸、學校與各行業必須對準共同時間才能順利合作',
+        isCorrect: true,
+        feedback: '分析得太清楚了！共同且精準的鐘點制度，讓現代社會的交通、醫療與學習井然有序！',
+      },
+      {
+        id: 'clk-only-decor',
+        text: '因為時鐘只是牆壁上的裝飾品，跟生活配合完全無關',
+        isCorrect: false,
+        feedback: '想想如果火車和學校都不看時間，大家還能順利準時相約嗎？',
+      },
+      {
+        id: 'clk-ancient-watch',
+        text: '因為現代人已經看不到太陽升起和落下',
+        isCorrect: false,
+        feedback: '太陽每天還是照常東升西落，關鍵是現代社會需要跨行業精確合作喔！',
+      },
+    ],
+  },
 ];
 
 const NIGHT_SHIFT_POOL: Omit<Stage1NightShiftTask, 'kind'>[] = [
@@ -223,6 +301,60 @@ const NIGHT_SHIFT_POOL: Omit<Stage1NightShiftTask, 'kind'>[] = [
       },
     ],
   },
+  {
+    id: 's1-night-power',
+    workerBadge: '台電與自來水搶修員',
+    title: '深夜守護者：颱風夜裡的電力搶修',
+    story: '半夜刮起強風導致部分社區停電，電力公司工程人員立刻穿起雨衣外出巡查與搶修線路，讓家戶與醫院能儘早恢復供電。這反映現代社會的哪項特色？',
+    correctOptionId: 'ns-infra-guard',
+    options: [
+      {
+        id: 'ns-infra-guard',
+        text: '現代生活高度仰賴穩定水電，因此有專業輪班團隊全天候守護公共設施運作',
+        isCorrect: true,
+        feedback: '說得真好！水電與通訊穩定背後，是許多專業人員隨時待命接力守護的成果！',
+      },
+      {
+        id: 'ns-storm-play',
+        text: '因為工程人員喜歡在半夜淋雨看閃電',
+        isCorrect: false,
+        feedback: '風雨中搶修其實既危險又辛苦，他們是為了讓大家早點恢復用電與安全喔！',
+      },
+      {
+        id: 'ns-no-power-ok',
+        text: '現代醫院和紅綠燈完全不需要用電就能運作',
+        isCorrect: false,
+        feedback: '醫院儀器與交通號誌都需要穩定電力，搶修人員的貢獻非常重要喔！',
+      },
+    ],
+  },
+  {
+    id: 's1-night-market-logistics',
+    workerBadge: '果菜批發與清潔隊員',
+    title: '深夜守護者：黎明前的食材配送與街道清掃',
+    story: '凌晨 3 點批發市場就燈火通明，蔬果司機將新鮮農產運往各地攤商；清晨 5 點清潔隊員已開始整理街道。如果沒有這群清晨工作者，白天生活會受到什麼影響？',
+    correctOptionId: 'ns-morning-ready',
+    options: [
+      {
+        id: 'ns-morning-ready',
+        text: '白天市場與學校營養午餐的新鮮食材供應和整潔市容都會受到影響',
+        isCorrect: true,
+        feedback: '觀察入微！許多人天未亮就上工，才讓我們白天享有新鮮食材與乾淨街道！',
+      },
+      {
+        id: 'ns-no-effect',
+        text: '完全沒有影響，蔬菜水果會自己飛進學校廚房',
+        isCorrect: false,
+        feedback: '每一盤新鮮蔬果都經過農夫採收與物流人員清晨配送才送到餐桌喔！',
+      },
+      {
+        id: 'ns-sleep-all-day',
+        text: '代表白天所有商店和市場都應該永遠關門',
+        isCorrect: false,
+        feedback: '清晨批發與清掃正是為了讓白天的市場與城市順利開張運轉喔！',
+      },
+    ],
+  },
 ];
 
 export function generateSocialU4Stage1Round(
@@ -232,37 +364,69 @@ export function generateSocialU4Stage1Round(
   const tradItems = RHYTHM_CARD_POOL.filter((item) => item.era === 'traditional');
   const modItems = RHYTHM_CARD_POOL.filter((item) => item.era === 'modern');
 
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const tClock = pickOne(CLOCK_READ_POOL, rng);
-    const tNight = pickOne(NIGHT_SHIFT_POOL, rng);
-    const pickedTrad = shuffle(tradItems, rng).slice(0, 2);
-    const pickedMod = shuffle(modItems, rng).slice(0, 2);
-    const sortItems = shuffle([...pickedTrad, ...pickedMod], rng);
+  const [picked] = generateFreshProcedural<SocialU4Stage1Round>({
+    deckKey: 'soc4_s1_round',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [tClock] = drawFreshItems({
+        deckKey: 'soc4_s1_clock_read',
+        pool: CLOCK_READ_POOL,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
+      const [tNight] = drawFreshItems({
+        deckKey: 'soc4_s1_night_shift',
+        pool: NIGHT_SHIFT_POOL,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
+      const pickedTrad = drawFreshItems({
+        deckKey: 'soc4_s1_rhythm_trad',
+        pool: tradItems,
+        count: 2,
+        getId: (item) => item.id,
+        rng,
+      });
+      const pickedMod = drawFreshItems({
+        deckKey: 'soc4_s1_rhythm_mod',
+        pool: modItems,
+        count: 2,
+        getId: (item) => item.id,
+        rng,
+      });
+      const sortItems = shuffle([...pickedTrad, ...pickedMod], rng);
 
-    const sortKey = sortItems
-      .map((i) => i.id)
-      .sort()
-      .join(',');
-    const sig = `${tClock.id}|${tNight.id}|${sortKey}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sortKey = sortItems
+        .map((i) => i.id)
+        .sort()
+        .join(',');
+      const sig = `${tClock.id}|${tNight.id}|${sortKey}`;
 
-    return {
-      signature: sig,
-      tasks: [
-        { ...tClock, kind: 'clock_read', options: shuffle(tClock.options, rng) },
-        { ...tNight, kind: 'night_shift', options: shuffle(tNight.options, rng) },
-        {
-          id: 's1-rhythm-sort',
-          kind: 'rhythm_sort',
-          title: '作息分類任務：傳統農業 vs 現代多元',
-          story: '請將這 4 張生活作息卡片，分別歸類到「傳統農業作息」或「現代多元作息」，全部選好再按驗證！',
-          items: sortItems,
-        },
-      ],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [
+          { ...tClock, kind: 'clock_read', options: shuffle(tClock.options, rng) },
+          { ...tNight, kind: 'night_shift', options: shuffle(tNight.options, rng) },
+          {
+            id: `s1-rhythm-sort-${sortKey}`,
+            kind: 'rhythm_sort',
+            title: '作息分類任務：傳統農業 vs 現代多元',
+            story: '請將這 4 張生活作息卡片，分別歸類到「傳統農業作息」或「現代多元作息」，全部選好再按驗證！',
+            items: sortItems,
+          },
+        ],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateSocialU4Stage1Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 2：原漢節慶因果推理館（4-2 季節與環境因果） ====================
@@ -447,6 +611,36 @@ const HAN_FESTIVAL_POOL: Omit<SocialU4Stage2Task, 'group' | 'groupBadge'>[] = [
       },
     ],
   },
+  {
+    id: 's2-han-chongyang',
+    festivalId: 'chongyang',
+    seasonScene: 'autumn_moon',
+    title: '節慶檔案：秋高氣爽登高望遠敬長輩',
+    story: '農曆九月初九正值深秋，天氣清爽少雨，視野特別開闊。早年先民習慣在今天登高望遠、佩插茱萸，現代也延伸為向阿公阿嬤表達關懷的敬老佳節，這是哪個節慶？',
+    envKeywords: ['農曆九月初九', '秋高氣爽登高', '關懷長輩'],
+    envClue: '環境關鍵詞：深秋「九月初九登高望遠＋敬老感恩」的傳統節慶！',
+    correctOptionId: 'ans-chongyang',
+    options: [
+      {
+        id: 'ans-chongyang',
+        text: '重陽節（農曆九月初九）── 順應秋高氣爽登高健行，並弘揚敬老尊賢美德',
+        isCorrect: true,
+        feedback: '推理滿分！重陽節結合了深秋登高的季節特色與敬愛長輩的溫暖文化！',
+      },
+      {
+        id: 'ans-lantern-w3',
+        text: '元宵節（農曆正月十五）── 新春提花燈吃湯圓',
+        isCorrect: false,
+        feedback: '元宵節在早春正月十五，再對照「深秋登高、敬老」的關鍵詞喔！',
+      },
+      {
+        id: 'ans-dragon-w3',
+        text: '端午節（農曆五月初五）── 初夏掛艾草防蚊蟲',
+        isCorrect: false,
+        feedback: '端午節在濕熱初夏，這題描述的是深秋九月初九的敬老佳節喔！',
+      },
+    ],
+  },
 ];
 
 const INDIGENOUS_POOL_A: Omit<SocialU4Stage2Task, 'group' | 'groupBadge'>[] = [
@@ -540,6 +734,36 @@ const INDIGENOUS_POOL_A: Omit<SocialU4Stage2Task, 'group' | 'groupBadge'>[] = [
       },
     ],
   },
+  {
+    id: 's2-ind-atayal',
+    festivalId: 'atayal_ancestral',
+    seasonScene: 'mountain_ritual',
+    title: '歲時祭儀檔案：北部山林小米收割後的感恩',
+    story: '居住在台灣中北部山區的泰雅族，在夏季小米收成後，族人於清晨聚會獻上新收小米與食物，向祖靈表達感謝並祈求來年農作與狩獵平安順遂！這展現了泰雅族哪項重要文化精神？',
+    envKeywords: ['北部山區泰雅族', '小米收成後', '向祖靈感恩祈福'],
+    envClue: '環境關鍵詞：順應「山林小米收成」時節，透過感恩祖靈維繫部落互助與規範！',
+    correctOptionId: 'ans-atayal',
+    options: [
+      {
+        id: 'ans-atayal',
+        text: '泰雅族「祖靈祭（感恩祭）」── 感謝祖靈庇佑小米收成、凝聚族人互助守望',
+        isCorrect: true,
+        feedback: '答對了！泰雅族在小米收成後向祖靈致謝，傳遞飲水思源與部落分享的精神！',
+      },
+      {
+        id: 'ans-flying-w3',
+        text: '達悟族「飛魚季」── 蘭嶼黑潮捕飛魚',
+        isCorrect: false,
+        feedback: '飛魚季屬於蘭嶼海洋文化，再看看「北部山區泰雅族、小米收成」的關鍵詞喔！',
+      },
+      {
+        id: 'ans-mid-w3',
+        text: '漢人「中秋節」── 農曆八月十五賞月吃柚子',
+        isCorrect: false,
+        feedback: '題目描述的是泰雅族山林小米收成後的傳統歲時祭儀喔！',
+      },
+    ],
+  },
 ];
 
 const INDIGENOUS_POOL_B: Omit<SocialU4Stage2Task, 'group' | 'groupBadge'>[] = [
@@ -603,46 +827,132 @@ const INDIGENOUS_POOL_B: Omit<SocialU4Stage2Task, 'group' | 'groupBadge'>[] = [
       },
     ],
   },
+  {
+    id: 's2-ind-puyuma',
+    festivalId: 'puyuma_hunt',
+    seasonScene: 'mountain_ritual',
+    title: '歲時祭儀檔案：歲末少年猴祭與大獵祭的成長禮',
+    story: '每年十二月歲末農閒，台東卑南族會舉辦少年猴祭與大獵祭，長輩在山林營地教導青少年野外求生、團隊紀律與關懷族人，歸來時全家為他們戴上花環迎接！這展現了什麼文化精神？',
+    envKeywords: ['台東卑南族', '歲末農閒', '青少年成長與戴花環'],
+    envClue: '環境關鍵詞：台東「卑南族」在歲末農閒藉大獵祭培養年輕世代的勇氣、合作與責任感！',
+    correctOptionId: 'ans-puyuma',
+    options: [
+      {
+        id: 'ans-puyuma',
+        text: '卑南族「大獵祭」── 藉歲末訓練傳承部落分工、勇氣與關懷喪家溫暖情誼',
+        isCorrect: true,
+        feedback: '推理超棒！卑南族歲末年祭結合青少年教育、部落互助與祝福，充滿人情溫度！',
+      },
+      {
+        id: 'ans-flying-w4',
+        text: '達悟族「飛魚季」── 蘭嶼拼板舟迎黑潮',
+        isCorrect: false,
+        feedback: '飛魚季在蘭嶼春夏舉行，看看「台東卑南族、歲末戴花環」的關鍵詞喔！',
+      },
+      {
+        id: 'ans-saisiyat-w4',
+        text: '賽夏族「矮靈祭」── 新竹苗栗山區配戴臀鈴',
+        isCorrect: false,
+        feedback: '矮靈祭在新竹苗栗由賽夏族舉行，再對照高亮關鍵詞想想看！',
+      },
+    ],
+  },
+  {
+    id: 's2-ind-tsou',
+    festivalId: 'tsou_mayasvi',
+    seasonScene: 'mountain_ritual',
+    title: '歲時祭儀檔案：阿里山男子集會所的莊嚴迎神',
+    story: '居住在嘉義阿里山一帶的鄒族，會在傳統男子集會所（庫巴）修剪神樹、迎神歌舞並為新生兒與成年青年祈福，凝聚跨世代族人向心力。這是哪一族群的歲時祭儀特色？',
+    envKeywords: ['嘉義阿里山', '鄒族庫巴集會所', '修剪神樹祈福'],
+    envClue: '環境關鍵詞：阿里山「鄒族」以男子集會所庫巴為中心，進行莊嚴迎神與世代祝福！',
+    correctOptionId: 'ans-tsou',
+    options: [
+      {
+        id: 'ans-tsou',
+        text: '鄒族「戰祭（Mayasvi）」── 凝聚阿里山部落團結、祈求族人與孩子平安長大',
+        isCorrect: true,
+        feedback: '答對了！鄒族戰祭展現了尊重傳統會所規範、守護部落與祝福下一代的莊嚴文化！',
+      },
+      {
+        id: 'ans-amis-w4',
+        text: '阿美族「豐年祭」── 花東夏末慶稻穀豐收',
+        isCorrect: false,
+        feedback: '阿美族豐年祭在花東地區舉行，這題線索是「嘉義阿里山、鄒族庫巴」喔！',
+      },
+      {
+        id: 'ans-fiveyear-w4',
+        text: '排灣族「五年祭」── 每五年刺福球迎祖靈',
+        isCorrect: false,
+        feedback: '排灣族五年祭以刺福球聞名，看看「阿里山、鄒族、庫巴」的關鍵詞！',
+      },
+    ],
+  },
 ];
 
 export function generateSocialU4Stage2Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): SocialU4Stage2Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const tHan = pickOne(HAN_FESTIVAL_POOL, rng);
-    const tIndA = pickOne(INDIGENOUS_POOL_A, rng);
-    const tIndB = pickOne(INDIGENOUS_POOL_B, rng);
+  const [picked] = generateFreshProcedural<SocialU4Stage2Round>({
+    deckKey: 'soc4_s2_round',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [tHan] = drawFreshItems({
+        deckKey: 'soc4_s2_han',
+        pool: HAN_FESTIVAL_POOL,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
+      const [tIndA] = drawFreshItems({
+        deckKey: 'soc4_s2_ind_a',
+        pool: INDIGENOUS_POOL_A,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
+      const [tIndB] = drawFreshItems({
+        deckKey: 'soc4_s2_ind_b',
+        pool: INDIGENOUS_POOL_B,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
 
-    const sig = `${tHan.id}|${tIndA.id}|${tIndB.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${tHan.id}|${tIndA.id}|${tIndB.id}`;
 
-    return {
-      signature: sig,
-      tasks: [
-        {
-          ...tHan,
-          group: 'han',
-          groupBadge: '漢人傳統節慶',
-          options: shuffle(tHan.options, rng),
-        },
-        {
-          ...tIndA,
-          group: 'indigenous',
-          groupBadge: '原住民族歲時祭儀',
-          options: shuffle(tIndA.options, rng),
-        },
-        {
-          ...tIndB,
-          group: 'indigenous',
-          groupBadge: '原住民族歲時祭儀',
-          options: shuffle(tIndB.options, rng),
-        },
-      ],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [
+          {
+            ...tHan,
+            group: 'han',
+            groupBadge: '漢人傳統節慶',
+            options: shuffle(tHan.options, rng),
+          },
+          {
+            ...tIndA,
+            group: 'indigenous',
+            groupBadge: '原住民族歲時祭儀',
+            options: shuffle(tIndA.options, rng),
+          },
+          {
+            ...tIndB,
+            group: 'indigenous',
+            groupBadge: '原住民族歲時祭儀',
+            options: shuffle(tIndB.options, rng),
+          },
+        ],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateSocialU4Stage2Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 3：國曆 vs 農曆行事曆解謎（4-3） ====================
@@ -724,6 +1034,60 @@ const PUBLIC_GRATITUDE_POOL: Omit<Stage3HolidayMeaningTask, 'kind'>[] = [
         text: '只有那一天需要有禮貌，平常其他日子都不用感謝別人',
         isCorrect: false,
         feedback: '節日是特別提醒我們感恩，平常每天也都可以主動關心身邊的人喔！',
+      },
+    ],
+  },
+  {
+    id: 's3-pub-children-labor',
+    badgeLabel: '兒童與勞動節日',
+    title: '現代節日解謎：4 月 4 日與 5 月 1 日的意義',
+    story: '國曆 4 月 4 日兒童節提醒社會重視孩子的健康成長與權利，而國曆 5 月 1 日勞動節則是感謝各行各業辛勤工作的人。這兩個節日共同反映出現代社會的什麼理念？',
+    correctOptionId: 'pub-rights-dignity',
+    options: [
+      {
+        id: 'pub-rights-dignity',
+        text: '看見社會中不同年齡與職業成員的權益與付出，彼此尊重關懷',
+        isCorrect: true,
+        feedback: '說得太棒了！每個人的努力與成長都值得被社會重視與守護！',
+      },
+      {
+        id: 'pub-only-holiday',
+        text: '這兩個節日完全沒有特別意義，只是印在月曆上好看而已',
+        isCorrect: false,
+        feedback: '每一個現代節日都有背後關懷的對象與重要社會價值喔！',
+      },
+      {
+        id: 'pub-lunar-both',
+        text: '兒童節和勞動節都是看農曆決定日期，每年都不一樣',
+        isCorrect: false,
+        feedback: '兒童節固定在國曆 4 月 4 日、勞動節固定在國曆 5 月 1 日喔！',
+      },
+    ],
+  },
+  {
+    id: 's3-pub-mother-father',
+    badgeLabel: '家庭感恩節日',
+    title: '現代節日解謎：母親節與台灣父親節的日期巧思',
+    story: '母親節訂在每年國曆五月的第二個星期日，而台灣的父親節訂在國曆八月八日。為什麼台灣特別選擇國曆八月八日作為父親節？',
+    correctOptionId: 'pub-baba-homophone',
+    options: [
+      {
+        id: 'pub-baba-homophone',
+        text: '取「八八」與「爸爸」的親切諧音，方便大家記得在夏日向爸爸表達感謝',
+        isCorrect: true,
+        feedback: '答對了！台灣父親節取「八八」諧音又叫「八八節」，充滿貼近生活的溫暖巧思！',
+      },
+      {
+        id: 'pub-only-lunar-88',
+        text: '因為每年農曆八月八日正好是中秋節',
+        isCorrect: false,
+        feedback: '父親節看的是國曆八月八日，中秋節則是農曆八月十五喔！',
+      },
+      {
+        id: 'pub-no-mom-day',
+        text: '因為有父親節就不需要感謝媽媽和其他照顧我們的家人',
+        isCorrect: false,
+        feedback: '無論爸爸、媽媽或照顧我們的長輩，都值得我們時常表達愛與感謝喔！',
       },
     ],
   },
@@ -811,6 +1175,87 @@ const DIVERSE_HOLIDAY_POOL: Omit<Stage3HolidayMeaningTask, 'kind'>[] = [
       },
     ],
   },
+  {
+    id: 's3-div-vietnam-midautumn',
+    badgeLabel: '新住民多元文化',
+    title: '多元文化解謎：越南中秋節的「兒童提燈」特色',
+    story: '來自越南的新住民媽媽分享，越南也在農曆八月十五過中秋節，而且當地中秋節特別重視孩子，小朋友會提著星星造型燈籠逛街、吃方形與圓形月餅！這帶給我們什麼收穫？',
+    correctOptionId: 'div-vn-enrich',
+    options: [
+      {
+        id: 'div-vn-enrich',
+        text: '看見相同日期的節慶在不同文化裡也有獨特風貌，透過交流讓家鄉文化更豐富',
+        isCorrect: true,
+        feedback: '說得真好！比較不同國家的中秋特色，能發現多元文化既熟悉又新鮮的魅力！',
+      },
+      {
+        id: 'div-vn-wrong',
+        text: '覺得只有台灣烤肉吃柚子才正確，別的國家提星星燈籠一定是弄錯了',
+        isCorrect: false,
+        feedback: '各地因歷史與生活背景不同而長出獨特習俗，互相欣賞才最有趣喔！',
+      },
+      {
+        id: 'div-vn-no-moon',
+        text: '代表越南的天空在農曆八月十五完全看不到月亮',
+        isCorrect: false,
+        feedback: '大家仰望的是同一輪秋夜滿月，只是慶祝方式各有迷人特色喔！',
+      },
+    ],
+  },
+  {
+    id: 's3-div-christmas-exchange',
+    badgeLabel: '國際文化交流',
+    title: '多元文化解謎：12 月 25 日聖誕節的分享精神',
+    story: '每年國曆 12 月 25 日，許多社區與教會會點亮燈飾、報佳音或舉辦公益禮物募集活動。面對源自西方的節日來到台灣家鄉，哪種態度最合適？',
+    correctOptionId: 'div-xmas-open',
+    options: [
+      {
+        id: 'div-xmas-open',
+        text: '了解其原本的宗教與關懷背景，同時珍惜自己家鄉的傳統節慶，包容交流',
+        isCorrect: true,
+        feedback: '超棒的世界公民視野！既珍惜本土文化，也能以開放心胸認識世界各地的節日！',
+      },
+      {
+        id: 'div-xmas-forget-home',
+        text: '以後只要過西方節日，把台灣所有傳統節慶全部忘光光',
+        isCorrect: false,
+        feedback: '多元交流不是取代原本文化，而是讓本土與國際節慶互相輝映喔！',
+      },
+      {
+        id: 'div-xmas-ban-all',
+        text: '規定家鄉社區絕不可以認識任何來自其他國家的節日故事',
+        isCorrect: false,
+        feedback: '以尊重與好奇心認識不同文化，能讓我們的視野變得更寬廣喔！',
+      },
+    ],
+  },
+  {
+    id: 's3-div-multicultural-fair',
+    badgeLabel: '多元文化共融',
+    title: '多元文化解謎：家鄉舉辦「多元節慶文化市集」',
+    story: '週末鎮上廣場舉辦多元節慶市集，有原住民族手作、漢人剪紙、泰國潑水祝福體驗與印尼薑黃飯介紹。這類活動對家鄉最大的好處是什麼？',
+    correctOptionId: 'div-fair-bridge',
+    options: [
+      {
+        id: 'div-fair-bridge',
+        text: '搭起不同族群居民互相認識與欣賞的橋梁，讓家鄉變得更友善共融',
+        isCorrect: true,
+        feedback: '太讚了！從親身體驗與聆聽故事開始，就能拉近家鄉裡每個族群的距離！',
+      },
+      {
+        id: 'div-fair-divide',
+        text: '讓不同族群的居民彼此吵架、以後不再來往',
+        isCorrect: false,
+        feedback: '多元文化市集正是為了增進理解與友誼，讓大家更親近喔！',
+      },
+      {
+        id: 'div-fair-only-one',
+        text: '只准大家參觀同一攤，其他攤位都不准靠近',
+        isCorrect: false,
+        feedback: '多逛幾攤、傾聽不同文化的故事，才是參加多元市集最棒的收穫喔！',
+      },
+    ],
+  },
 ];
 
 export function generateSocialU4Stage3Round(
@@ -820,38 +1265,70 @@ export function generateSocialU4Stage3Round(
   const lunarItems = CALENDAR_TRACK_POOL.filter((item) => item.track === 'lunar');
   const solarItems = CALENDAR_TRACK_POOL.filter((item) => item.track === 'solar');
 
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const pickedLunar = shuffle(lunarItems, rng).slice(0, 2);
-    const pickedSolar = shuffle(solarItems, rng).slice(0, 2);
-    const sortItems = shuffle([...pickedLunar, ...pickedSolar], rng);
+  const [picked] = generateFreshProcedural<SocialU4Stage3Round>({
+    deckKey: 'soc4_s3_round',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const pickedLunar = drawFreshItems({
+        deckKey: 'soc4_s3_cal_lunar',
+        pool: lunarItems,
+        count: 2,
+        getId: (item) => item.id,
+        rng,
+      });
+      const pickedSolar = drawFreshItems({
+        deckKey: 'soc4_s3_cal_solar',
+        pool: solarItems,
+        count: 2,
+        getId: (item) => item.id,
+        rng,
+      });
+      const sortItems = shuffle([...pickedLunar, ...pickedSolar], rng);
 
-    const tPub = pickOne(PUBLIC_GRATITUDE_POOL, rng);
-    const tDiv = pickOne(DIVERSE_HOLIDAY_POOL, rng);
+      const [tPub] = drawFreshItems({
+        deckKey: 'soc4_s3_pub',
+        pool: PUBLIC_GRATITUDE_POOL,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
+      const [tDiv] = drawFreshItems({
+        deckKey: 'soc4_s3_div',
+        pool: DIVERSE_HOLIDAY_POOL,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
 
-    const sortKey = sortItems
-      .map((i) => i.id)
-      .sort()
-      .join(',');
-    const sig = `${sortKey}|${tPub.id}|${tDiv.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sortKey = sortItems
+        .map((i) => i.id)
+        .sort()
+        .join(',');
+      const sig = `${sortKey}|${tPub.id}|${tDiv.id}`;
 
-    return {
-      signature: sig,
-      tasks: [
-        {
-          id: 's3-calendar-sort',
-          kind: 'calendar_sort',
-          title: '雙軌行事曆歸類：農曆變動 vs 國曆固定',
-          story: '觀察上方國曆與農曆雙軌行事曆，把下方 4 個節日分別歸類到「依農曆（國曆日期每年變動）」或「依國曆（日期固定）」！',
-          items: sortItems,
-        },
-        { ...tPub, kind: 'holiday_meaning', options: shuffle(tPub.options, rng) },
-        { ...tDiv, kind: 'holiday_meaning', options: shuffle(tDiv.options, rng) },
-      ],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [
+          {
+            id: `s3-calendar-sort-${sortKey}`,
+            kind: 'calendar_sort',
+            title: '雙軌行事曆歸類：農曆變動 vs 國曆固定',
+            story: '觀察上方國曆與農曆雙軌行事曆，把下方 4 個節日分別歸類到「依農曆（國曆日期每年變動）」或「依國曆（日期固定）」！',
+            items: sortItems,
+          },
+          { ...tPub, kind: 'holiday_meaning', options: shuffle(tPub.options, rng) },
+          { ...tDiv, kind: 'holiday_meaning', options: shuffle(tDiv.options, rng) },
+        ],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateSocialU4Stage3Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 4：家鄉歲時展覽策劃台（古今演變與祭典禮儀） ====================
@@ -943,6 +1420,70 @@ const EVOLUTION_CUSTOM_POOL: Omit<SocialU4Stage4Task, 'focus'>[] = [
       },
     ],
   },
+  {
+    id: 's4-evo-dragonboat',
+    title: '古今展板：端午節吃粽子與划龍舟的新創意',
+    story: '展板比較早期與現代過端午節的方式！從早期家戶包粽看龍舟，到現代結合水域安全教育與無塑包粽體驗，這代表節慶正朝哪個方向演變？',
+    comparison: {
+      earlyLabel: '早期端午過節',
+      earlyPoints: ['鄰里合作自己洗粽葉、包肉粽', '河岸觀眾擠滿堤防看木造龍舟競賽', '門前懸掛艾草菖蒲並用雄黃酒驅蟲'],
+      modernLabel: '現代端午過節',
+      modernPoints: ['兼顧減鹽健康口味與多元素食粽選擇', '龍舟賽加強救生衣與水域安全宣導', '以天然香草香包取代危險化學品並推廣減塑'],
+    },
+    correctOptionId: 'evo-safe-healthy',
+    options: [
+      {
+        id: 'evo-safe-healthy',
+        text: '保留團聚與強身精神，同時融入現代衛生、健康飲食與安全環保觀念',
+        isCorrect: true,
+        feedback: '策展解析超棒！好的傳統文化會跟著現代安全與健康觀念一起進步喔！',
+      },
+      {
+        id: 'evo-ban-zongzi',
+        text: '規定以後端午節完全不能再包粽子也不能認識屈原故事',
+        isCorrect: false,
+        feedback: '現代依然重視手作粽與節慶故事，只是讓飲食更健康、活動更安全喔！',
+      },
+      {
+        id: 'evo-no-lifejacket',
+        text: '為了復古，划龍舟時故意不穿救生衣也不做安全檢查',
+        isCorrect: false,
+        feedback: '水域活動安全第一，現代龍舟競賽都會重視救生裝備與安全措施喔！',
+      },
+    ],
+  },
+  {
+    id: 's4-evo-chongyang',
+    title: '古今展板：重陽節敬老陪伴的多元方式',
+    story: '早期重陽節多是步行登高望遠與家族聚餐，現代許多社區則結合健走步道、數位手機教學與銀髮共餐來過重陽！這展現了什麼改變？',
+    comparison: {
+      earlyLabel: '早期重陽敬老',
+      earlyPoints: ['徒步登上附近小山丘望遠避災', '家族長輩在家中接受晚輩行禮問安', '生活圈以鄰近村落為主'],
+      modernLabel: '現代重陽敬老',
+      modernPoints: ['社區規劃無障礙健走與體適能活動', '孫輩教阿公阿嬤使用視訊與防詐騙知識', '跨世代志工共餐陪伴獨居長輩'],
+    },
+    correctOptionId: 'evo-modern-care',
+    options: [
+      {
+        id: 'evo-modern-care',
+        text: '以貼近現代高齡需求與科技生活的新方式，持續傳遞敬老關懷的核心精神',
+        isCorrect: true,
+        feedback: '太溫暖了！陪長輩健走、教他們用視訊防詐騙，就是超棒的現代重陽行動！',
+      },
+      {
+        id: 'evo-only-climb',
+        text: '一定要爬到三千公尺高山才算尊敬長輩，平地陪伴都不算',
+        isCorrect: false,
+        feedback: '依長輩體力選擇安全舒適的陪伴方式，才是最體貼的敬老表現喔！',
+      },
+      {
+        id: 'evo-no-elders',
+        text: '現代重陽節已經跟關心長輩沒有任何關係了',
+        isCorrect: false,
+        feedback: '敬老尊賢一直是重陽節最核心也最動人的精神喔！',
+      },
+    ],
+  },
 ];
 
 const EVOLUTION_ECO_POOL: Omit<SocialU4Stage4Task, 'focus'>[] = [
@@ -1007,6 +1548,70 @@ const EVOLUTION_ECO_POOL: Omit<SocialU4Stage4Task, 'focus'>[] = [
         text: '在乾燥樹林裡到處亂丟還點著火的蠟燭',
         isCorrect: false,
         feedback: '在乾燥樹林亂丟明火非常容易引起火災，絕對不可以喔！',
+      },
+    ],
+  },
+  {
+    id: 's4-evo-newyear-gift',
+    title: '古今展板：年節送禮與減量包裝的轉變',
+    story: '過年拜年送禮表達祝福，但過度華麗的塑膠盒與亮膜紙袋拆完後常變成堆積如山的垃圾。哪種現代做法最符合環保永續？',
+    comparison: {
+      earlyLabel: '容易造成浪費的包裝',
+      earlyPoints: ['小小餅乾外面包了三四層塑膠托盤與彩盒', '禮盒拆封後難以分類回收', '為求排場買過量食物造成吃不完丟棄'],
+      modernLabel: '現代減量永續送禮',
+      modernPoints: ['挑選簡約可回收包裝與在地當季農產禮盒', '依受禮家庭人數適量挑選不浪費食物', '重複利用乾淨環保提袋裝盛心意'],
+    },
+    correctOptionId: 'eco-simple-local',
+    options: [
+      {
+        id: 'eco-simple-local',
+        text: '挑選簡約可回收包裝與家鄉在地農產，適量送禮既支持農民又減少垃圾',
+        isCorrect: true,
+        feedback: '好棒的永續點子！簡約包裝搭配在地好食材，讓祝福既真誠又友善地球！',
+      },
+      {
+        id: 'eco-five-layers',
+        text: '要求店家把每一顆糖果都多包五層不可回收的塑膠袋',
+        isCorrect: false,
+        feedback: '多層塑膠包裝會製造大量垃圾，簡約減量才更環保喔！',
+      },
+      {
+        id: 'eco-waste-food',
+        text: '故意買多到吃不完的年菜，隔天全部倒進廚餘桶',
+        isCorrect: false,
+        feedback: '珍惜食物、適量採買，才不會辜負農民辛苦種植的成果喔！',
+      },
+    ],
+  },
+  {
+    id: 's4-evo-festival-transit',
+    title: '古今展板：大型節慶活動的低碳交通與無痕參與',
+    story: '每逢大型燈會或文化祭，若每輛私家車都開進會場周邊，常造成塞車排廢氣與攤販垃圾滿地。哪項現代策展措施最能兼顧熱鬧與環保？',
+    comparison: {
+      earlyLabel: '過去常見的活動困擾',
+      earlyPoints: ['大量汽機車湧入小鎮造成塞車與廢氣', '活動現場發放大量一次性免洗杯盤', '散場後街道遺留許多塑膠袋與竹籤'],
+      modernLabel: '現代低碳無痕節慶',
+      modernPoints: ['鼓勵搭火車、公車或免費接駁車前往會場', '推廣自備環保杯餐具享優惠並設分類站', '落實「垃圾不落地、帶走回憶不留垃圾」'],
+    },
+    correctOptionId: 'eco-transit-reusable',
+    options: [
+      {
+        id: 'eco-transit-reusable',
+        text: '搭乘大眾運輸與接駁車、自備環保餐具並確實分類垃圾，享受低碳無痕節慶',
+        isCorrect: true,
+        feedback: '滿分永續行動！出遊賞燈同時搭接駁車減碳又帶環保杯，讓家鄉一直乾淨美麗！',
+      },
+      {
+        id: 'eco-drop-anywhere',
+        text: '反正活動結束會有清潔人員掃地，飲料杯隨手丟草叢沒關係',
+        isCorrect: false,
+        feedback: '清潔隊員很辛苦，隨手亂丟垃圾也會破壞環境與傷害小動物喔！',
+      },
+      {
+        id: 'eco-ban-bus',
+        text: '取消所有公車與接駁車，規定大家一定只能自己開車塞在路上',
+        isCorrect: false,
+        feedback: '鼓勵搭乘大眾運輸與接駁車能大幅減少塞車和空氣汙染喔！',
       },
     ],
   },
@@ -1077,31 +1682,121 @@ const RITUAL_ETIQUETTE_POOL: Omit<SocialU4Stage4Task, 'focus'>[] = [
       },
     ],
   },
+  {
+    id: 's4-etiq-costume-language',
+    title: '參觀禮儀展板：欣賞傳統服飾與稱呼禮貌',
+    story: '參觀豐年祭或文化市集時，看到族人穿著手工編織的傳統族服並唱著母語歌謠。以下哪一種互動方式最親切有禮貌？',
+    comparison: {
+      earlyLabel: '容易失禮的互動方式',
+      earlyPoints: ['沒先詢問就伸手拉扯族人的傳統服飾飾品', '覺得聽不懂母語就大笑模仿發音', '在部落公告的管制線內隨意走動'],
+      modernLabel: '友善尊重的交流態度',
+      modernPoints: ['誠懇讚美服飾工藝，想合照前先禮貌詢問', '專心聆聽族語介紹，好奇地向導覽員請教意義', '尊重各族群正確族名與文化故事'],
+    },
+    correctOptionId: 'etiq-polite-learn',
+    options: [
+      {
+        id: 'etiq-polite-learn',
+        text: '以欣賞與好奇的心專心聆聽族語解說，想合照或靠近看服飾前都先禮貌徵詢同意',
+        isCorrect: true,
+        feedback: '超棒的小公民！真誠的尊重與傾聽，最能讓文化交流變成溫暖的回憶！',
+      },
+      {
+        id: 'etiq-pull-hat',
+        text: '沒打招呼就直接伸手把族人頭上的傳統頭飾拿下來試戴',
+        isCorrect: false,
+        feedback: '傳統服飾與頭飾常承載家族榮耀與文化象徵，絕不可未經同意任意碰觸或試戴喔！',
+      },
+      {
+        id: 'etiq-mock-song',
+        text: '在旁邊大聲嘲笑自己聽不懂的傳統歌謠歌詞',
+        isCorrect: false,
+        feedback: '每一種母語和歌謠都是珍貴的文化寶藏，保持尊重與好奇心去認識最棒喔！',
+      },
+    ],
+  },
+  {
+    id: 's4-etiq-prep-visit',
+    title: '參觀禮儀展板：行前功課與友善飲食交流',
+    story: '全家人計畫週末參加社區多元文化節，上午觀賞部落歲時分享、下午品嘗新住民朋友準備的點心。出發前做好哪項準備最貼心？',
+    comparison: {
+      earlyLabel: '未做功課的倉促造訪',
+      earlyPoints: ['不清楚活動開放時段與參觀界線就亂闖', '未確認清真飲食習慣就帶違禁食物交換', '把現場發的簡介隨手丟在地上'],
+      modernLabel: '有準備的友善小旅人',
+      modernPoints: ['先查閱主辦單位的活動時間、禁忌與動線', '尊重不同宗教與族群的飲食文化不強迫', '自備環保餐具與水壺，並把垃圾帶走分類'],
+    },
+    correctOptionId: 'etiq-prep-kind',
+    options: [
+      {
+        id: 'etiq-prep-kind',
+        text: '先查好活動規範與文化小知識、尊重飲食禁忌並自備環保餐具，做個友善小旅人',
+        isCorrect: true,
+        feedback: '一百分的旅人素養！出發前多一份了解與準備，就能讓每次文化交流都賓主盡歡！',
+      },
+      {
+        id: 'etiq-ignore-rules',
+        text: '覺得自己只是來玩半天，公告上的規則和禁忌都不用看',
+        isCorrect: false,
+        feedback: '哪怕只參觀一下下，先看懂並遵守現場規範都是最基本的禮貌喔！',
+      },
+      {
+        id: 'etiq-force-food',
+        text: '不顧別人宗教飲食習慣，硬要穆斯林朋友吃含豬肉的點心',
+        isCorrect: false,
+        feedback: '尊重彼此的宗教與飲食禁忌，才不會讓對方為難，展現真正的友善喔！',
+      },
+    ],
+  },
 ];
 
 export function generateSocialU4Stage4Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): SocialU4Stage4Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const tCustom = pickOne(EVOLUTION_CUSTOM_POOL, rng);
-    const tEco = pickOne(EVOLUTION_ECO_POOL, rng);
-    const tEtiq = pickOne(RITUAL_ETIQUETTE_POOL, rng);
+  const [picked] = generateFreshProcedural<SocialU4Stage4Round>({
+    deckKey: 'soc4_s4_round',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [tCustom] = drawFreshItems({
+        deckKey: 'soc4_s4_custom',
+        pool: EVOLUTION_CUSTOM_POOL,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
+      const [tEco] = drawFreshItems({
+        deckKey: 'soc4_s4_eco',
+        pool: EVOLUTION_ECO_POOL,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
+      const [tEtiq] = drawFreshItems({
+        deckKey: 'soc4_s4_etiq',
+        pool: RITUAL_ETIQUETTE_POOL,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
 
-    const sig = `${tCustom.id}|${tEco.id}|${tEtiq.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${tCustom.id}|${tEco.id}|${tEtiq.id}`;
 
-    return {
-      signature: sig,
-      tasks: [
-        { ...tCustom, focus: 'evolution_custom', options: shuffle(tCustom.options, rng) },
-        { ...tEco, focus: 'evolution_eco', options: shuffle(tEco.options, rng) },
-        { ...tEtiq, focus: 'ritual_etiquette', options: shuffle(tEtiq.options, rng) },
-      ],
-    };
-  }
+      return {
+        signature: sig,
+        tasks: [
+          { ...tCustom, focus: 'evolution_custom', options: shuffle(tCustom.options, rng) },
+          { ...tEco, focus: 'evolution_eco', options: shuffle(tEco.options, rng) },
+          { ...tEtiq, focus: 'ritual_etiquette', options: shuffle(tEtiq.options, rng) },
+        ],
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateSocialU4Stage4Round(rng);
+  return picked;
 }
 
 // ==================== 關卡 5：家鄉策展總監邏輯挑戰室 ====================
@@ -1250,6 +1945,110 @@ const EDITOR_MYTH_BANK: Omit<Stage5EditorMythTask, 'kind'>[] = [
       {
         id: 'r-loud-music',
         text: '應該自己帶超大喇叭去祭場旁邊放流行音樂蓋過歌聲',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
+    id: 'myth-dragonboat-fixed-may5',
+    mythKind: 'midautumn_sep15',
+    title: '菜鳥編輯抓錯偵探：端午節每年都在國曆 5 月 5 日？',
+    editorClaim:
+      '菜鳥編輯寫稿說：「端午節是五月初五，所以每年直接印在國曆 5 月 5 日就能準備划龍舟吃肉粽了！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-db-lunar-moves',
+    reasons: [
+      {
+        id: 'r-db-lunar-moves',
+        text: '端午節依「農曆五月初五」計算，對應的國曆日期每年會變動（多在 5 月底到 6 月間），並非固定國曆 5 月 5 日',
+        isCorrect: true,
+      },
+      {
+        id: 'r-db-winter',
+        text: '端午節其實是在寒冬一月一日舉行，跟元旦同一天',
+        isCorrect: false,
+      },
+      {
+        id: 'r-db-no-calendar',
+        text: '端午節完全沒有日期，想哪一天划龍舟都可以',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
+    id: 'myth-same-tribe-ritual',
+    mythKind: 'only_harvest_festival',
+    title: '菜鳥編輯抓錯偵探：所有原住民族祭典都一模一樣？',
+    editorClaim:
+      '菜鳥編輯寫稿說：「達悟族、布農族與排灣族的傳統歲時祭儀完全相同，都在海邊抓飛魚、沒有地區差異！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-env-diversity',
+    reasons: [
+      {
+        id: 'r-env-diversity',
+        text: '各族順應各自居住的海洋或山林環境，發展出不同祭儀，如蘭嶼達悟族飛魚季、山區布農族射耳祭與排灣族五年祭',
+        isCorrect: true,
+      },
+      {
+        id: 'r-all-ocean',
+        text: '台灣所有原住民族都住在同一座離島上，沒有住在山區的族群',
+        isCorrect: false,
+      },
+      {
+        id: 'r-no-tradition',
+        text: '各族群現在都已經沒有保存任何傳統祭典與文化故事',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
+    id: 'myth-night-workers-lazy',
+    mythKind: 'lamp_no_clock',
+    title: '菜鳥編輯抓錯偵探：現代夜間工作者不用輪班？',
+    editorClaim:
+      '菜鳥編輯寫稿說：「現代醫院急診與便利商店 24 小時營業，代表同一批員工整年都不必睡覺、也不用排班輪休！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-shift-rotation',
+    reasons: [
+      {
+        id: 'r-shift-rotation',
+        text: '全天候服務是靠多人「排班輪替」接力完成，夜間工作者會在白天補眠休息，我們更應體諒感謝他們的辛勞',
+        isCorrect: true,
+      },
+      {
+        id: 'r-robots-only',
+        text: '因為晚上全台灣所有醫院和派出所都關門不提供服務',
+        isCorrect: false,
+      },
+      {
+        id: 'r-no-rest-human',
+        text: '現代大人已經不需要睡眠，只要開電燈就能永遠不累',
+        isCorrect: false,
+      },
+    ],
+  },
+  {
+    id: 'myth-touch-canoe-ok',
+    mythKind: 'enter_ritual_photo',
+    title: '菜鳥編輯抓錯偵探：參觀蘭嶼可任意攀爬拼板舟？',
+    editorClaim:
+      '菜鳥編輯寫稿說：「去蘭嶼參觀飛魚季時，只要沒看到船主在旁邊，就可以直接坐進達悟族拼板舟裡拍照留念！」',
+    expectedVerdict: 'wrong',
+    correctReasonId: 'r-canoe-sacred',
+    reasons: [
+      {
+        id: 'r-canoe-sacred',
+        text: '拼板舟對達悟族具有神聖文化意義與嚴格傳統規範，未經允許絕不可任意碰觸或攀爬拍照',
+        isCorrect: true,
+      },
+      {
+        id: 'r-canoe-toy',
+        text: '拼板舟是專門擺在海灘上給遊客隨意當溜滑梯玩的',
+        isCorrect: false,
+      },
+      {
+        id: 'r-take-fish',
+        text: '不能碰船，但可以把族人曝曬中的飛魚乾直接拿走當紀念品',
         isCorrect: false,
       },
     ],
@@ -1496,6 +2295,124 @@ const MYSTERY_ELIMINATION_PRESETS: {
       { text: '線索 3：日期落在「夏季」。', predicateKey: 'is_summer' },
     ],
   },
+  {
+    id: 'elim-dragonboat-5',
+    story: '夏季節慶展區的說明牌弄混了！請用排除法找出唯一符合 3 條線索的節慶！',
+    cards: [
+      {
+        id: 'mf-dragonboat-5',
+        name: '端午節',
+        origin: 'han',
+        originLabel: '漢人傳統節慶',
+        calendarBasis: 'lunar',
+        calendarLabel: '依農曆（日期變動）',
+        season: 'summer',
+        seasonLabel: '初夏',
+        hasWaterOrSea: true,
+        featureLabel: '划龍舟水上活動・掛艾草吃粽子',
+      },
+      {
+        id: 'mf-midautumn-5',
+        name: '中秋節',
+        origin: 'han',
+        originLabel: '漢人傳統節慶',
+        calendarBasis: 'lunar',
+        calendarLabel: '依農曆（日期變動）',
+        season: 'autumn',
+        seasonLabel: '秋季',
+        hasWaterOrSea: false,
+        featureLabel: '秋夜賞圓月・品嘗柚子月餅',
+      },
+      {
+        id: 'mf-flying-5',
+        name: '達悟族飛魚季',
+        origin: 'indigenous',
+        originLabel: '原住民族歲時祭儀',
+        calendarBasis: 'nature_or_other',
+        calendarLabel: '依自然洋流與傳統曆',
+        season: 'summer',
+        seasonLabel: '春夏之交',
+        hasWaterOrSea: true,
+        featureLabel: '迎飛魚・按季節永續捕撈',
+      },
+      {
+        id: 'mf-father-5',
+        name: '父親節',
+        origin: 'modern_public',
+        originLabel: '現代感恩節日',
+        calendarBasis: 'solar',
+        calendarLabel: '依國曆（8 月 8 日）',
+        season: 'summer',
+        seasonLabel: '夏季',
+        hasWaterOrSea: false,
+        featureLabel: '取八八諧音向爸爸表達感謝',
+      },
+    ],
+    clues: [
+      { text: '線索 1：屬於「漢人傳統節慶」。', predicateKey: 'is_han' },
+      { text: '線索 2：登場季節在「夏季」。', predicateKey: 'is_summer' },
+      { text: '線索 3：傳統活動與「水或海洋」密切相關。', predicateKey: 'has_water_or_sea' },
+    ],
+  },
+  {
+    id: 'elim-bunun-ear-6',
+    story: '春季文化展櫃少了主卡片！依線索標記排除不符合的選項，鎖定唯一真身！',
+    cards: [
+      {
+        id: 'mf-bunun-6',
+        name: '布農族射耳祭',
+        origin: 'indigenous',
+        originLabel: '原住民族歲時祭儀',
+        calendarBasis: 'nature_or_other',
+        calendarLabel: '依春季農閒期',
+        season: 'spring',
+        seasonLabel: '春季',
+        hasWaterOrSea: false,
+        featureLabel: '高山部落傳承射箭技藝與分享',
+      },
+      {
+        id: 'mf-amis-6',
+        name: '阿美族豐年祭',
+        origin: 'indigenous',
+        originLabel: '原住民族歲時祭儀',
+        calendarBasis: 'nature_or_other',
+        calendarLabel: '依收成時節',
+        season: 'summer',
+        seasonLabel: '夏末收成期',
+        hasWaterOrSea: false,
+        featureLabel: '花東夏末歌舞感恩小米稻穀收成',
+      },
+      {
+        id: 'mf-spring-6',
+        name: '春節',
+        origin: 'han',
+        originLabel: '漢人傳統節慶',
+        calendarBasis: 'lunar',
+        calendarLabel: '依農曆（日期變動）',
+        season: 'spring',
+        seasonLabel: '初春',
+        hasWaterOrSea: false,
+        featureLabel: '貼春聯圍爐吃年夜飯迎新年',
+      },
+      {
+        id: 'mf-children-6',
+        name: '兒童節',
+        origin: 'modern_public',
+        originLabel: '現代身分節日',
+        calendarBasis: 'solar',
+        calendarLabel: '依國曆（4 月 4 日）',
+        season: 'spring',
+        seasonLabel: '春季',
+        hasWaterOrSea: false,
+        featureLabel: '祝福全國兒童健康平安快樂成長',
+      },
+    ],
+    clues: [
+      { text: '線索 1：屬於「原住民族歲時祭儀」。', predicateKey: 'is_indigenous' },
+      { text: '線索 2：主要在「春季」舉行。', predicateKey: 'is_spring' },
+      { text: '線索 3：活動與山林生活有關，並非海洋水上活動。', predicateKey: 'no_water_or_sea' },
+    ],
+  },
 ];
 
 const CALENDAR_CURATOR_SPECS: CalendarCuratorSpec[] = [
@@ -1661,67 +2578,255 @@ const CALENDAR_CURATOR_SPECS: CalendarCuratorSpec[] = [
       },
     ],
   },
+  {
+    id: 'cal-harbor-d',
+    townName: '漁港光影小鎮',
+    budgetLimit: 10,
+    minEduScore: 11,
+    minInclusionScore: 10,
+    proposals: [
+      {
+        id: 'han_solar_craft',
+        name: '端午龍舟歷史與無塑包粽坊',
+        shortDesc: '認識初夏防蚊保健智慧與水域安全',
+        cost: 3,
+        eduScore: 5,
+        inclusionScore: 4,
+        isCultureTrap: false,
+      },
+      {
+        id: 'indigenous_tour',
+        name: '海洋飛魚季生態永續特展',
+        shortDesc: '邀請蘭嶼導覽員分享黑潮洄游與拼板舟規範',
+        cost: 4,
+        eduScore: 6,
+        inclusionScore: 4,
+        isCultureTrap: false,
+      },
+      {
+        id: 'immigrant_fair',
+        name: '東南亞潑水節祝福與越南星星燈體驗',
+        shortDesc: '親子手作星星燈籠並學習友善問候語',
+        cost: 3,
+        eduScore: 4,
+        inclusionScore: 6,
+        isCultureTrap: false,
+      },
+      {
+        id: 'gratitude_volunteer',
+        name: '港區清晨工作者致敬與環保淨灘日',
+        shortDesc: '感謝漁市物流與清潔隊員並守護海岸整潔',
+        cost: 3,
+        eduScore: 3,
+        inclusionScore: 5,
+        isCultureTrap: false,
+      },
+      {
+        id: 'commercial_raffle_trap',
+        name: '取消文化介紹改成純抽獎商業特賣會',
+        shortDesc: '撤銷所有節慶導覽，只留搶購摸彩攤位',
+        cost: 2,
+        eduScore: 0,
+        inclusionScore: 9,
+        isCultureTrap: true,
+      },
+    ],
+  },
+  {
+    id: 'cal-valley-e',
+    townName: '縱谷花田鄉鎮',
+    budgetLimit: 11,
+    minEduScore: 12,
+    minInclusionScore: 11,
+    proposals: [
+      {
+        id: 'han_solar_craft',
+        name: '雙軌曆法解謎與清明鮮花追思展',
+        shortDesc: '比較農曆與國曆並推廣無煙環保祭祖',
+        cost: 4,
+        eduScore: 6,
+        inclusionScore: 4,
+        isCultureTrap: false,
+      },
+      {
+        id: 'indigenous_tour',
+        name: '阿美族豐年祭與卑南族大獵祭講座',
+        shortDesc: '從花東農作與山林故事學會尊重觀禮禁忌',
+        cost: 4,
+        eduScore: 6,
+        inclusionScore: 5,
+        isCultureTrap: false,
+      },
+      {
+        id: 'immigrant_fair',
+        name: '開齋節分享與新住民文化繪本展',
+        shortDesc: '認識清真友善飲食並聆聽多國過節故事',
+        cost: 3,
+        eduScore: 4,
+        inclusionScore: 6,
+        isCultureTrap: false,
+      },
+      {
+        id: 'gratitude_volunteer',
+        name: '重陽銀髮健走與跨世代數位陪伴日',
+        shortDesc: '陪阿公阿嬤健行並教長輩視訊防詐騙',
+        cost: 3,
+        eduScore: 3,
+        inclusionScore: 5,
+        isCultureTrap: false,
+      },
+      {
+        id: 'commercial_raffle_trap',
+        name: '取消文化介紹改成純抽獎商業特賣會',
+        shortDesc: '不設任何文化體驗，全區改成純促銷抽獎',
+        cost: 2,
+        eduScore: 0,
+        inclusionScore: 10,
+        isCultureTrap: true,
+      },
+    ],
+  },
+  {
+    id: 'cal-island-f',
+    townName: '海風共學聚落',
+    budgetLimit: 9,
+    minEduScore: 10,
+    minInclusionScore: 10,
+    proposals: [
+      {
+        id: 'han_solar_craft',
+        name: '元宵 LED 永續燈籠與猜燈謎會',
+        shortDesc: '使用可充電燈飾並宣導廢電池正確回收',
+        cost: 3,
+        eduScore: 5,
+        inclusionScore: 3,
+        isCultureTrap: false,
+      },
+      {
+        id: 'indigenous_tour',
+        name: '原住民族日正名故事與各族服飾展',
+        shortDesc: '透過 8 月 1 日歷史檔案學習族群平等尊重',
+        cost: 3,
+        eduScore: 5,
+        inclusionScore: 4,
+        isCultureTrap: false,
+      },
+      {
+        id: 'immigrant_fair',
+        name: '多元節慶音樂角與美食交流攤',
+        shortDesc: '透過音樂、問候語與點心拉近社區距離',
+        cost: 3,
+        eduScore: 4,
+        inclusionScore: 6,
+        isCultureTrap: false,
+      },
+      {
+        id: 'gratitude_volunteer',
+        name: '夜間搶修與急診醫護感謝卡工作坊',
+        shortDesc: '體諒輪班人員辛勞並認識現代全天候作息',
+        cost: 3,
+        eduScore: 3,
+        inclusionScore: 5,
+        isCultureTrap: false,
+      },
+      {
+        id: 'commercial_raffle_trap',
+        name: '取消文化介紹改成純抽獎商業特賣會',
+        shortDesc: '刪除全部節慶展覽，只辦廉價抽獎活動',
+        cost: 1,
+        eduScore: 0,
+        inclusionScore: 9,
+        isCultureTrap: true,
+      },
+    ],
+  },
 ];
 
 export function generateSocialU4Stage5Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): SocialU4Stage5Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const mythRaw = pickOne(EDITOR_MYTH_BANK, rng);
-    const mythTask: Stage5EditorMythTask = {
-      ...mythRaw,
-      kind: 'editor_myth',
-      reasons: shuffle(mythRaw.reasons, rng),
-    };
+  const [picked] = generateFreshProcedural<SocialU4Stage5Round>({
+    deckKey: 'soc4_s5_round',
+    count: 1,
+    rng,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+    generator: () => {
+      const [mythRaw] = drawFreshItems({
+        deckKey: 'soc4_s5_myth',
+        pool: EDITOR_MYTH_BANK,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
+      const mythTask: Stage5EditorMythTask = {
+        ...mythRaw,
+        kind: 'editor_myth',
+        reasons: shuffle(mythRaw.reasons, rng),
+      };
 
-    const elimRaw = pickOne(MYSTERY_ELIMINATION_PRESETS, rng);
-    const shuffledCards = shuffle(elimRaw.cards, rng);
-    const matched = solveFestivalClues(shuffledCards, elimRaw.clues);
-    if (matched.length !== 1) {
-      throw new Error(`神祕節日排除題組 ${elimRaw.id} 未能保證唯一解 (matches=${matched.length})`);
-    }
-    const eliminationTask: Stage5MysteryEliminationTask = {
-      id: elimRaw.id,
-      kind: 'mystery_elimination',
-      title: '神祕節日線索推理（排除法）',
-      story: elimRaw.story,
-      cards: shuffledCards,
-      clues: elimRaw.clues,
-      correctCardId: matched[0].id,
-    };
+      const [elimRaw] = drawFreshItems({
+        deckKey: 'soc4_s5_elim',
+        pool: MYSTERY_ELIMINATION_PRESETS,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
+      const shuffledCards = shuffle(elimRaw.cards, rng);
+      const matched = solveFestivalClues(shuffledCards, elimRaw.clues);
+      if (matched.length !== 1) {
+        throw new Error(`神祕節日排除題組 ${elimRaw.id} 未能保證唯一解 (matches=${matched.length})`);
+      }
+      const eliminationTask: Stage5MysteryEliminationTask = {
+        id: elimRaw.id,
+        kind: 'mystery_elimination',
+        title: '神祕節日線索推理（排除法）',
+        story: elimRaw.story,
+        cards: shuffledCards,
+        clues: elimRaw.clues,
+        correctCardId: matched[0].id,
+      };
 
-    const baseSpec = pickOne(CALENDAR_CURATOR_SPECS, rng);
-    const shuffledSpec: CalendarCuratorSpec = {
-      ...baseSpec,
-      proposals: shuffle(baseSpec.proposals, rng),
-    };
-    const inv = verifyCalendarSpecInvariants(shuffledSpec);
-    if (inv.validPlans.length < 3 || !inv.trapAlwaysFails || !inv.allPositiveExceedsBudget) {
-      throw new Error(`年度文化月曆題組 ${baseSpec.id} 未滿足多解與陷阱不變量`);
-    }
+      const [baseSpec] = drawFreshItems({
+        deckKey: 'soc4_s5_curator',
+        pool: CALENDAR_CURATOR_SPECS,
+        count: 1,
+        getId: (item) => item.id,
+        rng,
+      });
+      const shuffledSpec: CalendarCuratorSpec = {
+        ...baseSpec,
+        proposals: shuffle(baseSpec.proposals, rng),
+      };
+      const inv = verifyCalendarSpecInvariants(shuffledSpec);
+      if (inv.validPlans.length < 3 || !inv.trapAlwaysFails || !inv.allPositiveExceedsBudget) {
+        throw new Error(`年度文化月曆題組 ${baseSpec.id} 未滿足多解與陷阱不變量`);
+      }
 
-    const curatorTask: Stage5CalendarCuratorTask = {
-      id: `s5-cal-${baseSpec.id}`,
-      kind: 'calendar_curator',
-      title: `家鄉年度文化月曆總監：${baseSpec.townName}`,
-      story: `文化委員會總預算上限 ${baseSpec.budgetLimit} 萬元，須同時達成「文化教育至少 ${baseSpec.minEduScore} 分」與「多元包容至少 ${baseSpec.minInclusionScore} 分」，且不可取消文化介紹改成純抽獎特賣會！請自己算好再提交審查。`,
-      spec: shuffledSpec,
-      validPlanCount: inv.validPlans.length,
-    };
+      const curatorTask: Stage5CalendarCuratorTask = {
+        id: `s5-cal-${baseSpec.id}`,
+        kind: 'calendar_curator',
+        title: `家鄉年度文化月曆總監：${baseSpec.townName}`,
+        story: `文化委員會總預算上限 ${baseSpec.budgetLimit} 萬元，須同時達成「文化教育至少 ${baseSpec.minEduScore} 分」與「多元包容至少 ${baseSpec.minInclusionScore} 分」，且不可取消文化介紹改成純抽獎特賣會！請自己算好再提交審查。`,
+        spec: shuffledSpec,
+        validPlanCount: inv.validPlans.length,
+      };
 
-    const sig = `${mythTask.id}|${eliminationTask.id}|${baseSpec.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
+      const sig = `${mythTask.id}|${eliminationTask.id}|${baseSpec.id}`;
 
-    return {
-      signature: sig,
-      mythTask,
-      eliminationTask,
-      curatorTask,
-    };
-  }
+      return {
+        signature: sig,
+        mythTask,
+        eliminationTask,
+        curatorTask,
+      };
+    },
+    getSignature: (r) => r.signature,
+  });
 
-  return generateSocialU4Stage5Round(rng);
+  return picked;
 }
 
 export type Soc4Stage5NewTask = ContradictionCourtQuestion | CausalDominoQuestion;

@@ -17,6 +17,7 @@ import {
   type CausalThinkingGameKind,
   type ContradictionCourtQuestion,
 } from '../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems } from '../../utils/antiRepeatDeck';
 
 export type MandarinL11RngFn = () => number;
 
@@ -45,19 +46,6 @@ export function shuffleWithoutOriginalOrder<T>(
 
   // 確定性防呆回退：左旋 1 格確保永不與原序相同
   return [...items.slice(1), items[0]];
-}
-
-function pickUniqueSubset<T>(
-  pool: readonly T[],
-  count: number,
-  rng: MandarinL11RngFn
-): T[] {
-  const copy = [...pool];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, Math.min(count, copy.length));
 }
 
 export interface MandarinL11EvalResult {
@@ -552,9 +540,27 @@ const STAGE1_SIMILAR_POOL: readonly L11Stage1Task[] = [
 export function generateMandarinL11Stage1Round(
   rng: MandarinL11RngFn = Math.random
 ): L11Stage1Task[] {
-  const comp = pickUniqueSubset(STAGE1_COMPONENT_POOL, 1, rng);
-  const poly = pickUniqueSubset(STAGE1_POLYPHONE_POOL, 1, rng);
-  const sim = pickUniqueSubset(STAGE1_SIMILAR_POOL, 2, rng);
+  const comp = drawFreshItems({
+    deckKey: 'mandarin-l11-s1-comp',
+    pool: STAGE1_COMPONENT_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
+  const poly = drawFreshItems({
+    deckKey: 'mandarin-l11-s1-poly',
+    pool: STAGE1_POLYPHONE_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
+  const sim = drawFreshItems({
+    deckKey: 'mandarin-l11-s1-sim',
+    pool: STAGE1_SIMILAR_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  });
 
   const combined = [...comp, ...poly, ...sim].map((task) => ({
     ...task,
@@ -766,6 +772,96 @@ const STAGE2_DASH_POOL: readonly L11Stage2Task[] = [
     correctOptionId: 'ellipsis',
     explanation: '前面列舉多種垃圾、後面說數也數不清，用「刪節號（……）」才能準確呈現「還有很多未列出」的省略感！',
   },
+  {
+    id: 'l11-s2-dash-explain-2',
+    category: 'dash_function',
+    categoryBadge: '破折號（——）功能診斷',
+    focusChip: '三大用法：聲音延長／補充說明／語意轉折',
+    prompt: '讀一讀這句揭露塑膠真相的句子，句中的破折號「——」發揮什麼功能？',
+    sampleSentence: '海鳥急忙叼回巢裡的「白色蝦子」——竟是一支人類外帶喝湯用過的塑膠湯匙。',
+    options: [
+      {
+        id: 'supplement',
+        label: '補充說明',
+        subLabel: '緊接在「白色蝦子」後方，說明它的真實物品',
+        wrongHint: '',
+      },
+      {
+        id: 'sound_extend',
+        label: '聲音延長',
+        subLabel: '拉長叫喊或環境聲響',
+        wrongHint: '「白色蝦子」是物品名詞而不是喊叫聲喔！看看破折號後面是不是立刻揭開了它的真面目？',
+      },
+      {
+        id: 'list_omit',
+        label: '列舉省略',
+        subLabel: '省略沒寫完的其他食物名單',
+        wrongHint: '列舉省略是刪節號「……」的任務；破折號後面直接說出「白色蝦子」其實是塑膠湯匙喔！',
+      },
+    ],
+    correctOptionId: 'supplement',
+    explanation: '破折號緊接在「白色蝦子」後面點破它其實是「塑膠湯匙」，正是清楚有力的「補充說明」用法！',
+  },
+  {
+    id: 'l11-s2-dash-sound-2',
+    category: 'dash_function',
+    categoryBadge: '破折號（——）功能診斷',
+    focusChip: '三大用法：聲音延長／補充說明／語意轉折',
+    prompt: '讀一讀這句描寫海岸浪聲的句子，句中破折號「——」表達什麼效果？',
+    sampleSentence: '夜深了，海風捲著浪花拍打岸邊：「嘩——嘩——」彷彿輕聲催促人類快快改變。',
+    options: [
+      {
+        id: 'sound_extend',
+        label: '聲音延長',
+        subLabel: '把海浪拍岸的狀聲詞「嘩」自然拖長',
+        wrongHint: '',
+      },
+      {
+        id: 'turn',
+        label: '語意轉折',
+        subLabel: '前後想法突然來個大反轉',
+        wrongHint: '「嘩」是海浪拍打的狀聲詞，這裡沒有前後相反的轉折喔！試著把「嘩——」唸出來感受聲音！',
+      },
+      {
+        id: 'list_omit',
+        label: '列舉省略',
+        subLabel: '還有許多沒列完的動物名稱',
+        wrongHint: '句子裡沒有在列舉多種動物或垃圾清單喔！觀察「嘩——」這個狀聲詞後面的長線！',
+      },
+    ],
+    correctOptionId: 'sound_extend',
+    explanation: '在海浪狀聲詞「嘩」後面加上破折號「——」，讓讀者聽見浪潮綿長悠遠的聲音延長感！',
+  },
+  {
+    id: 'l11-s2-dash-turn-2',
+    category: 'dash_function',
+    categoryBadge: '破折號（——）功能診斷',
+    focusChip: '三大用法：聲音延長／補充說明／語意轉折',
+    prompt: '讀一讀海豚和海龜游進這片海域的經歷，句中的破折號「——」呈現什麼效果？',
+    sampleSentence: '海豚和海龜以為發現了一大片柔美的新海藻——不料游進去卻被漁網死死纏住！',
+    options: [
+      {
+        id: 'turn',
+        label: '語意轉折與停頓',
+        subLabel: '從原本以為發現海藻，瞬間急轉直下變成受困遇險',
+        wrongHint: '',
+      },
+      {
+        id: 'sound_extend',
+        label: '聲音延長',
+        subLabel: '把某個哭聲或風聲拖長',
+        wrongHint: '破折號前面的「新海藻」不是聲音喔！看看前後兩半句是不是從期待一下子反轉成危機！',
+      },
+      {
+        id: 'list_omit',
+        label: '列舉省略',
+        subLabel: '省略沒寫完的其他海藻種類',
+        wrongHint: '句子後面並沒有說「還有好多海藻」，而是用「不料…」急轉成被漁網纏住的驚險真相喔！',
+      },
+    ],
+    correctOptionId: 'turn',
+    explanation: '前半句充滿新奇、後半句用「不料…」瞬間急轉為被漁網纏住，破折號成功放大了「語意轉折」張力！',
+  },
 ];
 
 const STAGE2_PHRASE_POOL: readonly L11Stage2Task[] = [
@@ -888,6 +984,66 @@ const STAGE2_PHRASE_POOL: readonly L11Stage2Task[] = [
     ],
     correctOptionId: 'busy_bring',
     explanation: '「急急忙忙的（疊字副詞）＋帶回（動詞）＋好多＋小銀魚（名詞）」既自然又完全符合課文短語結構！',
+  },
+  {
+    id: 'l11-s2-phrase-sort',
+    category: 'phrase_pattern',
+    categoryBadge: '課文短語結構拼裝',
+    focusChip: '（疊字副詞）的＋（動詞）＋好多＋（名詞）',
+    prompt: '淨灘活動結束前，志工把回收物分門別類排整齊，哪一句最符合課文短語結構？',
+    sampleSentence: '結構提示：（AABB 疊字副詞）的 ＋ （動詞） ＋ 好多 ＋ （名詞）',
+    options: [
+      {
+        id: 'careful_sort',
+        label: '仔仔細細的分類好多寶特瓶',
+        subLabel: '描寫志工細心分類海灘寶特瓶的短語',
+        wrongHint: '',
+      },
+      {
+        id: 'fast_sort',
+        label: '快速整理整堆瓶子和罐子',
+        subLabel: '描寫迅速收好瓶罐的短語',
+        wrongHint: '「快速」不是 AABB 疊字副詞，後面也沒有「好多＋名詞」喔！再對照四格結構積木！',
+      },
+      {
+        id: 'bottle_many',
+        label: '好多寶特瓶整整齊齊排好',
+        subLabel: '描寫寶特瓶排成一列的短語',
+        wrongHint: '這張把「好多寶特瓶」移到最前面了！範例順序是先「AABB 疊字副詞＋的」，再「動詞＋好多＋名詞」喔！',
+      },
+    ],
+    correctOptionId: 'careful_sort',
+    explanation: '「仔仔細細的（疊字副詞）＋分類（動詞）＋好多＋寶特瓶（名詞）」完全合拍又充滿淨灘成就感！',
+  },
+  {
+    id: 'l11-s2-phrase-poster',
+    category: 'phrase_pattern',
+    categoryBadge: '課文短語結構拼裝',
+    focusChip: '（疊字副詞）的＋（動詞）＋好多＋（名詞）',
+    prompt: '班上同學為了提醒全校減塑，合力彩繪海洋海報，哪一句最符合課文短語結構？',
+    sampleSentence: '結構提示：（AABB 疊字副詞）的 ＋ （動詞） ＋ 好多 ＋ （名詞）',
+    options: [
+      {
+        id: 'joy_draw',
+        label: '高高興興的畫出好多海洋生物',
+        subLabel: '描寫同學愉快彩繪海龜與小魚的短語',
+        wrongHint: '',
+      },
+      {
+        id: 'pretty_sea',
+        label: '五彩繽紛的藍色海洋世界',
+        subLabel: '描寫繽紛大海畫面的名詞短語',
+        wrongHint: '這張卡少了「AABB 疊字副詞」和「動詞＋好多＋名詞」喔！找找有「畫出好多…」動作的句子！',
+      },
+      {
+        id: 'many_draw',
+        label: '畫出非常高興的許多魚兒',
+        subLabel: '語序略顯生硬的描寫短語',
+        wrongHint: '語序倒過來了！應該把「AABB 疊字副詞＋的」擺最前面，再接「動詞＋好多＋名詞」喔！',
+      },
+    ],
+    correctOptionId: 'joy_draw',
+    explanation: '「高高興興的（疊字副詞）＋畫出（動詞）＋好多＋海洋生物（名詞）」結構完整又洋溢溫馨活力！',
   },
 ];
 
@@ -1042,14 +1198,62 @@ const STAGE2_VOCAB_POOL: readonly L11Stage2Task[] = [
     correctOptionId: 'try_fresh',
     explanation: '「嘗鮮」就是試吃新奇的美味，正好襯托出前半段動物滿懷期待、後半段發現是垃圾的強烈反諷！',
   },
+  {
+    id: 'l11-s2-voc-entangle',
+    category: 'vocab_context',
+    categoryBadge: '課文語詞情境活用',
+    focusChip: '紅白相間・異口同聲・輕飄飄・不知情・纏住',
+    prompt: '形容廢棄漁網與塑膠繩一圈圈繞緊身體讓海龜動彈不得，空格該填入哪個詞？',
+    sampleSentence: '海豚和海龜游進像特別海藻的漂浮團塊，鰭腳卻被破漁網緊緊【？】，怎麼掙扎都逃不出來。',
+    options: [
+      {
+        id: 'entangle',
+        label: '纏住',
+        subLabel: '被繩網繞緊束縛而無法脫身',
+        wrongHint: '',
+      },
+      {
+        id: 'try_fresh',
+        label: '嘗鮮',
+        subLabel: '品嚐新奇美味的食物',
+        wrongHint: '「被破漁網緊緊嘗鮮」完全不合理喔！想想繩子和漁網把鰭腳一圈圈綁緊的動詞！',
+      },
+      {
+        id: 'unanimous',
+        label: '異口同聲',
+        subLabel: '大家同時說出一樣的話',
+        wrongHint: '「異口同聲」是描寫說話一致，不是描寫破漁網把鰭腳繞緊束縛的動作喔！',
+      },
+    ],
+    correctOptionId: 'entangle',
+    explanation: '「纏住」精準描寫廢棄漁網與塑膠繩繞緊海洋動物鰭翼的危險處境，提醒我們重視廢棄漁具汙染！',
+  },
 ];
 
 export function generateMandarinL11Stage2Round(
   rng: MandarinL11RngFn = Math.random
 ): L11Stage2Task[] {
-  const dashes = pickUniqueSubset(STAGE2_DASH_POOL, 2, rng);
-  const phrase = pickUniqueSubset(STAGE2_PHRASE_POOL, 1, rng);
-  const vocab = pickUniqueSubset(STAGE2_VOCAB_POOL, 1, rng);
+  const dashes = drawFreshItems({
+    deckKey: 'mandarin-l11-s2-dash',
+    pool: STAGE2_DASH_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  });
+  const phrase = drawFreshItems({
+    deckKey: 'mandarin-l11-s2-phrase',
+    pool: STAGE2_PHRASE_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
+  const vocab = drawFreshItems({
+    deckKey: 'mandarin-l11-s2-vocab',
+    pool: STAGE2_VOCAB_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
 
   const combined = [...dashes, ...phrase, ...vocab].map((task) => ({
     ...task,
@@ -1253,6 +1457,134 @@ const STAGE3_XRAY_POOL: readonly L11Stage3XrayTask[] = [
     correctOptionId: 'fishing_net',
     explanation: '透視鏡還原真相：看似特別海藻的漂浮團塊其實是廢棄漁網與塑膠繩，一旦被纏住，海豚、海龜與海鳥都會面臨生命危險！',
   },
+  {
+    kind: 'xray_scan',
+    id: 'l11-s3-xray-sunfish-harm',
+    animalId: 'sunfish',
+    animalName: '翻車魚',
+    perceivedFood: '漂在海面上的紅白大水母',
+    actualTrash: '紅白條紋塑膠袋',
+    harmSummary: '塑膠袋卡在腸胃無法消化，讓翻車魚誤以為吃飽卻漸漸失去體力',
+    prompt: '透視鏡進一步掃描翻車魚的肚子！為什麼吞下這種「紅白水母」會讓牠陷入致命危機？',
+    options: [
+      {
+        id: 'clog_stomach',
+        label: '塑膠袋無法消化會塞住腸胃，導致翻車魚吃不下真正食物而虛弱',
+        detail: '紅白條紋提袋在肚子裡占滿空間又無法分解',
+        wrongHint: '',
+      },
+      {
+        id: 'too_spicy',
+        label: '因為紅白水母口味太辣，害翻車魚必須一直喝海水解辣',
+        detail: '把塑膠垃圾誤當成真的調味食物',
+        wrongHint: '這不是真的水母，而是人類市場的塑膠袋！想想塑膠吞進肚子裡能不能被消化？',
+      },
+      {
+        id: 'fly_sky',
+        label: '因為吞下後翻車魚會長出翅膀飛上天空',
+        detail: '不符合海洋生態與課文真相',
+        wrongHint: '塑膠袋可不會讓魚長出翅膀喔！想想看腸胃被無法消化的塑膠袋塞滿會怎樣？',
+      },
+    ],
+    correctOptionId: 'clog_stomach',
+    explanation: '紅白塑膠袋進到胃裡完全無法消化，會堵住消化道並害翻車魚吃不下真正營養！',
+  },
+  {
+    kind: 'xray_scan',
+    id: 'l11-s3-xray-seabird-chick',
+    animalId: 'seabird',
+    animalName: '海鳥',
+    perceivedFood: '閃著白光的「白色蝦子」',
+    actualTrash: '白色塑膠湯匙',
+    harmSummary: '鳥媽媽不知情把免洗湯匙餵給雛鳥，造成小鳥胃部塞滿硬塑膠',
+    prompt: '透過透視鏡追蹤海鳥媽媽飛回鳥巢！把這支「白色蝦子」餵給雛鳥會造成什麼後果？',
+    options: [
+      {
+        id: 'harm_chicks',
+        label: '堅硬的白色塑膠湯匙會塞住雛鳥腸胃，讓小鳥得不到營養甚至受傷',
+        detail: '海鳥媽媽一片愛心卻因人類免洗餐具害了寶寶',
+        wrongHint: '',
+      },
+      {
+        id: 'grow_faster',
+        label: '雛鳥吃下白色湯匙後會獲得滿滿鈣質，三天就學會長途飛行',
+        detail: '塑膠沒有任何營養價值，絕不能幫助成長',
+        wrongHint: '白色塑膠湯匙是人類外帶免洗餐具，沒有任何營養，反而會傷害脆弱的雛鳥腸胃喔！',
+      },
+      {
+        id: 'build_nest',
+        label: '雛鳥會拿這支湯匙自己挖沙子建造海邊沙堡',
+        detail: '忽略海鳥是把湯匙誤認成「蝦子」拿來餵食',
+        wrongHint: '海鳥把白色塑膠湯匙當成了「白色蝦子」想餵寶寶吃下去喔！想想小鳥吞進硬塑膠會發生什麼事！',
+      },
+    ],
+    correctOptionId: 'harm_chicks',
+    explanation: '海鳥媽媽滿懷愛心想餵飽寶寶，卻把外帶白色塑膠湯匙當成蝦子，害雛鳥胃裡塞滿無法消化的塑膠！',
+  },
+  {
+    kind: 'xray_scan',
+    id: 'l11-s3-xray-lanternfish-buoyancy',
+    animalId: 'lanternfish',
+    animalName: '小燈籠魚',
+    perceivedFood: '水面漂浮的「好多浮游生物」',
+    actualTrash: '塑膠微粒／細碎塑膠',
+    harmSummary: '細碎塑膠密度比海水小，吃滿肚子讓牠輕飄飄無法潛回深海',
+    prompt: '透視鏡放大觀察小燈籠魚的肚子！為什麼吃下這些「浮游生物」後，牠會哭喊著回不了海底的家？',
+    options: [
+      {
+        id: 'cant_sink',
+        label: '肚子裝滿比海水輕的塑膠微粒，讓身體輕飄飄怎麼游都沉不下去',
+        detail: '失去下潛能力，被迫困在海面遠離原本的深海棲地',
+        wrongHint: '',
+      },
+      {
+        id: 'forgot_way',
+        label: '因為吃得太飽不小心忘記回深海的路牌方向',
+        detail: '忽略課文關鍵詞「輕飄飄」的物理原因',
+        wrongHint: '回想課文描寫：小燈籠魚不是迷路，而是身體變得「輕飄飄」沉不下去喔！為什麼會變輕飄飄呢？',
+      },
+      {
+        id: 'too_heavy',
+        label: '因為塑膠微粒像大鐵塊一樣太重，把牠壓在海底動彈不得',
+        detail: '與「輕飄飄浮在水面」的現象剛好相反',
+        wrongHint: '剛好講反囉！小燈籠魚是浮在水面「沉不下去」才喊想回海底的家喔！',
+      },
+    ],
+    correctOptionId: 'cant_sink',
+    explanation: '塑膠微粒比海水輕，塞滿肚子後小燈籠魚變得輕飄飄沉不下去，只能焦急喊著「嗚——我想回家」！',
+  },
+  {
+    kind: 'xray_scan',
+    id: 'l11-s3-xray-dolphin-trap',
+    animalId: 'dolphin_turtle',
+    animalName: '海豚、海龜、海鳥',
+    perceivedFood: '飄在海面上的「特別海藻」',
+    actualTrash: '廢棄漁網／塑膠繩',
+    harmSummary: '廢棄漁網宛如水下隱形陷阱，纏住鰭翼讓動物無法游動與浮出水面換氣',
+    prompt: '啟動透視鏡檢查那團「特別海藻」！一旦被它纏住，海豚、海龜與海鳥最迫切的危機是什麼？',
+    options: [
+      {
+        id: 'cannot_breathe',
+        label: '身體與鰭翼被繩網緊緊束縛，無法自由游動覓食，甚至難以浮出水面換氣',
+        detail: '海豚和海龜都需要浮上海面呼吸空氣，被纏住極度危險',
+        wrongHint: '',
+      },
+      {
+        id: 'warm_blanket',
+        label: '像披上溫暖的圍巾一樣舒服，剛好幫牠們在冬天保暖',
+        detail: '與廢棄漁網緊緊纏住造成勒傷受困的事實完全相反',
+        wrongHint: '尼龍漁網越掙扎會勒得越緊，絕不是溫暖圍巾，而是危及性命的危險陷阱喔！',
+      },
+      {
+        id: 'swim_faster',
+        label: '能像推進器一樣讓海龜和海豚游得比平常快兩倍',
+        detail: '被繩網纏住只會失去游動能力，絕不會游得更快',
+        wrongHint: '鰭翼被糾結的漁網綁住會動彈不得喔！想想海豚與海龜沒辦法游動和換氣有多危險！',
+      },
+    ],
+    correctOptionId: 'cannot_breathe',
+    explanation: '海豚與海龜需要浮出水面呼吸，被廢棄漁網纏住會無法游動、覓食與換氣，對海洋生物威脅極大！',
+  },
 ];
 
 const STAGE3_IRONY_POOL: readonly L11Stage3IronyTask[] = [
@@ -1372,16 +1704,86 @@ const STAGE3_IRONY_POOL: readonly L11Stage3IronyTask[] = [
     correctOptionId: 'empathy_shift',
     explanation: '透過動物視角開場，讓我們先替牠們開心，接著目睹誤食塑膠的危機，同理心與環保意識自然油然而生！',
   },
+  {
+    kind: 'irony_ending',
+    id: 'l11-s3-irony-platter',
+    badgeLabel: '反諷比喻解碼',
+    quoteText: '不知情的海洋動物遠遠看見海上漂浮著五顏六色的東西，開心以為是一份免費的「美食大拼盤」。',
+    prompt: '把五彩塑膠垃圾比喻成「美食大拼盤」，這個反諷描寫最主要想突顯什麼？',
+    options: [
+      {
+        id: 'bright_deadly',
+        label: '塑膠垃圾色彩越鮮豔誘人，對分辨不出的海洋動物就越像致命陷阱',
+        detail: '反差讓讀者驚覺人類日常五顏六色的包裝在海中多危險',
+        wrongHint: '',
+      },
+      {
+        id: 'ocean_buffet',
+        label: '說明海洋裡每天都會免費舉辦熱鬧的自助餐派對',
+        detail: '把動物的誤認當成了真實美食派對',
+        wrongHint: '那片五顏六色其實全是塑膠袋、瓶蓋和免洗湯匙喔！想想色彩鮮豔卻有毒害的反差！',
+      },
+      {
+        id: 'art_island',
+        label: '誇讚人類把塑膠垃圾排成很漂亮的海上拼貼藝術品',
+        detail: '忽略垃圾對海洋生物造成的傷害',
+        wrongHint: '這座島害翻車魚吞袋、小燈籠魚沉不下去，作者可不是在誇讚它是藝術品喔！',
+      },
+    ],
+    correctOptionId: 'bright_deadly',
+    explanation: '「美食大拼盤」聽起來越誘人，揭開全是塑膠垃圾的真相時就越令人心疼，反諷力道十足！',
+  },
+  {
+    kind: 'irony_ending',
+    id: 'l11-s3-irony-cry',
+    badgeLabel: '反諷對比解讀',
+    quoteText: '前半段大家異口同聲歡呼「美食島」，後半段小燈籠魚卻哭喊：「嗚——我想回家，回海底的家！」',
+    prompt: '把前半段的「歡呼嘗鮮」和後半段的「哭喊想回家」排在一起對照，作者想帶給讀者什麼體會？',
+    options: [
+      {
+        id: 'joy_to_pain',
+        label: '用先喜後憂的巨大落差，讓讀者真切感受動物誤食塑膠後的無助與痛心',
+        detail: '比起直接責罵人類，動物的眼淚更能喚起大家守護海洋的決心',
+        wrongHint: '',
+      },
+      {
+        id: 'fish_homesick',
+        label: '只是因為小燈籠魚出來旅遊太久，單純想早點回家睡午覺',
+        detail: '忽略牠是因為肚子塞滿塑膠微粒「沉不下去」才焦急哭喊',
+        wrongHint: '小燈籠魚不是玩累了想回家，而是誤食塑膠微粒變得輕飄飄、再也沉不回海底的家才焦急大哭喔！',
+      },
+      {
+        id: 'island_fun',
+        label: '表示小燈籠魚吃太撐了，開心到唱起歌來',
+        detail: '「嗚——」搭配哭喊求救與開心唱歌完全相反',
+        wrongHint: '「嗚——我想回家！」是充滿無助的哭喊聲，和前半段歡呼嘗鮮形成強烈的先喜後憂對比喔！',
+      },
+    ],
+    correctOptionId: 'joy_to_pain',
+    explanation: '從興奮歡呼到哭喊回家，強烈的「先喜後憂」對比讓讀者感同身受，真正把減塑護海放進心裡！',
+  },
 ];
 
 export function generateMandarinL11Stage3Round(
   rng: MandarinL11RngFn = Math.random
 ): L11Stage3Task[] {
-  const xrays = pickUniqueSubset(STAGE3_XRAY_POOL, 2, rng).map((task) => ({
+  const xrays = drawFreshItems({
+    deckKey: 'mandarin-l11-s3-xray',
+    pool: STAGE3_XRAY_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  }).map((task) => ({
     ...task,
     options: shuffleWithoutOriginalOrder(task.options, rng, (o) => o.id),
   }));
-  const ironies = pickUniqueSubset(STAGE3_IRONY_POOL, 2, rng).map((task) => ({
+  const ironies = drawFreshItems({
+    deckKey: 'mandarin-l11-s3-irony',
+    pool: STAGE3_IRONY_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  }).map((task) => ({
     ...task,
     options: shuffleWithoutOriginalOrder(task.options, rng, (o) => o.id),
   }));
@@ -1565,6 +1967,66 @@ const STAGE4_WAVE_POS_POOL: readonly L11Stage4WaveTask[] = [
     },
     explanation: '這正是第 4 站「結尾・留白沉思」，用星星提問與浪潮拍岸畫下餘韻無窮的休止符！',
   },
+  {
+    kind: 'wave_position',
+    id: 'l11-s4-pos-start-2',
+    badgeLabel: '順敘法波浪歸位',
+    excerptText: '遠遠望去，蔚藍海面上不知何時飄來一座色彩繽紛的大島，吸引好奇的海洋動物紛紛游過來打量。',
+    prompt: '這段描寫神祕大島初次現身、引起動物好奇的段落，位在波浪線的哪一個階段？',
+    correctNodeId: 'start',
+    wrongNodeHints: {
+      start: '',
+      peak: '這時動物才剛遠遠看見島嶼感到好奇，還沒真正張口大吃特吃喔！找找最起頭的那一站！',
+      drop: '此刻還充滿新奇好奇，沒有任何動物誤食或被纏住喔！再看看波浪線最左邊！',
+      ending: '星星與浪潮的深沉反思是在全篇最後，島嶼初次現身發生在最開場喔！',
+    },
+    explanation: '這是第 1 站「開端・驚喜發現」，先讓神秘彩色島登場，勾起動物與讀者的好奇心！',
+  },
+  {
+    kind: 'wave_position',
+    id: 'l11-s4-pos-peak-2',
+    badgeLabel: '順敘法波浪歸位',
+    excerptText: '大家爭先恐後趕來「美食島」嘗鮮，以為這是一場從天而降的免費海味派對，歡樂氣氛到達頂點！',
+    prompt: '這段呈現動物們歡呼嘗鮮、情緒達到最高點的橋段，屬於波浪線的哪一個階段？',
+    correctNodeId: 'peak',
+    wrongNodeHints: {
+      start: '「開端」是初見並取名；這裡大家已經湧上前爭先恐後嘗鮮，把歡樂推上高峰囉！',
+      peak: '',
+      drop: '這時大家還沉浸在「以為是免費派對」的喜悅中，危機還沒爆發喔！找情緒最高點！',
+      ending: '結尾是安靜沉思的提問，跟這裡熱鬧嘗鮮的氣氛完全不同喔！',
+    },
+    explanation: '這是第 2 站「發展・興奮嘗鮮」，刻意把動物的快樂推到最高峰，才能放大後段的衝擊反差！',
+  },
+  {
+    kind: 'wave_position',
+    id: 'l11-s4-pos-drop-2',
+    badgeLabel: '順敘法波浪歸位',
+    excerptText: '歡樂的氣氛突然變調：吃進肚子的竟然消化不了，原以為是海藻的繩網也越纏越緊，動物們驚慌求救！',
+    prompt: '原本歡樂的氣氛急轉為驚慌遇險，這段情節位在故事波浪線的哪一個階段？',
+    correctNodeId: 'drop',
+    wrongNodeHints: {
+      start: '開端時大家還興高采烈幫島命名呢！氣氛急轉直下發生在後半段哪一站？',
+      peak: '情緒已經從高點往下急墜變成求救遇險，不再是興奮嘗鮮囉！',
+      drop: '',
+      ending: '動物遇險求救發生在結尾星空反思之前，看看浪線急遽往下降的那個節點！',
+    },
+    explanation: '這是第 3 站「轉折・誤食遇險」，一口氣戳破「美食島」假象，讓故事由喜轉憂！',
+  },
+  {
+    kind: 'wave_position',
+    id: 'l11-s4-pos-ending-2',
+    badgeLabel: '順敘法波浪歸位',
+    excerptText: '夜幕低垂，海面上依然飄著這座塑膠島，大自然沒有責罵人類，只透過星光與海浪靜靜拋出一個等待解答的問題。',
+    prompt: '這段收束全篇、以靜謐提問邀請讀者反思的段落，位在波浪線的哪一個階段？',
+    correctNodeId: 'ending',
+    wrongNodeHints: {
+      start: '開端是白天驚喜發現五彩島，這段已經來到夜晚並拋出留白問題收尾囉！',
+      peak: '這裡既沒有大快朵頤也沒有熱鬧歡呼，而是沉靜的結尾反思喔！',
+      drop: '動物驚慌掙扎是第 3 站的危機爆發；危機過後由星光與海浪提出反思的是最後一站！',
+      ending: '',
+    },
+    explanation: '這是第 4 站「結尾・留白沉思」，不直接說教，而是讓星光與海浪把思考交給讀者！',
+  },
 ];
 
 const STAGE4_TURNING_POOL: readonly L11Stage4ChoiceTask[] = [
@@ -1627,6 +2089,66 @@ const STAGE4_TURNING_POOL: readonly L11Stage4ChoiceTask[] = [
     ],
     correctOptionId: 'chrono_joy_to_sorrow',
     explanation: '《美食島》採用流暢的「順敘法」搭配「先喜後憂」波浪曲線，讓讀者在開心與震撼的落差中體會環保急迫性！',
+  },
+  {
+    kind: 'turning_point',
+    id: 'l11-s4-turn-why-high',
+    badgeLabel: '波浪曲線設計巧思',
+    highlightNodeId: 'peak',
+    contextText: '注意上方波浪線：作者先在第 2 站把動物們的喜悅墊到最高點，第 3 站再一口氣摔落低谷。',
+    prompt: '為什麼作者不一開始就直接寫「動物們全都生病受傷」，而要先安排一段「興奮嘗鮮」的高點？',
+    options: [
+      {
+        id: 'amplifies_shock',
+        label: '前面描寫越歡樂天真，後面揭開塑膠陷阱時的落差越震撼、越令人心疼',
+        detail: '善用「先揚後抑／先喜後憂」讓環保議題深印人心',
+        wrongHint: '',
+      },
+      {
+        id: 'more_words',
+        label: '只是為了多寫兩頁故事，前半段開心的橋段刪掉也毫無差別',
+        detail: '忽略情感鋪陳對故事感染力的重要性',
+        wrongHint: '前半段讓讀者看見動物多麼天真不知情，刪掉就會大大減弱後段的震撼與心疼喔！',
+      },
+      {
+        id: 'teach_cooking',
+        label: '因為作者想先教大家怎麼料理水母和白蝦',
+        detail: '偏離童話反諷環保的寫作核心',
+        wrongHint: '這是一篇呼籲減塑護海的反諷童話，絕不是食譜教學喔！想想情緒高低落差的效果！',
+      },
+    ],
+    correctOptionId: 'amplifies_shock',
+    explanation: '先將天真喜悅推上波峰，再墜入誤食塑膠的波谷，這種先喜後憂的反差能讓讀者久久難忘！',
+  },
+  {
+    kind: 'turning_point',
+    id: 'l11-s4-turn-clues',
+    badgeLabel: '線索層層推進',
+    highlightNodeId: 'drop',
+    contextText: '從翻車魚吞袋、海鳥叼湯匙，到小燈籠魚哭喊、海豚海龜被漁網纏住，受害動物越來越多。',
+    prompt: '作者依序寫出四種不同海洋生物的遭遇，這樣層層推進的寫法有什麼效果？',
+    options: [
+      {
+        id: 'wide_impact',
+        label: '呈現從天空海鳥、海面海龜到深海魚全都受害，說明海洋塑膠危機影響範圍極廣',
+        detail: '多視角串聯，讓讀者看清這不是單一動物的意外而是整個大海的危機',
+        wrongHint: '',
+      },
+      {
+        id: 'animal_zoo',
+        label: '只是想背誦一份海洋生物點名表，跟塑膠垃圾沒有關聯',
+        detail: '忽略每種動物都對應一種常見的人類塑膠垃圾',
+        wrongHint: '仔細對照：每種動物都遇上不同的人類垃圾（塑膠袋、湯匙、微粒、漁網），這是在突顯什麼呢？',
+      },
+      {
+        id: 'only_fish',
+        label: '證明只有小燈籠魚會受到塑膠影響，其他動物都安然無恙',
+        detail: '與翻車魚、海鳥、海豚和海龜全都遇險的情節矛盾',
+        wrongHint: '不只是小燈籠魚，翻車魚、海鳥、海豚與海龜全都受害了！作者正是要呈現影響有多全面喔！',
+      },
+    ],
+    correctOptionId: 'wide_impact',
+    explanation: '從海面到深海、從魚類到海鳥海龜，層層展現塑膠垃圾對整個海洋生態系的廣泛衝擊！',
   },
 ];
 
@@ -1721,17 +2243,125 @@ const STAGE4_COMPARE_POOL: readonly L11Stage4ChoiceTask[] = [
     correctOptionId: 'human_ocean_linked',
     explanation: '沒錯！L10 的「息息相關」遇上 L11 的「美食島」，讓我們明白：陸地上的每一次減塑選擇，都是在幫海洋動物守住家園！',
   },
+  {
+    kind: 'genre_compare',
+    id: 'l11-s4-cmp-threat',
+    badgeLabel: 'L10 vs. L11 海洋危機對照',
+    highlightNodeId: 'drop',
+    contextText: 'L10 聚焦於珊瑚礁面臨的危機，L11 則聚焦於海上「美食島」帶來的威脅。',
+    prompt: '比較兩課描寫的海洋危機焦點，哪一項整理最準確？',
+    options: [
+      {
+        id: 'bleach_vs_plastic',
+        label: 'L10 聚焦海溫過高造成的珊瑚白化與過度捕撈；L11 聚焦一次性塑膠垃圾與廢棄漁網造成的誤食纏繞',
+        detail: '兩課合起來讓我們更全面看見大海正承受的多重威脅',
+        wrongHint: '',
+      },
+      {
+        id: 'both_volcano',
+        label: 'L10 與 L11 都是在介紹海底火山爆發和海嘯怎麼形成',
+        detail: '兩課皆未以火山爆發為主題',
+        wrongHint: '回憶兩課內容：L10 講珊瑚白化與四條規範，L11 講塑膠袋、湯匙、微粒與漁網喔！',
+      },
+      {
+        id: 'no_human_role',
+        label: '兩課都指出海洋危機純粹是魚類自己造成，跟人類行為完全無關',
+        detail: '與兩課呼籲人類改變習慣的主旨相反',
+        wrongHint: '不論是全球暖化、化學防晒還是塑膠袋與湯匙，背後都與人類活動息息相關喔！',
+      },
+    ],
+    correctOptionId: 'bleach_vs_plastic',
+    explanation: 'L10 談珊瑚白化與護海守則，L11 談海洋塑膠垃圾與源頭減塑，兩課聯手拼出完整的護海拼圖！',
+  },
+  {
+    kind: 'genre_compare',
+    id: 'l11-s4-cmp-narrator',
+    badgeLabel: 'L10 vs. L11 敘述視角對照',
+    highlightNodeId: 'start',
+    contextText: '讀 L10 時感覺像聽自然老師娓娓解說；讀 L11 時卻像跟著翻車魚、小燈籠魚一起在海裡游泳！',
+    prompt: '造成這種閱讀感受大不同的關鍵原因，是因為兩課使用了哪種不同的敘述視角？',
+    options: [
+      {
+        id: 'objective_vs_animal',
+        label: 'L10 用客觀冷靜的科普解說視角；L11 用擬人化的海洋動物視角講故事',
+        detail: '前者幫助讀者快速吸收知識，後者帶領讀者走進動物內心產生共鳴',
+        wrongHint: '',
+      },
+      {
+        id: 'both_first_person_kid',
+        label: 'L10 和 L11 都是用「我放學忘記帶傘」的小學生第一人稱寫成',
+        detail: '那是 L8《平凡的大俠》的敘述視角',
+        wrongHint: '忘記帶傘躲在騎樓是 L8 喔！回想 L10 客觀介紹珊瑚蟲，L11 讓小燈籠魚和星星開口說話！',
+      },
+      {
+        id: 'l11_dictionary',
+        label: 'L11 像字典一樣一條條列出定義，完全沒有任何故事情節或對話',
+        detail: 'L11 有生動的角色對話「嗚——我想回家！」與完整故事波浪線',
+        wrongHint: 'L11 可是有翻車魚、海鳥、小燈籠魚哭喊與星星提問的生動故事喔！再對照看看哪個說法才正確！',
+      },
+    ],
+    correctOptionId: 'objective_vs_animal',
+    explanation: '客觀科普（L10）讓人懂知識，擬人動物故事（L11）讓人動真情，兩者互補效果加倍！',
+  },
+  {
+    kind: 'genre_compare',
+    id: 'l11-s4-cmp-action',
+    badgeLabel: 'L10 vs. L11 行動實踐串聯',
+    highlightNodeId: 'ending',
+    contextText: '如果把 L10 的「四條海洋活動規範」和 L11 的「源頭減塑」合併成一份班級護海公約，應該怎麼寫？',
+    prompt: '下列哪一份合併公約同時照顧到 L10 珊瑚礁與 L11 美食島兩大課題？',
+    options: [
+      {
+        id: 'combined_pact',
+        label: '日常自備環保杯袋餐具減塑、去海邊擦海洋友善防晒且不採集不留垃圾',
+        detail: '從陸地減塑到海邊規範全面守護珊瑚礁與海洋動物',
+        wrongHint: '',
+      },
+      {
+        id: 'only_buy_fish',
+        label: '去海邊時多買珊瑚飾品回家，並天天拿新的紅白塑膠袋裝早餐',
+        detail: '同時違反了 L10 規範與 L11 減塑精神',
+        wrongHint: '買珊瑚飾品違反 L10 第 2 條規範，多拿紅白塑膠袋又會助長 L11 的美食島危機喔！',
+      },
+      {
+        id: 'ignore_land',
+        label: '只要出國浮潛才要管環保，平常在學校可以隨意浪費免洗湯匙',
+        detail: '忽略了 L11 白色塑膠湯匙正是從日常流向大海的',
+        wrongHint: '平常少用一支免洗湯匙、自備環保袋，就是兩課共同強調的日常護海力量喔！',
+      },
+    ],
+    correctOptionId: 'combined_pact',
+    explanation: '把日常源頭減塑（L11）和海邊四條規範（L10）合體落實，就是最全能的四年級海洋守護隊！',
+  },
 ];
 
 export function generateMandarinL11Stage4Round(
   rng: MandarinL11RngFn = Math.random
 ): L11Stage4Task[] {
-  const wavePositions = pickUniqueSubset(STAGE4_WAVE_POS_POOL, 2, rng);
-  const turning = pickUniqueSubset(STAGE4_TURNING_POOL, 1, rng).map((t) => ({
+  const wavePositions = drawFreshItems({
+    deckKey: 'mandarin-l11-s4-wave',
+    pool: STAGE4_WAVE_POS_POOL,
+    getId: (t) => t.id,
+    count: 2,
+    rng,
+  });
+  const turning = drawFreshItems({
+    deckKey: 'mandarin-l11-s4-turning',
+    pool: STAGE4_TURNING_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  }).map((t) => ({
     ...t,
     options: shuffleWithoutOriginalOrder(t.options, rng, (o) => o.id),
   }));
-  const compare = pickUniqueSubset(STAGE4_COMPARE_POOL, 1, rng).map((t) => ({
+  const compare = drawFreshItems({
+    deckKey: 'mandarin-l11-s4-compare',
+    pool: STAGE4_COMPARE_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  }).map((t) => ({
     ...t,
     options: shuffleWithoutOriginalOrder(t.options, rng, (o) => o.id),
   }));
@@ -1869,6 +2499,68 @@ const STAGE5_DOMINO_TEMPLATES: readonly L11DominoTemplate[] = [
     summaryText:
       '塑膠碎裂成微粒 ➔ 小燈籠魚誤當浮游生物吃下 ➔ 輕飄飄沉不回深海 ➔ 人類源頭減塑守護小魚回家，因果清清楚楚！',
   },
+  {
+    templateId: 'l11_seabird_spoon_chain',
+    chainBadge: '海鳥育雛骨牌',
+    chainTitle: '排出外帶白色湯匙如何危害海鳥寶寶，以及自備餐具如何改寫結局的 4 步因果鏈！',
+    orderedSteps: [
+      {
+        id: 'sb-1',
+        text: '外帶飲料與點心附贈的白色塑膠湯匙隨手丟棄，隨雨水與河川漂流至海面',
+      },
+      {
+        id: 'sb-2',
+        text: '飛過海面的海鳥媽媽誤把白色塑膠湯匙看成美味白蝦，開心地叼回鳥巢',
+      },
+      {
+        id: 'sb-3',
+        text: '海鳥寶寶吞下堅硬的塑膠湯匙後無法消化，腸胃塞滿卻得不到任何營養',
+      },
+      {
+        id: 'sb-4',
+        text: '人類養成自備環保餐具、婉拒免洗湯匙的習慣，讓海鳥安心叼回真正的小魚蝦',
+      },
+    ],
+    slotHints: [
+      '第 1 步是「陸地起點」：先想想那支白色塑膠湯匙是怎麼進入大海的？',
+      '第 2 步是「空中誤認」：海鳥媽媽飛過海面時把白色湯匙誤認成什麼而叼回巢？',
+      '第 3 步是「雛鳥遇險」：小寶寶吃進塑膠湯匙後身體發生了什麼問題？',
+      '第 4 步是「源頭改變」：我們平常少拿免洗湯匙能帶來什麼溫暖結局？',
+    ],
+    summaryText:
+      '免洗湯匙流入大海 ➔ 海鳥誤當白蝦叼回巢 ➔ 雛鳥誤食無法消化 ➔ 自備餐具減塑守護海鳥家園！',
+  },
+  {
+    templateId: 'l11_sunfish_bag_chain',
+    chainBadge: '翻車魚減袋骨牌',
+    chainTitle: '排出紅白塑膠袋如何成為翻車魚的致命陷阱，以及自備環保袋如何扭轉危機的 4 步因果鏈！',
+    orderedSteps: [
+      {
+        id: 'sf-1',
+        text: '市場常見的紅白條紋塑膠袋未回收妥善處理，被強風吹入水溝漂進大海',
+      },
+      {
+        id: 'sf-2',
+        text: '塑膠袋隨海流鼓起飄浮，外型神似紅白相間的大水母，吸引翻車魚游近',
+      },
+      {
+        id: 'sf-3',
+        text: '翻車魚張口吞下後塑膠袋卡住消化道無法分解，導致體力日漸虛弱',
+      },
+      {
+        id: 'sf-4',
+        text: '大家買菜購物自備布袋與提籃，大海少了漂浮塑膠袋、翻車魚安心覓食',
+      },
+    ],
+    slotHints: [
+      '第 1 步是「塑膠入海」：紅白塑膠袋一開始是怎麼離開陸地進到大海的？',
+      '第 2 步是「水中偽裝」：塑膠袋在海流中漂浮起來像什麼，吸引翻車魚靠近？',
+      '第 3 步是「誤食受困」：翻車魚吞下這個假水母後造成什麼傷害？',
+      '第 4 步是「源頭解方」：大家購物自備環保袋後，海洋恢復了什麼模樣？',
+    ],
+    summaryText:
+      '紅白塑膠袋吹入大海 ➔ 水中飄浮酷似水母 ➔ 翻車魚誤吞堵住腸胃 ➔ 自備環保袋守護海洋生命！',
+  },
 ];
 
 interface L11CourtRawClue {
@@ -1999,6 +2691,108 @@ const STAGE5_COURT_TEMPLATES: readonly L11CourtTemplate[] = [
     resolutionSummary:
       '水文紀錄證明陸地塑膠會經河川匯入海洋垃圾島，訪談筆記卻說兩者完全無關，這正是守護海洋必須從陸地源頭減塑的關鍵！',
   },
+  {
+    templateId: 'l11_court_microplastic_dissolve',
+    caseBadge: '海域矛盾法庭',
+    caseTitle: '海洋科學小組：塑膠漂進大海後，幾天內到底會不會自然溶化消失？',
+    rawClues: [
+      {
+        id: 'clue-a',
+        speaker: '海洋化驗室',
+        badgeText: '檢驗紀錄',
+        text: '塑膠在海水中極難自然分解，日晒海浪只會讓它碎裂成大量細小塑膠微粒並長期漂浮。',
+      },
+      {
+        id: 'clue-b',
+        speaker: '碼頭茶座筆記',
+        badgeText: '見聞摘要',
+        text: '塑膠泡進含鹽海水裡只要短短幾天就會像餅乾一樣徹底溶化消失，不會留下任何碎片。',
+      },
+      {
+        id: 'clue-c',
+        speaker: '海鳥觀測站',
+        badgeText: '巢區紀錄',
+        text: '研究人員在海鳥巢穴附近發現數支被叼回的白色免洗塑膠湯匙。',
+      },
+      {
+        id: 'clue-d',
+        speaker: '沿岸巡守組',
+        badgeText: '巡邏日誌',
+        text: '洋流容易將漂浮在海面的各類塑膠集中帶往特定海域匯聚。',
+      },
+    ],
+    conflictPair: ['clue-a', 'clue-b'],
+    rawReasons: [
+      {
+        id: 'r-direct',
+        text: '一張指出塑膠在海中極難分解只會碎成微粒長期漂浮，另一張卻說泡海水幾天就會徹底溶化不留碎片，兩張直接衝突！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-wrong-1',
+        text: '因為洋流絕對不會搬運海面漂浮物，所以沿岸巡守組的日誌不成立。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-wrong-2',
+        text: '因為海鳥從來不會在海面覓食，所以海鳥觀測站寫反了。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary:
+      '檢驗紀錄證實塑膠在海中極難自然分解並會碎裂成塑膠微粒，不可能短短幾天就在海水裡溶化消失！',
+  },
+  {
+    templateId: 'l11_court_lanternfish_return',
+    caseBadge: '海域矛盾法庭',
+    caseTitle: '深海追蹤站：誤食塑膠微粒的小燈籠魚，到底能不能輕鬆游回深海？',
+    rawClues: [
+      {
+        id: 'clue-a',
+        speaker: '深海潛艇日誌',
+        badgeText: '水下紀錄',
+        text: '小燈籠魚肚子塞滿比海水輕的塑膠微粒後，整條魚輕飄飄浮在水面，怎麼努力都沉不回深海。',
+      },
+      {
+        id: 'clue-b',
+        speaker: '海面航行筆記',
+        badgeText: '航海摘要',
+        text: '小燈籠魚吃下大量塑膠微粒後身體變得格外沉重，立刻一頭潛回最深的海底安穩睡覺。',
+      },
+      {
+        id: 'clue-c',
+        speaker: '漁港回收站',
+        badgeText: '清運紀錄',
+        text: '本季推動廢棄漁網集中回收再利用，減少海龜與海豚在水下被纏繞的風險。',
+      },
+      {
+        id: 'clue-d',
+        speaker: '學校故事社',
+        badgeText: '閱讀筆記',
+        text: '《美食島》在故事結尾安排星星閃爍發問、浪潮拍打海岸，邀請讀者反思減塑行動。',
+      },
+    ],
+    conflictPair: ['clue-a', 'clue-b'],
+    rawReasons: [
+      {
+        id: 'r-direct',
+        text: '一張記錄小燈籠魚吃滿塑膠微粒後輕飄飄沉不回深海，另一張卻說牠變得很重且立刻潛回海底，兩張互相矛盾！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-wrong-1',
+        text: '因為回收廢棄漁網會讓海龜更容易被纏住，所以漁港回收站紀錄有矛盾。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-wrong-2',
+        text: '因為《美食島》的結局沒有出現星星和浪潮，所以閱讀筆記不正確。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary:
+      '塑膠微粒比海水輕，誤食後會讓小燈籠魚輕飄飄浮在水面沉不下去，因此才焦急哭喊「嗚——我想回家」！',
+  },
 ];
 
 export interface L11Stage5MythTask {
@@ -2066,6 +2860,60 @@ const STAGE5_MYTH_POOL: readonly L11Stage5MythTask[] = [
     ],
     correctReasonId: 'r-true',
     explanation: '「事後清理」加上「日常源頭減塑」雙管齊下，才能真正阻止海上垃圾島越變越大！',
+  },
+  {
+    kind: 'ocean_myth',
+    id: 'l11-s5-myth-smart-animals',
+    badgeLabel: '海洋減塑迷思抓錯',
+    statementQuote:
+      '有人說：「海洋動物眼睛很雪亮，牠們天生就能分辨塑膠袋和真水母，所以海裡有垃圾也不會誤食！」',
+    isStatementCorrect: false,
+    reasons: [
+      {
+        id: 'r-true',
+        text: '不對！紅白塑膠袋漂在水中酷似水母、微粒像浮游生物，不知情的動物根本難以分辨才頻頻誤食！',
+        wrongHint: '',
+      },
+      {
+        id: 'r-wrong-1',
+        text: '不對！因為所有海洋動物全都閉著眼睛游泳，什麼東西都看不到。',
+        wrongHint: '海洋動物看得到形狀與顏色，只是塑膠在水中太像水母、白蝦和浮游生物了喔！',
+      },
+      {
+        id: 'r-wrong-2',
+        text: '沒錯！翻車魚和海鳥從來不會吃錯任何人類丟掉的塑膠用品。',
+        wrongHint: '回想《美食島》裡的翻車魚、海鳥與小燈籠魚，牠們全都誤把塑膠當成美味食物喔！',
+      },
+    ],
+    correctReasonId: 'r-true',
+    explanation: '塑膠在海中漂浮時與天然食物極為相似，海洋動物無辜又不知情，唯有減少垃圾入海才能保護牠們！',
+  },
+  {
+    kind: 'ocean_myth',
+    id: 'l11-s5-myth-title-real',
+    badgeLabel: '海洋減塑迷思抓錯',
+    statementQuote:
+      '有人讀完標題就說：「這課取名叫《美食島》，代表大海裡真的誕生了一座營養豐富的新島嶼，動物住得很幸福！」',
+    isStatementCorrect: false,
+    reasons: [
+      {
+        id: 'r-true',
+        text: '不對！作者運用「反諷」寫法，用甜美的《美食島》名稱反襯它其實是危害海洋生物的致命垃圾島！',
+        wrongHint: '',
+      },
+      {
+        id: 'r-wrong-1',
+        text: '不對！因為課文講的是陸地上的水果島，跟海洋一點關係都沒有。',
+        wrongHint: '課文確實寫的是海上的島嶼，但這座島其實是由塑膠垃圾聚集成的喔！想想「反諷」的用意！',
+      },
+      {
+        id: 'r-wrong-2',
+        text: '沒錯！小燈籠魚吃完島上的食物後開心到唱起歌來不想回家。',
+        wrongHint: '小燈籠魚是吃滿塑膠微粒輕飄飄沉不下去，急得大喊「嗚——我想回家！」喔！',
+      },
+    ],
+    correctReasonId: 'r-true',
+    explanation: '《美食島》是高度反諷的標題，用先喜後憂的反差揭開海洋塑膠垃圾危機的殘酷真相！',
   },
 ];
 
@@ -2165,6 +3013,84 @@ const STAGE5_DEDUCTION_POOL: readonly L11Stage5DeductionTask[] = [
     ],
     correctCardId: 'c-seabird',
     explanation: '純白色外帶餐具＋非魚類＋叼回巢餵寶寶，三條線索完全鎖定「海鳥 × 白色塑膠湯匙」！',
+  },
+  {
+    kind: 'evidence_deduction',
+    id: 'l11-s5-ded-sunfish',
+    badgeLabel: '海底檔案線索推理',
+    prompt: '根據三條水下巡檢線索，排除不吻合的卡片，找出唯一對應的海洋危機檔案！',
+    clues: [
+      '線索一：這項人類垃圾有著鮮明的「紅白相間」條紋外觀。',
+      '線索二：它不是細碎的塑膠微粒，也不是會纏住鰭腳的成團漁網。',
+      '線索三：它在海流裡鼓起飄動像極了大水母，被這種大型海魚一口吞下。',
+    ],
+    cards: [
+      {
+        id: 'c-sunfish',
+        title: '翻車魚 × 紅白塑膠袋',
+        subtitle: '誤把水中飄動的紅白條紋塑膠袋當大水母吞下',
+        wrongHint: '',
+      },
+      {
+        id: 'c-lantern',
+        title: '小燈籠魚 × 塑膠微粒',
+        subtitle: '誤食細碎塑膠微粒變得輕飄飄',
+        wrongHint: '線索二排除了細碎塑膠微粒，線索一也點名「紅白相間」條紋外觀喔！',
+      },
+      {
+        id: 'c-seabird',
+        title: '海鳥 × 白色塑膠湯匙',
+        subtitle: '叼走純白免洗湯匙當白蝦',
+        wrongHint: '白色湯匙沒有紅白條紋，而且海鳥不是大型海魚喔！再對照三條線索！',
+      },
+      {
+        id: 'c-turtle',
+        title: '海龜 × 廢棄漁網',
+        subtitle: '被水中成團廢棄漁網纏住',
+        wrongHint: '線索二明確排除了成團廢棄漁網喔！找找有著「紅白相間」條紋像水母的檔案！',
+      },
+    ],
+    correctCardId: 'c-sunfish',
+    explanation: '紅白相間條紋＋水中像大水母＋大型海魚誤吞，三條線索完美指向「翻車魚 × 紅白塑膠袋」！',
+  },
+  {
+    kind: 'evidence_deduction',
+    id: 'l11-s5-ded-entangle',
+    badgeLabel: '海底檔案線索推理',
+    prompt: '對照三條海域救援線索，先排除不合的卡片，鎖定唯一吻合的檔案卡！',
+    clues: [
+      '線索一：這項垃圾既不是市場提袋，也不是外帶免洗湯匙。',
+      '線索二：它糾結成團漂在水中，被動物誤以為是一大片「特別的海藻」。',
+      '線索三：它不是靠被吃進肚子害人，而是靠緊緊「纏住」海豚與海龜的身體造成危險。',
+    ],
+    cards: [
+      {
+        id: 'c-dolphin-turtle',
+        title: '海豚、海龜 × 廢棄漁網',
+        subtitle: '游進酷似特別海藻的廢棄漁網與塑膠繩而被緊緊纏住',
+        wrongHint: '',
+      },
+      {
+        id: 'c-sunfish',
+        title: '翻車魚 × 紅白塑膠袋',
+        subtitle: '吞下貌似紅白水母的市場塑膠提袋',
+        wrongHint: '線索一排除了市場提袋，線索三也強調是「纏住」而非吃進肚子喔！',
+      },
+      {
+        id: 'c-seabird',
+        title: '海鳥 × 白色塑膠湯匙',
+        subtitle: '誤叼白色免洗湯匙回巢餵寶寶',
+        wrongHint: '線索一已經排除了外帶免洗湯匙，看看哪張卡寫著像海藻又會纏住身體！',
+      },
+      {
+        id: 'c-lantern',
+        title: '小燈籠魚 × 塑膠微粒',
+        subtitle: '吃進細碎塑膠微粒而沉不回深海',
+        wrongHint: '小燈籠魚是吃進塑膠微粒才沉不下去，不是被像海藻的繩網纏住喔！',
+      },
+    ],
+    correctCardId: 'c-dolphin-turtle',
+    explanation: '像特別海藻＋非提袋湯匙＋緊緊纏住海豚與海龜，三條線索精準鎖定「海豚、海龜 × 廢棄漁網」！',
   },
 ];
 
@@ -2270,6 +3196,90 @@ const STAGE5_DECISION_POOL: readonly L11Stage5DecisionTask[] = [
     correctOptionId: 'zero_waste_picnic',
     explanation: '用環保盒水壺野餐、不留一絲垃圾還順手撿起漂流塑膠，星星與浪潮一定會為你們的守護行動鼓掌！',
   },
+  {
+    id: 'l11-s5-dec-market',
+    badgeLabel: '源頭減塑行動思辨',
+    scenario: '陪阿嬤去傳統市場買菜，攤販阿姨熱心地每樣青菜、水果都套上一個紅白條紋塑膠袋。',
+    prompt: '你想用溫柔有禮貌的方式幫翻車魚少一個「紅白水母」陷阱，怎麼做最合適？',
+    options: [
+      {
+        id: 'bring_basket',
+        label: '主動遞出和阿嬤帶來的菜籃與布袋，笑著說「阿姨謝謝，我們放進同一個環保袋就好！」',
+        detail: '禮貌溝通又能一次省下五六個紅白條紋塑膠袋',
+        wrongHint: '',
+      },
+      {
+        id: 'take_all_bags',
+        label: '覺得不要白不要，還多討十個空紅白塑膠袋回家揉一揉丟垃圾桶',
+        detail: '浪費資源並增加紅白塑膠袋流向環境的機會',
+        wrongHint: '紅白條紋塑膠袋最容易被翻車魚誤認成水母喔！主動使用菜籃和布袋就能從源頭減量！',
+      },
+      {
+        id: 'drop_on_street',
+        label: '提不動就把其中兩袋裝滿蔬果的塑膠袋直接留在市場水溝蓋旁',
+        detail: '塑膠袋卡在水溝旁遇到大雨就會被沖入河川大海',
+        wrongHint: '水溝是通往河川與大海的捷徑，千萬不能把塑膠袋留在水溝旁喔！',
+      },
+    ],
+    correctOptionId: 'bring_basket',
+    explanation: '逛市場帶上菜籃與布袋、禮貌請攤販少套幾個紅白塑膠袋，一趟買菜就能替大海省下好多塑膠！',
+  },
+  {
+    id: 'l11-s5-dec-party',
+    badgeLabel: '源頭減塑行動思辨',
+    scenario: '學期末班上要舉辦同樂會吃點心喝果汁，同學提議去大賣場買整箱免洗塑膠杯和塑膠湯匙。',
+    prompt: '身為讀完《美食島》的減塑小隊長，你會提出哪一項更好的點子？',
+    options: [
+      {
+        id: 'class_reusable',
+        label: '邀請全班同學用自己每天帶來學校的餐碗、水壺和環保湯匙，享受零免洗垃圾的同樂會',
+        detail: '不花多餘的錢又能直接省下幾十套免洗杯具與湯匙',
+        wrongHint: '',
+      },
+      {
+        id: 'buy_more_spoons',
+        label: '提議每人發三支白色塑膠湯匙，吃一口布丁就換一支新的比較氣派',
+        detail: '一次製造近百支廢棄白色塑膠湯匙',
+        wrongHint: '想想海鳥媽媽叼回巢的「白色蝦子」就是免洗湯匙喔！全班用自己的餐具就能省下近百支塑膠湯匙！',
+      },
+      {
+        id: 'cancel_fun',
+        label: '要求老師永遠取消所有同樂會，大家只能面壁看海報',
+        detail: '環保不代表不能開心生活，善用重複使用餐具就能兼顧樂趣',
+        wrongHint: '其實只要大家帶自己的水壺和餐碗，就能既開開心心辦同樂會，又完全不製造免洗塑膠垃圾喔！',
+      },
+    ],
+    correctOptionId: 'class_reusable',
+    explanation: '善用同學本來就有的餐碗、水壺與環保湯匙，同樂會一樣熱鬧好玩，還能真正落實無塑校園！',
+  },
+  {
+    id: 'l11-s5-dec-stars-answer',
+    badgeLabel: '回答星星的提問',
+    scenario: '課文結尾星星問：「這座島，什麼時候才會消失呢？」老師請大家寫下屬於四年級小學生的「真實答案」。',
+    prompt: '哪一份承諾既務實可行，又最能回應星星與浪潮的溫柔期盼？',
+    options: [
+      {
+        id: 'daily_habit',
+        label: '從今天起自備水壺餐具、做好分類回收，並把《美食島》的故事分享給家人朋友一起減塑',
+        detail: '先從自己日常做起，再把減塑理念擴散給身邊的人',
+        wrongHint: '',
+      },
+      {
+        id: 'wait_magic',
+        label: '什麼都不用改，每天對著天空許願等外星人來把垃圾島變不見',
+        detail: '把責任交給幻想而沒有實際行動',
+        wrongHint: '星星把問題留給了現實世界的我們！垃圾島不會靠魔法消失，必須靠人類一步步減塑改變喔！',
+      },
+      {
+        id: 'blame_animals',
+        label: '寫信叫海裡的魚和海鳥以後張大眼睛看清楚，不要自己亂吃塑膠',
+        detail: '海洋動物本就不認識人類塑膠，源頭責任在人類自己',
+        wrongHint: '動物看不懂人類發明的塑膠垃圾，真正該改變習慣減少塑膠入海的是我們人類自己喔！',
+      },
+    ],
+    correctOptionId: 'daily_habit',
+    explanation: '從自身減塑做起、再邀家人朋友一起行動，當越來越多人響應，這座海上垃圾島終有一天會真正消失！',
+  },
 ];
 
 export type L11Stage5NewTask = CausalDominoQuestion | ContradictionCourtQuestion;
@@ -2294,7 +3304,13 @@ export function generateMandarinL11Stage5Round(
   if (newKind === 'causal_domino') {
     const candidates = STAGE5_DOMINO_TEMPLATES.filter((t) => !excluded?.has(`cd:${t.templateId}`));
     const pool = candidates.length > 0 ? candidates : STAGE5_DOMINO_TEMPLATES;
-    const tpl = pool[Math.floor(rng() * pool.length)];
+    const [tpl] = drawFreshItems({
+      deckKey: 'mandarin-l11-s5-cd',
+      pool,
+      getId: (t) => t.templateId,
+      count: 1,
+      rng,
+    });
     newTask = buildShuffledCausalDominoQuestion({
       id: `md-l11-cd-${tpl.templateId}`,
       signature: `cd:${tpl.templateId}`,
@@ -2309,7 +3325,13 @@ export function generateMandarinL11Stage5Round(
   } else {
     const candidates = STAGE5_COURT_TEMPLATES.filter((t) => !excluded?.has(`cc:${t.templateId}`));
     const pool = candidates.length > 0 ? candidates : STAGE5_COURT_TEMPLATES;
-    const tpl = pool[Math.floor(rng() * pool.length)];
+    const [tpl] = drawFreshItems({
+      deckKey: 'mandarin-l11-s5-cc',
+      pool,
+      getId: (t) => t.templateId,
+      count: 1,
+      rng,
+    });
 
     type SimpleWorld = { claimA: boolean; factC: boolean; factD: boolean };
     const predicates = [
@@ -2352,13 +3374,25 @@ export function generateMandarinL11Stage5Round(
   // Step 1: 依 classicSlot 抽 1 題（迷思抓錯 或 檔案線索推理）
   let classicTask: L11Stage5ClassicTask;
   if (classicSlot === 'detective') {
-    const raw = STAGE5_MYTH_POOL[Math.floor(rng() * STAGE5_MYTH_POOL.length)];
+    const [raw] = drawFreshItems({
+      deckKey: 'mandarin-l11-s5-myth',
+      pool: STAGE5_MYTH_POOL,
+      getId: (t) => t.id,
+      count: 1,
+      rng,
+    });
     classicTask = {
       ...raw,
       reasons: shuffleWithoutOriginalOrder(raw.reasons, rng, (r) => r.id),
     };
   } else {
-    const raw = STAGE5_DEDUCTION_POOL[Math.floor(rng() * STAGE5_DEDUCTION_POOL.length)];
+    const [raw] = drawFreshItems({
+      deckKey: 'mandarin-l11-s5-deduction',
+      pool: STAGE5_DEDUCTION_POOL,
+      getId: (t) => t.id,
+      count: 1,
+      rng,
+    });
     classicTask = {
       ...raw,
       cards: shuffleWithoutOriginalOrder(raw.cards, rng, (c) => c.id),
@@ -2366,7 +3400,13 @@ export function generateMandarinL11Stage5Round(
   }
 
   // Step 2: 日常源頭減塑行動思辨
-  const rawDec = STAGE5_DECISION_POOL[Math.floor(rng() * STAGE5_DECISION_POOL.length)];
+  const [rawDec] = drawFreshItems({
+    deckKey: 'mandarin-l11-s5-decision',
+    pool: STAGE5_DECISION_POOL,
+    getId: (t) => t.id,
+    count: 1,
+    rng,
+  });
   const decisionTask: L11Stage5DecisionTask = {
     ...rawDec,
     options: shuffleWithoutOriginalOrder(rawDec.options, rng, (o) => o.id),
