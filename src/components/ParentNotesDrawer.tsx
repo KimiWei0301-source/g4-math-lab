@@ -13,6 +13,15 @@ import {
   loadFeynmanStore,
   type FeynmanStore,
 } from './feynman/feynmanEngine';
+import {
+  createEmptyMockExamStore,
+  getCompletedMockExamSubjectCount,
+  getMockExamParentOverview,
+  getTotalMockExamAttempts,
+  loadMockExamStore,
+  MOCK_EXAM_SUBJECT_ORDER,
+  type MockExamStore,
+} from './mock-exam/mockExamEngine';
 import { ThinkingRichText } from './thinking/ThinkingRichText';
 
 export interface ParentNotesProps {
@@ -55,6 +64,9 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
   const [showTapHint, setShowTapHint] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [feynmanStore, setFeynmanStore] = useState<FeynmanStore>(() => createEmptyFeynmanStore());
+  const [mockExamStore, setMockExamStore] = useState<MockExamStore>(() =>
+    createEmptyMockExamStore()
+  );
 
   const unitList = useMemo(
     () =>
@@ -80,6 +92,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
   useEffect(() => {
     if (isOpen) {
       setFeynmanStore(loadFeynmanStore());
+      setMockExamStore(loadMockExamStore());
     }
   }, [isOpen]);
 
@@ -515,6 +528,77 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                     ))}
                   </ul>
                 )}
+              </section>
+
+              {/* 4. 期末模擬考・各科弱點總覽（獨立讀取 g4_math_lab_mock_exam_v1，不影響上方紀錄） */}
+              <section
+                aria-label="期末模擬考各科弱點總覽"
+                data-testid="parent-mock-exam-section"
+                className="space-y-3 rounded-2xl border-2 border-amber-300 bg-amber-50/70 p-4"
+              >
+                <h3 className="text-base font-black text-slate-900">
+                  🏆 期末模擬考・各科弱點總覽
+                </h3>
+                <div className="grid grid-cols-2 gap-2">
+                  <div
+                    data-testid="parent-mock-exam-subjects"
+                    className="rounded-xl bg-white border border-amber-200 px-3 py-2 text-sm font-black text-amber-900 tabular-nums-mono"
+                  >
+                    已練科目 {getCompletedMockExamSubjectCount(mockExamStore)} ∕{' '}
+                    {MOCK_EXAM_SUBJECT_ORDER.length}
+                  </div>
+                  <div
+                    data-testid="parent-mock-exam-attempts"
+                    className="rounded-xl bg-white border border-sky-200 px-3 py-2 text-sm font-black text-sky-900 tabular-nums-mono"
+                  >
+                    累計完考 {getTotalMockExamAttempts(mockExamStore)} 卷
+                  </div>
+                </div>
+
+                <ul className="space-y-2">
+                  {getMockExamParentOverview(mockExamStore).map((row) => (
+                    <li
+                      key={row.spec.id}
+                      data-testid={`parent-mock-exam-row-${row.spec.id}`}
+                      className="rounded-xl bg-white border border-slate-200 px-3 py-2 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-black text-slate-900">
+                          {row.spec.label}（{row.spec.publisherLabel}）
+                        </span>
+                        {row.history ? (
+                          <span className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 tabular-nums-mono shrink-0">
+                            最近 {row.history.lastCorrectCount} ∕ {row.history.lastTotalQuestions}（
+                            {row.accuracyPercent}%）
+                          </span>
+                        ) : (
+                          <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
+                            尚未作答
+                          </span>
+                        )}
+                      </div>
+
+                      {row.history ? (
+                        <div className="text-xs font-bold text-slate-700">
+                          {row.weakUnitLabels.length > 0 ? (
+                            <span className="text-amber-900">
+                              🎯 優先補強單元：{row.weakUnitLabels.join('、')}（累計完考{' '}
+                              {row.history.attemptsCount} 卷）
+                            </span>
+                          ) : (
+                            <span className="text-emerald-800">
+                              🌟 最近一次全對超穩！（累計完考 {row.history.attemptsCount} 卷）
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-xs font-bold text-slate-500">
+                          可從首頁「🏆 期末模擬考」體驗跨單元實戰並產出弱點診斷卡
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </section>
             </div>
 

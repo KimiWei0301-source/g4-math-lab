@@ -28,6 +28,20 @@ import {
   type FeynmanLessonId,
   type FeynmanStore,
 } from './components/feynman';
+import {
+  getCompletedMockExamSubjectCount,
+  isMockExamSubject,
+  loadMockExamStore,
+  MOCK_EXAM_SUBJECT_ORDER,
+  MockExamHub,
+  MockExamStage,
+  recordMockExamResult,
+  resetMockExamStore,
+  saveMockExamStore,
+  type MockExamResult,
+  type MockExamStore,
+  type MockExamSubject,
+} from './components/mock-exam';
 import { HomePage } from './pages/HomePage';
 import { ProgressProvider } from './storage/ProgressContext';
 import type { SubjectId } from './types/unit';
@@ -39,13 +53,18 @@ import {
   renderEnglishFeynmanHeaderAudio,
   renderEnglishFeynmanSpeakSlot,
 } from './units/english-shared/EnglishFeynmanAudio';
+import {
+  renderEnglishMockExamHeaderAudio,
+  renderEnglishMockExamSpeakSlot,
+} from './units/english-shared/EnglishMockExamAudio';
 import { getRegisteredUnit } from './units/registry';
 
 interface RouteState {
-  /** 'atlas' 表示圖像記憶圖鑑；'feynman' 表示星狐小老師費曼特訓室；'main' 表示原有四科學習網 */
-  view: 'main' | 'atlas' | 'feynman';
+  /** 'atlas' 表示圖像記憶圖鑑；'feynman' 表示星狐小老師費曼特訓室；'mock-exam' 表示期末實戰模擬考；'main' 表示原有五科學習網 */
+  view: 'main' | 'atlas' | 'feynman' | 'mock-exam';
   atlasId: string | null;
   feynmanId: string | null;
+  mockExamSubject: MockExamSubject | null;
   /** null 表示位於跨科學習大廳 */
   unitId: string | null;
   stageId: string | null;
@@ -61,6 +80,7 @@ function parseHashRoute(hash: string): RouteState {
       view: 'atlas',
       atlasId: parts[1] ?? null,
       feynmanId: null,
+      mockExamSubject: null,
       unitId: null,
       stageId: null,
     };
@@ -71,6 +91,18 @@ function parseHashRoute(hash: string): RouteState {
       view: 'feynman',
       atlasId: null,
       feynmanId: parts[1] ?? null,
+      mockExamSubject: null,
+      unitId: null,
+      stageId: null,
+    };
+  }
+  // 獨立期末實戰模擬考路由：#/mock-exam、#/mock-exam/<subject>
+  if (parts[0] === 'mock-exam') {
+    return {
+      view: 'mock-exam',
+      atlasId: null,
+      feynmanId: null,
+      mockExamSubject: isMockExamSubject(parts[1]) ? parts[1] : null,
       unitId: null,
       stageId: null,
     };
@@ -88,6 +120,7 @@ function parseHashRoute(hash: string): RouteState {
       view: 'main',
       atlasId: null,
       feynmanId: null,
+      mockExamSubject: null,
       unitId: null,
       stageId: null,
       subjectHint: parts[1],
@@ -101,6 +134,7 @@ function parseHashRoute(hash: string): RouteState {
         view: 'main',
         atlasId: null,
         feynmanId: null,
+        mockExamSubject: null,
         unitId,
         stageId: parts[3],
         subjectHint: entry?.manifest.subject,
@@ -110,6 +144,7 @@ function parseHashRoute(hash: string): RouteState {
       view: 'main',
       atlasId: null,
       feynmanId: null,
+      mockExamSubject: null,
       unitId,
       stageId: null,
       subjectHint: entry?.manifest.subject,
@@ -119,6 +154,7 @@ function parseHashRoute(hash: string): RouteState {
     view: 'main',
     atlasId: null,
     feynmanId: null,
+    mockExamSubject: null,
     unitId: null,
     stageId: null,
   };
@@ -131,6 +167,7 @@ export const AppContent: React.FC = () => {
   );
   const [atlasStore, setAtlasStore] = useState<VisualAtlasStore>(() => loadVisualAtlasStore());
   const [feynmanStore, setFeynmanStore] = useState<FeynmanStore>(() => loadFeynmanStore());
+  const [mockExamStore, setMockExamStore] = useState<MockExamStore>(() => loadMockExamStore());
 
   useEffect(() => {
     const onHashChange = () => {
@@ -141,6 +178,7 @@ export const AppContent: React.FC = () => {
       }
       setAtlasStore(loadVisualAtlasStore());
       setFeynmanStore(loadFeynmanStore());
+      setMockExamStore(loadMockExamStore());
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -148,17 +186,38 @@ export const AppContent: React.FC = () => {
 
   const navigateLobby = useCallback(() => {
     window.location.hash = '/';
-    setRoute({ view: 'main', atlasId: null, feynmanId: null, unitId: null, stageId: null });
+    setRoute({
+      view: 'main',
+      atlasId: null,
+      feynmanId: null,
+      mockExamSubject: null,
+      unitId: null,
+      stageId: null,
+    });
   }, []);
 
   const navigateAtlasHub = useCallback(() => {
     window.location.hash = '/atlas';
-    setRoute({ view: 'atlas', atlasId: null, feynmanId: null, unitId: null, stageId: null });
+    setRoute({
+      view: 'atlas',
+      atlasId: null,
+      feynmanId: null,
+      mockExamSubject: null,
+      unitId: null,
+      stageId: null,
+    });
   }, []);
 
   const navigateAtlasStage = useCallback((atlasId: VisualAtlasId) => {
     window.location.hash = `/atlas/${atlasId}`;
-    setRoute({ view: 'atlas', atlasId, feynmanId: null, unitId: null, stageId: null });
+    setRoute({
+      view: 'atlas',
+      atlasId,
+      feynmanId: null,
+      mockExamSubject: null,
+      unitId: null,
+      stageId: null,
+    });
   }, []);
 
   const handleAtlasMastered = useCallback((atlasId: VisualAtlasId, attempts: number) => {
@@ -175,12 +234,26 @@ export const AppContent: React.FC = () => {
 
   const navigateFeynmanHub = useCallback(() => {
     window.location.hash = '/feynman';
-    setRoute({ view: 'feynman', atlasId: null, feynmanId: null, unitId: null, stageId: null });
+    setRoute({
+      view: 'feynman',
+      atlasId: null,
+      feynmanId: null,
+      mockExamSubject: null,
+      unitId: null,
+      stageId: null,
+    });
   }, []);
 
   const navigateFeynmanStage = useCallback((lessonId: FeynmanLessonId) => {
     window.location.hash = `/feynman/${lessonId}`;
-    setRoute({ view: 'feynman', atlasId: null, feynmanId: lessonId, unitId: null, stageId: null });
+    setRoute({
+      view: 'feynman',
+      atlasId: null,
+      feynmanId: lessonId,
+      mockExamSubject: null,
+      unitId: null,
+      stageId: null,
+    });
   }, []);
 
   const handleFeynmanTaught = useCallback((lessonId: FeynmanLessonId) => {
@@ -203,6 +276,42 @@ export const AppContent: React.FC = () => {
     setFeynmanStore(resetFeynmanStore());
   }, []);
 
+  const navigateMockExamHub = useCallback(() => {
+    window.location.hash = '/mock-exam';
+    setRoute({
+      view: 'mock-exam',
+      atlasId: null,
+      feynmanId: null,
+      mockExamSubject: null,
+      unitId: null,
+      stageId: null,
+    });
+  }, []);
+
+  const navigateMockExamStage = useCallback((subject: MockExamSubject) => {
+    window.location.hash = `/mock-exam/${subject}`;
+    setRoute({
+      view: 'mock-exam',
+      atlasId: null,
+      feynmanId: null,
+      mockExamSubject: subject,
+      unitId: null,
+      stageId: null,
+    });
+  }, []);
+
+  const handleMockExamCompleted = useCallback((result: MockExamResult) => {
+    setMockExamStore((prev) => {
+      const next = recordMockExamResult(prev, result);
+      saveMockExamStore(next);
+      return next;
+    });
+  }, []);
+
+  const handleResetMockExamHistory = useCallback(() => {
+    setMockExamStore(resetMockExamStore());
+  }, []);
+
   const handleSelectSubject = useCallback((subj: SubjectId) => {
     setActiveSubject(subj);
     window.location.hash = subj === 'math' ? '/' : `/subject/${subj}`;
@@ -210,6 +319,7 @@ export const AppContent: React.FC = () => {
       view: 'main',
       atlasId: null,
       feynmanId: null,
+      mockExamSubject: null,
       unitId: null,
       stageId: null,
       subjectHint: subj,
@@ -226,6 +336,7 @@ export const AppContent: React.FC = () => {
       view: 'main',
       atlasId: null,
       feynmanId: null,
+      mockExamSubject: null,
       unitId,
       stageId: null,
       subjectHint: entry?.manifest.subject,
@@ -242,11 +353,40 @@ export const AppContent: React.FC = () => {
       view: 'main',
       atlasId: null,
       feynmanId: null,
+      mockExamSubject: null,
       unitId,
       stageId,
       subjectHint: entry?.manifest.subject,
     });
   }, []);
+
+  if (route.view === 'mock-exam') {
+    if (route.mockExamSubject) {
+      const isEnglish = route.mockExamSubject === 'english';
+      return (
+        <MockExamStage
+          key={route.mockExamSubject}
+          subject={route.mockExamSubject}
+          onBackToHub={navigateMockExamHub}
+          onExamCompleted={handleMockExamCompleted}
+          onNavigateFeynman={navigateFeynmanStage}
+          onNavigateAtlas={navigateAtlasStage}
+          onNavigateUnit={navigateUnitHub}
+          renderHeaderAudio={isEnglish ? renderEnglishMockExamHeaderAudio : undefined}
+          renderAudioSlot={isEnglish ? renderEnglishMockExamSpeakSlot : undefined}
+        />
+      );
+    }
+
+    return (
+      <MockExamHub
+        store={mockExamStore}
+        onBackToLobby={navigateLobby}
+        onSelectSubjectExam={navigateMockExamStage}
+        onResetHistory={handleResetMockExamHistory}
+      />
+    );
+  }
 
   if (route.view === 'feynman') {
     const lesson = getFeynmanLessonById(route.feynmanId);
@@ -346,6 +486,9 @@ export const AppContent: React.FC = () => {
       feynmanTaughtCount={getTaughtFeynmanCount(feynmanStore)}
       feynmanTotalCount={FEYNMAN_LESSONS.length}
       onOpenFeynmanLab={navigateFeynmanHub}
+      mockExamCompletedCount={getCompletedMockExamSubjectCount(mockExamStore)}
+      mockExamTotalSubjects={MOCK_EXAM_SUBJECT_ORDER.length}
+      onOpenMockExam={navigateMockExamHub}
     />
   );
 };

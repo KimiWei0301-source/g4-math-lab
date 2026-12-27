@@ -2096,6 +2096,246 @@ for (const vp of VIEWPORTS) {
   });
 }
 
+for (const vp of VIEWPORTS) {
+  test(`🏆 期末實戰模擬考＋考後弱點診斷卡（首頁 3 鈕單行不壓縮、五科選卷大廳、代表考場隱藏單元名、考後診斷雙欄＋三合一傳送門跳轉）雙解析度驗收：${vp.name} (${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(180000);
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+
+    const assertNoInternalClipAndNoRedCross = async (label: string, selectors: string[]) => {
+      const result = await page.evaluate((sels) => {
+        const issues: string[] = [];
+        const bodyText = document.body.textContent ?? '';
+        if (/[❌✖✗]/.test(bodyText)) {
+          issues.push('偵測到負面紅叉符號');
+        }
+        for (const sel of sels) {
+          for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+            const rect = el.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) continue;
+            if (el.scrollHeight > el.clientHeight + 2) {
+              issues.push(`${sel} 垂直裁切 (${el.scrollHeight}/${el.clientHeight})`);
+            }
+            if (el.scrollWidth > el.clientWidth + 2) {
+              issues.push(`${sel} 水平溢出 (${el.scrollWidth}/${el.clientWidth})`);
+            }
+          }
+        }
+        return issues;
+      }, selectors);
+      expect(result, `${label}: 偵測到內部裁切、水平溢出或紅叉`).toEqual([]);
+    };
+
+    // 1. 首頁歡迎橫幅：🗺️ 圖鑑 ＋ 🦊 費曼 ＋ 🏆 期末模擬考 ＋ 榮譽收集單行不換行、零重疊、不壓縮下方大館高度
+    await page.goto('/?r=mockhome#/');
+    await expect(page.getByTestId('btn-open-visual-atlas')).toBeVisible();
+    await expect(page.getByTestId('btn-open-feynman-lab')).toBeVisible();
+    await expect(page.getByTestId('btn-open-mock-exam')).toBeVisible();
+    await expect(page.getByTestId('home-mock-exam-progress')).toContainText('已練 0 ∕ 5 科');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
+
+    const homeBannerCheck = await page.evaluate(() => {
+      const atlas = document.querySelector<HTMLElement>('[data-testid="btn-open-visual-atlas"]');
+      const feynman = document.querySelector<HTMLElement>('[data-testid="btn-open-feynman-lab"]');
+      const mock = document.querySelector<HTMLElement>('[data-testid="btn-open-mock-exam"]');
+      const banner = document.querySelector<HTMLElement>('[data-testid="home-welcome-banner"]');
+      const card6 = document.querySelector<HTMLElement>(
+        '[data-testid="lobby-unit-card-math-4a-unit06"]'
+      );
+      if (!atlas || !feynman || !mock || !banner || !card6) {
+        return { ok: false, detail: 'missing banner elements' };
+      }
+      const br = banner.getBoundingClientRect();
+      const ar = atlas.getBoundingClientRect();
+      const fr = feynman.getBoundingClientRect();
+      const mr = mock.getBoundingClientRect();
+      const c6 = card6.getBoundingClientRect();
+      const singleRow =
+        Math.abs(ar.top - fr.top) <= 2 && Math.abs(fr.top - mr.top) <= 2;
+      const noOverlap = ar.right <= fr.left + 1 && fr.right <= mr.left + 1;
+      const insideBanner =
+        mr.right <= br.right + 1 &&
+        mr.bottom <= br.bottom + 1 &&
+        banner.scrollWidth <= banner.clientWidth + 1;
+      const cardHeightOk = c6.height >= 200;
+      return {
+        ok: singleRow && noOverlap && insideBanner && cardHeightOk,
+        detail: `banner=${Math.round(br.width)}x${Math.round(br.height)}, singleRow=${singleRow}, noOverlap=${noOverlap}, card6H=${Math.round(c6.height)}, bannerScroll=${banner.scrollWidth}/${banner.clientWidth}`,
+      };
+    });
+    expect(
+      homeBannerCheck.ok,
+      `${vp.name} 首頁 3 顆功能膠囊單行排列且不壓縮卡片高度檢查失敗: ${homeBannerCheck.detail}`
+    ).toBe(true);
+    await assertNoVerticalScrollTouchAndZeroTooltips(
+      page,
+      `${vp.name} 首頁（含圖鑑＋費曼＋期末模擬考三鈕）`,
+      true
+    );
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-home-mock-exam-entry.png`),
+    });
+
+    // 2. 進入五科模擬考選卷大廳（#/mock-exam）
+    await page.getByTestId('btn-open-mock-exam').click();
+    await expect(page.getByTestId('mock-exam-hub')).toBeVisible();
+    for (const subj of ['math', 'science', 'social', 'english', 'mandarin']) {
+      await expect(page.getByTestId(`mock-exam-card-${subj}`)).toBeVisible();
+      await expect(page.getByTestId(`btn-start-mock-${subj}`)).toBeVisible();
+    }
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 五科模擬考大廳`, true);
+    await assertNoInternalClipAndNoRedCross(`${vp.name} 五科模擬考大廳`, [
+      '[data-testid^="mock-exam-card-"]',
+      '[data-testid="mock-exam-recommend-card"]',
+    ]);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mock-exam-hub.png`),
+    });
+
+    // 3. 數學模擬考實戰作答（隱藏單元名、直式分數、零 TTS、未答交卷溫和引導）
+    await page.getByTestId('btn-start-mock-math').click();
+    await expect(page.getByTestId('mock-exam-stage')).toBeVisible();
+    await expect(page.getByTestId('english-speech-speed-toggle')).toHaveCount(0);
+    await expect(page.locator('[data-testid*="-audio-"]')).toHaveCount(0);
+
+    // 確認作答畫面隱藏所有數學單元名稱
+    const mathStageText = (await page.getByTestId('mock-exam-stage').textContent()) ?? '';
+    for (const hiddenUnit of ['U6 三角形', 'U7 小數', 'U8 整數四則', 'U9 分數', 'U10 統計圖']) {
+      expect(mathStageText, `${vp.name} 作答中不得洩露單元名稱 ${hiddenUnit}`).not.toContain(
+        hiddenUnit
+      );
+    }
+
+    // 找出一題含直式分數的 U9 題目並截圖檢查
+    let u9Index = -1;
+    const mathPaper1Ids: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      await page.getByTestId(`mock-exam-qnav-${i + 1}`).click();
+      const qid = (await page.getByTestId('mock-exam-stage').getAttribute('data-question-id'))!;
+      mathPaper1Ids.push(qid);
+      if (qid.startsWith('math-u9-') && u9Index < 0) {
+        u9Index = i + 1;
+      }
+    }
+    expect(u9Index).toBeGreaterThan(0);
+    await page.getByTestId(`mock-exam-qnav-${u9Index}`).click();
+    expect(await page.locator('[data-testid="vertical-fraction"]').count()).toBeGreaterThan(0);
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(
+      page,
+      `${vp.name} 數學模擬考作答畫面（含直式分數）`,
+      true
+    );
+    await assertNoInternalClipAndNoRedCross(`${vp.name} 數學模擬考作答畫面`, [
+      '[data-testid="mock-exam-question-panel"]',
+    ]);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mock-exam-math-stage.png`),
+    });
+
+    // 未作答直接按交卷 ➔ 溫和提醒
+    await page.getByTestId('btn-mock-submit-exam').click();
+    await expect(page.getByTestId('mock-exam-unanswered-notice')).toBeVisible();
+
+    // 作答全部 8 題（第 1 題選選項 d，其餘選選項 a，穩定製造待補強題以檢視弱點診斷卡）
+    for (let i = 0; i < 8; i++) {
+      await page.getByTestId(`mock-exam-qnav-${i + 1}`).click();
+      const pick = i === 0 ? 'd' : 'a';
+      await page.getByTestId(`mock-exam-option-${pick}`).click();
+    }
+    await page.getByTestId('btn-mock-submit-exam').click();
+
+    // 4. 數學考後弱點診斷卡（單屏雙欄、零紅叉、左欄各單元掌握度條＋右欄解析與三合一傳送門）
+    await expect(page.getByTestId('mock-exam-diagnosis')).toBeVisible();
+    await expect(page.getByTestId('diagnosis-revealed-unit-tag')).toContainText('所屬單元：');
+    await expect(page.getByTestId('btn-portal-feynman')).toBeVisible();
+    await expect(page.getByTestId('btn-portal-atlas')).toBeVisible();
+    await expect(page.getByTestId('btn-portal-unit')).toBeVisible();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(
+      page,
+      `${vp.name} 數學考後弱點診斷卡`,
+      true
+    );
+    await assertNoInternalClipAndNoRedCross(`${vp.name} 數學考後弱點診斷卡`, [
+      '[data-testid="diagnosis-left-column"]',
+      '[data-testid="diagnosis-right-column"]',
+    ]);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mock-exam-math-diagnosis.png`),
+    });
+
+    // 驗證「🔄 再考一份新模擬卷」抽出零重複新卷
+    await page.getByTestId('btn-diagnosis-bottom-retake').click();
+    await expect(page.getByTestId('mock-exam-stage')).toBeVisible();
+    const mathPaper2Ids: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      await page.getByTestId(`mock-exam-qnav-${i + 1}`).click();
+      mathPaper2Ids.push(
+        (await page.getByTestId('mock-exam-stage').getAttribute('data-question-id'))!
+      );
+    }
+    expect(mathPaper2Ids.filter((id) => mathPaper1Ids.includes(id))).toEqual([]);
+
+    // 5. 英語模擬考作答畫面（驗證手動發音鍵與語速鍵＋零巢狀 button）
+    await page.goto('/?r=mockeng#/mock-exam/english');
+    await expect(page.getByTestId('mock-exam-stage')).toBeVisible();
+    await expect(page.getByTestId('english-speech-speed-toggle')).toBeVisible();
+    expect(await page.locator('[data-testid*="-audio-"]').count()).toBeGreaterThan(0);
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(
+      page,
+      `${vp.name} 英語模擬考作答畫面`,
+      true
+    );
+    await assertNoInternalClipAndNoRedCross(`${vp.name} 英語模擬考作答畫面`, [
+      '[data-testid="mock-exam-question-panel"]',
+    ]);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mock-exam-english-stage.png`),
+    });
+
+    // 6. 國語模擬考（6 課混抽、零 TTS）➔ 完考確認 6 課掌握度進度條於單屏零捲動 ＋ 一鍵跳轉星狐特訓室
+    await page.goto('/?r=mockman#/mock-exam/mandarin');
+    await expect(page.getByTestId('mock-exam-stage')).toBeVisible();
+    await expect(page.getByTestId('english-speech-speed-toggle')).toHaveCount(0);
+    await expect(page.locator('[data-testid*="-audio-"]')).toHaveCount(0);
+    for (let i = 0; i < 8; i++) {
+      await page.getByTestId(`mock-exam-qnav-${i + 1}`).click();
+      await page.getByTestId(`mock-exam-option-${i === 0 ? 'b' : 'a'}`).click();
+    }
+    await page.getByTestId('btn-mock-submit-exam').click();
+    await expect(page.getByTestId('mock-exam-diagnosis')).toBeVisible();
+    await expect(page.locator('[data-testid^="diagnosis-unit-row-mandarin-"]')).toHaveCount(6);
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(
+      page,
+      `${vp.name} 國語 6 課考後弱點診斷卡`,
+      true
+    );
+    await assertNoInternalClipAndNoRedCross(`${vp.name} 國語 6 課考後弱點診斷卡`, [
+      '[data-testid="diagnosis-left-column"]',
+      '[data-testid="diagnosis-right-column"]',
+    ]);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-mock-exam-mandarin-diagnosis.png`),
+    });
+
+    // 一鍵點擊「🦊 去星狐特訓室破解迷思」確認實機路由跳轉成功
+    const targetFeynmanId = (await page
+      .getByTestId('btn-portal-feynman')
+      .getAttribute('data-feynman-id'))!;
+    await page.getByTestId('btn-portal-feynman').click();
+    await expect(page.getByTestId('feynman-stage')).toBeVisible();
+    await expect(page.getByTestId('feynman-stage')).toHaveAttribute(
+      'data-lesson-id',
+      targetFeynmanId
+    );
+  });
+}
+
 
 
 
