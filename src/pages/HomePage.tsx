@@ -62,6 +62,9 @@ export interface HomePageProps {
   feynmanTaughtCount?: number;
   feynmanTotalCount?: number;
   onOpenFeynmanLab?: () => void;
+  mockExamCompletedCount?: number;
+  mockExamTotalSubjects?: number;
+  onOpenMockExam?: () => void;
 }
 
 const DUAL_STORYBOOK_COVERS: Record<
@@ -151,6 +154,9 @@ export const HomePage: React.FC<HomePageProps> = ({
   feynmanTaughtCount = 0,
   feynmanTotalCount = 22,
   onOpenFeynmanLab,
+  mockExamCompletedCount = 0,
+  mockExamTotalSubjects = 5,
+  onOpenMockExam,
 }) => {
   const { getStage } = useProgress();
   const currentEntry = activeUnitId
@@ -346,7 +352,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           >
             {/* 歡迎大廳橫幅（依目前科目動態切換主題） */}
             <section
-              className={`bg-slate-900 text-white rounded-3xl px-5 xl:px-7 py-[8px] xl:py-[10px] border-2 flex items-center justify-between gap-3 xl:gap-5 shrink-0 ${
+              data-testid="home-welcome-banner"
+              className={`bg-slate-900 text-white rounded-3xl px-4 xl:px-6 py-[8px] xl:py-[10px] border-2 flex items-center justify-between gap-2.5 xl:gap-4 shrink-0 ${
                 activeSubject === 'mandarin'
                   ? 'border-emerald-500/85'
                   : activeSubject === 'english'
@@ -375,7 +382,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <Sparkles className="w-3.5 h-3.5 xl:w-4 xl:h-4" />
                   <span>{activeSubjectMeta.bannerTagline}</span>
                 </div>
-                <h2 className="text-xl xl:text-3xl font-black tracking-tight truncate">
+                <h2 className="text-lg xl:text-2xl 2xl:text-3xl font-black tracking-tight truncate">
                   {activeSubject === 'mandarin'
                     ? '歡迎來到國語互動閱讀館！'
                     : activeSubject === 'english'
@@ -386,30 +393,33 @@ export const HomePage: React.FC<HomePageProps> = ({
                           ? '歡迎來到自然科學探索基地！'
                           : '今天想挑戰哪一座學習基地？'}
                 </h2>
-                <p className="text-[11px] xl:text-base text-slate-200/95 font-medium truncate">
+                <p className="text-[11px] xl:text-sm 2xl:text-base text-slate-200/95 font-medium truncate">
                   {activeSubjectMeta.bannerDescription}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 xl:gap-3 shrink-0">
+              <div
+                data-testid="home-banner-actions"
+                className="flex items-center flex-nowrap gap-1.5 xl:gap-2.5 shrink-0"
+              >
                 {onOpenVisualAtlas && (
                   <button
                     id="btn-open-visual-atlas"
                     data-testid="btn-open-visual-atlas"
                     type="button"
                     onClick={onOpenVisualAtlas}
-                    className="min-h-[52px] xl:min-h-[60px] px-3 xl:px-5 py-1.5 xl:py-2 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98] text-white border border-emerald-300/60 shadow-sm transition flex items-center gap-2 xl:gap-2.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                    className="min-h-[52px] xl:min-h-[60px] px-2.5 xl:px-3.5 py-1.5 xl:py-2 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98] text-white border border-emerald-300/60 shadow-sm transition flex items-center gap-1.5 xl:gap-2 text-left cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                   >
-                    <span className="text-xl xl:text-3xl leading-none shrink-0" aria-hidden="true">
+                    <span className="text-lg xl:text-2xl leading-none shrink-0" aria-hidden="true">
                       🗺️
                     </span>
                     <span className="flex flex-col leading-tight whitespace-nowrap">
-                      <span className="text-[12.5px] xl:text-base font-black tracking-tight">
-                        考前 3 分鐘：圖像記憶圖鑑
+                      <span className="text-[11.5px] xl:text-[13.5px] font-black tracking-tight">
+                        <span className="hidden xl:inline">考前 3 分鐘：</span>圖像記憶圖鑑
                       </span>
                       <span
                         data-testid="home-atlas-progress"
-                        className="text-[11px] xl:text-sm font-bold text-emerald-50/95 tabular-nums-mono"
+                        className="text-[10.5px] xl:text-xs font-bold text-emerald-50/95 tabular-nums-mono"
                       >
                         已完成 {atlasMasteredCount} ∕ {atlasTotalCount}
                       </span>
@@ -423,18 +433,18 @@ export const HomePage: React.FC<HomePageProps> = ({
                     data-testid="btn-open-feynman-lab"
                     type="button"
                     onClick={onOpenFeynmanLab}
-                    className="min-h-[52px] xl:min-h-[60px] px-3 xl:px-5 py-1.5 xl:py-2 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 active:scale-[0.98] text-white border border-sky-300/60 shadow-sm transition flex items-center gap-2 xl:gap-2.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                    className="min-h-[52px] xl:min-h-[60px] px-2.5 xl:px-3.5 py-1.5 xl:py-2 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 active:scale-[0.98] text-white border border-sky-300/60 shadow-sm transition flex items-center gap-1.5 xl:gap-2 text-left cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
                   >
-                    <span className="text-xl xl:text-3xl leading-none shrink-0" aria-hidden="true">
+                    <span className="text-lg xl:text-2xl leading-none shrink-0" aria-hidden="true">
                       🦊
                     </span>
                     <span className="flex flex-col leading-tight whitespace-nowrap">
-                      <span className="text-[12.5px] xl:text-base font-black tracking-tight">
-                        星狐小老師：費曼特訓室
+                      <span className="text-[11.5px] xl:text-[13.5px] font-black tracking-tight">
+                        <span className="hidden xl:inline">星狐小老師：</span>費曼特訓室
                       </span>
                       <span
                         data-testid="home-feynman-progress"
-                        className="text-[11px] xl:text-sm font-bold text-sky-50/95 tabular-nums-mono"
+                        className="text-[10.5px] xl:text-xs font-bold text-sky-50/95 tabular-nums-mono"
                       >
                         已教懂 {feynmanTaughtCount} ∕ {feynmanTotalCount}
                       </span>
@@ -442,12 +452,37 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 )}
 
-                <div className="bg-slate-800 border border-slate-700 rounded-2xl px-3 xl:px-5 py-1.5 xl:py-2 text-center shrink-0">
-                  <div className="text-xs xl:text-sm font-bold text-slate-300 flex items-center justify-center gap-1">
-                    <Award className="w-4 h-4 text-amber-400" />
+                {onOpenMockExam && (
+                  <button
+                    id="btn-open-mock-exam"
+                    data-testid="btn-open-mock-exam"
+                    type="button"
+                    onClick={onOpenMockExam}
+                    className="min-h-[52px] xl:min-h-[60px] px-2.5 xl:px-3.5 py-1.5 xl:py-2 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.98] text-white border border-amber-300/70 shadow-sm transition flex items-center gap-1.5 xl:gap-2 text-left cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                  >
+                    <span className="text-lg xl:text-2xl leading-none shrink-0" aria-hidden="true">
+                      🏆
+                    </span>
+                    <span className="flex flex-col leading-tight whitespace-nowrap">
+                      <span className="text-[11.5px] xl:text-[13.5px] font-black tracking-tight">
+                        期末模擬考
+                      </span>
+                      <span
+                        data-testid="home-mock-exam-progress"
+                        className="text-[10.5px] xl:text-xs font-bold text-amber-50/95 tabular-nums-mono"
+                      >
+                        已練 {mockExamCompletedCount} ∕ {mockExamTotalSubjects} 科
+                      </span>
+                    </span>
+                  </button>
+                )}
+
+                <div className="bg-slate-800 border border-slate-700 rounded-2xl px-2.5 xl:px-4 py-1.5 xl:py-2 text-center shrink-0">
+                  <div className="text-[11px] xl:text-xs font-bold text-slate-300 flex items-center justify-center gap-1 whitespace-nowrap">
+                    <Award className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-amber-400" />
                     <span>全站榮譽收集</span>
                   </div>
-                  <div className="text-2xl xl:text-3xl font-black text-amber-300 tabular-nums-mono">
+                  <div className="text-xl xl:text-2xl font-black text-amber-300 tabular-nums-mono whitespace-nowrap">
                     {unlockedBadgesAllUnits} ∕ {totalBadgesAllUnits}
                   </div>
                 </div>
