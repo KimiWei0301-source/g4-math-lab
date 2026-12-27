@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  getAtlasCatalogBySemester,
+  getAtlasSemesterId,
   getMasteredAtlasCount,
   getNextVisualAtlasId,
   getVisualAtlasById,
@@ -7,17 +9,17 @@ import {
   markVisualAtlasMastered,
   resetVisualAtlasStore,
   saveVisualAtlasStore,
-  VISUAL_ATLAS_CATALOG,
   VisualAtlasHub,
   VisualAtlasStage,
   type VisualAtlasId,
   type VisualAtlasStore,
 } from './components/atlas';
 import {
-  FEYNMAN_LESSONS,
   FeynmanHub,
   FeynmanStage,
   getFeynmanLessonById,
+  getFeynmanLessonsBySemester,
+  getFeynmanLessonSemesterId,
   getNextFeynmanLessonId,
   getTaughtFeynmanCount,
   loadFeynmanStore,
@@ -30,9 +32,10 @@ import {
 } from './components/feynman';
 import {
   getCompletedMockExamSubjectCount,
+  getMockExamSubjectSpec,
+  getMockExamSubjectSpecsBySemester,
   isMockExamSubject,
   loadMockExamStore,
-  MOCK_EXAM_SUBJECT_ORDER,
   MockExamHub,
   MockExamStage,
   recordMockExamResult,
@@ -42,6 +45,12 @@ import {
   type MockExamStore,
   type MockExamSubject,
 } from './components/mock-exam';
+import {
+  DEFAULT_SEMESTER_ID,
+  loadActiveSemesterId,
+  saveActiveSemesterId,
+  type SemesterId,
+} from './core/semesterPacks';
 import { HomePage } from './pages/HomePage';
 import { ProgressProvider } from './storage/ProgressContext';
 import type { SubjectId } from './types/unit';
@@ -57,6 +66,7 @@ import {
   renderEnglishMockExamHeaderAudio,
   renderEnglishMockExamSpeakSlot,
 } from './units/english-shared/EnglishMockExamAudio';
+import { getUnitSemesterId } from './units/manifests';
 import { getRegisteredUnit } from './units/registry';
 
 interface RouteState {
@@ -69,6 +79,8 @@ interface RouteState {
   unitId: string | null;
   stageId: string | null;
   subjectHint?: SubjectId;
+  /** 直連具體資源網址（單元／圖鑑／費曼／模擬考）時自動推導所屬學期 ID */
+  semesterHint?: SemesterId;
 }
 
 function parseHashRoute(hash: string): RouteState {
@@ -76,35 +88,44 @@ function parseHashRoute(hash: string): RouteState {
   const parts = cleaned.split('/').filter(Boolean);
   // 獨立圖鑑路由：#/atlas、#/atlas/<atlasId>
   if (parts[0] === 'atlas') {
+    const atlasId = parts[1] ?? null;
+    const atlas = getVisualAtlasById(atlasId);
     return {
       view: 'atlas',
-      atlasId: parts[1] ?? null,
+      atlasId,
       feynmanId: null,
       mockExamSubject: null,
       unitId: null,
       stageId: null,
+      semesterHint: atlas ? getAtlasSemesterId(atlas.id) : undefined,
     };
   }
   // 獨立費曼特訓室路由：#/feynman、#/feynman/<lessonId>
   if (parts[0] === 'feynman') {
+    const feynmanId = parts[1] ?? null;
+    const lesson = getFeynmanLessonById(feynmanId);
     return {
       view: 'feynman',
       atlasId: null,
-      feynmanId: parts[1] ?? null,
+      feynmanId,
       mockExamSubject: null,
       unitId: null,
       stageId: null,
+      semesterHint: lesson ? getFeynmanLessonSemesterId(lesson.id) : undefined,
     };
   }
   // 獨立期末實戰模擬考路由：#/mock-exam、#/mock-exam/<subject>
   if (parts[0] === 'mock-exam') {
+    const subject = isMockExamSubject(parts[1]) ? parts[1] : null;
+    const spec = subject ? getMockExamSubjectSpec(subject) : undefined;
     return {
       view: 'mock-exam',
       atlasId: null,
       feynmanId: null,
-      mockExamSubject: isMockExamSubject(parts[1]) ? parts[1] : null,
+      mockExamSubject: subject,
       unitId: null,
       stageId: null,
+      semesterHint: spec ? (spec.semesterId ?? DEFAULT_SEMESTER_ID) : undefined,
     };
   }
   // 原有路由格式：#/、#/subject/<subjectId>、#/unit/<unitId>、#/unit/<unitId>/stage/<stageId>
@@ -129,6 +150,7 @@ function parseHashRoute(hash: string): RouteState {
   if (parts[0] === 'unit' && parts[1]) {
     const unitId = parts[1];
     const entry = getRegisteredUnit(unitId);
+    const semesterHint = entry ? getUnitSemesterId(unitId) : undefined;
     if (parts[2] === 'stage' && parts[3]) {
       return {
         view: 'main',
@@ -138,6 +160,7 @@ function parseHashRoute(hash: string): RouteState {
         unitId,
         stageId: parts[3],
         subjectHint: entry?.manifest.subject,
+        semesterHint,
       };
     }
     return {
@@ -148,6 +171,7 @@ function parseHashRoute(hash: string): RouteState {
       unitId,
       stageId: null,
       subjectHint: entry?.manifest.subject,
+      semesterHint,
     };
   }
   return {
@@ -160,14 +184,61 @@ function parseHashRoute(hash: string): RouteState {
   };
 }
 
-export const AppContent: React.FC = () => {
+function resolveInitialSemesterId(): SemesterId {
+  const initialRoute = parseHashRoute(window.location.hash);
+  if (initialRoute.semesterHint) {
+    return initialRoute.semesterHint;
+  }
+  return loadActiveSemesterId();
+}
+
+export interface AppContentProps {
+  activeSemesterId?: SemesterId;
+  onSelectSemester?: (semesterId: SemesterId) => void;
+}
+
+export const AppContent: React.FC<AppContentProps> = ({
+  activeSemesterId: controlledSemesterId,
+  onSelectSemester: controlledOnSelectSemester,
+}) => {
+  const [internalSemesterId, setInternalSemesterId] = useState<SemesterId>(() =>
+    resolveInitialSemesterId()
+  );
+  const activeSemesterId = controlledSemesterId ?? internalSemesterId;
+
+  const syncSemesterId = useCallback(
+    (nextSemester: SemesterId, persist: boolean = true) => {
+      if (controlledOnSelectSemester) {
+        controlledOnSelectSemester(nextSemester);
+      } else {
+        setInternalSemesterId(nextSemester);
+        if (persist) {
+          saveActiveSemesterId(nextSemester);
+        }
+      }
+    },
+    [controlledOnSelectSemester]
+  );
+
   const [route, setRoute] = useState<RouteState>(() => parseHashRoute(window.location.hash));
   const [activeSubject, setActiveSubject] = useState<SubjectId>(
     () => parseHashRoute(window.location.hash).subjectHint ?? 'math'
   );
-  const [atlasStore, setAtlasStore] = useState<VisualAtlasStore>(() => loadVisualAtlasStore());
-  const [feynmanStore, setFeynmanStore] = useState<FeynmanStore>(() => loadFeynmanStore());
-  const [mockExamStore, setMockExamStore] = useState<MockExamStore>(() => loadMockExamStore());
+  const [atlasStore, setAtlasStore] = useState<VisualAtlasStore>(() =>
+    loadVisualAtlasStore(undefined, activeSemesterId)
+  );
+  const [feynmanStore, setFeynmanStore] = useState<FeynmanStore>(() =>
+    loadFeynmanStore(undefined, activeSemesterId)
+  );
+  const [mockExamStore, setMockExamStore] = useState<MockExamStore>(() =>
+    loadMockExamStore(undefined, activeSemesterId)
+  );
+
+  useEffect(() => {
+    setAtlasStore(loadVisualAtlasStore(undefined, activeSemesterId));
+    setFeynmanStore(loadFeynmanStore(undefined, activeSemesterId));
+    setMockExamStore(loadMockExamStore(undefined, activeSemesterId));
+  }, [activeSemesterId]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -176,13 +247,36 @@ export const AppContent: React.FC = () => {
       if (next.subjectHint) {
         setActiveSubject(next.subjectHint);
       }
-      setAtlasStore(loadVisualAtlasStore());
-      setFeynmanStore(loadFeynmanStore());
-      setMockExamStore(loadMockExamStore());
+      const targetSemester = next.semesterHint ?? activeSemesterId;
+      if (next.semesterHint && next.semesterHint !== activeSemesterId) {
+        syncSemesterId(next.semesterHint, true);
+      }
+      setAtlasStore(loadVisualAtlasStore(undefined, targetSemester));
+      setFeynmanStore(loadFeynmanStore(undefined, targetSemester));
+      setMockExamStore(loadMockExamStore(undefined, targetSemester));
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [activeSemesterId, syncSemesterId]);
+
+  const handleSelectSemester = useCallback(
+    (nextSemester: SemesterId) => {
+      syncSemesterId(nextSemester, true);
+      setRoute((prev) =>
+        prev.view === 'main' && prev.unitId === null && prev.stageId === null
+          ? prev
+          : {
+              view: 'main',
+              atlasId: null,
+              feynmanId: null,
+              mockExamSubject: null,
+              unitId: null,
+              stageId: null,
+            }
+      );
+    },
+    [syncSemesterId]
+  );
 
   const navigateLobby = useCallback(() => {
     window.location.hash = '/';
@@ -208,29 +302,40 @@ export const AppContent: React.FC = () => {
     });
   }, []);
 
-  const navigateAtlasStage = useCallback((atlasId: VisualAtlasId) => {
-    window.location.hash = `/atlas/${atlasId}`;
-    setRoute({
-      view: 'atlas',
-      atlasId,
-      feynmanId: null,
-      mockExamSubject: null,
-      unitId: null,
-      stageId: null,
-    });
-  }, []);
+  const navigateAtlasStage = useCallback(
+    (atlasId: VisualAtlasId) => {
+      const targetSem = getAtlasSemesterId(atlasId);
+      if (targetSem !== activeSemesterId) {
+        syncSemesterId(targetSem, true);
+      }
+      window.location.hash = `/atlas/${atlasId}`;
+      setRoute({
+        view: 'atlas',
+        atlasId,
+        feynmanId: null,
+        mockExamSubject: null,
+        unitId: null,
+        stageId: null,
+        semesterHint: targetSem,
+      });
+    },
+    [activeSemesterId, syncSemesterId]
+  );
 
-  const handleAtlasMastered = useCallback((atlasId: VisualAtlasId, attempts: number) => {
-    setAtlasStore((prev) => {
-      const next = markVisualAtlasMastered(prev, atlasId, attempts);
-      saveVisualAtlasStore(next);
-      return next;
-    });
-  }, []);
+  const handleAtlasMastered = useCallback(
+    (atlasId: VisualAtlasId, attempts: number) => {
+      setAtlasStore((prev) => {
+        const next = markVisualAtlasMastered(prev, atlasId, attempts);
+        saveVisualAtlasStore(next, undefined, activeSemesterId);
+        return next;
+      });
+    },
+    [activeSemesterId]
+  );
 
   const handleResetAtlasProgress = useCallback(() => {
-    setAtlasStore(resetVisualAtlasStore());
-  }, []);
+    setAtlasStore(resetVisualAtlasStore(undefined, activeSemesterId));
+  }, [activeSemesterId]);
 
   const navigateFeynmanHub = useCallback(() => {
     window.location.hash = '/feynman';
@@ -244,37 +349,51 @@ export const AppContent: React.FC = () => {
     });
   }, []);
 
-  const navigateFeynmanStage = useCallback((lessonId: FeynmanLessonId) => {
-    window.location.hash = `/feynman/${lessonId}`;
-    setRoute({
-      view: 'feynman',
-      atlasId: null,
-      feynmanId: lessonId,
-      mockExamSubject: null,
-      unitId: null,
-      stageId: null,
-    });
-  }, []);
+  const navigateFeynmanStage = useCallback(
+    (lessonId: FeynmanLessonId) => {
+      const targetSem = getFeynmanLessonSemesterId(lessonId);
+      if (targetSem !== activeSemesterId) {
+        syncSemesterId(targetSem, true);
+      }
+      window.location.hash = `/feynman/${lessonId}`;
+      setRoute({
+        view: 'feynman',
+        atlasId: null,
+        feynmanId: lessonId,
+        mockExamSubject: null,
+        unitId: null,
+        stageId: null,
+        semesterHint: targetSem,
+      });
+    },
+    [activeSemesterId, syncSemesterId]
+  );
 
-  const handleFeynmanTaught = useCallback((lessonId: FeynmanLessonId) => {
-    setFeynmanStore((prev) => {
-      const next = markFeynmanTaught(prev, lessonId);
-      saveFeynmanStore(next);
-      return next;
-    });
-  }, []);
+  const handleFeynmanTaught = useCallback(
+    (lessonId: FeynmanLessonId) => {
+      setFeynmanStore((prev) => {
+        const next = markFeynmanTaught(prev, lessonId);
+        saveFeynmanStore(next, undefined, activeSemesterId);
+        return next;
+      });
+    },
+    [activeSemesterId]
+  );
 
-  const handleFeynmanParentStamped = useCallback((lessonId: FeynmanLessonId) => {
-    setFeynmanStore((prev) => {
-      const next = markFeynmanParentStamped(prev, lessonId);
-      saveFeynmanStore(next);
-      return next;
-    });
-  }, []);
+  const handleFeynmanParentStamped = useCallback(
+    (lessonId: FeynmanLessonId) => {
+      setFeynmanStore((prev) => {
+        const next = markFeynmanParentStamped(prev, lessonId);
+        saveFeynmanStore(next, undefined, activeSemesterId);
+        return next;
+      });
+    },
+    [activeSemesterId]
+  );
 
   const handleResetFeynmanProgress = useCallback(() => {
-    setFeynmanStore(resetFeynmanStore());
-  }, []);
+    setFeynmanStore(resetFeynmanStore(undefined, activeSemesterId));
+  }, [activeSemesterId]);
 
   const navigateMockExamHub = useCallback(() => {
     window.location.hash = '/mock-exam';
@@ -300,17 +419,20 @@ export const AppContent: React.FC = () => {
     });
   }, []);
 
-  const handleMockExamCompleted = useCallback((result: MockExamResult) => {
-    setMockExamStore((prev) => {
-      const next = recordMockExamResult(prev, result);
-      saveMockExamStore(next);
-      return next;
-    });
-  }, []);
+  const handleMockExamCompleted = useCallback(
+    (result: MockExamResult) => {
+      setMockExamStore((prev) => {
+        const next = recordMockExamResult(prev, result);
+        saveMockExamStore(next, undefined, activeSemesterId);
+        return next;
+      });
+    },
+    [activeSemesterId]
+  );
 
   const handleResetMockExamHistory = useCallback(() => {
-    setMockExamStore(resetMockExamStore());
-  }, []);
+    setMockExamStore(resetMockExamStore(undefined, activeSemesterId));
+  }, [activeSemesterId]);
 
   const handleSelectSubject = useCallback((subj: SubjectId) => {
     setActiveSubject(subj);
@@ -326,39 +448,55 @@ export const AppContent: React.FC = () => {
     });
   }, []);
 
-  const navigateUnitHub = useCallback((unitId: string) => {
-    const entry = getRegisteredUnit(unitId);
-    if (entry) {
-      setActiveSubject(entry.manifest.subject);
-    }
-    window.location.hash = `/unit/${unitId}`;
-    setRoute({
-      view: 'main',
-      atlasId: null,
-      feynmanId: null,
-      mockExamSubject: null,
-      unitId,
-      stageId: null,
-      subjectHint: entry?.manifest.subject,
-    });
-  }, []);
+  const navigateUnitHub = useCallback(
+    (unitId: string) => {
+      const entry = getRegisteredUnit(unitId);
+      if (entry) {
+        setActiveSubject(entry.manifest.subject);
+        const targetSem = getUnitSemesterId(unitId);
+        if (targetSem !== activeSemesterId) {
+          syncSemesterId(targetSem, true);
+        }
+      }
+      window.location.hash = `/unit/${unitId}`;
+      setRoute({
+        view: 'main',
+        atlasId: null,
+        feynmanId: null,
+        mockExamSubject: null,
+        unitId,
+        stageId: null,
+        subjectHint: entry?.manifest.subject,
+        semesterHint: entry ? getUnitSemesterId(unitId) : undefined,
+      });
+    },
+    [activeSemesterId, syncSemesterId]
+  );
 
-  const navigateStage = useCallback((unitId: string, stageId: string) => {
-    const entry = getRegisteredUnit(unitId);
-    if (entry) {
-      setActiveSubject(entry.manifest.subject);
-    }
-    window.location.hash = `/unit/${unitId}/stage/${stageId}`;
-    setRoute({
-      view: 'main',
-      atlasId: null,
-      feynmanId: null,
-      mockExamSubject: null,
-      unitId,
-      stageId,
-      subjectHint: entry?.manifest.subject,
-    });
-  }, []);
+  const navigateStage = useCallback(
+    (unitId: string, stageId: string) => {
+      const entry = getRegisteredUnit(unitId);
+      if (entry) {
+        setActiveSubject(entry.manifest.subject);
+        const targetSem = getUnitSemesterId(unitId);
+        if (targetSem !== activeSemesterId) {
+          syncSemesterId(targetSem, true);
+        }
+      }
+      window.location.hash = `/unit/${unitId}/stage/${stageId}`;
+      setRoute({
+        view: 'main',
+        atlasId: null,
+        feynmanId: null,
+        mockExamSubject: null,
+        unitId,
+        stageId,
+        subjectHint: entry?.manifest.subject,
+        semesterHint: entry ? getUnitSemesterId(unitId) : undefined,
+      });
+    },
+    [activeSemesterId, syncSemesterId]
+  );
 
   if (route.view === 'mock-exam') {
     if (route.mockExamSubject) {
@@ -400,7 +538,9 @@ export const AppContent: React.FC = () => {
           isTaught={entry?.taught === true}
           isParentStamped={entry?.parentStamped === true}
           onBackToHub={navigateFeynmanHub}
-          onNextLesson={() => navigateFeynmanStage(getNextFeynmanLessonId(lesson.id))}
+          onNextLesson={() =>
+            navigateFeynmanStage(getNextFeynmanLessonId(lesson.id, activeSemesterId))
+          }
           onMarkTaught={handleFeynmanTaught}
           onMarkParentStamped={handleFeynmanParentStamped}
           renderHeaderAudio={isEnglish ? renderEnglishFeynmanHeaderAudio : undefined}
@@ -429,7 +569,9 @@ export const AppContent: React.FC = () => {
           atlas={atlas}
           isMastered={atlasStore.atlases[atlas.id]?.mastered === true}
           onBackToHub={navigateAtlasHub}
-          onNextAtlas={() => navigateAtlasStage(getNextVisualAtlasId(atlas.id))}
+          onNextAtlas={() =>
+            navigateAtlasStage(getNextVisualAtlasId(atlas.id, activeSemesterId))
+          }
           onMastered={handleAtlasMastered}
           renderHeaderAudio={isEnglish ? renderEnglishAtlasHeaderAudio : undefined}
           renderNodeAudio={isEnglish ? renderEnglishAtlasSpeakSlot : undefined}
@@ -476,27 +618,47 @@ export const AppContent: React.FC = () => {
     <HomePage
       activeUnitId={route.unitId}
       activeSubject={activeSubject}
+      activeSemesterId={activeSemesterId}
+      onSelectSemester={handleSelectSemester}
       onSelectSubject={handleSelectSubject}
       onBackToLobby={navigateLobby}
       onSelectUnit={navigateUnitHub}
       onSelectStage={navigateStage}
-      atlasMasteredCount={getMasteredAtlasCount(atlasStore)}
-      atlasTotalCount={VISUAL_ATLAS_CATALOG.length}
+      atlasMasteredCount={getMasteredAtlasCount(atlasStore, activeSemesterId)}
+      atlasTotalCount={getAtlasCatalogBySemester(activeSemesterId).length}
       onOpenVisualAtlas={navigateAtlasHub}
-      feynmanTaughtCount={getTaughtFeynmanCount(feynmanStore)}
-      feynmanTotalCount={FEYNMAN_LESSONS.length}
+      feynmanTaughtCount={getTaughtFeynmanCount(feynmanStore, activeSemesterId)}
+      feynmanTotalCount={getFeynmanLessonsBySemester(activeSemesterId).length}
       onOpenFeynmanLab={navigateFeynmanHub}
-      mockExamCompletedCount={getCompletedMockExamSubjectCount(mockExamStore)}
-      mockExamTotalSubjects={MOCK_EXAM_SUBJECT_ORDER.length}
+      mockExamCompletedCount={getCompletedMockExamSubjectCount(mockExamStore, activeSemesterId)}
+      mockExamTotalSubjects={getMockExamSubjectSpecsBySemester(activeSemesterId).length}
       onOpenMockExam={navigateMockExamHub}
     />
   );
 };
 
 export const App: React.FC = () => {
+  const [activeSemesterId, setActiveSemesterId] = useState<SemesterId>(() => {
+    const initialRoute = parseHashRoute(window.location.hash);
+    const stored = loadActiveSemesterId();
+    if (initialRoute.semesterHint && initialRoute.semesterHint !== stored) {
+      saveActiveSemesterId(initialRoute.semesterHint);
+      return initialRoute.semesterHint;
+    }
+    return initialRoute.semesterHint ?? stored;
+  });
+
+  const handleSelectSemester = useCallback((nextSemester: SemesterId) => {
+    setActiveSemesterId(nextSemester);
+    saveActiveSemesterId(nextSemester);
+  }, []);
+
   return (
-    <ProgressProvider>
-      <AppContent />
+    <ProgressProvider semesterId={activeSemesterId}>
+      <AppContent
+        activeSemesterId={activeSemesterId}
+        onSelectSemester={handleSelectSemester}
+      />
     </ProgressProvider>
   );
 };

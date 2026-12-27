@@ -1,3 +1,4 @@
+import { DEFAULT_SEMESTER_ID, type SemesterId } from '../core/semesterPacks';
 import type { SubjectMeta, UnitManifest } from '../types/unit';
 import { englishUnit03Manifest } from './english-4a-unit03';
 import { englishUnit04Manifest } from './english-4a-unit04';
@@ -97,3 +98,30 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   mandarinL11Manifest,
   mandarinL12Manifest,
 ];
+
+/** 取得單元 Manifest 所屬學期 ID（未標記預設為 'g4s1' 四上期末） */
+export function getManifestSemesterId(manifest: Pick<UnitManifest, 'semesterId'>): SemesterId {
+  return manifest.semesterId ?? DEFAULT_SEMESTER_ID;
+}
+
+/** 依學期查詢所屬單元清單 */
+export function getUnitsBySemester(semesterId: SemesterId): UnitManifest[] {
+  return ALL_UNIT_MANIFESTS.filter(
+    (manifest) => getManifestSemesterId(manifest) === semesterId
+  );
+}
+
+/** 計算指定學期的總榮譽徽章數 */
+export function getTotalBadgeCountBySemester(semesterId: SemesterId): number {
+  return getUnitsBySemester(semesterId).reduce(
+    (sum, manifest) => sum + manifest.stages.length,
+    0
+  );
+}
+
+/** 依 unitId 查回所屬學期 ID（找不到或未標記皆安全回退 'g4s1'） */
+export function getUnitSemesterId(unitId: string | null | undefined): SemesterId {
+  if (!unitId) return DEFAULT_SEMESTER_ID;
+  const found = ALL_UNIT_MANIFESTS.find((manifest) => manifest.id === unitId);
+  return found ? getManifestSemesterId(found) : DEFAULT_SEMESTER_ID;
+}

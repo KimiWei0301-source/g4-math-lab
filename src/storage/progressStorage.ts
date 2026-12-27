@@ -1,3 +1,8 @@
+import {
+  DEFAULT_SEMESTER_ID,
+  getSemesterStorageKey,
+  type SemesterId,
+} from '../core/semesterPacks';
 import type { LabProgressStore, StageProgressRecord } from '../types/progress';
 
 export const PROGRESS_STORAGE_KEY = 'g4_math_lab_progress_v1';
@@ -20,9 +25,13 @@ export function createEmptyStore(): LabProgressStore {
   };
 }
 
-export function loadProgressStore(storage: Pick<Storage, 'getItem'> = window.localStorage): LabProgressStore {
+export function loadProgressStore(
+  storage: Pick<Storage, 'getItem'> = window.localStorage,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): LabProgressStore {
   try {
-    const raw = storage.getItem(PROGRESS_STORAGE_KEY);
+    const key = getSemesterStorageKey(semesterId, PROGRESS_STORAGE_KEY);
+    const raw = storage.getItem(key);
     if (!raw) return createEmptyStore();
     const parsed = JSON.parse(raw) as Partial<LabProgressStore>;
     if (parsed.schemaVersion !== 1 || typeof parsed.units !== 'object' || parsed.units === null) {
@@ -39,20 +48,24 @@ export function loadProgressStore(storage: Pick<Storage, 'getItem'> = window.loc
 
 export function saveProgressStore(
   store: LabProgressStore,
-  storage: Pick<Storage, 'setItem'> = window.localStorage
+  storage: Pick<Storage, 'setItem'> = window.localStorage,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
 ): void {
   try {
-    storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(store));
+    const key = getSemesterStorageKey(semesterId, PROGRESS_STORAGE_KEY);
+    storage.setItem(key, JSON.stringify(store));
   } catch {
     // 若瀏覽器處於無痕限制模式，靜默保留記憶體狀態不中斷學習
   }
 }
 
 export function resetProgressStore(
-  storage: Pick<Storage, 'removeItem'> = window.localStorage
+  storage: Pick<Storage, 'removeItem'> = window.localStorage,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
 ): LabProgressStore {
   try {
-    storage.removeItem(PROGRESS_STORAGE_KEY);
+    const key = getSemesterStorageKey(semesterId, PROGRESS_STORAGE_KEY);
+    storage.removeItem(key);
   } catch {
     // ignore
   }

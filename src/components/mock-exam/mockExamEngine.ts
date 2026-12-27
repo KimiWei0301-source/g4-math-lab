@@ -1,3 +1,8 @@
+import {
+  DEFAULT_SEMESTER_ID,
+  getSemesterStorageKey,
+  type SemesterId,
+} from '../../core/semesterPacks';
 import { drawFreshItems, type DeckStorageAdapter } from '../../utils/antiRepeatDeck';
 import type { VisualAtlasId } from '../atlas/visualAtlasEngine';
 import type { FeynmanLessonId } from '../feynman/feynmanEngine';
@@ -26,6 +31,8 @@ export type MockExamRngFn = () => number;
 
 export interface MockExamUnitMeta {
   unitId: string;
+  /** 所屬學期包識別碼（未填預設為 'g4s1' 四上期末） */
+  semesterId?: SemesterId;
   subject: MockExamSubject;
   order: number;
   shortLabel: string;
@@ -36,6 +43,8 @@ export interface MockExamUnitMeta {
 
 export interface MockExamSubjectSpec {
   id: MockExamSubject;
+  /** 所屬學期包識別碼（未填預設為 'g4s1' 四上期末） */
+  semesterId?: SemesterId;
   label: string;
   examTitle: string;
   publisherLabel: string;
@@ -56,6 +65,8 @@ export interface MockExamOption {
 
 export interface MockExamQuestion {
   id: string;
+  /** 所屬學期包識別碼（未填預設為 'g4s1' 四上期末） */
+  semesterId?: SemesterId;
   subject: MockExamSubject;
   unitId: string;
   /** 所屬單元／課次顯示名稱（作答階段隱藏，交卷後於弱點診斷卡揭露） */
@@ -2259,6 +2270,32 @@ export function getMockExamQuestionBank(subject: MockExamSubject): readonly Mock
   return MOCK_EXAM_QUESTION_BANKS[subject];
 }
 
+/** 依學期查詢已開放之模擬考科目規格（未標記預設為 'g4s1'） */
+export function getMockExamSubjectSpecsBySemester(
+  semesterId: SemesterId
+): MockExamSubjectSpec[] {
+  return MOCK_EXAM_SUBJECT_SPECS.filter(
+    (spec) => (spec.semesterId ?? DEFAULT_SEMESTER_ID) === semesterId
+  );
+}
+
+/** 依學期（與可選科目）查詢期末模擬考題庫；未指定 subject 時回傳該學期全部科目題目 */
+export function getMockExamPoolBySemester(
+  semesterId: SemesterId,
+  subject?: MockExamSubject
+): MockExamQuestion[] {
+  if (subject) {
+    return MOCK_EXAM_QUESTION_BANKS[subject].filter(
+      (q) => (q.semesterId ?? DEFAULT_SEMESTER_ID) === semesterId
+    );
+  }
+  return MOCK_EXAM_SUBJECT_ORDER.flatMap((subj) =>
+    MOCK_EXAM_QUESTION_BANKS[subj].filter(
+      (q) => (q.semesterId ?? DEFAULT_SEMESTER_ID) === semesterId
+    )
+  );
+}
+
 export function getMockExamDeckKey(subject: MockExamSubject, unitId?: string): string {
   return unitId ? `mock-exam:${subject}:${unitId}` : `mock-exam:${subject}`;
 }
@@ -2350,6 +2387,7 @@ function mixQuestionsAcrossUnits(
 export interface DrawMockExamPaperOptions {
   rng?: MockExamRngFn;
   storage?: DeckStorageAdapter;
+  semesterId?: SemesterId;
 }
 
 /**
@@ -2367,11 +2405,19 @@ export function drawMockExamPaper(
   subject: MockExamSubject,
   options: DrawMockExamPaperOptions = {}
 ): MockExamPaper {
-  const { rng = Math.random, storage } = options;
+  const { rng = Math.random, storage, semesterId = DEFAULT_SEMESTER_ID } = options;
   const spec = getMockExamSubjectSpec(subject);
-  const bank = getMockExamQuestionBank(subject);
-  const unitMetas = spec.units;
+  const bank = getMockExamPoolBySemester(semesterId, subject);
+  const unitMetas = spec.units.filter(
+    (u) => (u.semesterId ?? DEFAULT_SEMESTER_ID) === semesterId
+  );
   const unitCount = unitMetas.length;
+  if (unitCount === 0 || bank.length === 0) {
+    return {
+      subject,
+      questions: [],
+    };
+  }
 
   const basePerUnit = Math.floor(MOCK_EXAM_PAPER_SIZE / unitCount);
   const remainder = MOCK_EXAM_PAPER_SIZE % unitCount;
@@ -2385,6 +2431,7 @@ export function drawMockExamPaper(
       count: remainder,
       rng,
       storage,
+      semesterId,
     });
     for (const u of pickedBonus) {
       bonusUnitIds.add(u.unitId);
@@ -2402,6 +2449,7 @@ export function drawMockExamPaper(
       count: quota,
       rng,
       storage,
+      semesterId,
     });
     drawnQuestions.push(...unitPicked);
   }
@@ -2693,12 +2741,14 @@ function sanitizeHistory(
 }
 
 export function loadMockExamStore(
-  storage?: Pick<Storage, 'getItem'> | null
+  storage?: Pick<Storage, 'getItem'> | null,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
 ): MockExamStore {
   const target = storage === undefined ? resolveBrowserStorage() : storage;
   if (!target) return createEmptyMockExamStore();
   try {
-    const raw = target.getItem(MOCK_EXAM_STORAGE_KEY);
+    const key = getSemesterStorageKey(semesterId, MOCK_EXAM_STORAGE_KEY);
+    const raw = target.getItem(key);
     if (!raw) return createEmptyMockExamStore();
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -2733,12 +2783,14 @@ export function loadMockExamStore(
 
 export function saveMockExamStore(
   store: MockExamStore,
-  storage?: Pick<Storage, 'setItem'> | null
+  storage?: Pick<Storage, 'setItem'> | null,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
 ): void {
   const target = storage === undefined ? resolveBrowserStorage() : storage;
   if (!target) return;
   try {
-    target.setItem(MOCK_EXAM_STORAGE_KEY, JSON.stringify(store));
+    const key = getSemesterStorageKey(semesterId, MOCK_EXAM_STORAGE_KEY);
+    target.setItem(key, JSON.stringify(store));
   } catch {
     // 無痕或儲存配額受限時靜默降級
   }
@@ -2784,14 +2836,16 @@ export function recordMockExamResult(
   };
 }
 
-/** 僅刪除模擬考專屬儲存鍵 g4_math_lab_mock_exam_v1，絕不觸碰既有 5 個儲存鍵 */
+/** 僅刪除指定學期之模擬考專屬儲存鍵，絕不觸碰既有其他儲存鍵 */
 export function resetMockExamStore(
-  storage?: Pick<Storage, 'removeItem'> | null
+  storage?: Pick<Storage, 'removeItem'> | null,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
 ): MockExamStore {
   const target = storage === undefined ? resolveBrowserStorage() : storage;
   if (target) {
     try {
-      target.removeItem(MOCK_EXAM_STORAGE_KEY);
+      const key = getSemesterStorageKey(semesterId, MOCK_EXAM_STORAGE_KEY);
+      target.removeItem(key);
     } catch {
       // 靜默忽略
     }
@@ -2799,29 +2853,35 @@ export function resetMockExamStore(
   return createEmptyMockExamStore();
 }
 
-export function getCompletedMockExamSubjectCount(store: MockExamStore): number {
-  return MOCK_EXAM_SUBJECT_ORDER.filter(
-    (subj) => (store.subjects[subj]?.attemptsCount ?? 0) > 0
-  ).length;
+export function getCompletedMockExamSubjectCount(
+  store: MockExamStore,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): number {
+  const specs = getMockExamSubjectSpecsBySemester(semesterId);
+  return specs.filter((spec) => (store.subjects[spec.id]?.attemptsCount ?? 0) > 0).length;
 }
 
-export function getTotalMockExamAttempts(store: MockExamStore): number {
-  return MOCK_EXAM_SUBJECT_ORDER.reduce(
-    (sum, subj) => sum + (store.subjects[subj]?.attemptsCount ?? 0),
-    0
-  );
+export function getTotalMockExamAttempts(
+  store: MockExamStore,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): number {
+  const specs = getMockExamSubjectSpecsBySemester(semesterId);
+  return specs.reduce((sum, spec) => sum + (store.subjects[spec.id]?.attemptsCount ?? 0), 0);
 }
 
 /** 推薦下一科模擬考：優先挑選尚未考過的科目，其次挑選最近一次答對題數最低的科目 */
-export function pickRecommendedMockSubject(store: MockExamStore): MockExamSubject {
-  const unattempted = MOCK_EXAM_SUBJECT_ORDER.find(
-    (subj) => (store.subjects[subj]?.attemptsCount ?? 0) === 0
-  );
+export function pickRecommendedMockSubject(
+  store: MockExamStore,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): MockExamSubject {
+  const specs = getMockExamSubjectSpecsBySemester(semesterId);
+  const subjects = specs.length > 0 ? specs.map((s) => s.id) : MOCK_EXAM_SUBJECT_ORDER;
+  const unattempted = subjects.find((subj) => (store.subjects[subj]?.attemptsCount ?? 0) === 0);
   if (unattempted) return unattempted;
 
-  let lowestSubject: MockExamSubject = MOCK_EXAM_SUBJECT_ORDER[0];
+  let lowestSubject: MockExamSubject = subjects[0];
   let lowestCorrect = Number.POSITIVE_INFINITY;
-  for (const subj of MOCK_EXAM_SUBJECT_ORDER) {
+  for (const subj of subjects) {
     const score = store.subjects[subj]?.lastCorrectCount ?? MOCK_EXAM_PAPER_SIZE;
     if (score < lowestCorrect) {
       lowestCorrect = score;
@@ -2831,9 +2891,12 @@ export function pickRecommendedMockSubject(store: MockExamStore): MockExamSubjec
   return lowestSubject;
 }
 
-/** 提供《家長小筆記》五科期末模擬考弱點總覽資料 */
-export function getMockExamParentOverview(store: MockExamStore): MockExamParentSubjectRow[] {
-  return MOCK_EXAM_SUBJECT_SPECS.map((spec) => {
+/** 提供《家長小筆記》指定學期之期末模擬考弱點總覽資料 */
+export function getMockExamParentOverview(
+  store: MockExamStore,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): MockExamParentSubjectRow[] {
+  return getMockExamSubjectSpecsBySemester(semesterId).map((spec) => {
     const history = store.subjects[spec.id] ?? null;
     const accuracyPercent =
       history && history.lastTotalQuestions > 0

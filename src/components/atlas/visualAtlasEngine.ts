@@ -1,3 +1,8 @@
+import {
+  DEFAULT_SEMESTER_ID,
+  getSemesterStorageKey,
+  type SemesterId,
+} from '../../core/semesterPacks';
 import { drawFreshItems } from '../../utils/antiRepeatDeck';
 import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 
@@ -79,6 +84,8 @@ export interface AtlasNodeSpec {
 
 export interface VisualAtlasSpec {
   id: VisualAtlasId;
+  /** 所屬學期包識別碼（未填預設為 'g4s1' 四上期末） */
+  semesterId?: SemesterId;
   subject: VisualAtlasSubject;
   subjectLabel: string;
   unitTag: string;
@@ -1304,15 +1311,33 @@ export const VISUAL_ATLAS_CATALOG: readonly VisualAtlasSpec[] = [
   },
 ];
 
+/** 取得指定圖鑑所屬學期 ID（未標記預設為 'g4s1'） */
+export function getAtlasSemesterId(atlasId: string | null | undefined): SemesterId {
+  const found = getVisualAtlasById(atlasId);
+  return found?.semesterId ?? DEFAULT_SEMESTER_ID;
+}
+
+/** 依學期查詢所屬圖像記憶圖鑑清單 */
+export function getAtlasCatalogBySemester(semesterId: SemesterId): VisualAtlasSpec[] {
+  return VISUAL_ATLAS_CATALOG.filter(
+    (atlas) => (atlas.semesterId ?? DEFAULT_SEMESTER_ID) === semesterId
+  );
+}
+
 export function getVisualAtlasById(id: string | null | undefined): VisualAtlasSpec | undefined {
   if (!id) return undefined;
   return VISUAL_ATLAS_CATALOG.find((a) => a.id === id);
 }
 
-export function getNextVisualAtlasId(currentId: VisualAtlasId): VisualAtlasId {
-  const idx = VISUAL_ATLAS_CATALOG.findIndex((a) => a.id === currentId);
-  if (idx < 0) return VISUAL_ATLAS_CATALOG[0].id;
-  return VISUAL_ATLAS_CATALOG[(idx + 1) % VISUAL_ATLAS_CATALOG.length].id;
+export function getNextVisualAtlasId(
+  currentId: VisualAtlasId,
+  semesterId?: SemesterId
+): VisualAtlasId {
+  const catalog = getAtlasCatalogBySemester(semesterId ?? getAtlasSemesterId(currentId));
+  const list = catalog.length > 0 ? catalog : VISUAL_ATLAS_CATALOG;
+  const idx = list.findIndex((a) => a.id === currentId);
+  if (idx < 0) return list[0].id;
+  return list[(idx + 1) % list.length].id;
 }
 
 /**
@@ -1492,18 +1517,22 @@ export function createEmptyVisualAtlasStore(): VisualAtlasStore {
   };
 }
 
-export function loadVisualAtlasStore(storage?: Pick<Storage, 'getItem'>): VisualAtlasStore {
+export function loadVisualAtlasStore(
+  storage?: Pick<Storage, 'getItem'>,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): VisualAtlasStore {
   try {
     const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
     if (!target) return createEmptyVisualAtlasStore();
-    const raw = target.getItem(VISUAL_ATLAS_STORAGE_KEY);
+    const key = getSemesterStorageKey(semesterId, VISUAL_ATLAS_STORAGE_KEY);
+    const raw = target.getItem(key);
     if (!raw) return createEmptyVisualAtlasStore();
     const parsed = JSON.parse(raw) as Partial<VisualAtlasStore>;
     if (!parsed || parsed.schemaVersion !== VISUAL_ATLAS_SCHEMA_VERSION || !parsed.atlases) {
       return createEmptyVisualAtlasStore();
     }
     const clean: Partial<Record<VisualAtlasId, VisualAtlasProgressEntry>> = {};
-    for (const spec of VISUAL_ATLAS_CATALOG) {
+    for (const spec of getAtlasCatalogBySemester(semesterId)) {
       const entry = parsed.atlases[spec.id];
       if (entry && typeof entry === 'object') {
         clean[spec.id] = {
@@ -1531,12 +1560,14 @@ export function loadVisualAtlasStore(storage?: Pick<Storage, 'getItem'>): Visual
 
 export function saveVisualAtlasStore(
   store: VisualAtlasStore,
-  storage?: Pick<Storage, 'setItem'>
+  storage?: Pick<Storage, 'setItem'>,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
 ): void {
   try {
     const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
     if (!target) return;
-    target.setItem(VISUAL_ATLAS_STORAGE_KEY, JSON.stringify(store));
+    const key = getSemesterStorageKey(semesterId, VISUAL_ATLAS_STORAGE_KEY);
+    target.setItem(key, JSON.stringify(store));
   } catch {
     // 無痕或禁用儲存環境下靜默忽略
   }
@@ -1566,37 +1597,50 @@ export function markVisualAtlasMastered(
   };
 }
 
-export function resetVisualAtlasStore(storage?: Pick<Storage, 'removeItem'>): VisualAtlasStore {
+export function resetVisualAtlasStore(
+  storage?: Pick<Storage, 'removeItem'>,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): VisualAtlasStore {
   try {
     const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
-    target?.removeItem(VISUAL_ATLAS_STORAGE_KEY);
+    const key = getSemesterStorageKey(semesterId, VISUAL_ATLAS_STORAGE_KEY);
+    target?.removeItem(key);
   } catch {
     // 靜默忽略
   }
   return createEmptyVisualAtlasStore();
 }
 
-export function getMasteredAtlasCount(store: VisualAtlasStore): number {
-  return VISUAL_ATLAS_CATALOG.filter((a) => store.atlases[a.id]?.mastered === true).length;
+export function getMasteredAtlasCount(
+  store: VisualAtlasStore,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): number {
+  return getAtlasCatalogBySemester(semesterId).filter(
+    (a) => store.atlases[a.id]?.mastered === true
+  ).length;
 }
 
-export function getTotalAtlasSlotCount(): number {
-  return VISUAL_ATLAS_CATALOG.reduce((sum, atlas) => sum + atlas.nodes.length, 0);
+export function getTotalAtlasSlotCount(semesterId: SemesterId = DEFAULT_SEMESTER_ID): number {
+  return getAtlasCatalogBySemester(semesterId).reduce((sum, atlas) => sum + atlas.nodes.length, 0);
 }
 
-/** 優先從「尚未掌握」的圖鑑以防膩牌庫挑選 1 張；全掌握時從全 11 張輪換不連抽 */
+/** 優先從「尚未掌握」的圖鑑以防膩牌庫挑選 1 張；全掌握時從該學期全張輪換不連抽 */
 export function pickRandomChallengeAtlasId(
   store: VisualAtlasStore,
-  rng: AtlasRngFn = Math.random
+  rng: AtlasRngFn = Math.random,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
 ): VisualAtlasId {
-  const unmastered = VISUAL_ATLAS_CATALOG.filter((a) => store.atlases[a.id]?.mastered !== true);
-  const pool = unmastered.length > 0 ? unmastered : VISUAL_ATLAS_CATALOG;
+  const catalog = getAtlasCatalogBySemester(semesterId);
+  const baseCatalog = catalog.length > 0 ? catalog : VISUAL_ATLAS_CATALOG;
+  const unmastered = baseCatalog.filter((a) => store.atlases[a.id]?.mastered !== true);
+  const pool = unmastered.length > 0 ? unmastered : baseCatalog;
   const [picked] = drawFreshItems({
     deckKey: 'visual-atlas:random-challenge',
     pool,
     getId: (item) => item.id,
     count: 1,
     rng,
+    semesterId,
   });
   return picked ? picked.id : pool[0].id;
 }

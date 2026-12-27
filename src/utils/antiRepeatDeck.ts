@@ -11,6 +11,12 @@
  * 絕不觸碰既有 4 個學習進度與設定儲存鍵。
  */
 
+import {
+  DEFAULT_SEMESTER_ID,
+  getSemesterStorageKey,
+  type SemesterId,
+} from '../core/semesterPacks';
+
 export const RECENT_DECKS_STORAGE_KEY = 'g4_math_lab_recent_decks_v1' as const;
 export const RECENT_DECKS_SCHEMA_VERSION = 1 as const;
 
@@ -41,6 +47,7 @@ export interface DrawFreshItemsOptions<T> {
   count: number;
   rng?: DeckRngFn;
   storage?: DeckStorageAdapter;
+  semesterId?: SemesterId;
 }
 
 export interface GenerateFreshProceduralOptions<T> {
@@ -53,10 +60,19 @@ export interface GenerateFreshProceduralOptions<T> {
   rng?: DeckRngFn;
   prevSignatures?: ReadonlySet<string>;
   storage?: DeckStorageAdapter;
+  semesterId?: SemesterId;
 }
 
-/** 無 localStorage 或無痕配額受限環境之記憶體回退存放區 */
-let memoryStore: RecentDecksStore = createEmptyRecentDecksStore();
+/** 無 localStorage 或無痕配額受限環境之分學期記憶體回退存放區 */
+const memoryStores = new Map<string, RecentDecksStore>();
+
+function resolveDeckStorageKey(semesterId: SemesterId = DEFAULT_SEMESTER_ID): string {
+  return getSemesterStorageKey(semesterId, RECENT_DECKS_STORAGE_KEY);
+}
+
+function getMemoryStoreForKey(storageKey: string): RecentDecksStore {
+  return memoryStores.get(storageKey) ?? createEmptyRecentDecksStore();
+}
 
 function createEmptyRecentDecksStore(): RecentDecksStore {
   return {
@@ -138,28 +154,33 @@ function sanitizeStore(parsed: unknown): RecentDecksStore {
   };
 }
 
-function loadStore(explicit?: DeckStorageAdapter): {
+function loadStore(
+  explicit?: DeckStorageAdapter,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): {
   store: RecentDecksStore;
   usedStorage: DeckStorageAdapter | null;
+  storageKey: string;
 } {
+  const storageKey = resolveDeckStorageKey(semesterId);
   const storage = resolveStorage(explicit);
   if (!storage) {
-    return { store: cloneStore(memoryStore), usedStorage: null };
+    return { store: cloneStore(getMemoryStoreForKey(storageKey)), usedStorage: null, storageKey };
   }
   try {
-    const raw = storage.getItem(RECENT_DECKS_STORAGE_KEY);
+    const raw = storage.getItem(storageKey);
     if (!raw) {
-      return { store: createEmptyRecentDecksStore(), usedStorage: storage };
+      return { store: createEmptyRecentDecksStore(), usedStorage: storage, storageKey };
     }
     const parsed: unknown = JSON.parse(raw);
-    return { store: sanitizeStore(parsed), usedStorage: storage };
+    return { store: sanitizeStore(parsed), usedStorage: storage, storageKey };
   } catch {
     // 損毀 JSON 或讀取受限：若為損毀 JSON 仍可寫回乾淨狀態；若 storage 異常則退回記憶體
     try {
-      storage.getItem(RECENT_DECKS_STORAGE_KEY);
-      return { store: createEmptyRecentDecksStore(), usedStorage: storage };
+      storage.getItem(storageKey);
+      return { store: createEmptyRecentDecksStore(), usedStorage: storage, storageKey };
     } catch {
-      return { store: cloneStore(memoryStore), usedStorage: null };
+      return { store: cloneStore(getMemoryStoreForKey(storageKey)), usedStorage: null, storageKey };
     }
   }
 }
@@ -178,11 +199,15 @@ function cloneStore(store: RecentDecksStore): RecentDecksStore {
   };
 }
 
-function saveStore(store: RecentDecksStore, storage: DeckStorageAdapter | null): void {
-  memoryStore = cloneStore(store);
+function saveStore(
+  store: RecentDecksStore,
+  storage: DeckStorageAdapter | null,
+  storageKey: string
+): void {
+  memoryStores.set(storageKey, cloneStore(store));
   if (!storage) return;
   try {
-    storage.setItem(RECENT_DECKS_STORAGE_KEY, JSON.stringify(store));
+    storage.setItem(storageKey, JSON.stringify(store));
   } catch {
     // 無痕或儲存空間已滿時靜默保留記憶體狀態不中斷學習
   }
@@ -196,7 +221,15 @@ function saveStore(store: RecentDecksStore, storage: DeckStorageAdapter | null):
  * - 當 pool.length >= count * 2 時，數學保證相鄰兩輪重疊題數嚴格為 0
  */
 export function drawFreshItems<T>(options: DrawFreshItemsOptions<T>): T[] {
-  const { deckKey, pool, getId, count, rng = Math.random, storage } = options;
+  const {
+    deckKey,
+    pool,
+    getId,
+    count,
+    rng = Math.random,
+    storage,
+    semesterId = DEFAULT_SEMESTER_ID,
+  } = options;
   const targetCount = Math.max(0, Math.floor(count));
   if (targetCount === 0 || pool.length === 0) {
     return [];
@@ -214,7 +247,7 @@ export function drawFreshItems<T>(options: DrawFreshItemsOptions<T>): T[] {
   }
 
   const effectiveCount = Math.min(targetCount, uniquePool.length);
-  const { store, usedStorage } = loadStore(storage);
+  const { store, usedStorage, storageKey } = loadStore(storage, semesterId);
   const existing = store.decks[deckKey];
 
   const validSeenIds = (existing?.seenIds ?? []).filter((id) => poolIdSet.has(id));
@@ -279,7 +312,7 @@ export function drawFreshItems<T>(options: DrawFreshItemsOptions<T>): T[] {
     seenIds: nextSeenIds,
     lastRoundIds: nextLastRoundIds,
   };
-  saveStore(store, usedStorage);
+  saveStore(store, usedStorage, storageKey);
 
   return picked;
 }
@@ -301,6 +334,7 @@ export function generateFreshProcedural<T>(options: GenerateFreshProceduralOptio
     rng = Math.random,
     prevSignatures,
     storage,
+    semesterId = DEFAULT_SEMESTER_ID,
   } = options;
 
   const targetCount = Math.max(0, Math.floor(count));
@@ -309,7 +343,7 @@ export function generateFreshProcedural<T>(options: GenerateFreshProceduralOptio
   const attemptsLimit = Math.max(1, Math.floor(maxAttemptsPerItem));
   const historyCap = Math.max(targetCount * 3, maxHistorySize ?? 24);
 
-  const { store } = loadStore(storage);
+  const { store } = loadStore(storage, semesterId);
   const existing = store.decks[deckKey];
   const prevSeenIds = existing?.seenIds ?? [];
   const prevLastRoundIds = existing?.lastRoundIds ?? [];
@@ -378,35 +412,47 @@ export function generateFreshProcedural<T>(options: GenerateFreshProceduralOptio
   const trimmedSeen =
     mergedSeen.length > historyCap ? mergedSeen.slice(mergedSeen.length - historyCap) : mergedSeen;
 
-  const { store: latestStore, usedStorage: latestStorage } = loadStore(storage);
+  const { store: latestStore, usedStorage: latestStorage, storageKey } = loadStore(
+    storage,
+    semesterId
+  );
   latestStore.decks[deckKey] = {
     seenIds: trimmedSeen,
     lastRoundIds: pickedSigs,
   };
-  saveStore(latestStore, latestStorage);
+  saveStore(latestStore, latestStorage, storageKey);
 
   return results;
 }
 
 /** 清除單一 deckKey 的抽題歷史（不影響其他牌庫與學習進度鍵） */
-export function clearDeck(deckKey: string, storage?: DeckStorageAdapter): void {
-  const { store, usedStorage } = loadStore(storage);
+export function clearDeck(
+  deckKey: string,
+  storage?: DeckStorageAdapter,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): void {
+  const { store, usedStorage, storageKey } = loadStore(storage, semesterId);
   if (deckKey in store.decks) {
     delete store.decks[deckKey];
   }
-  if (deckKey in memoryStore.decks) {
-    delete memoryStore.decks[deckKey];
+  const mem = memoryStores.get(storageKey);
+  if (mem && deckKey in mem.decks) {
+    delete mem.decks[deckKey];
   }
-  saveStore(store, usedStorage);
+  saveStore(store, usedStorage, storageKey);
 }
 
-/** 清除全部防膩抽題歷史牌庫（僅刪除 g4_math_lab_recent_decks_v1，絕不觸碰學習進度鍵） */
-export function resetRecentDecks(storage?: DeckStorageAdapter): void {
-  memoryStore = createEmptyRecentDecksStore();
+/** 清除指定學期的防膩抽題歷史牌庫（絕不觸碰學習進度鍵與其他學期） */
+export function resetRecentDecks(
+  storage?: DeckStorageAdapter,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): void {
+  const storageKey = resolveDeckStorageKey(semesterId);
+  memoryStores.set(storageKey, createEmptyRecentDecksStore());
   const target = resolveStorage(storage);
   if (!target) return;
   try {
-    target.removeItem(RECENT_DECKS_STORAGE_KEY);
+    target.removeItem(storageKey);
   } catch {
     // 靜默忽略
   }
@@ -415,9 +461,10 @@ export function resetRecentDecks(storage?: DeckStorageAdapter): void {
 /** 讀取指定 deckKey 目前紀錄快照（僅供測試與稽核使用） */
 export function getDeckSnapshot(
   deckKey: string,
-  storage?: DeckStorageAdapter
+  storage?: DeckStorageAdapter,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
 ): DeckHistoryRecord | null {
-  const { store } = loadStore(storage);
+  const { store } = loadStore(storage, semesterId);
   const rec = store.decks[deckKey];
   if (!rec) return null;
   return {

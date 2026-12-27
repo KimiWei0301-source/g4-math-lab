@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { DEFAULT_SEMESTER_ID, type SemesterId } from '../core/semesterPacks';
 import type { LabProgressStore, StageProgressRecord } from '../types/progress';
 import {
   getHotspotStageIds,
@@ -12,6 +13,7 @@ import {
 } from './progressStorage';
 
 interface ProgressContextValue {
+  semesterId: SemesterId;
   store: LabProgressStore;
   getStage: (unitId: string, stageId: string) => StageProgressRecord;
   getHotspots: (unitId: string, orderedStageIds: string[]) => string[];
@@ -23,16 +25,28 @@ interface ProgressContextValue {
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
 
-export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [store, setStore] = useState<LabProgressStore>(() => loadProgressStore());
+export const ProgressProvider: React.FC<{
+  children: React.ReactNode;
+  semesterId?: SemesterId;
+}> = ({ children, semesterId = DEFAULT_SEMESTER_ID }) => {
+  const [store, setStore] = useState<LabProgressStore>(() =>
+    loadProgressStore(window.localStorage, semesterId)
+  );
 
-  const updateStore = useCallback((updater: (prev: LabProgressStore) => LabProgressStore) => {
-    setStore((prev) => {
-      const next = updater(prev);
-      saveProgressStore(next);
-      return next;
-    });
-  }, []);
+  useEffect(() => {
+    setStore(loadProgressStore(window.localStorage, semesterId));
+  }, [semesterId]);
+
+  const updateStore = useCallback(
+    (updater: (prev: LabProgressStore) => LabProgressStore) => {
+      setStore((prev) => {
+        const next = updater(prev);
+        saveProgressStore(next, window.localStorage, semesterId);
+        return next;
+      });
+    },
+    [semesterId]
+  );
 
   const getStage = useCallback(
     (unitId: string, stageId: string) => getStageProgress(store, unitId, stageId),
@@ -67,13 +81,14 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   const resetAll = useCallback(() => {
-    const empty = resetProgressStore();
+    const empty = resetProgressStore(window.localStorage, semesterId);
     setStore(empty);
-  }, []);
+  }, [semesterId]);
 
   return (
     <ProgressContext.Provider
       value={{
+        semesterId,
         store,
         getStage,
         getHotspots,

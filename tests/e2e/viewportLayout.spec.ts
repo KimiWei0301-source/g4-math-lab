@@ -2336,6 +2336,159 @@ for (const vp of VIEWPORTS) {
   });
 }
 
+for (const vp of VIEWPORTS) {
+  test(`🌱 多學期可插拔架構（SemesterPack 4上期末｜4下切換膠囊、首頁零擠壓、4下準備啟航預覽、切回與三大引擎回歸）雙解析度驗收：${vp.name} (${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+
+    const assertNoInternalClipOrRedCross = async (label: string, selectors: string[]) => {
+      const issues = await page.evaluate((sels) => {
+        const list: string[] = [];
+        const bodyText = document.body.textContent ?? '';
+        if (/[❌✖✗]/.test(bodyText)) {
+          list.push('偵測到負面紅叉符號');
+        }
+        for (const sel of sels) {
+          for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            if (el.scrollHeight > el.clientHeight + 2) {
+              list.push(`${sel} 垂直裁切 (${el.scrollHeight}/${el.clientHeight})`);
+            }
+            if (el.scrollWidth > el.clientWidth + 2) {
+              list.push(`${sel} 水平溢出 (${el.scrollWidth}/${el.clientWidth})`);
+            }
+          }
+        }
+        return list;
+      }, selectors);
+      expect(issues, `${label}: 不可出現內部裁切、水平溢出或紅叉`).toEqual([]);
+    };
+
+    // 1. 首頁預設 4上期末：驗證頂部學期切換膠囊 + 5 科頁籤 + 家長小筆記單行零重疊，且下方 3 功能鍵與 18 館卡片零擠壓
+    await page.goto('/?r=semhome#/');
+    await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s1');
+    await expect(page.getByTestId('semester-switcher')).toBeVisible();
+    await expect(page.getByTestId('semester-tab-g4s1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('semester-tab-g4s2')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
+
+    const headerGeometry = await page.evaluate(() => {
+      const header = document.querySelector<HTMLElement>('header');
+      const switcher = document.querySelector<HTMLElement>('[data-testid="semester-switcher"]');
+      const g4s1Btn = document.querySelector<HTMLElement>('[data-testid="semester-tab-g4s1"]');
+      const g4s2Btn = document.querySelector<HTMLElement>('[data-testid="semester-tab-g4s2"]');
+      const nav = document.querySelector<HTMLElement>('[data-testid="lobby-subject-tabs"]');
+      const parentBtn = document.querySelector<HTMLElement>('#btn-parent-notes');
+      const card6 = document.querySelector<HTMLElement>(
+        '[data-testid="lobby-unit-card-math-4a-unit06"]'
+      );
+      if (!header || !switcher || !g4s1Btn || !g4s2Btn || !nav || !parentBtn || !card6) {
+        return { ok: false, detail: 'missing header elements' };
+      }
+      const hr = header.getBoundingClientRect();
+      const sr = switcher.getBoundingClientRect();
+      const b1 = g4s1Btn.getBoundingClientRect();
+      const b2 = g4s2Btn.getBoundingClientRect();
+      const nr = nav.getBoundingClientRect();
+      const pr = parentBtn.getBoundingClientRect();
+      const c6 = card6.getBoundingClientRect();
+      const switcherSingleRow = Math.abs(b1.top - b2.top) <= 2 && b1.right <= b2.left + 1;
+      const switcherTouchOk =
+        b1.width >= 47.5 && b1.height >= 47.5 && b2.width >= 47.5 && b2.height >= 47.5;
+      const noHeaderOverlap =
+        sr.right <= nr.left + 1 &&
+        nr.right <= pr.left + 1 &&
+        pr.right <= hr.right + 1 &&
+        header.scrollWidth <= header.clientWidth + 1;
+      const cardHeightOk = c6.height >= 200;
+      return {
+        ok: switcherSingleRow && switcherTouchOk && noHeaderOverlap && cardHeightOk,
+        detail: `switcherSingleRow=${switcherSingleRow}, touch=${Math.round(b1.width)}x${Math.round(b1.height)}/${Math.round(b2.width)}x${Math.round(b2.height)}, srRight=${Math.round(sr.right)}, nrLeft=${Math.round(nr.left)}, nrRight=${Math.round(nr.right)}, prLeft=${Math.round(pr.left)}, headerScroll=${header.scrollWidth}/${header.clientWidth}, card6H=${Math.round(c6.height)}`,
+      };
+    });
+    expect(
+      headerGeometry.ok,
+      `${vp.name} 首頁 4上期末頂部學期切換膠囊與 5 科頁籤／卡片高度檢查失敗: ${headerGeometry.detail}`
+    ).toBe(true);
+
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 首頁 4上期末（含學期切換膠囊）`, true);
+    await assertNoInternalClipOrRedCross(`${vp.name} 首頁 4上期末`, [
+      '[data-testid="home-welcome-banner"]',
+      '[data-testid^="lobby-unit-card-"]',
+    ]);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-g4s1-home.png`),
+    });
+
+    // 2. 切換至「4下」：呈現單屏零捲動「🌱 四下學期包・準備啟航」預覽面板
+    await page.getByTestId('semester-tab-g4s2').click();
+    await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
+    await expect(page.getByTestId('semester-coming-soon-panel')).toBeVisible();
+    await expect(page.getByTestId('semester-coming-soon-panel')).toContainText(
+      '🌱 四下學期包・準備啟航'
+    );
+    await expect(page.getByTestId('coming-soon-edition-math')).toContainText('康軒四下數學');
+    await expect(page.getByTestId('coming-soon-edition-science')).toContainText('南一四下自然');
+    await expect(page.getByTestId('coming-soon-edition-social')).toContainText('康軒四下社會');
+    await expect(page.getByTestId('coming-soon-edition-english')).toContainText('康軒四下英語');
+    await expect(page.getByTestId('coming-soon-edition-mandarin')).toContainText('翰林四下國語');
+    await expect(page.getByTestId('btn-return-g4s1')).toBeVisible();
+
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 4下學期包預覽面板`, true);
+    await assertNoInternalClipOrRedCross(`${vp.name} 4下學期包預覽面板`, [
+      '[data-testid="semester-coming-soon-panel"]',
+      '[data-testid^="coming-soon-edition-"]',
+      '[data-testid^="coming-soon-engine-"]',
+    ]);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-g4s2-preview.png`),
+    });
+
+    // 3. 點擊「⬅️ 回到 4 上期末衝刺」大按鈕切回 4上期末並確認零擠壓回歸
+    await page.getByTestId('btn-return-g4s1').click();
+    await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s1');
+    await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 切回 4上期末首頁回歸`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-g4s1-returned.png`),
+    });
+
+    // 4. 圖鑑／費曼／模擬考三大引擎回歸確認
+    await page.getByTestId('btn-open-visual-atlas').click();
+    await expect(page.getByTestId('visual-atlas-hub')).toBeVisible();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 圖像記憶圖鑑回歸`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-regression-atlas.png`),
+    });
+
+    await page.getByTestId('btn-atlas-back-lobby').click();
+    await page.getByTestId('btn-open-feynman-lab').click();
+    await expect(page.getByTestId('feynman-hub')).toBeVisible();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 星狐費曼特訓室回歸`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-regression-feynman.png`),
+    });
+
+    await page.getByTestId('btn-feynman-back-lobby').click();
+    await page.getByTestId('btn-open-mock-exam').click();
+    await expect(page.getByTestId('mock-exam-hub')).toBeVisible();
+    await page.waitForTimeout(80);
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 期末模擬考大廳回歸`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-regression-mock-exam.png`),
+    });
+  });
+}
+
 
 
 
