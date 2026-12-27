@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { SemesterId } from '../core/semesterPacks';
 
 export type SubjectId = 'math' | 'science' | 'social' | 'english' | 'mandarin';
 
@@ -56,6 +57,8 @@ export interface StageMeta {
 
 export interface UnitManifest {
   id: string;
+  /** 所屬學期包識別碼（未填預設為 'g4s1' 四上期末） */
+  semesterId?: SemesterId;
   subject: SubjectId;
   subjectLabel: string;
   gradeLabel: string; // 例如 '康軒四上'、'南一四上'、'翰林四上'

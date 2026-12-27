@@ -1,3 +1,8 @@
+import {
+  DEFAULT_SEMESTER_ID,
+  getSemesterStorageKey,
+  type SemesterId,
+} from '../../core/semesterPacks';
 import { drawFreshItems } from '../../utils/antiRepeatDeck';
 import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 
@@ -88,6 +93,8 @@ export interface FeynmanEnglishChip {
 
 export interface FeynmanLessonSpec {
   id: FeynmanLessonId;
+  /** 所屬學期包識別碼（未填預設為 'g4s1' 四上期末） */
+  semesterId?: SemesterId;
   order: number;
   subject: FeynmanSubject;
   subjectLabel: string;
@@ -1534,21 +1541,40 @@ export const FEYNMAN_SUBJECT_TABS: readonly FeynmanSubjectTab[] = [
   },
 ];
 
+/** 取得指定費曼課程所屬學期 ID（未標記預設為 'g4s1'） */
+export function getFeynmanLessonSemesterId(id: string | null | undefined): SemesterId {
+  const found = getFeynmanLessonById(id);
+  return found?.semesterId ?? DEFAULT_SEMESTER_ID;
+}
+
+/** 依學期查詢所屬星狐費曼特訓題目清單 */
+export function getFeynmanLessonsBySemester(semesterId: SemesterId): FeynmanLessonSpec[] {
+  return FEYNMAN_LESSONS.filter(
+    (lesson) => (lesson.semesterId ?? DEFAULT_SEMESTER_ID) === semesterId
+  );
+}
+
 export function getFeynmanLessonById(id: string | null | undefined): FeynmanLessonSpec | undefined {
   if (!id) return undefined;
   return FEYNMAN_LESSONS.find((lesson) => lesson.id === id);
 }
 
-export function getNextFeynmanLessonId(currentId: FeynmanLessonId): FeynmanLessonId {
-  const idx = FEYNMAN_LESSONS.findIndex((lesson) => lesson.id === currentId);
-  if (idx < 0) return FEYNMAN_LESSONS[0].id;
-  return FEYNMAN_LESSONS[(idx + 1) % FEYNMAN_LESSONS.length].id;
+export function getNextFeynmanLessonId(
+  currentId: FeynmanLessonId,
+  semesterId?: SemesterId
+): FeynmanLessonId {
+  const scoped = getFeynmanLessonsBySemester(semesterId ?? getFeynmanLessonSemesterId(currentId));
+  const list = scoped.length > 0 ? scoped : FEYNMAN_LESSONS;
+  const idx = list.findIndex((lesson) => lesson.id === currentId);
+  if (idx < 0) return list[0].id;
+  return list[(idx + 1) % list.length].id;
 }
 
 export interface PickRecommendedFeynmanOptions {
   subject?: FeynmanSubject;
   excludeId?: FeynmanLessonId;
   rng?: FeynmanRngFn;
+  semesterId?: SemesterId;
 }
 
 /**
@@ -1560,10 +1586,12 @@ export function pickRecommendedFeynmanLesson(
   store: FeynmanStore,
   options: PickRecommendedFeynmanOptions = {}
 ): FeynmanLessonSpec {
-  const { subject, excludeId, rng = Math.random } = options;
+  const { subject, excludeId, rng = Math.random, semesterId = DEFAULT_SEMESTER_ID } = options;
+  const semesterLessons = getFeynmanLessonsBySemester(semesterId);
+  const baseAll = semesterLessons.length > 0 ? semesterLessons : FEYNMAN_LESSONS;
   const scoped = subject
-    ? FEYNMAN_LESSONS.filter((lesson) => lesson.subject === subject)
-    : FEYNMAN_LESSONS;
+    ? baseAll.filter((lesson) => lesson.subject === subject)
+    : baseAll;
 
   const untaught = scoped.filter((l) => !store.lessons[l.id]?.taught);
   const unstamped = scoped.filter((l) => !store.lessons[l.id]?.parentStamped);
@@ -1582,6 +1610,7 @@ export function pickRecommendedFeynmanLesson(
     getId: (lesson) => lesson.id,
     count: 1,
     rng,
+    semesterId,
   });
   return picked ?? pool[0] ?? FEYNMAN_LESSONS[0];
 }
@@ -1707,11 +1736,15 @@ export function createEmptyFeynmanStore(): FeynmanStore {
   };
 }
 
-export function loadFeynmanStore(storage?: Pick<Storage, 'getItem'>): FeynmanStore {
+export function loadFeynmanStore(
+  storage?: Pick<Storage, 'getItem'>,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): FeynmanStore {
   try {
     const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
     if (!target) return createEmptyFeynmanStore();
-    const raw = target.getItem(FEYNMAN_STORAGE_KEY);
+    const key = getSemesterStorageKey(semesterId, FEYNMAN_STORAGE_KEY);
+    const raw = target.getItem(key);
     if (!raw) return createEmptyFeynmanStore();
     const parsed = JSON.parse(raw) as Partial<FeynmanStore> | null;
     if (
@@ -1725,7 +1758,7 @@ export function loadFeynmanStore(storage?: Pick<Storage, 'getItem'>): FeynmanSto
       return createEmptyFeynmanStore();
     }
     const clean: Partial<Record<FeynmanLessonId, FeynmanProgressEntry>> = {};
-    for (const lesson of FEYNMAN_LESSONS) {
+    for (const lesson of getFeynmanLessonsBySemester(semesterId)) {
       const entry = parsed.lessons[lesson.id];
       if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
         const parentStamped = entry.parentStamped === true;
@@ -1750,12 +1783,14 @@ export function loadFeynmanStore(storage?: Pick<Storage, 'getItem'>): FeynmanSto
 
 export function saveFeynmanStore(
   store: FeynmanStore,
-  storage?: Pick<Storage, 'setItem'>
+  storage?: Pick<Storage, 'setItem'>,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
 ): void {
   try {
     const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
     if (!target) return;
-    target.setItem(FEYNMAN_STORAGE_KEY, JSON.stringify(store));
+    const key = getSemesterStorageKey(semesterId, FEYNMAN_STORAGE_KEY);
+    target.setItem(key, JSON.stringify(store));
   } catch {
     // 無痕或禁用儲存環境下靜默忽略
   }
@@ -1798,23 +1833,36 @@ export function markFeynmanParentStamped(
   };
 }
 
-export function resetFeynmanStore(storage?: Pick<Storage, 'removeItem'>): FeynmanStore {
+export function resetFeynmanStore(
+  storage?: Pick<Storage, 'removeItem'>,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): FeynmanStore {
   try {
     const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
-    target?.removeItem(FEYNMAN_STORAGE_KEY);
+    const key = getSemesterStorageKey(semesterId, FEYNMAN_STORAGE_KEY);
+    target?.removeItem(key);
   } catch {
     // 無痕或禁用儲存環境下靜默忽略
   }
   return createEmptyFeynmanStore();
 }
 
-export function getTaughtFeynmanCount(store: FeynmanStore): number {
-  return FEYNMAN_LESSONS.filter((lesson) => store.lessons[lesson.id]?.taught === true).length;
+export function getTaughtFeynmanCount(
+  store: FeynmanStore,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): number {
+  return getFeynmanLessonsBySemester(semesterId).filter(
+    (lesson) => store.lessons[lesson.id]?.taught === true
+  ).length;
 }
 
-export function getParentStampedFeynmanCount(store: FeynmanStore): number {
-  return FEYNMAN_LESSONS.filter((lesson) => store.lessons[lesson.id]?.parentStamped === true)
-    .length;
+export function getParentStampedFeynmanCount(
+  store: FeynmanStore,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): number {
+  return getFeynmanLessonsBySemester(semesterId).filter(
+    (lesson) => store.lessons[lesson.id]?.parentStamped === true
+  ).length;
 }
 
 /**
@@ -1824,10 +1872,11 @@ export function getParentStampedFeynmanCount(store: FeynmanStore): number {
  */
 export function getFeynmanParentSummaryItems(
   store: FeynmanStore,
-  limit: number = 6
+  limit: number = 6,
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
 ): FeynmanParentSummaryItem[] {
   const items: FeynmanParentSummaryItem[] = [];
-  for (const lesson of FEYNMAN_LESSONS) {
+  for (const lesson of getFeynmanLessonsBySemester(semesterId)) {
     const entry = store.lessons[lesson.id];
     if (!entry || (!entry.taught && !entry.parentStamped)) continue;
     items.push({

@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { DEFAULT_SEMESTER_ID, type SemesterId } from '../core/semesterPacks';
 import type { SubjectId, UnitManifest } from '../types/unit';
 import { englishUnit03Manifest } from './english-4a-unit03';
 import { EnglishUnit03Hub } from './english-4a-unit03/EnglishUnit03Hub';
@@ -367,6 +368,20 @@ export function getRegisteredUnit(unitId: string): RegisteredUnitEntry | undefin
   return UNIT_REGISTRY.find((entry) => entry.manifest.id === unitId);
 }
 
-export function getUnitsBySubject(subject: SubjectId): RegisteredUnitEntry[] {
-  return UNIT_REGISTRY.filter((entry) => entry.manifest.subject === subject);
+export function getRegisteredUnitsBySemester(semesterId: SemesterId): RegisteredUnitEntry[] {
+  return UNIT_REGISTRY.filter(
+    (entry) => (entry.manifest.semesterId ?? DEFAULT_SEMESTER_ID) === semesterId
+  );
+}
+
+export function getUnitsBySubject(
+  subject: SubjectId,
+  semesterId?: SemesterId
+): RegisteredUnitEntry[] {
+  return UNIT_REGISTRY.filter(
+    (entry) =>
+      entry.manifest.subject === subject &&
+      (semesterId === undefined ||
+        (entry.manifest.semesterId ?? DEFAULT_SEMESTER_ID) === semesterId)
+  );
 }

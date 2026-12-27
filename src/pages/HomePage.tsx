@@ -3,18 +3,26 @@ import {
   ArrowLeft,
   Award,
   BookOpenText,
+  CheckCircle2,
   ChevronRight,
   Compass,
   FlaskConical,
   Landmark,
   Languages,
   Layers,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import { ParentNotesDrawer } from '../components/ParentNotesDrawer';
 import { BaseStorybookFrame } from '../components/StorybookFrame';
 import { ScienceCircuitCompareSvg } from '../components/atlas/illustrations/ScienceCircuitCompareSvg';
 import { ScienceLightEnergySvg } from '../components/atlas/illustrations/ScienceLightEnergySvg';
+import {
+  DEFAULT_SEMESTER_ID,
+  getSemesterPack,
+  SEMESTER_PACKS,
+  type SemesterId,
+} from '../core/semesterPacks';
 import { useProgress } from '../storage/ProgressContext';
 import type { SubjectId } from '../types/unit';
 import { DetectiveClubEmblemGraphic } from '../units/english-4a-unit03/components/EnglishUnit03Badges';
@@ -30,7 +38,7 @@ import {
   MANDARIN_STORYBOOK_META,
   MANDARIN_UNIT_STORYBOOK_KEY,
 } from '../units/mandarin-shared/mandarinStorybookAssets';
-import { SUBJECT_CATALOG } from '../units/manifests';
+import { getTotalBadgeCountBySemester, SUBJECT_CATALOG } from '../units/manifests';
 import { DeepThinkingEmblemGraphic } from '../units/math-4a-deep-thinking/components/DeepThinkingBadges';
 import { SpiritShieldEmblemGraphic } from '../units/math-4a-unit06/components/ShieldBadges';
 import { TimingTowerEmblemGraphic } from '../units/math-4a-unit07/components/TimingBadges';
@@ -41,7 +49,12 @@ import {
   MATH_STORYBOOK_META,
   MATH_UNIT_STORYBOOK_KEY,
 } from '../units/math-shared/mathStorybookAssets';
-import { getUnitsBySubject, UNIT_REGISTRY, UPCOMING_UNITS } from '../units/registry';
+import {
+  getRegisteredUnitsBySemester,
+  getUnitsBySubject,
+  UNIT_REGISTRY,
+  UPCOMING_UNITS,
+} from '../units/registry';
 import { LightTempleEmblemGraphic } from '../units/science-4a-unit03/components/ScienceBadges';
 import { CircuitLabEmblemGraphic } from '../units/science-4a-unit04/components/CircuitBadges';
 import { HeritageEmblemGraphic } from '../units/social-4a-unit03/components/SocialBadges';
@@ -52,6 +65,10 @@ export interface HomePageProps {
   /** null 表示位於五科全能學習大廳；指定 unitId 時顯示該單元專屬大廳 */
   activeUnitId: string | null;
   activeSubject: SubjectId;
+  /** 目前選取之學期包 ID（預設 'g4s1' 四上期末） */
+  activeSemesterId?: SemesterId;
+  /** 切換學期包回呼 */
+  onSelectSemester?: (semesterId: SemesterId) => void;
   onSelectSubject: (subject: SubjectId) => void;
   onBackToLobby: () => void;
   onSelectUnit: (unitId: string) => void;
@@ -66,6 +83,87 @@ export interface HomePageProps {
   mockExamTotalSubjects?: number;
   onOpenMockExam?: () => void;
 }
+
+const COMING_SOON_SUBJECT_CARDS: readonly {
+  id: SubjectId;
+  name: string;
+  previewTopic: string;
+  cardClass: string;
+  badgeClass: string;
+  iconBgClass: string;
+}[] = [
+  {
+    id: 'math',
+    name: '數學',
+    previewTopic: '四下單元卡匣插槽已備妥',
+    cardClass: 'bg-gradient-to-br from-white via-amber-50/70 to-orange-50/60 border-amber-400',
+    badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+    iconBgClass: 'bg-amber-500 text-slate-950',
+  },
+  {
+    id: 'science',
+    name: '自然',
+    previewTopic: '四下自然探究實驗室插槽',
+    cardClass: 'bg-gradient-to-br from-white via-teal-50/70 to-emerald-50/60 border-teal-400',
+    badgeClass: 'bg-teal-100 text-teal-900 border-teal-300',
+    iconBgClass: 'bg-teal-500 text-slate-950',
+  },
+  {
+    id: 'social',
+    name: '社會',
+    previewTopic: '四下家鄉文化脈絡館插槽',
+    cardClass: 'bg-gradient-to-br from-white via-orange-50/70 to-rose-50/55 border-orange-400',
+    badgeClass: 'bg-orange-100 text-orange-900 border-orange-300',
+    iconBgClass: 'bg-orange-500 text-white',
+  },
+  {
+    id: 'english',
+    name: '英語',
+    previewTopic: '四下手動朗讀互動基地插槽',
+    cardClass: 'bg-gradient-to-br from-white via-indigo-50/70 to-sky-50/60 border-indigo-400',
+    badgeClass: 'bg-indigo-100 text-indigo-900 border-indigo-300',
+    iconBgClass: 'bg-indigo-500 text-white',
+  },
+  {
+    id: 'mandarin',
+    name: '國語',
+    previewTopic: '四下一課一館深度閱讀插槽',
+    cardClass: 'bg-gradient-to-br from-white via-emerald-50/70 to-teal-50/55 border-emerald-400',
+    badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    iconBgClass: 'bg-emerald-600 text-white',
+  },
+];
+
+const READY_ENGINE_BADGES = [
+  {
+    id: 'units',
+    icon: '🎯',
+    title: '主線互動大館引擎',
+    detail: '受控隨機＋動手操弄＋高階邏輯關',
+    accentClass: 'border-amber-300 bg-amber-50/70 text-amber-950',
+  },
+  {
+    id: 'atlas',
+    icon: '🗺️',
+    title: '圖像記憶圖鑑引擎',
+    detail: '空間看圖記憶＋免拖曳點選拼圖',
+    accentClass: 'border-emerald-300 bg-emerald-50/70 text-emerald-950',
+  },
+  {
+    id: 'feynman',
+    icon: '🦊',
+    title: '星狐費曼特訓引擎',
+    detail: '30 秒抓迷思＋親子口說檢核蓋章',
+    accentClass: 'border-sky-300 bg-sky-50/70 text-sky-950',
+  },
+  {
+    id: 'mock-exam',
+    icon: '🏆',
+    title: '期末模擬考診斷引擎',
+    detail: '防膩零重複＋考後三合一補強門',
+    accentClass: 'border-violet-300 bg-violet-50/70 text-violet-950',
+  },
+] as const;
 
 const DUAL_STORYBOOK_COVERS: Record<
   string,
@@ -137,13 +235,16 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
 
 /**
  * 國小四年級五科跨科互動學習網首頁：
- * - activeUnitId === null：五科全能學習大廳，頂部清楚切換「數學｜自然｜社會｜英語｜國語」
+ * - 頂部整合精巧單行學期切換膠囊（4上期末｜4下），不壓縮下方五科頁籤、三大功能鍵與 18 大館卡片高度
+ * - activeUnitId === null：五科全能學習大廳（active 學期）或「🌱 四下學期包・準備啟航」預覽面板（coming_soon 學期）
  * - activeUnitId !== null：對應單元大廳（單屏鎖高，1024×768 與 1440×900 零垂直捲動）
- * - 右上角整合五科雙層分頁「家長小筆記」
+ * - 右上角整合五科雙層分頁「家長小筆記」（依目前啟用學期動態篩選）
  */
 export const HomePage: React.FC<HomePageProps> = ({
   activeUnitId,
   activeSubject,
+  activeSemesterId = DEFAULT_SEMESTER_ID,
+  onSelectSemester,
   onSelectSubject,
   onBackToLobby,
   onSelectUnit,
@@ -159,26 +260,30 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenMockExam,
 }) => {
   const { getStage } = useProgress();
+  const activeSemesterPack = getSemesterPack(activeSemesterId);
+  const isComingSoonSemester = activeSemesterPack.status === 'coming_soon';
+
   const currentEntry = activeUnitId
     ? UNIT_REGISTRY.find((u) => u.manifest.id === activeUnitId)
     : undefined;
 
-  const subjectUnits = getUnitsBySubject(activeSubject);
+  const semesterUnits = getRegisteredUnitsBySemester(activeSemesterId);
+  const subjectUnits = getUnitsBySubject(activeSubject, activeSemesterId);
   const currentSubjectUnits = currentEntry
-    ? getUnitsBySubject(currentEntry.manifest.subject)
+    ? getUnitsBySubject(
+        currentEntry.manifest.subject,
+        currentEntry.manifest.semesterId ?? DEFAULT_SEMESTER_ID
+      )
     : subjectUnits;
 
   const activeSubjectMeta =
     SUBJECT_CATALOG.find((s) => s.id === activeSubject) ?? SUBJECT_CATALOG[0];
 
   const defaultDrawerManifest =
-    currentEntry?.manifest ?? subjectUnits[0]?.manifest ?? UNIT_REGISTRY[0].manifest;
+    currentEntry?.manifest ?? subjectUnits[0]?.manifest ?? semesterUnits[0]?.manifest;
 
-  const totalBadgesAllUnits = UNIT_REGISTRY.reduce(
-    (sum, entry) => sum + entry.manifest.stages.length,
-    0
-  );
-  const unlockedBadgesAllUnits = UNIT_REGISTRY.reduce(
+  const totalBadgesAllUnits = getTotalBadgeCountBySemester(activeSemesterId);
+  const unlockedBadgesAllUnits = semesterUnits.reduce(
     (sum, entry) =>
       sum +
       entry.manifest.stages.filter((s) => getStage(entry.manifest.id, s.id).badgeUnlocked).length,
@@ -191,11 +296,12 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <div
       data-testid="home-page-root"
+      data-active-semester={activeSemesterId}
       className="min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex flex-col bg-slate-100 select-none"
     >
-      {/* 頂部全站導覽列 */}
-      <header className="h-[68px] shrink-0 bg-slate-900 text-white px-3 lg:px-4 xl:px-6 flex items-center justify-between gap-2 border-b-2 border-slate-800">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* 頂部全站導覽列（維持固定 68px 高度，絕不壓縮下方五科卡片與功能按鈕） */}
+      <header className="h-[68px] shrink-0 bg-slate-900 text-white px-3 lg:px-3.5 xl:px-5 flex items-center justify-between gap-2 border-b-2 border-slate-800">
+        <div className="flex items-center gap-2 min-w-0 shrink-0">
           {currentEntry ? (
             <button
               id="btn-back-lobby"
@@ -208,27 +314,61 @@ export const HomePage: React.FC<HomePageProps> = ({
               <span>學習大廳</span>
             </button>
           ) : (
-            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-xs shrink-0">
-              <Compass className="w-5 h-5 xl:w-6 xl:h-6" />
+            <div className="w-8 h-8 xl:w-9 xl:h-9 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-xs shrink-0">
+              <Compass className="w-4 h-4 xl:w-5 xl:h-5" />
             </div>
           )}
 
           <div className="min-w-0">
-            <h1 className="text-sm xl:text-xl font-black tracking-wide leading-tight truncate">
+            <h1 className="text-[13px] xl:text-base 2xl:text-xl font-black tracking-wide leading-tight whitespace-nowrap">
               小四跨科互動學習網
             </h1>
-            <p className="text-[10.5px] xl:text-xs text-slate-300 font-bold truncate">
+            <p className="text-[10px] xl:text-[11px] 2xl:text-xs text-slate-300 font-bold whitespace-nowrap">
               108 課綱五科探究・動手不死背
             </p>
           </div>
+
+          {/* 學習大廳頂部：精巧單行分段學期切換膠囊（4上期末｜4下，觸控 >= 48×48px、零巢狀 button） */}
+          {!currentEntry && (
+            <div
+              role="group"
+              aria-label="學期切換"
+              data-testid="semester-switcher"
+              className="flex items-center gap-0.5 bg-slate-800/95 border border-slate-700 rounded-xl p-0.5 shrink-0"
+            >
+              {SEMESTER_PACKS.map((pack) => {
+                const isSelected = pack.id === activeSemesterId;
+                const isComingSoon = pack.status === 'coming_soon';
+                return (
+                  <button
+                    key={pack.id}
+                    id={`btn-semester-${pack.id}`}
+                    data-testid={`semester-tab-${pack.id}`}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onSelectSemester?.(pack.id)}
+                    className={`touch-target min-w-[48px] min-h-[48px] px-2 xl:px-2.5 py-1 rounded-lg text-[11px] xl:text-xs font-black flex items-center justify-center cursor-pointer whitespace-nowrap transition-colors ${
+                      isSelected
+                        ? isComingSoon
+                          ? 'bg-emerald-400 text-slate-950 shadow-xs'
+                          : 'bg-amber-400 text-slate-950 shadow-xs'
+                        : 'bg-transparent text-slate-200 hover:bg-slate-700/80'
+                    }`}
+                  >
+                    {pack.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* 學習大廳時：頂部顯示「數學｜自然｜社會｜英語｜國語」五科切換分頁（1024px 緊湊雙行膠囊、1440px 單行全名，皆單列零溢出） */}
-        {!currentEntry && (
+        {/* 學習大廳（已啟用學期）：頂部顯示「數學｜自然｜社會｜英語｜國語」五科切換分頁（1024px 緊湊雙行、1440px 單行全名，皆單列零溢出） */}
+        {!currentEntry && !isComingSoonSemester && (
           <nav
             aria-label="跨科學習分頁"
             data-testid="lobby-subject-tabs"
-            className="flex items-center gap-1.5 xl:gap-2 shrink-0"
+            className="flex items-center gap-1 xl:gap-1.5 2xl:gap-2 shrink-0"
           >
             {SUBJECT_CATALOG.map((subj) => {
               const isActive = subj.id === activeSubject;
@@ -245,7 +385,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   data-testid={`subject-tab-${subj.id}`}
                   type="button"
                   onClick={() => onSelectSubject(subj.id)}
-                  className={`touch-target px-2.5 xl:px-3 2xl:px-4 py-1.5 xl:py-2 rounded-xl font-black flex items-center gap-1.5 cursor-pointer border-2 whitespace-nowrap ${
+                  className={`touch-target px-2 xl:px-2.5 2xl:px-3.5 py-1.5 xl:py-2 rounded-xl font-black flex items-center gap-1 xl:gap-1.5 cursor-pointer border-2 whitespace-nowrap ${
                     isActive
                       ? isMandarin
                         ? 'bg-emerald-400 text-slate-950 border-emerald-200 shadow-xs'
@@ -271,9 +411,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <Layers className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
                   )}
                   <span className="flex flex-col xl:flex-row items-start xl:items-center leading-tight text-left">
-                    <span className="text-xs xl:text-sm 2xl:text-base font-black">{subjectMain}</span>
+                    <span className="text-[11.5px] xl:text-[13px] 2xl:text-base font-black">
+                      {subjectMain}
+                    </span>
                     {subjectSub && (
-                      <span className="text-[10px] xl:text-sm 2xl:text-base font-bold xl:font-black opacity-90 xl:opacity-100">
+                      <span className="text-[9.5px] xl:text-[13px] 2xl:text-base font-bold xl:font-black opacity-90 xl:opacity-100">
                         <span className="hidden xl:inline">（</span>
                         {subjectSub}
                         <span className="hidden xl:inline">）</span>
@@ -284,6 +426,17 @@ export const HomePage: React.FC<HomePageProps> = ({
               );
             })}
           </nav>
+        )}
+
+        {/* 學習大廳（籌備中學期）：顯示清爽學期預覽狀態膠囊 */}
+        {!currentEntry && isComingSoonSemester && (
+          <div
+            data-testid="lobby-coming-soon-header-pill"
+            className="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-500/60 text-emerald-200 text-xs xl:text-sm font-black whitespace-nowrap shrink-0"
+          >
+            <Sparkles className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
+            <span>🌱 {activeSemesterPack.gradeLabel}・可插拔學期包預覽</span>
+          </div>
         )}
 
         {/* 單元大廳時：僅顯示同科目單元快速切換膠囊（防 1024px／1440px 水平溢出） */}
@@ -333,17 +486,180 @@ export const HomePage: React.FC<HomePageProps> = ({
           </nav>
         )}
 
-        {/* 右上角五科雙層「家長小筆記」按鈕 */}
-        <ParentNotesDrawer unit={defaultDrawerManifest} />
+        {/* 右上角五科雙層「家長小筆記」按鈕（動態對齊目前啟用學期） */}
+        <ParentNotesDrawer unit={defaultDrawerManifest} semesterId={activeSemesterId} />
       </header>
 
-      {/* 中央主舞台：五科學習大廳 或 單一單元大廳 */}
+      {/* 中央主舞台：單元大廳 或 四下預覽面板 或 五科學習大廳 */}
       <main className="flex-1 min-h-0 px-4 lg:px-5 py-[8px] flex items-center justify-center">
         {currentEntry ? (
           <currentEntry.HubComponent
             unit={currentEntry.manifest}
             onSelectStage={(stageId) => onSelectStage(currentEntry.manifest.id, stageId)}
           />
+        ) : isComingSoonSemester ? (
+          <div
+            data-testid="semester-coming-soon-panel"
+            data-semester-id={activeSemesterPack.id}
+            className="w-full max-w-[1440px] mx-auto h-full flex flex-col justify-between gap-2.5 xl:gap-3.5"
+          >
+            {/* 頂部啟航主橫幅 */}
+            <section className="bg-slate-900 text-white rounded-3xl px-5 xl:px-7 py-3 xl:py-4 border-2 border-emerald-500/80 flex items-center justify-between gap-4 shrink-0">
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="inline-flex items-center gap-1.5 text-xs xl:text-sm font-black px-3 py-0.5 rounded-full bg-emerald-400 text-slate-950">
+                  <Sparkles className="w-3.5 h-3.5 xl:w-4 xl:h-4" aria-hidden="true" />
+                  <span>{activeSemesterPack.gradeLabel}・可插拔學期包插槽</span>
+                </div>
+                <h2 className="text-xl xl:text-3xl font-black tracking-tight">
+                  🌱 四下學期包・準備啟航
+                </h2>
+                <p className="text-xs xl:text-base text-slate-200/95 font-medium">
+                  {activeSemesterPack.description}
+                </p>
+              </div>
+
+              <div className="hidden sm:flex flex-col items-end gap-1.5 shrink-0">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-200 text-xs xl:text-sm font-black whitespace-nowrap">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
+                  <span>五科版本已對齊・四大引擎就緒</span>
+                </span>
+                <span className="text-[11px] xl:text-xs font-bold text-slate-300 tabular-nums-mono whitespace-nowrap">
+                  獨立儲存前綴：{activeSemesterPack.id}_*（不覆寫四上紀錄）
+                </span>
+              </div>
+            </section>
+
+            {/* 中段上排：五科 108 課綱版本對齊清單 */}
+            <section
+              aria-label="四下五科課綱版本對齊"
+              data-testid="coming-soon-editions"
+              className="bg-white rounded-3xl border-2 border-slate-200 px-4 xl:px-6 py-3 xl:py-4 flex-1 min-h-0 flex flex-col justify-between gap-2.5"
+            >
+              <div className="flex items-center justify-between gap-2 shrink-0">
+                <h3 className="text-sm xl:text-lg font-black text-slate-900 flex items-center gap-2">
+                  <span>📚 已對齊五科 108 課綱版本</span>
+                </h3>
+                <span className="text-[11px] xl:text-xs font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                  掛載四下單元後自動出現在頂部五科分頁
+                </span>
+              </div>
+
+              <div className="grid grid-cols-5 gap-2.5 xl:gap-4 flex-1 min-h-0">
+                {COMING_SOON_SUBJECT_CARDS.map((card) => {
+                  const editionLabel = activeSemesterPack.editions[card.id];
+                  return (
+                    <article
+                      key={card.id}
+                      data-testid={`coming-soon-edition-${card.id}`}
+                      className={`rounded-2xl border-2 px-3 xl:px-4 py-2.5 xl:py-3.5 flex flex-col justify-between gap-1.5 min-h-0 overflow-hidden ${card.cardClass}`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span
+                          className={`w-8 h-8 xl:w-10 xl:h-10 rounded-xl flex items-center justify-center shadow-xs shrink-0 ${card.iconBgClass}`}
+                        >
+                          {card.id === 'mandarin' ? (
+                            <BookOpenText className="w-4 h-4 xl:w-5 xl:h-5" aria-hidden="true" />
+                          ) : card.id === 'english' ? (
+                            <Languages className="w-4 h-4 xl:w-5 xl:h-5" aria-hidden="true" />
+                          ) : card.id === 'social' ? (
+                            <Landmark className="w-4 h-4 xl:w-5 xl:h-5" aria-hidden="true" />
+                          ) : card.id === 'science' ? (
+                            <FlaskConical className="w-4 h-4 xl:w-5 xl:h-5" aria-hidden="true" />
+                          ) : (
+                            <Layers className="w-4 h-4 xl:w-5 xl:h-5" aria-hidden="true" />
+                          )}
+                        </span>
+                        <span
+                          className={`text-[10.5px] xl:text-xs font-black px-2 py-0.5 rounded-full border whitespace-nowrap ${card.badgeClass}`}
+                        >
+                          已對齊
+                        </span>
+                      </div>
+
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="text-sm xl:text-lg font-black text-slate-950 leading-snug">
+                          {editionLabel}
+                        </div>
+                        <p className="text-[11px] xl:text-xs font-bold text-slate-600 leading-snug">
+                          {card.previewTopic}
+                        </p>
+                      </div>
+
+                      <div className="text-[10.5px] xl:text-xs font-extrabold text-slate-500 border-t border-slate-200/80 pt-1.5">
+                        {card.name}科・籌備中
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 中段下排：四大學習引擎就緒徽章 */}
+            <section
+              aria-label="四大學習引擎就緒狀態"
+              data-testid="coming-soon-engines"
+              className="bg-white rounded-3xl border-2 border-slate-200 px-4 xl:px-6 py-3 xl:py-4 flex-1 min-h-0 flex flex-col justify-between gap-2.5"
+            >
+              <div className="flex items-center justify-between gap-2 shrink-0">
+                <h3 className="text-sm xl:text-lg font-black text-slate-900">
+                  🚀 四大學習引擎就緒徽章
+                </h3>
+                <span className="text-[11px] xl:text-xs font-extrabold text-slate-600 whitespace-nowrap">
+                  新學期像插入卡匣一樣掛載，免重寫任何底層互動引擎
+                </span>
+              </div>
+
+              <div className="grid grid-cols-4 gap-2.5 xl:gap-4 flex-1 min-h-0">
+                {READY_ENGINE_BADGES.map((engine) => (
+                  <article
+                    key={engine.id}
+                    data-testid={`coming-soon-engine-${engine.id}`}
+                    className={`rounded-2xl border-2 px-3.5 xl:px-4 py-2.5 xl:py-3.5 flex flex-col justify-between gap-1.5 min-h-0 overflow-hidden ${engine.accentClass}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xl xl:text-2xl leading-none" aria-hidden="true">
+                        {engine.icon}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[10.5px] xl:text-xs font-black bg-white/95 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full whitespace-nowrap">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" aria-hidden="true" />
+                        <span>引擎就緒</span>
+                      </span>
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="text-sm xl:text-base font-black leading-snug">
+                        {engine.title}
+                      </div>
+                      <p className="text-[11px] xl:text-xs font-bold opacity-85 leading-snug">
+                        {engine.detail}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            {/* 底部安全隔離說明 ＋ 一鍵大按鈕返回 4 上期末衝刺 */}
+            <section className="bg-white rounded-2xl border-2 border-emerald-300 px-4 xl:px-6 py-2 xl:py-2.5 flex items-center justify-between gap-4 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 xl:w-10 xl:h-10 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <p className="text-xs xl:text-sm font-bold text-slate-700 leading-snug">
+                  切換學期完全不動 4 上期末 18 館、90 徽章、圖鑑、費曼與模擬考紀錄；英語語速維持跨學期共用。
+                </p>
+              </div>
+
+              <button
+                id="btn-return-g4s1"
+                data-testid="btn-return-g4s1"
+                type="button"
+                onClick={() => onSelectSemester?.(DEFAULT_SEMESTER_ID)}
+                className="pit-btn touch-target min-w-[48px] min-h-[52px] px-5 xl:px-7 py-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 border-2 border-amber-700 shadow-[0_3px_0_#92400e] font-black text-sm xl:text-base flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span>⬅️ 回到 4 上期末衝刺</span>
+              </button>
+            </section>
+          </div>
         ) : (
           <div
             data-testid="multi-unit-lobby"
