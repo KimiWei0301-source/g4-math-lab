@@ -2,6 +2,11 @@ import { DEFAULT_SEMESTER_ID, type SemesterId } from '../core/semesterPacks';
 import type { SubjectMeta, UnitManifest } from '../types/unit';
 import { englishUnit03Manifest } from './english-4a-unit03';
 import { englishUnit04Manifest } from './english-4a-unit04';
+import { g4s2MathU1Manifest } from './g4s2/mathU1MultiDigitMulDiv';
+import { g4s2MathU2Manifest } from './g4s2/mathU2Quadrilaterals';
+import { g4s2MathU3Manifest } from './g4s2/mathU3Rounding';
+import { g4s2MathU4Manifest } from './g4s2/mathU4Patterns';
+import { g4s2MathU5Manifest } from './g4s2/mathU5DecimalMul';
 import { mandarinL07Manifest } from './mandarin-4a-l07';
 import { mandarinL08Manifest } from './mandarin-4a-l08';
 import { mandarinL09Manifest } from './mandarin-4a-l09';
@@ -71,12 +76,9 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
 ];
 
 /**
- * 全站已開放之跨科單元清單（純資料清單避免循環相依，共 18 大館／90 枚榮譽徽章）：
- * - 數學（康軒四上）：第 6、7、8、9、10 單元 ＋ 特別館《數學深度思考館》
- * - 自然（南一四上）：第 3 單元《光和能源》、第 4 單元《電路好好玩》
- * - 社會（康軒四上）：第 3 單元《家鄉的傳統信仰與老街》、第 4 單元《家鄉的作息、節慶與節日》
- * - 英語（康軒四上）：Unit 3《Be Honest》、Unit 4《Earthquake Drill》（Wonder World 3）
- * - 國語（翰林四上）：第 7 課《松鼠先生的麵包》、第 8 課《平凡的大俠》、第 9 課《王子折箭》、第 10 課《海中的熱帶雨林》、第 11 課《美食島》、第 12 課《寧靜的音樂會》
+ * 全站已開放之跨科單元清單（純資料清單避免循環相依）：
+ * - g4s1（四上期末，18 大館／90 枚徽章）：數 6 館、自 2 館、社 2 館、英 2 館、國 6 館
+ * - g4s2（四下期中，5 單元／25 枚徽章）：康軒四下數學 U1–U5（多位數的乘與除、四邊形、概數、數量規律、小數乘法）
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -97,6 +99,11 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   mandarinL10Manifest,
   mandarinL11Manifest,
   mandarinL12Manifest,
+  g4s2MathU1Manifest,
+  g4s2MathU2Manifest,
+  g4s2MathU3Manifest,
+  g4s2MathU4Manifest,
+  g4s2MathU5Manifest,
 ];
 
 /** 取得單元 Manifest 所屬學期 ID（未標記預設為 'g4s1' 四上期末） */

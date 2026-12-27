@@ -80,12 +80,15 @@ export function getStageProgress(
   return store.units[unitId]?.stages[stageId] ?? createEmptyStageRecord();
 }
 
+export const MAX_RECENT_MISCONCEPTION_TAGS = 10;
+
 export function recordStageEnter(
   store: LabProgressStore,
   unitId: string,
   stageId: string,
   nowIso: string = new Date().toISOString()
 ): LabProgressStore {
+  const prevUnit = store.units[unitId];
   const prev = getStageProgress(store, unitId, stageId);
   const nextStatus = prev.status === 'completed' ? 'completed' : 'in_progress';
   return {
@@ -93,8 +96,9 @@ export function recordStageEnter(
     units: {
       ...store.units,
       [unitId]: {
+        ...(prevUnit ?? {}),
         stages: {
-          ...(store.units[unitId]?.stages ?? {}),
+          ...(prevUnit?.stages ?? {}),
           [stageId]: {
             ...prev,
             status: nextStatus,
@@ -114,15 +118,21 @@ export function recordStageMistake(
   reasonKey: string = 'general',
   nowIso: string = new Date().toISOString()
 ): LabProgressStore {
+  const prevUnit = store.units[unitId];
   const prev = getStageProgress(store, unitId, stageId);
   const nextStatus = prev.status === 'completed' ? 'completed' : 'in_progress';
+  const prevRecent = prevUnit?.recentMisconceptionTags ?? [];
+  const nextRecent = [...prevRecent, { stageId, tag: reasonKey, recordedAt: nowIso }].slice(
+    -MAX_RECENT_MISCONCEPTION_TAGS
+  );
   return {
     ...store,
     units: {
       ...store.units,
       [unitId]: {
+        ...(prevUnit ?? {}),
         stages: {
-          ...(store.units[unitId]?.stages ?? {}),
+          ...(prevUnit?.stages ?? {}),
           [stageId]: {
             ...prev,
             status: nextStatus,
@@ -134,6 +144,7 @@ export function recordStageMistake(
             updatedAt: nowIso,
           },
         },
+        recentMisconceptionTags: nextRecent,
       },
     },
   };
@@ -145,14 +156,16 @@ export function recordStageComplete(
   stageId: string,
   nowIso: string = new Date().toISOString()
 ): LabProgressStore {
+  const prevUnit = store.units[unitId];
   const prev = getStageProgress(store, unitId, stageId);
   return {
     ...store,
     units: {
       ...store.units,
       [unitId]: {
+        ...(prevUnit ?? {}),
         stages: {
-          ...(store.units[unitId]?.stages ?? {}),
+          ...(prevUnit?.stages ?? {}),
           [stageId]: {
             ...prev,
             status: 'completed',

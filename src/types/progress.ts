@@ -9,8 +9,16 @@ export interface StageProgressRecord {
   updatedAt: string | null;
 }
 
+export interface RecentMisconceptionEntry {
+  stageId: string;
+  tag: string;
+  recordedAt: string;
+}
+
 export interface UnitProgressRecord {
   stages: Record<string, StageProgressRecord>;
+  /** 最近 10 筆錯題迷思標籤紀錄（選填，向下相容既有 g4s1 進度） */
+  recentMisconceptionTags?: RecentMisconceptionEntry[];
 }
 
 export interface LabProgressStore {

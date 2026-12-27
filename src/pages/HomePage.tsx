@@ -28,6 +28,11 @@ import type { SubjectId } from '../types/unit';
 import { DetectiveClubEmblemGraphic } from '../units/english-4a-unit03/components/EnglishUnit03Badges';
 import { EarthquakeDrillEmblemGraphic } from '../units/english-4a-unit04/components/EnglishUnit04Badges';
 import { ENGLISH_STORYBOOK_ASSETS } from '../units/english-shared/englishStorybookAssets';
+import { MathU1CoverSvg, MathU1EmblemSvg } from '../units/g4s2/MathU1Game';
+import { MathU2CoverSvg, MathU2EmblemSvg } from '../units/g4s2/MathU2Game';
+import { MathU3CoverSvg, MathU3EmblemSvg } from '../units/g4s2/MathU3Game';
+import { MathU4CoverSvg, MathU4EmblemSvg } from '../units/g4s2/MathU4Game';
+import { MathU5CoverSvg, MathU5EmblemSvg } from '../units/g4s2/MathU5Game';
 import { BakeryEmblemGraphic } from '../units/mandarin-4a-l07/components/MandarinL07Badges';
 import { HeroUmbrellaEmblemGraphic } from '../units/mandarin-4a-l08/components/MandarinL08Badges';
 import { PalaceArrowsEmblemGraphic } from '../units/mandarin-4a-l09/components/MandarinL09Badges';
@@ -210,6 +215,11 @@ const COMPACT_CARD_SHORT_DESCRIPTIONS: Record<string, string> = {
   'mandarin-4a-l10': '艹敬辨字、息字成語、長句縮寫與珊瑚白化',
   'mandarin-4a-l11': '刀刁多音字、破折號短語、透視鏡與海浪線',
   'mandarin-4a-l12': '夂夊多音字、教養多義詞、詩意舞台與主旨',
+  g4s2_math_u1: '三位數乘除直式、尾零倍增與餘數補零',
+  g4s2_math_u2: '垂直平行、五類四邊形、對角線與格點畫線',
+  g4s2_math_u3: '無條件進入捨去、四捨五入與先估再算',
+  g4s2_math_u4: '週期彩旗、遞增階梯、二維表與奇偶規律',
+  g4s2_math_u5: '一位二位小數整數倍、小數點雷達與數線',
 };
 
 const SHORT_UNIT_LABELS: Record<string, string> = {
@@ -231,7 +241,55 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   'mandarin-4a-l10': 'L10. 熱帶雨林',
   'mandarin-4a-l11': 'L11. 美食島',
   'mandarin-4a-l12': 'L12. 音樂會',
+  g4s2_math_u1: '1. 乘與除',
+  g4s2_math_u2: '2. 四邊形',
+  g4s2_math_u3: '3. 概數',
+  g4s2_math_u4: '4. 數量規律',
+  g4s2_math_u5: '5. 小數乘法',
 };
+
+const G4S2_UPCOMING_SLOTS = [
+  { id: 'g4s2-math-final', subjectLabel: '數學', title: '期末 U6–U10' },
+  { id: 'g4s2-science', subjectLabel: '自然', title: '南一四下單元' },
+  { id: 'g4s2-social', subjectLabel: '社會', title: '康軒四下單元' },
+  { id: 'g4s2-english', subjectLabel: '英語', title: '康軒四下單元' },
+  { id: 'g4s2-mandarin', subjectLabel: '國語', title: '翰林四下單元' },
+] as const;
+
+function renderG4s2MathEmblem(unitId: string): React.ReactNode | null {
+  switch (unitId) {
+    case 'g4s2_math_u1':
+      return <MathU1EmblemSvg className="w-7 h-7 xl:w-9 xl:h-9" />;
+    case 'g4s2_math_u2':
+      return <MathU2EmblemSvg className="w-7 h-7 xl:w-9 xl:h-9" />;
+    case 'g4s2_math_u3':
+      return <MathU3EmblemSvg className="w-7 h-7 xl:w-9 xl:h-9" />;
+    case 'g4s2_math_u4':
+      return <MathU4EmblemSvg className="w-7 h-7 xl:w-9 xl:h-9" />;
+    case 'g4s2_math_u5':
+      return <MathU5EmblemSvg className="w-7 h-7 xl:w-9 xl:h-9" />;
+    default:
+      return null;
+  }
+}
+
+function renderG4s2MathCover(unitId: string): React.ReactNode | null {
+  const cls = 'w-full h-full block pointer-events-none';
+  switch (unitId) {
+    case 'g4s2_math_u1':
+      return <MathU1CoverSvg className={cls} />;
+    case 'g4s2_math_u2':
+      return <MathU2CoverSvg className={cls} />;
+    case 'g4s2_math_u3':
+      return <MathU3CoverSvg className={cls} />;
+    case 'g4s2_math_u4':
+      return <MathU4CoverSvg className={cls} />;
+    case 'g4s2_math_u5':
+      return <MathU5CoverSvg className={cls} />;
+    default:
+      return null;
+  }
+}
 
 /**
  * 國小四年級五科跨科互動學習網首頁：
@@ -377,7 +435,10 @@ export const HomePage: React.FC<HomePageProps> = ({
               const isEnglish = subj.id === 'english';
               const isMandarin = subj.id === 'mandarin';
               const subjectMain = subj.shortTabLabel.split('（')[0];
-              const subjectSub = subj.shortTabLabel.match(/（(.+)）/)?.[1] ?? '';
+              const subjectSub =
+                activeSemesterId === DEFAULT_SEMESTER_ID
+                  ? (subj.shortTabLabel.match(/（(.+)）/)?.[1] ?? '')
+                  : activeSemesterPack.editions[subj.id].replace(subjectMain, '');
               return (
                 <button
                   key={subj.id}
@@ -666,7 +727,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             data-active-subject={activeSubject}
             className="w-full max-w-[1440px] mx-auto h-full flex flex-col justify-between gap-[8px] xl:gap-[10px]"
           >
-            {/* 歡迎大廳橫幅（依目前科目動態切換主題） */}
+            {/* 歡迎大廳橫幅（依目前學期與科目動態切換主題） */}
             <section
               data-testid="home-welcome-banner"
               className={`bg-slate-900 text-white rounded-3xl px-4 xl:px-6 py-[8px] xl:py-[10px] border-2 flex items-center justify-between gap-2.5 xl:gap-4 shrink-0 ${
@@ -678,7 +739,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                       ? 'border-orange-500/80'
                       : activeSubject === 'science'
                         ? 'border-teal-500/80'
-                        : 'border-slate-800'
+                        : activeSemesterId === 'g4s2'
+                          ? 'border-amber-400/80'
+                          : 'border-slate-800'
               }`}
             >
               <div className="space-y-0.5 xl:space-y-1 min-w-0 flex-1">
@@ -696,21 +759,35 @@ export const HomePage: React.FC<HomePageProps> = ({
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5 xl:w-4 xl:h-4" />
-                  <span>{activeSubjectMeta.bannerTagline}</span>
+                  <span>
+                    {activeSemesterId === 'g4s2'
+                      ? activeSubject === 'math'
+                        ? '康軒四下數學・期中範圍 U1–U5 五大互動基地'
+                        : `${activeSemesterPack.editions[activeSubject]}・四下新單元插槽已對齊`
+                      : activeSubjectMeta.bannerTagline}
+                  </span>
                 </div>
                 <h2 className="text-lg xl:text-2xl 2xl:text-3xl font-black tracking-tight truncate">
-                  {activeSubject === 'mandarin'
-                    ? '歡迎來到國語互動閱讀館！'
-                    : activeSubject === 'english'
-                      ? 'Welcome! 歡迎來到英語雙單元互動基地！'
-                      : activeSubject === 'social'
-                        ? '歡迎來到家鄉文化時空探索館！'
-                        : activeSubject === 'science'
-                          ? '歡迎來到自然科學探索基地！'
-                          : '今天想挑戰哪一座學習基地？'}
+                  {activeSemesterId === 'g4s2'
+                    ? activeSubject === 'math'
+                      ? '四下數學期中特訓・今天想挑戰哪一座基地？'
+                      : `${activeSemesterPack.editions[activeSubject]}・籌備啟航中`
+                    : activeSubject === 'mandarin'
+                      ? '歡迎來到國語互動閱讀館！'
+                      : activeSubject === 'english'
+                        ? 'Welcome! 歡迎來到英語雙單元互動基地！'
+                        : activeSubject === 'social'
+                          ? '歡迎來到家鄉文化時空探索館！'
+                          : activeSubject === 'science'
+                            ? '歡迎來到自然科學探索基地！'
+                            : '今天想挑戰哪一座學習基地？'}
                 </h2>
                 <p className="text-[11px] xl:text-sm 2xl:text-base text-slate-200/95 font-medium truncate">
-                  {activeSubjectMeta.bannerDescription}
+                  {activeSemesterId === 'g4s2'
+                    ? activeSubject === 'math'
+                      ? '涵蓋多位數乘除、四邊形、概數、數量規律與小數乘法，動手玩懂原理，25 枚徽章等你收集！'
+                      : '本學期首波已上線康軒四下數學 U1–U5，其餘四科卡匣插槽與獨立儲存皆已備妥！'
+                    : activeSubjectMeta.bannerDescription}
                 </p>
               </div>
 
@@ -793,10 +870,25 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 )}
 
+                {activeSemesterId === 'g4s2' && (
+                  <div
+                    data-testid="g4s2-isolation-pill"
+                    className="hidden sm:flex flex-col justify-center rounded-2xl bg-emerald-950/85 border border-emerald-400/60 px-3 xl:px-3.5 py-1.5 text-left shrink-0"
+                  >
+                    <span className="text-[10.5px] xl:text-xs font-black text-emerald-200 flex items-center gap-1 whitespace-nowrap">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
+                      <span>四下進度獨立儲存</span>
+                    </span>
+                    <span className="text-[10px] xl:text-[11px] font-bold text-slate-300 whitespace-nowrap">
+                      不動 4 上 90 枚徽章紀錄
+                    </span>
+                  </div>
+                )}
+
                 <div className="bg-slate-800 border border-slate-700 rounded-2xl px-2.5 xl:px-4 py-1.5 xl:py-2 text-center shrink-0">
                   <div className="text-[11px] xl:text-xs font-bold text-slate-300 flex items-center justify-center gap-1 whitespace-nowrap">
                     <Award className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-amber-400" />
-                    <span>全站榮譽收集</span>
+                    <span>{activeSemesterId === 'g4s2' ? '四下榮譽收集' : '全站榮譽收集'}</span>
                   </div>
                   <div className="text-xl xl:text-2xl font-black text-amber-300 tabular-nums-mono whitespace-nowrap">
                     {unlockedBadgesAllUnits} ∕ {totalBadgesAllUnits}
@@ -805,9 +897,37 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </section>
 
-            {/* 科目單元格網：數學與國語對稱 3×2 全滿編寬幅繪本網格（數學 6 館／國語 L7–L12 全 6 課）；自然／社會／英語雙欄大卡 */}
+            {/* 科目單元格網：若該學期此科目尚未掛載單元，顯示清爽單屏籌備面板；否則顯示單元卡片網格 */}
+            {subjectUnits.length === 0 ? (
+              <section
+                aria-label={`${activeSemesterPack.editions[activeSubject]}籌備中`}
+                data-testid="subject-coming-soon-panel"
+                className="flex-1 min-h-0 bg-white rounded-3xl border-2 border-slate-200 px-6 xl:px-10 py-6 flex flex-col items-center justify-center text-center gap-4"
+              >
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs xl:text-sm font-black">
+                  <Sparkles className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                  <span>{activeSemesterPack.gradeLabel}・{activeSemesterPack.editions[activeSubject]}</span>
+                </span>
+                <h3 className="text-xl xl:text-3xl font-black text-slate-900">
+                  🌱 {activeSemesterPack.editions[activeSubject]} 互動單元即將上線！
+                </h3>
+                <p className="text-sm xl:text-base font-bold text-slate-600 max-w-2xl leading-relaxed">
+                  目前四下首波已正式開放《康軒四下數學》期中範圍 U1–U5（共 5 單元／25 枚徽章），其餘四科與考前三大複習引擎插槽皆已對齊 108 課綱就緒。
+                </p>
+                <button
+                  id="btn-goto-g4s2-math"
+                  data-testid="btn-goto-g4s2-math"
+                  type="button"
+                  onClick={() => onSelectSubject('math')}
+                  className="pit-btn touch-target px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 border-2 border-amber-700 shadow-[0_4px_0_#92400e] font-black text-base flex items-center gap-2 cursor-pointer"
+                >
+                  <span>前往四下數學 U1–U5 挑戰</span>
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </section>
+            ) : (
             <section
-              aria-label={`${activeSubjectMeta.label}已開放學習單元`}
+              aria-label={`${activeSemesterId === 'g4s2' ? activeSemesterPack.editions[activeSubject] : activeSubjectMeta.label}已開放學習單元`}
               className={`grid grid-cols-1 md:grid-cols-6 gap-2.5 xl:gap-3.5 flex-1 min-h-0 ${
                 isCompactGrid ? 'md:grid-rows-2' : ''
               }`}
@@ -827,6 +947,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                   ? MANDARIN_STORYBOOK_META[mandarinCoverKey]
                   : undefined;
                 const compactCover = mathCover ?? mandarinCover;
+                const g4s2CoverSvg = renderG4s2MathCover(manifest.id);
+                const g4s2EmblemSvg = renderG4s2MathEmblem(manifest.id);
                 const dualCover = DUAL_STORYBOOK_COVERS[manifest.id];
                 const isScienceCover =
                   manifest.id === 'science-4a-unit03' || manifest.id === 'science-4a-unit04';
@@ -957,11 +1079,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                       className={
                         isSpaciousCard
                           ? 'space-y-[3px] xl:space-y-[4px] shrink-0'
-                          : 'space-y-0 shrink-0'
+                          : 'space-y-0 shrink-0 min-w-0 w-full'
                       }
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className={isSpaciousCard ? 'space-y-[2px] min-w-0' : 'space-y-0 min-w-0'}>
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className={isSpaciousCard ? 'space-y-[2px] min-w-0' : 'space-y-0 min-w-0 flex-1'}>
                           <span
                             className={`inline-block font-black text-white ${
                               isSpaciousCard
@@ -980,7 +1102,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                             className={`font-black text-slate-950 tracking-tight leading-snug ${
                               isSpaciousCard
                                 ? 'text-[22px] xl:text-[30px]'
-                                : 'text-[15.5px] xl:text-[20px] whitespace-nowrap'
+                                : 'text-[14.5px] xl:text-[18.5px] truncate'
                             }`}
                           >
                             {manifest.themeTitle}
@@ -988,7 +1110,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                         </div>
 
                         <div className="shrink-0">
-                          {manifest.themeKey === 'concert' ? (
+                          {g4s2EmblemSvg ? (
+                            g4s2EmblemSvg
+                          ) : manifest.themeKey === 'concert' ? (
                             <QuietConcertEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
                           ) : manifest.themeKey === 'island' ? (
                             <FoodIslandEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
@@ -1037,7 +1161,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         className={`font-bold text-slate-700 leading-snug ${
                           isSpaciousCard
                             ? 'text-[13.5px] xl:text-[15.5px]'
-                            : 'text-[10.5px] xl:text-[12.5px] whitespace-nowrap'
+                            : 'text-[10.5px] xl:text-[12.5px] truncate'
                         }`}
                       >
                         {isSpaciousCard
@@ -1046,7 +1170,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </p>
                     </div>
 
-                    {/* 中段精裝封面預覽：自然 2 館（動態亮燈 SVG）、社會／英語 4 館（16∶9 繪本）、數學／國語 3×2 館（響應式寬幅繪本） */}
+                    {/* 中段精裝封面預覽：自然 2 館（動態亮燈 SVG）、社會／英語 4 館（16∶9 繪本）、數學／國語 3×2 館（寬幅繪本或 g4s2 動態矢量封面） */}
                     {isSpaciousCard ? (
                       <div className="flex-1 min-h-0 w-full flex items-center justify-center">
                         <div
@@ -1076,6 +1200,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                             />
                           ) : null}
                         </div>
+                      </div>
+                    ) : g4s2CoverSvg ? (
+                      <div
+                        data-testid={`lobby-cover-svg-${manifest.id}`}
+                        className={`w-full flex-1 min-h-0 max-h-[84px] xl:max-h-[118px] rounded-xl xl:rounded-2xl border bg-white overflow-hidden shadow-xs pointer-events-none ${themeStyle.coverBorder}`}
+                      >
+                        {g4s2CoverSvg}
                       </div>
                     ) : compactCover ? (
                       <BaseStorybookFrame
@@ -1152,7 +1283,50 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 );
               })}
+
+              {/* 四下數學 5 單元 3×2 第 6 槽位：期中後 U6–U10 ＆ 考前複習引擎預留卡（對稱美觀、零互動誤觸） */}
+              {activeSemesterId === 'g4s2' && activeSubject === 'math' && subjectUnits.length === 5 && (
+                <article
+                  data-testid="g4s2-midterm-upcoming-card"
+                  className="md:col-span-2 min-h-0 overflow-hidden rounded-3xl border-2 border-dashed border-slate-300 bg-gradient-to-br from-slate-50 via-white to-emerald-50/50 px-[14px] xl:px-[18px] py-[10px] xl:py-[12px] flex flex-col justify-between gap-1.5"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <span className="inline-flex items-center gap-1 text-[10px] xl:text-[11px] font-black bg-emerald-700 text-white px-2 py-0.5 rounded-md whitespace-nowrap">
+                      <Sparkles className="w-3 h-3" aria-hidden="true" />
+                      <span>第二波預留卡匣</span>
+                    </span>
+                    <h3 className="text-[15px] xl:text-[19px] font-black text-slate-900 truncate">
+                      期末範圍 U6–U10 ＆ 考前複習
+                    </h3>
+                    <p className="text-[10.5px] xl:text-[12.5px] font-bold text-slate-600 leading-snug">
+                      已完成期中 U1–U5 共 25 枚徽章架構，預留串接圖像圖鑑、星狐費曼與期中模擬考！
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {['🗺️ 圖像記憶圖鑑', '🦊 星狐費曼特訓', '🏆 期中實戰模擬考', '📐 期末 U6–U10'].map(
+                      (pill) => (
+                        <span
+                          key={pill}
+                          className="text-[10px] xl:text-[11.5px] font-extrabold bg-white text-slate-700 border border-slate-200 px-2 py-0.5 rounded-full"
+                        >
+                          {pill}
+                        </span>
+                      )
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-slate-200/80 pt-1 text-[10.5px] xl:text-xs font-extrabold text-emerald-800">
+                    <span className="inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                      <span>深連結路由已備妥</span>
+                    </span>
+                    <span className="text-slate-500">敬請期待</span>
+                  </div>
+                </article>
+              )}
             </section>
+            )}
 
             {/* 未來擴充預留列（全站五科統一精簡單行膠囊，與數學 3×2 版面節奏完全對齊） */}
             <section
@@ -1164,7 +1338,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <span>未來擴充預留：</span>
               </span>
               <div className="flex items-center gap-1 xl:gap-1.5 flex-nowrap min-w-0">
-                {UPCOMING_UNITS.map((slot) => (
+                {(activeSemesterId === 'g4s2' ? G4S2_UPCOMING_SLOTS : UPCOMING_UNITS).map((slot) => (
                   <span
                     key={slot.id}
                     className="text-[10px] xl:text-xs 2xl:text-sm font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 xl:px-2.5 py-0.5 rounded-full whitespace-nowrap"

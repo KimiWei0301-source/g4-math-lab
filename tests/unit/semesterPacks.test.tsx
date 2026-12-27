@@ -84,7 +84,7 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     window.location.hash = '/';
   });
 
-  it('semesterPacks.ts 強型別註冊表內建 g4s1 (active) 與 g4s2 (coming_soon)、五科版本對齊，且零 React／零語音依賴', () => {
+  it('semesterPacks.ts 強型別註冊表內建 g4s1 (active) 與 g4s2 (active)、五科版本對齊，且零 React／零語音依賴', () => {
     expect(DEFAULT_SEMESTER_ID).toBe('g4s1');
     expect(SEMESTER_PACKS.map((p) => p.id)).toEqual(['g4s1', 'g4s2']);
 
@@ -102,7 +102,7 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     });
 
     const g4s2 = getSemesterPack('g4s2');
-    expect(g4s2.status).toBe('coming_soon');
+    expect(g4s2.status).toBe('active');
     expect(g4s2.label).toBe('四下新學期');
     expect(g4s2.shortLabel).toBe('4下');
     expect(g4s2.gradeLabel).toBe('四年級下學期');
@@ -266,7 +266,7 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     expect(window.localStorage.getItem(ACTIVE_SEMESTER_STORAGE_KEY)).toBeNull();
   });
 
-  it('四大引擎按學期查詢函式完整覆蓋 g4s1（18 館／90 徽章、11 圖鑑、22 費曼、五科 98 題模擬考）且 g4s2 隔離為空', () => {
+  it('四大引擎按學期查詢函式完整覆蓋 g4s1（18 館／90 徽章、11 圖鑑、22 費曼、五科 98 題模擬考）與 g4s2（5 單元／25 徽章）', () => {
     // 1. 主線大館
     const g4s1Units = getUnitsBySemester('g4s1');
     expect(g4s1Units).toHaveLength(18);
@@ -274,8 +274,19 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     for (const u of g4s1Units) {
       expect(getUnitSemesterId(u.id)).toBe('g4s1');
     }
-    expect(getUnitsBySemester('g4s2')).toEqual([]);
-    expect(getTotalBadgeCountBySemester('g4s2')).toBe(0);
+
+    const g4s2Units = getUnitsBySemester('g4s2');
+    expect(g4s2Units.map((u) => u.id)).toEqual([
+      'g4s2_math_u1',
+      'g4s2_math_u2',
+      'g4s2_math_u3',
+      'g4s2_math_u4',
+      'g4s2_math_u5',
+    ]);
+    expect(getTotalBadgeCountBySemester('g4s2')).toBe(25);
+    for (const u of g4s2Units) {
+      expect(getUnitSemesterId(u.id)).toBe('g4s2');
+    }
 
     // 2. 圖像記憶圖鑑
     const g4s1Atlases = getAtlasCatalogBySemester('g4s1');
@@ -312,7 +323,7 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     expect(getMockExamSubjectSpecsBySemester('g4s2')).toEqual([]);
   });
 
-  it('首頁切換 4上期末 ⇄ 4下、四下預覽面板、家長小筆記分學期篩選，全程零更動既有 6 個 legacy 儲存鍵', () => {
+  it('首頁切換 4上期末 ⇄ 4下、四下數學 5 單元／25 徽章大廳、家長小筆記分學期篩選，全程零更動既有 6 個 legacy 儲存鍵', () => {
     vi.useFakeTimers();
 
     // 預先於既有 6 個 legacy 鍵種入真實四上記錄與設定
@@ -364,27 +375,22 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     expect(screen.getByTestId('home-feynman-progress')).toHaveTextContent('已教懂 1 ∕ 22');
     expect(screen.getByTestId('home-mock-exam-progress')).toHaveTextContent('已練 1 ∕ 5 科');
 
-    // 2. 切換至 4下：呈現「🌱 四下學期包・準備啟航」預覽面板與五科課綱版本、四大引擎就緒徽章
+    // 2. 切換至 4下：呈現康軒四下數學期中範圍 U1–U5（5 單元／25 徽章）且與 4 上進度隔離
     fireEvent.click(screen.getByTestId('semester-tab-g4s2'));
 
     expect(screen.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
     expect(screen.getByTestId('semester-tab-g4s2')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('semester-coming-soon-panel')).toBeInTheDocument();
-    expect(screen.getByTestId('semester-coming-soon-panel')).toHaveTextContent(
-      '🌱 四下學期包・準備啟航'
-    );
-    expect(screen.getByTestId('coming-soon-edition-math')).toHaveTextContent('康軒四下數學');
-    expect(screen.getByTestId('coming-soon-edition-science')).toHaveTextContent('南一四下自然');
-    expect(screen.getByTestId('coming-soon-edition-social')).toHaveTextContent('康軒四下社會');
-    expect(screen.getByTestId('coming-soon-edition-english')).toHaveTextContent('康軒四下英語');
-    expect(screen.getByTestId('coming-soon-edition-mandarin')).toHaveTextContent('翰林四下國語');
-    expect(screen.getByTestId('coming-soon-engine-units')).toBeInTheDocument();
-    expect(screen.getByTestId('coming-soon-engine-atlas')).toBeInTheDocument();
-    expect(screen.getByTestId('coming-soon-engine-feynman')).toBeInTheDocument();
-    expect(screen.getByTestId('coming-soon-engine-mock-exam')).toBeInTheDocument();
+    expect(screen.getByTestId('multi-unit-lobby')).toBeInTheDocument();
+    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 25');
+    expect(screen.getByTestId('lobby-unit-card-g4s2_math_u1')).toBeInTheDocument();
+    expect(screen.getByTestId('lobby-unit-card-g4s2_math_u2')).toBeInTheDocument();
+    expect(screen.getByTestId('lobby-unit-card-g4s2_math_u3')).toBeInTheDocument();
+    expect(screen.getByTestId('lobby-unit-card-g4s2_math_u4')).toBeInTheDocument();
+    expect(screen.getByTestId('lobby-unit-card-g4s2_math_u5')).toBeInTheDocument();
+    expect(screen.getByTestId('subject-tab-math')).toHaveTextContent('康軒四下');
     expect(loadActiveSemesterId()).toBe('g4s2');
 
-    // 3. 於 4下 狀態開啟《家長小筆記》：頂部標示「目前學期：四下新學期」，統計隔離不混入四上資料
+    // 3. 於 4下 狀態開啟《家長小筆記》：頂部標示「目前學期：四下新學期」，顯示 5 單元分頁與四下數學弱點追蹤，不混入四上資料
     const parentBtn = screen.getByRole('button', { name: /家長小筆記/ });
     fireEvent.pointerDown(parentBtn);
     act(() => {
@@ -396,15 +402,21 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     expect(screen.getByTestId('parent-drawer-semester-badge')).toHaveTextContent(
       '目前學期：四下新學期'
     );
-    expect(screen.getByTestId('parent-semester-empty-units')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-g4s2-subject-header')).toHaveTextContent('四下數學（康軒）');
+    expect(screen.getByTestId('parent-g4s2-misconception-stats')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-g4s2_math_u1')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-g4s2_math_u2')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-g4s2_math_u3')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-g4s2_math_u4')).toBeInTheDocument();
+    expect(screen.getByTestId('parent-tab-g4s2_math_u5')).toBeInTheDocument();
     expect(screen.getByTestId('parent-feynman-taught')).toHaveTextContent('已教懂 0 ∕ 0');
     expect(screen.getByTestId('parent-mock-exam-subjects')).toHaveTextContent('已練科目 0 ∕ 0');
     expect(screen.getByTestId('parent-mock-exam-attempts')).toHaveTextContent('累計完考 0 卷');
 
     fireEvent.click(screen.getByRole('button', { name: '關閉家長小筆記' }));
 
-    // 4. 點擊「⬅️ 回到 4 上期末衝刺」大按鈕切回四上
-    fireEvent.click(screen.getByTestId('btn-return-g4s1'));
+    // 4. 點擊「4上期末」切回四上
+    fireEvent.click(screen.getByTestId('semester-tab-g4s1'));
 
     expect(screen.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s1');
     expect(screen.getByTestId('multi-unit-lobby')).toBeInTheDocument();
@@ -439,7 +451,7 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     expect(getCompletedMockExamSubjectCount(loadMockExamStore(undefined, 'g4s2'), 'g4s2')).toBe(0);
   });
 
-  it('直連既有資源網址（#/unit/<id>、#/atlas/<id>、#/feynman/<id>）自動對齊所屬學期 g4s1', () => {
+  it('直連既有資源網址（#/unit/<id>、#/atlas/<id>、#/feynman/<id>）與四下深連結（#/unit/g4s2_math_u1）自動對齊所屬學期', () => {
     // 即使使用者先前停留在 g4s2，透過分享連結直連四上單元／圖鑑／費曼皆自動對齊為 g4s1
     saveActiveSemesterId('g4s2');
     window.location.hash = '#/unit/math-4a-unit09';
@@ -448,6 +460,15 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     expect(screen.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s1');
     expect(loadActiveSemesterId()).toBe('g4s1');
     unmount();
+
+    // 直連四下數學 U1 深連結自動對齊為 g4s2
+    saveActiveSemesterId('g4s1');
+    window.location.hash = '#/unit/g4s2_math_u1';
+    const g4s2Render = render(<App />);
+    expect(screen.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
+    expect(screen.getByTestId('g4s2-u1-hub-root')).toBeInTheDocument();
+    expect(loadActiveSemesterId()).toBe('g4s2');
+    g4s2Render.unmount();
 
     // 直連四上圖鑑
     saveActiveSemesterId('g4s2');
@@ -464,5 +485,62 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     expect(screen.getByTestId('feynman-stage')).toBeInTheDocument();
     expect(loadActiveSemesterId()).toBe('g4s1');
     feynmanRender.unmount();
+  });
+
+  it('g4s2 每單元紀錄最近 10 筆錯題迷思標籤，於 ParentNotesDrawer 顯示四下數學弱點統計與親子提醒', async () => {
+    vi.useFakeTimers();
+    const { recordStageMistake } = await import('../../src/storage/progressStorage');
+
+    let g4s2Store = createEmptyStore();
+    const tags = [
+      'hundreds_not_shifted',
+      'trailing_zero_missed_new_zero',
+      'zero_div_remainder_unrestored',
+      'zero_div_remainder_unrestored',
+      'remainder_gte_divisor',
+      'hundreds_not_shifted',
+      'inverse_relation_error',
+      'two_step_operation_error',
+      'zero_div_remainder_unrestored',
+      'quotient_off_by_one',
+      'trailing_zero_extra_zero',
+      'hundreds_not_shifted',
+    ];
+    tags.forEach((tag, idx) => {
+      g4s2Store = recordStageMistake(
+        g4s2Store,
+        'g4s2_math_u1',
+        'stage-4',
+        tag,
+        `2026-12-27T00:00:${String(idx).padStart(2, '0')}Z`
+      );
+    });
+    saveProgressStore(g4s2Store, window.localStorage, 'g4s2');
+
+    // 確認僅保留最近 10 筆，且完全不污染 g4s1
+    const loadedG4s2 = loadProgressStore(window.localStorage, 'g4s2');
+    expect(loadedG4s2.units['g4s2_math_u1']?.recentMisconceptionTags).toHaveLength(10);
+    expect(loadProgressStore(window.localStorage, 'g4s1').units['g4s2_math_u1']).toBeUndefined();
+
+    saveActiveSemesterId('g4s2');
+    render(<App />);
+
+    const parentBtn = screen.getByRole('button', { name: /家長小筆記/ });
+    fireEvent.pointerDown(parentBtn);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    fireEvent.pointerUp(parentBtn);
+
+    expect(screen.getByTestId('parent-g4s2-misconception-stats')).toHaveTextContent('最近 10 ∕ 10 筆');
+    expect(screen.getByTestId('parent-g4s2-tag-zero_div_remainder_unrestored')).toHaveTextContent(
+      '尾零除法餘數忘記補回 0'
+    );
+    expect(screen.getByTestId('parent-g4s2-tag-zero_div_remainder_unrestored')).toHaveTextContent(
+      '觸發 3 次'
+    );
+    expect(screen.getByTestId('parent-g4s2-tag-hundreds_not_shifted')).toHaveTextContent(
+      '直式乘法百位未左移兩格'
+    );
   });
 });
