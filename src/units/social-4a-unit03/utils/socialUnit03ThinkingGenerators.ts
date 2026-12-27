@@ -1,7 +1,6 @@
 import {
   buildShuffledCausalDominoQuestion,
   buildShuffledContradictionQuestion,
-  thinkingPickDistinct,
   thinkingPickOne,
   validateCausalDominoQuestion,
   validateContradictionCourtQuestion,
@@ -11,28 +10,37 @@ import {
   type ThinkingRngFn,
   type WitnessCluePredicate,
 } from '../../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 
 /* ============================================================================
  * 康軒四上社會第 3 單元《家鄉的傳統信仰與老街》高階思維題庫（全中文零 TTS、零斜線、零紅叉）
- * - 3 組 4 步因果骨牌鏈（老街興起建築鏈、老街沒落與活化鏈、現代環保信仰轉變鏈）
- * - 4 組雙見證唯一衝突矛盾法庭模板
+ * - 6 組 4 步因果骨牌鏈（老街興起、沒落活化、環保信仰、騎樓避雨、廟口聚落、多元尊重）
+ * - 6 組雙見證唯一衝突矛盾法庭模板
  * ========================================================================== */
 
 export type Soc3DominoTemplateId =
   | 'soc3_cd_street_rise'
   | 'soc3_cd_decline_revive'
-  | 'soc3_cd_eco_faith';
+  | 'soc3_cd_eco_faith'
+  | 'soc3_cd_arcade_design'
+  | 'soc3_cd_temple_hub'
+  | 'soc3_cd_multi_respect';
 
 export type Soc3CcTemplateId =
   | 'soc3_cc_arcade_rain'
   | 'soc3_cc_demolish_preserve'
   | 'soc3_cc_eco_ban_pray'
-  | 'soc3_cc_fisherman_exam';
+  | 'soc3_cc_fisherman_exam'
+  | 'soc3_cc_front_home_back_shop'
+  | 'soc3_cc_port_mountain_origin';
 
 const SOC3_DOMINO_IDS: readonly Soc3DominoTemplateId[] = [
   'soc3_cd_street_rise',
   'soc3_cd_decline_revive',
   'soc3_cd_eco_faith',
+  'soc3_cd_arcade_design',
+  'soc3_cd_temple_hub',
+  'soc3_cd_multi_respect',
 ];
 
 const SOC3_CC_IDS: readonly Soc3CcTemplateId[] = [
@@ -40,21 +48,36 @@ const SOC3_CC_IDS: readonly Soc3CcTemplateId[] = [
   'soc3_cc_demolish_preserve',
   'soc3_cc_eco_ban_pray',
   'soc3_cc_fisherman_exam',
+  'soc3_cc_front_home_back_shop',
+  'soc3_cc_port_mountain_origin',
 ];
 
 const STREET_NAMES = ['青溪老街', '古渡老街', '紅磚老街', '榕樹廟口街'] as const;
 const GUIDE_NAMES = ['小文', '阿明', '小筑', '小恩', '小宇'] as const;
 const TEMPLE_NAMES = ['安瀾宮', '福安宮', '保安廟', '順風宮'] as const;
 
-/** 產出社會 U3【因果骨牌排序】題目（3 組 4 步鏈，防原序洗牌驗證） */
+/** 產出社會 U3【因果骨牌排序】題目（6 組 4 步鏈，接上防膩牌庫與防原序洗牌驗證） */
 export function generateSoc3CausalDomino(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceTemplateId?: Soc3DominoTemplateId
 ): CausalDominoQuestion {
-  return thinkingPickDistinct(
-    () => {
-      const tid = forceTemplateId ?? thinkingPickOne(SOC3_DOMINO_IDS, rng);
+  const [picked] = generateFreshProcedural<CausalDominoQuestion>({
+    deckKey: 'social-4a-unit03:stage5:causal-domino',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 18,
+    generator: () => {
+      const tid =
+        forceTemplateId ??
+        drawFreshItems({
+          deckKey: 'social-4a-unit03:stage5:cd-template',
+          pool: SOC3_DOMINO_IDS,
+          count: 1,
+          getId: (id) => id,
+          rng,
+        })[0];
       let q: CausalDominoQuestion;
 
       if (tid === 'soc3_cd_street_rise') {
@@ -107,7 +130,7 @@ export function generateSoc3CausalDomino(
           summaryText: '交通改道與港淤導致沒落 ➔ 居民保留修繕並說故事 ➔ 讓老街重新活化再生！',
           rng,
         });
-      } else {
+      } else if (tid === 'soc3_cd_eco_faith') {
         const temple = thinkingPickOne(TEMPLE_NAMES, rng);
         q = buildShuffledCausalDominoQuestion({
           id: `soc3-cd-eco-${temple}`,
@@ -130,6 +153,75 @@ export function generateSoc3CausalDomino(
           summaryText: '看見大量焚香影響空氣 ➔ 推動減香與以米代金 ➔ 兼顧誠心祈福與社區健康！',
           rng,
         });
+      } else if (tid === 'soc3_cd_arcade_design') {
+        const street = thinkingPickOne(STREET_NAMES, rng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `soc3-cd-arcade-${street}`,
+          signature: `soc3_cd_arcade_design:${street}`,
+          templateId: 'soc3_cd_arcade_design',
+          chainBadge: '建築智慧鏈',
+          chainTitle: `排出「${street}蓋出連通騎樓」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'a1', tag: '氣候', text: '台灣夏季日照強烈又常下雷陣雨，出門易曬傷淋濕。' },
+            { id: 'a2', tag: '發想', text: `${street}店家為方便客人雨天採買，在前方留出走廊。` },
+            { id: 'a3', tag: '興建', text: '各家前廊串聯加蓋遮頂，形成整排相連的騎樓。' },
+            { id: 'a4', tag: '便利', text: '行人逛街能一路遮陽避雨，商店生意更熱絡。' },
+          ],
+          slotHints: [
+            '第 1 步要先看台灣的「自然氣候特色」，為什麼逛街會不方便？',
+            '面對炎熱多雨的天氣，店家為了方便客人上門有了什麼想法？',
+            '把各家前廊相連並加屋頂後，建出了什麼經典建築構造？',
+            '最後一步才是連通騎樓為行人和商店帶來的好處喔！',
+          ],
+          summaryText: '台灣炎熱多雨 ➔ 店家留出遮蔽走廊 ➔ 串聯成騎樓 ➔ 行人遮陽避雨安心逛街！',
+          rng,
+        });
+      } else if (tid === 'soc3_cd_temple_hub') {
+        const temple = thinkingPickOne(TEMPLE_NAMES, rng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `soc3-cd-hub-${temple}`,
+          signature: `soc3_cd_temple_hub:${temple}`,
+          templateId: 'soc3_cd_temple_hub',
+          chainBadge: '廟口聚落鏈',
+          chainTitle: `排出「${temple}成為早年社區中心」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'h1', tag: '建廟', text: `先民在聚落中心興建${temple}，祈求平安與心靈寄託。` },
+            { id: 'h2', tag: '聚集', text: '每逢初一十五與節慶，鄉親都會前來參拜停留。' },
+            { id: 'h3', tag: '活動', text: '廣場衍生市集買賣、討論水圳公事與夜晚看戲。' },
+            { id: 'h4', tag: '核心', text: `${temple}廟口自然成為凝聚感情與交流的社區中心。` },
+          ],
+          slotHints: [
+            '第 1 步先民最早為什麼要在聚落中蓋起這座廟宇？',
+            '廟宇蓋好後，平常與節慶時會吸引誰前來廣場？',
+            '人潮聚集在廟前廣場後，跟著出現了哪些市集、議事或看戲活動？',
+            '最後一步才是廟口扮演社區核心角色的總結喔！',
+          ],
+          summaryText: '建廟祈福 ➔ 鄉親聚集廣場 ➔ 衍生市集議事與戲台 ➔ 成為早年社區生活核心！',
+          rng,
+        });
+      } else {
+        const group = thinkingPickOne(['校園園遊會', '社區同樂會', '家鄉交流日'] as const, rng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `soc3-cd-multi-${group}`,
+          signature: `soc3_cd_multi_respect:${group}`,
+          templateId: 'soc3_cd_multi_respect',
+          chainBadge: '多元共融鏈',
+          chainTitle: `排出「${group}實踐多元信仰尊重」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'm1', tag: '了解', text: `籌辦${group}前，先認識各宗教的飲食與禮儀習慣。` },
+            { id: 'm2', tag: '準備', text: '貼心準備清楚標示的素食與清真友善餐點。' },
+            { id: 'm3', tag: '交流', text: '活動中彼此友善分享文化，不嘲笑也不強迫信仰。' },
+            { id: 'm4', tag: '共融', text: '每個人都感到被接納，家鄉成為溫暖多元社會。' },
+          ],
+          slotHints: [
+            '籌辦多元活動時，第 1 步要先做哪一件事才不會疏忽別人的需要？',
+            '了解大家的習慣後，接下來在餐點與說明上要怎麼準備？',
+            '活動進行當中，大家互動交流時應抱持什麼態度？',
+            '最後一步才是彼此尊重帶來的「溫暖共融結果」喔！',
+          ],
+          summaryText: '主動了解差異 ➔ 貼心準備友善安排 ➔ 平等交流不嘲笑 ➔ 打造和諧多元社會！',
+          rng,
+        });
       }
 
       const check = validateCausalDominoQuestion(q);
@@ -138,10 +230,10 @@ export function generateSoc3CausalDomino(
       }
       return q;
     },
-    (q) => q.signature,
-    prevSignatures,
-    18
-  );
+    getSignature: (q) => q.signature,
+  });
+
+  return picked;
 }
 
 function buildSoc3CcArcadeRain(rng: ThinkingRngFn): ContradictionCourtQuestion {
@@ -488,15 +580,200 @@ function buildSoc3CcFishermanExam(rng: ThinkingRngFn): ContradictionCourtQuestio
   });
 }
 
-/** 產出社會 U3【矛盾法庭】題目（4 組模板 × 雙見證唯一衝突證明） */
+function buildSoc3CcFrontHomeBackShop(rng: ThinkingRngFn): ContradictionCourtQuestion {
+  const street = thinkingPickOne(STREET_NAMES, rng);
+  const guide = thinkingPickOne(GUIDE_NAMES, rng);
+
+  interface World {
+    frontIsShop: boolean;
+    claimFrontIsBedroom: boolean;
+    narrowLongLayout: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-layout', satisfies: (w) => w.frontIsShop && !w.claimFrontIsBedroom },
+    { id: 'c-flip', satisfies: (w) => w.claimFrontIsBedroom },
+    { id: 'c-shape', satisfies: (w) => w.narrowLongLayout },
+    { id: 'c-arcade', satisfies: () => true },
+  ];
+  const sampleWorlds: World[] = [
+    { frontIsShop: true, claimFrontIsBedroom: false, narrowLongLayout: true },
+    { frontIsShop: false, claimFrontIsBedroom: true, narrowLongLayout: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-layout', 'c-flip'],
+    { frontIsShop: true, claimFrontIsBedroom: false, narrowLongLayout: true },
+    { frontIsShop: false, claimFrontIsBedroom: true, narrowLongLayout: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`soc3_cc_front_home_back_shop witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  return buildShuffledContradictionQuestion({
+    id: `soc3-cc-layout-${street}`,
+    signature: `soc3_cc_front_home_back_shop:${street}:${guide}`,
+    templateId: 'soc3_cc_front_home_back_shop',
+    caseBadge: '格局矛盾案',
+    caseTitle: `${guide} 繪製的「${street}街屋平面圖」有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-layout',
+        speaker: '老屋測繪圖',
+        badgeText: '測繪',
+        text: `${street}傳統街屋採「前店後住」，靠近馬路的前半部擺設貨架做生意，遠離喧囂的後半部才當家人臥室。`,
+      },
+      {
+        id: 'c-flip',
+        speaker: `${guide} 的導覽卡`,
+        badgeText: '導覽',
+        text: '導覽卡寫著：「臨馬路的前半部用來睡覺休息，客人要穿過臥室走到最裡面才能買東西。」',
+      },
+      {
+        id: 'c-shape',
+        speaker: '地籍資料卡',
+        badgeText: '地籍',
+        text: '老街地段寸土寸金，因此街屋多呈面寬較窄、進深狹長的長條格局。',
+      },
+      {
+        id: 'c-arcade',
+        speaker: '騎樓備註卡',
+        badgeText: '騎樓',
+        text: '街屋一樓臨街外緣設有連通騎樓，方便顧客遮陽避雨。',
+      },
+    ],
+    conflictPair: ['c-layout', 'c-flip'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: '傳統街屋是「前店後住」！前面臨馬路方便招攬客人做生意，後面遠離街道才安靜適合全家人居住！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: '老街街屋全部都是圓形帳篷，根本不分前面和後面。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: '騎樓原本是蓋在房子最裡面的臥室裡面。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: '老街街屋「前店後住」讓前面臨街做生意、後面鬧中取靜住家人，空間規劃超有智慧！',
+    witnessVerified: true,
+    rng,
+  });
+}
+
+function buildSoc3CcPortMountainOrigin(rng: ThinkingRngFn): ContradictionCourtQuestion {
+  const street = thinkingPickOne(STREET_NAMES, rng);
+  const guide = thinkingPickOne(GUIDE_NAMES, rng);
+
+  interface World {
+    originByWaterway: boolean;
+    claimIsolatedPeak: boolean;
+    hadMerchants: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-port', satisfies: (w) => w.originByWaterway && !w.claimIsolatedPeak },
+    { id: 'c-peak', satisfies: (w) => w.claimIsolatedPeak },
+    { id: 'c-shop', satisfies: (w) => w.hadMerchants },
+    { id: 'c-map', satisfies: () => true },
+  ];
+  const sampleWorlds: World[] = [
+    { originByWaterway: true, claimIsolatedPeak: false, hadMerchants: true },
+    { originByWaterway: false, claimIsolatedPeak: true, hadMerchants: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-port', 'c-peak'],
+    { originByWaterway: true, claimIsolatedPeak: false, hadMerchants: true },
+    { originByWaterway: false, claimIsolatedPeak: true, hadMerchants: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`soc3_cc_port_mountain_origin witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  return buildShuffledContradictionQuestion({
+    id: `soc3-cc-origin-${street}`,
+    signature: `soc3_cc_port_mountain_origin:${street}:${guide}`,
+    templateId: 'soc3_cc_port_mountain_origin',
+    caseBadge: '選址矛盾案',
+    caseTitle: `${guide} 整理的「${street}起源檔案」有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-port',
+        speaker: '百年古地圖',
+        badgeText: '古圖',
+        text: `${street}早年緊鄰河港渡口，靠商船往來裝卸貨物與集結人潮而興起。`,
+      },
+      {
+        id: 'c-peak',
+        speaker: `${guide} 的手抄卡`,
+        badgeText: '手抄',
+        text: `手抄卡寫著：「${street}刻意蓋在沒有道路、沒有河運、完全沒人經過的偏遠山頂上。」`,
+      },
+      {
+        id: 'c-shop',
+        speaker: '商號名冊',
+        badgeText: '名冊',
+        text: '繁盛時期街上聚集了米行、茶行、布莊與南北雜貨鋪。',
+      },
+      {
+        id: 'c-map',
+        speaker: '地方誌附註',
+        badgeText: '附註',
+        text: '早年家鄉老街多半興起於渡口、廟口或重要陸路交會處。',
+      },
+    ],
+    conflictPair: ['c-port', 'c-peak'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: '老街需要交通便利與交易人潮才能興起，緊鄰河港渡口與「無路偏遠山頂」完全互相矛盾！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: '商船可以直接開到沒有水的偏遠高山頂上停靠。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: '開商店最怕客人上門，所以早年老街都故意選沒人的地方。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: '早年老街多興起於河港渡口、廟口或交通要道等方便貨物與人潮匯集的地方！',
+    witnessVerified: true,
+    rng,
+  });
+}
+
+/** 產出社會 U3【矛盾法庭】題目（6 組模板 × 雙見證唯一衝突證明 × 防膩牌庫） */
 export function generateSoc3ContradictionCourt(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceTemplateId?: Soc3CcTemplateId
 ): ContradictionCourtQuestion {
-  return thinkingPickDistinct(
-    () => {
-      const tid = forceTemplateId ?? thinkingPickOne(SOC3_CC_IDS, rng);
+  const [picked] = generateFreshProcedural<ContradictionCourtQuestion>({
+    deckKey: 'social-4a-unit03:stage5:contradiction-court',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 24,
+    generator: () => {
+      const tid =
+        forceTemplateId ??
+        drawFreshItems({
+          deckKey: 'social-4a-unit03:stage5:cc-template',
+          pool: SOC3_CC_IDS,
+          count: 1,
+          getId: (id) => id,
+          rng,
+        })[0];
       const q =
         tid === 'soc3_cc_arcade_rain'
           ? buildSoc3CcArcadeRain(rng)
@@ -504,15 +781,18 @@ export function generateSoc3ContradictionCourt(
             ? buildSoc3CcDemolishPreserve(rng)
             : tid === 'soc3_cc_eco_ban_pray'
               ? buildSoc3CcEcoBanPray(rng)
-              : buildSoc3CcFishermanExam(rng);
+              : tid === 'soc3_cc_fisherman_exam'
+                ? buildSoc3CcFishermanExam(rng)
+                : tid === 'soc3_cc_front_home_back_shop'
+                  ? buildSoc3CcFrontHomeBackShop(rng)
+                  : buildSoc3CcPortMountainOrigin(rng);
       const check = validateContradictionCourtQuestion(q);
       if (!check.valid) {
         throw new Error(`Soc3 contradiction court invalid: ${check.errors.join('; ')}`);
       }
       return q;
     },
-    (q) => q.signature,
-    prevSignatures,
-    24
-  );
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }

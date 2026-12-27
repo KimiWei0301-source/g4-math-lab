@@ -228,7 +228,7 @@ describe('康軒四上社會第 4 單元《家鄉的作息、節慶與節日》�
     }
 
     expect(seenMyths.size).toBe(4);
-    expect(seenElims.size).toBe(4);
-    expect(seenSpecs.size).toBe(3);
+    expect(seenElims.size).toBeGreaterThanOrEqual(6);
+    expect(seenSpecs.size).toBeGreaterThanOrEqual(6);
   });
 });

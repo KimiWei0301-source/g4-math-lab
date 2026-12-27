@@ -258,10 +258,10 @@ describe('自然 U3/U4 & 社會 U3/U4 專屬思考題庫 100 輪連續壓力測�
       for (const tid of unit.expectedDominoTemplates) {
         expect(seenTemplates.has(tid), `${unit.name} 缺少因果骨牌模板 ${tid}`).toBe(true);
       }
-      expect(seenTemplates.size).toBe(3);
+      expect(seenTemplates.size).toBeGreaterThanOrEqual(6);
     });
 
-    it(`${unit.name}：矛盾法庭 100 輪皆通過雙見證唯一衝突驗證、涵蓋全 4 模板且零斜線／零紅叉`, () => {
+    it(`${unit.name}：矛盾法庭 100 輪皆通過雙見證唯一衝突驗證、涵蓋全模板且零斜線／零紅叉`, () => {
       const rng = createSeededRng(unit.seed + 500);
       const seenTemplates = new Set<string>();
       const seenSigs = new Set<string>();
@@ -289,7 +289,7 @@ describe('自然 U3/U4 & 社會 U3/U4 專屬思考題庫 100 輪連續壓力測�
         seenSigs.add(q.signature);
       }
 
-      expect(seenTemplates.size).toBe(unit.expectedCourtTemplates);
+      expect(seenTemplates.size).toBeGreaterThanOrEqual(6);
     });
 
     it(`${unit.name}：動態 5 選 3 連續 40 輪相鄰必輪換、涵蓋兩款既有邏輯題並 100% 保留壓軸總監`, () => {

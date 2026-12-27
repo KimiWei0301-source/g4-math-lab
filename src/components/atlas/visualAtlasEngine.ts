@@ -1,3 +1,4 @@
+import { drawFreshItems } from '../../utils/antiRepeatDeck';
 import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 
 /**
@@ -1583,14 +1584,19 @@ export function getTotalAtlasSlotCount(): number {
   return VISUAL_ATLAS_CATALOG.reduce((sum, atlas) => sum + atlas.nodes.length, 0);
 }
 
-/** 優先從「尚未掌握」的圖鑑隨機挑選 1 張；全掌握時從全 11 張隨機挑選 */
+/** 優先從「尚未掌握」的圖鑑以防膩牌庫挑選 1 張；全掌握時從全 11 張輪換不連抽 */
 export function pickRandomChallengeAtlasId(
   store: VisualAtlasStore,
   rng: AtlasRngFn = Math.random
 ): VisualAtlasId {
   const unmastered = VISUAL_ATLAS_CATALOG.filter((a) => store.atlases[a.id]?.mastered !== true);
   const pool = unmastered.length > 0 ? unmastered : VISUAL_ATLAS_CATALOG;
-  const raw = rng();
-  const clamped = Number.isFinite(raw) ? Math.min(0.9999999999, Math.max(0, raw)) : 0;
-  return pool[Math.floor(clamped * pool.length)].id;
+  const [picked] = drawFreshItems({
+    deckKey: 'visual-atlas:random-challenge',
+    pool,
+    getId: (item) => item.id,
+    count: 1,
+    rng,
+  });
+  return picked ? picked.id : pool[0].id;
 }

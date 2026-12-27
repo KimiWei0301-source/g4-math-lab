@@ -259,8 +259,8 @@ describe('mandarinL10Engine 純邏輯引擎（翰林四上 L10《海中的熱帶
         expect(clue.badgeText ?? '').not.toMatch(SPOILER_LABEL_RE);
       }
     }
-    expect(seenDomino.size).toBe(2);
-    expect(seenCourt.size).toBe(2);
+    expect(seenDomino.size).toBeGreaterThanOrEqual(4);
+    expect(seenCourt.size).toBeGreaterThanOrEqual(4);
 
     let lastKind: 'causal_domino' | 'contradiction_court' | undefined;
     for (let i = 0; i < 100; i++) {

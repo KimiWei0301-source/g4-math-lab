@@ -1,7 +1,6 @@
 import {
   buildShuffledContradictionQuestion,
   selectSolvableQuestionSet,
-  thinkingPickDistinct,
   thinkingPickOne,
   thinkingShuffle,
   validateContradictionCourtQuestion,
@@ -14,6 +13,7 @@ import {
   type ThinkingRngFn,
   type WitnessCluePredicate,
 } from '../../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 import {
   articleForStationery,
   ITEM_COLORS,
@@ -505,14 +505,20 @@ function buildVerifiedFallbackLostItemQa(): Eng3QuestionAskerQuestion {
   };
 }
 
-/** 產出英語 Unit 3【3 問猜真相】題目（保證 minimax 3 問內必可唯一鎖定目標） */
+/** 產出英語 Unit 3【3 問猜真相】題目（保證 minimax 3 問內必可唯一鎖定目標 + 防膩去重） */
 export function generateEng3QuestionAsker(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceSubTheme?: Eng3QaSubTheme
 ): Eng3QuestionAskerQuestion {
-  return thinkingPickDistinct(
-    () => {
+  const [picked] = generateFreshProcedural<Eng3QuestionAskerQuestion>({
+    deckKey: 'eng3_s5_question_asker',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 14,
+    maxHistorySize: 12,
+    generator: () => {
       const subTheme: Eng3QaSubTheme = forceSubTheme ?? (rng() < 0.7 ? 'lost_item' : 'phonics_i');
       for (let attempt = 0; attempt < 60; attempt++) {
         const built =
@@ -526,27 +532,30 @@ export function generateEng3QuestionAsker(
       }
       return buildVerifiedFallbackLostItemQa();
     },
-    (q) => q.signature,
-    prevSignatures,
-    12
-  );
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }
 
 /* ============================================================================
- * 2. Unit 3【誰跟誰打架了？矛盾法庭】（4 種動態隨機模板 × 雙見證唯一衝突證明）
+ * 2. Unit 3【誰跟誰打架了？矛盾法庭】（6 種動態隨機模板 × 雙見證唯一衝突證明）
  * ========================================================================== */
 
 export type Eng3CcTemplateId =
   | 'eng3_cc_far_this'
   | 'eng3_cc_yes_its'
   | 'eng3_cc_a_eraser'
-  | 'eng3_cc_phonics_ie';
+  | 'eng3_cc_phonics_ie'
+  | 'eng3_cc_near_that'
+  | 'eng3_cc_yes_no_color';
 
 const ENG3_CC_TEMPLATE_IDS: readonly Eng3CcTemplateId[] = [
   'eng3_cc_far_this',
   'eng3_cc_yes_its',
   'eng3_cc_a_eraser',
   'eng3_cc_phonics_ie',
+  'eng3_cc_near_that',
+  'eng3_cc_yes_no_color',
 ];
 
 function buildEng3CcFarThis(rng: ThinkingRngFn): Eng3ContradictionCourtQuestion {
@@ -956,15 +965,235 @@ function buildEng3CcPhonicsIe(rng: ThinkingRngFn): Eng3ContradictionCourtQuestio
   };
 }
 
-/** 產出英語 Unit 3【矛盾法庭】題目（4 種動態模板 × 雙見證唯一衝突證明） */
+function buildEng3CcNearThat(rng: ThinkingRngFn): Eng3ContradictionCourtQuestion {
+  const item = thinkingPickOne<StationeryId>(['book', 'marker', 'pen', 'pencil', 'ruler'], rng);
+  const colorId = thinkingPickOne(COLOR_IDS, rng);
+  const student = thinkingPickOne(STUDENT_NAMES, rng);
+  const st = STATIONERY_MAP[item];
+  const color = ITEM_COLORS[colorId];
+  const article = articleForStationery(item);
+
+  interface World {
+    distance: DistanceKind;
+    demonstrative: 'this' | 'that';
+    colorId: ItemColorId;
+    singular: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-near', satisfies: (w) => w.distance === 'near' },
+    { id: 'c-that', satisfies: (w) => w.demonstrative === 'that' && w.distance === 'far' },
+    { id: 'c-color', satisfies: (w) => w.colorId === colorId && w.singular },
+    { id: 'c-art', satisfies: (w) => w.singular },
+  ];
+  const sampleWorlds: World[] = [
+    { distance: 'near', demonstrative: 'this', colorId, singular: true },
+    { distance: 'far', demonstrative: 'that', colorId, singular: true },
+    { distance: 'near', demonstrative: 'that', colorId, singular: true },
+    { distance: 'far', demonstrative: 'this', colorId, singular: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-near', 'c-that'],
+    { distance: 'near', demonstrative: 'this', colorId, singular: true },
+    { distance: 'far', demonstrative: 'that', colorId, singular: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`eng3_cc_near_that witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  const base = buildShuffledContradictionQuestion({
+    id: `eng3-cc-near-that-${item}-${colorId}`,
+    signature: `eng3_cc_near_that:${item}:${colorId}:${student}`,
+    templateId: 'eng3_cc_near_that',
+    caseBadge: '近距矛盾案',
+    caseTitle: `${student} 手上拿著失物的問句紀錄有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-near',
+        speaker: '現場距離紀錄',
+        badgeText: '畫面',
+        text: `偵探把這件${color.zh}${st.zhLabel}直接拿在「自己手上」（近在眼前）。`,
+      },
+      {
+        id: 'c-that',
+        speaker: '現場英文問句',
+        badgeText: '英文句',
+        text: `偵探舉起手上的文具，卻開口問："Is that your ${item}?"`,
+      },
+      {
+        id: 'c-color',
+        speaker: '外觀顏色卡',
+        badgeText: '外觀',
+        text: `這件失物是${color.zh}（${color.en}）的，數量一共只有 1 樣（單數）。`,
+      },
+      {
+        id: 'c-art',
+        speaker: '招領櫃標籤',
+        badgeText: '單字',
+        text: `櫃檯登記這件單數文具寫作 "${article} ${item}"。`,
+      },
+    ],
+    conflictPair: ['c-near', 'c-that'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: `拿在手上屬於「近距離」，應該用 this 問（Is this your ${item}?），遠方才用 that！`,
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: `${item} 是子音開頭，但前面一定要改寫成 "an ${item}"。`,
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: '問句開頭不能用 Is，要改成 No 開頭才正確。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: `近距離拿在手上要問 "Is this your ${item}?"，指著遠方物品才用 that！`,
+    witnessVerified: true,
+    rng,
+  });
+
+  return {
+    ...base,
+    clueSpeakMap: {
+      'c-that': `Is that your ${item}?`,
+      'c-art': `${article} ${item}`,
+    },
+    solvedSpeakTextEn: `Is this your ${item}?`,
+    solvedSpeakLabel: `聽正解：Is this your ${item}?`,
+  };
+}
+
+function buildEng3CcYesNoColor(rng: ThinkingRngFn): Eng3ContradictionCourtQuestion {
+  const item = thinkingPickOne<StationeryId>(['book', 'marker', 'pen', 'pencil', 'ruler'], rng);
+  const colors = thinkingShuffle(COLOR_IDS, rng);
+  const foundColorId = colors[0];
+  const ownColorId = colors[1];
+  const student = thinkingPickOne(STUDENT_NAMES, rng);
+  const st = STATIONERY_MAP[item];
+  const foundColor = ITEM_COLORS[foundColorId];
+  const ownColor = ITEM_COLORS[ownColorId];
+
+  interface World {
+    isOwner: boolean;
+    askedPolite: boolean;
+    honestRule: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-diff', satisfies: (w) => !w.isOwner },
+    { id: 'c-yes', satisfies: (w) => w.isOwner },
+    { id: 'c-q', satisfies: (w) => w.askedPolite },
+    { id: 'c-honest', satisfies: (w) => w.honestRule },
+  ];
+  const sampleWorlds: World[] = [
+    { isOwner: false, askedPolite: true, honestRule: true },
+    { isOwner: true, askedPolite: true, honestRule: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-diff', 'c-yes'],
+    { isOwner: false, askedPolite: true, honestRule: true },
+    { isOwner: true, askedPolite: true, honestRule: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`eng3_cc_yes_no_color witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  const base = buildShuffledContradictionQuestion({
+    id: `eng3-cc-yes-no-${item}-${foundColorId}-${ownColorId}`,
+    signature: `eng3_cc_yes_no_color:${item}:${foundColorId}:${ownColorId}:${student}`,
+    templateId: 'eng3_cc_yes_no_color',
+    caseBadge: '誠實矛盾案',
+    caseTitle: `${student} 的失物比對紀錄有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-diff',
+        speaker: '失物顏色比對',
+        badgeText: '比對',
+        text: `撿到的是「${foundColor.zh}」${st.zhLabel}，但 ${student} 自己的${st.zhLabel}是「${ownColor.zh}」（My ${item} is ${ownColor.en}.），不是同一樣。`,
+      },
+      {
+        id: 'c-yes',
+        speaker: `${student} 的回答卡`,
+        badgeText: '回答',
+        text: `${student} 卻看著這件失物回答："Yes, it is."`,
+      },
+      {
+        id: 'c-q',
+        speaker: '偵探提問紀錄',
+        badgeText: '問句',
+        text: `偵探拿著這件${foundColor.zh}${st.zhLabel}問："Is this your ${item}?"`,
+      },
+      {
+        id: 'c-honest',
+        speaker: '班級誠實公約',
+        badgeText: '公約',
+        text: '誠實小偵探只認領屬於自己的文具，不是自己的會禮貌搖頭說明。',
+      },
+    ],
+    conflictPair: ['c-diff', 'c-yes'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: `既然顏色不同、不是 ${student} 的東西，就應該誠實回答 "No, it's not."，不能說 "Yes, it is."！`,
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: `問句應該改寫成 "Is this an ${item}?" 才禮貌。`,
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: '只要撿到好看的文具，不管是不是自己的都可以回答 Yes。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: `不是自己的文具要誠實回答 "No, it's not."，把失物留給真正的主人！`,
+    witnessVerified: true,
+    rng,
+  });
+
+  return {
+    ...base,
+    clueSpeakMap: {
+      'c-diff': `My ${item} is ${ownColor.en}.`,
+      'c-yes': 'Yes, it is.',
+      'c-q': `Is this your ${item}?`,
+    },
+    solvedSpeakTextEn: "No, it's not.",
+    solvedSpeakLabel: "聽正解：No, it's not.",
+  };
+}
+
+/** 產出英語 Unit 3【矛盾法庭】題目（6 種動態模板 × 雙見證唯一衝突證明 + 防膩牌庫） */
 export function generateEng3ContradictionCourt(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceTemplateId?: Eng3CcTemplateId
 ): Eng3ContradictionCourtQuestion {
-  return thinkingPickDistinct(
-    () => {
-      const tid = forceTemplateId ?? thinkingPickOne(ENG3_CC_TEMPLATE_IDS, rng);
+  const [picked] = generateFreshProcedural<Eng3ContradictionCourtQuestion>({
+    deckKey: 'eng3_s5_contradiction_court',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 24,
+    maxHistorySize: 12,
+    generator: () => {
+      const tid =
+        forceTemplateId ??
+        drawFreshItems({
+          deckKey: 'eng3_s5_contradiction_court_tpl',
+          pool: ENG3_CC_TEMPLATE_IDS,
+          count: 1,
+          getId: (id) => id,
+          rng,
+        })[0];
       const q =
         tid === 'eng3_cc_far_this'
           ? buildEng3CcFarThis(rng)
@@ -972,15 +1201,18 @@ export function generateEng3ContradictionCourt(
             ? buildEng3CcYesIts(rng)
             : tid === 'eng3_cc_a_eraser'
               ? buildEng3CcAEraser(rng)
-              : buildEng3CcPhonicsIe(rng);
+              : tid === 'eng3_cc_phonics_ie'
+                ? buildEng3CcPhonicsIe(rng)
+                : tid === 'eng3_cc_near_that'
+                  ? buildEng3CcNearThat(rng)
+                  : buildEng3CcYesNoColor(rng);
       const check = validateContradictionCourtQuestion(q);
       if (!check.valid) {
         throw new Error(`Unit 3 contradiction court invalid: ${check.errors.join('; ')}`);
       }
       return q;
     },
-    (q) => q.signature,
-    prevSignatures,
-    24
-  );
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }

@@ -3,6 +3,7 @@ import {
   type ContradictionCourtQuestion,
   type Stage5PoolOptions,
 } from '../../../components/thinking';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 import {
   generateUnit10ContradictionCourt,
   generateUnit10QuestionAsker,
@@ -29,25 +30,31 @@ function shuffle<T>(items: readonly T[], rng: Unit10RngFn): T[] {
 }
 
 function pickDistinct<T>(
+  deckKey: string,
   generator: () => T,
   signatureOf: (item: T) => string,
   avoidSignatures: Set<string>,
   maxAttempts: number = 40
 ): T {
-  let candidate = generator();
-  for (let i = 0; i < maxAttempts; i++) {
-    if (!avoidSignatures.has(signatureOf(candidate))) {
-      return candidate;
-    }
-    candidate = generator();
-  }
-  return candidate;
+  const [picked] = generateFreshProcedural<T>({
+    deckKey,
+    count: 1,
+    generator: () => generator(),
+    getSignature: signatureOf,
+    prevSignatures: avoidSignatures,
+    maxAttemptsPerItem: maxAttempts,
+    maxHistorySize: 12,
+  });
+  return picked;
 }
 
 const PLAYER_GROUPS: readonly [string, string, string, string][] = [
   ['阿傑', '小豪', '大宇', '志明'],
   ['小翔', '阿凱', '承恩', '子軒'],
   ['威廷', '柏翰', '冠宇', '宥辰'],
+  ['品睿', '彥廷', '柏宇', '晨曦'],
+  ['宇軒', '家豪', '明哲', '奕辰'],
+  ['子謙', '峻熙', '哲瑋', '浩宇'],
 ];
 
 /* ============================================================================
@@ -82,10 +89,17 @@ export function generateUnit10Stage1Round(
   avoidSignatures: Set<string> = new Set()
 ): Stage1ChartQuestion[] {
   const used = new Set(avoidSignatures);
-  const groups = shuffle(PLAYER_GROUPS, rng);
+  const groups = drawFreshItems({
+    deckKey: 'math-u10:s1:player-groups',
+    pool: PLAYER_GROUPS,
+    count: 3,
+    getId: (g) => g.join('-'),
+    rng,
+  });
 
   // 1. 1 格多單位直式長條圖（step = 2 或 5）
   const qMulti = pickDistinct<Stage1ChartQuestion>(
+    'math-u10:s1:multi',
     () => {
       const step = pickOne([2, 5] as const, rng);
       const mults = shuffle([1, 2, 3, 4, 5], rng).slice(0, 4);
@@ -116,6 +130,7 @@ export function generateUnit10Stage1Round(
 
   // 2. 含縱軸波浪省略符號直式長條圖
   const qOmit = pickDistinct<Stage1ChartQuestion>(
+    'math-u10:s1:omit',
     () => {
       const omitStart = pickOne([60, 80, 100] as const, rng);
       const step = pickOne([5, 10] as const, rng);
@@ -147,6 +162,7 @@ export function generateUnit10Stage1Round(
 
   // 3. 橫式長條圖（橫軸 1 格代表 2 或 5）
   const qHoriz = pickDistinct<Stage1ChartQuestion>(
+    'math-u10:s1:horiz',
     () => {
       const step = pickOne([2, 5] as const, rng);
       const mults = shuffle([1, 2, 3, 4, 5], rng).slice(0, 4);
@@ -206,10 +222,17 @@ export function generateUnit10Stage2Round(
   avoidSignatures: Set<string> = new Set()
 ): Stage2DrawQuestion[] {
   const used = new Set(avoidSignatures);
-  const groups = shuffle(PLAYER_GROUPS, rng);
+  const groups = drawFreshItems({
+    deckKey: 'math-u10:s2:player-groups',
+    pool: PLAYER_GROUPS,
+    count: 2,
+    getId: (g) => g.join('-'),
+    rng,
+  });
 
   // 題 1：整格刻度（1 格＝2 或 5）
   const qWhole = pickDistinct<Stage2DrawQuestion>(
+    'math-u10:s2:whole',
     () => {
       const step = pickOne([2, 5] as const, rng);
       const mults = shuffle([1, 2, 3, 4, 5], rng).slice(0, 4);
@@ -234,6 +257,7 @@ export function generateUnit10Stage2Round(
 
   // 題 2：含半格數據（1 格＝10，至少 2 位球員為 15 / 25 / 35 / 45 半格數值）
   const qHalf = pickDistinct<Stage2DrawQuestion>(
+    'math-u10:s2:half',
     () => {
       const halfChoices = shuffle([15, 25, 35, 45], rng).slice(0, 2);
       const wholeChoices = shuffle([10, 20, 30, 40, 50], rng).slice(0, 2);
@@ -348,6 +372,7 @@ export function generateUnit10Stage3Round(
 
   // 1. 讀點與最高最低球速差
   const qRange = pickDistinct<Stage3LineQuestion>(
+    'math-u10:s3:range',
     () => {
       const pool = [115, 120, 125, 130, 135, 140, 145];
       const chosen = shuffle(pool, rng).slice(0, 5) as [number, number, number, number, number];
@@ -394,6 +419,7 @@ export function generateUnit10Stage3Round(
 
   // 2. 找哪兩局之間球速變化最大（折線最陡），演算法嚴格保證唯一最大值！
   const qSteep = pickDistinct<Stage3LineQuestion>(
+    'math-u10:s3:steep',
     () => {
       const templates: { speeds: [number, number, number, number, number]; steepestIdx: number }[] =
         [
@@ -404,7 +430,13 @@ export function generateUnit10Stage3Round(
           { speeds: [135, 120, 125, 130, 140], steepestIdx: 0 }, // diffs: 15, 5, 5, 10
           { speeds: [120, 125, 140, 145, 135], steepestIdx: 1 }, // diffs: 5, 15, 5, 10 (最高點 145 在 4 局，最陡在 2->3!)
         ];
-      const picked = pickOne(templates, rng);
+      const [picked] = drawFreshItems({
+        deckKey: 'math-u10:s3:steep-tpl',
+        pool: templates,
+        count: 1,
+        getId: (t) => t.speeds.join('-'),
+        rng,
+      });
       return {
         id: 'u10-s3-steep',
         signature: `s3-steep-${picked.speeds.join('-')}`,
@@ -428,6 +460,7 @@ export function generateUnit10Stage3Round(
 
   // 3. 找持平區間（水平線）或連續上升／下降趨勢（嚴格唯一解）
   const qFlatOrTrend = pickDistinct<Stage3LineQuestion>(
+    'math-u10:s3:flat-or-trend',
     () => {
       const useFlat = rng() < 0.6;
       if (useFlat) {
@@ -585,6 +618,7 @@ export function generateUnit10Stage4Round(
 
   // 1. 讀特定場次單隊數據
   const qSingle = pickDistinct<Stage4GroupedQuestion>(
+    'math-u10:s4:single',
     () => {
       const data = buildUniqueGapPairData(rng);
       const gIdx = randInt(0, 3, rng);
@@ -621,6 +655,7 @@ export function generateUnit10Stage4Round(
 
   // 2. 找兩隊差距最大場次（保證唯一最大差距）
   const qMaxGap = pickDistinct<Stage4GroupedQuestion>(
+    'math-u10:s4:gap',
     () => {
       const data = buildUniqueGapPairData(rng);
       return {
@@ -646,6 +681,7 @@ export function generateUnit10Stage4Round(
 
   // 3. 算單場兩隊合計
   const qTotal = pickDistinct<Stage4GroupedQuestion>(
+    'math-u10:s4:total',
     () => {
       const data = buildUniqueGapPairData(rng);
       const targetGame = randInt(0, 3, rng);
@@ -827,13 +863,20 @@ function buildAnnouncerQuestion(
   }
 
   if (errorType === 'peak_vs_steepest') {
-    const speeds: [number, number, number, number, number] = pickOne(
-      [
+    const speeds: [number, number, number, number, number] = drawFreshItems({
+      deckKey: 'math-u10:s5:peak-speeds',
+      pool: [
         [120, 120, 140, 140, 145],
         [125, 120, 140, 140, 145],
-      ] as const,
-      rng
-    );
+        [130, 120, 140, 140, 145],
+        [115, 115, 135, 135, 140],
+        [120, 115, 135, 135, 140],
+        [125, 115, 135, 135, 140],
+      ] as [number, number, number, number, number][],
+      count: 1,
+      getId: (arr) => arr.join('-'),
+      rng,
+    })[0];
     const reasons = shuffle<Stage5AnnouncerReason>(
       [
         {
@@ -1093,6 +1136,8 @@ const TRAINING_PRESETS: readonly TrainingPreset[] = [
   { id: 'tp-2', totalTarget: 90, minPerPlayer: 15, maxSpread: 15, aceMin: 30, maxTick: 40 },
   { id: 'tp-3', totalTarget: 110, minPerPlayer: 20, maxSpread: 15, aceMin: 35, maxTick: 40 },
   { id: 'tp-4', totalTarget: 80, minPerPlayer: 10, maxSpread: 15, aceMin: 25, maxTick: 40 },
+  { id: 'tp-5', totalTarget: 95, minPerPlayer: 15, maxSpread: 15, aceMin: 30, maxTick: 40 },
+  { id: 'tp-6', totalTarget: 105, minPerPlayer: 20, maxSpread: 15, aceMin: 35, maxTick: 40 },
 ];
 
 function enumerateValidTrainingPlans(
@@ -1122,8 +1167,20 @@ function enumerateValidTrainingPlans(
 }
 
 function buildTrainingPlanQuestion(rng: Unit10RngFn): Stage5TrainingPlanQuestion {
-  const preset = pickOne(TRAINING_PRESETS, rng);
-  const categories = pickOne(PLAYER_GROUPS, rng);
+  const [preset] = drawFreshItems({
+    deckKey: 'math-u10:s5:training-presets',
+    pool: TRAINING_PRESETS,
+    count: 1,
+    getId: (p) => p.id,
+    rng,
+  });
+  const [categories] = drawFreshItems({
+    deckKey: 'math-u10:s5:training-players',
+    pool: PLAYER_GROUPS,
+    count: 1,
+    getId: (g) => g.join('-'),
+    rng,
+  });
   const step = 5;
   const increment = 5;
   const allValid = enumerateValidTrainingPlans(preset, increment);
@@ -1161,13 +1218,24 @@ export function generateUnit10Stage5Round(
   const used = new Set(avoidSignatures);
 
   const q1 = pickDistinct<Stage5AnnouncerQuestion>(
-    () => buildAnnouncerQuestion(pickOne(ALL_ANNOUNCER_ERRORS, rng), rng),
+    'math-u10:s5:announcer',
+    () => {
+      const [errType] = drawFreshItems({
+        deckKey: 'math-u10:s5:announcer-err',
+        pool: ALL_ANNOUNCER_ERRORS,
+        count: 1,
+        getId: (e) => e,
+        rng,
+      });
+      return buildAnnouncerQuestion(errType, rng);
+    },
     (q) => q.signature,
     used
   );
   used.add(q1.signature);
 
   const q2 = pickDistinct<Stage5InkBlotQuestion>(
+    'math-u10:s5:ink-blot',
     () => buildInkBlotQuestion(rng),
     (q) => q.signature,
     used
@@ -1175,6 +1243,7 @@ export function generateUnit10Stage5Round(
   used.add(q2.signature);
 
   const q3 = pickDistinct<Stage5TrainingPlanQuestion>(
+    'math-u10:s5:training-plan',
     () => buildTrainingPlanQuestion(rng),
     (q) => q.signature,
     used

@@ -1,7 +1,6 @@
 import {
   buildShuffledContradictionQuestion,
   selectSolvableQuestionSet,
-  thinkingPickDistinct,
   thinkingPickOne,
   thinkingRandInt,
   thinkingShuffle,
@@ -12,6 +11,7 @@ import {
   type QuestionAskerQuestion,
   type ThinkingRngFn,
 } from '../../../components/thinking';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 
 export interface Unit10TeamStatPayload {
   teamName: string;
@@ -109,13 +109,19 @@ export function generateUnit10QuestionAsker(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): Unit10QuestionAskerQuestion {
-  return thinkingPickDistinct(
-    () => {
+  const [question] = generateFreshProcedural<Unit10QuestionAskerQuestion>({
+    deckKey: 'math-4a-unit10:stage5:qa',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 28,
+    getSignature: (q) => q.signature,
+    generator: (r) => {
       for (let attempt = 0; attempt < 120; attempt++) {
-        const shuffledTeams = thinkingShuffle(TEAMS, rng);
+        const shuffledTeams = thinkingShuffle(TEAMS, r);
         const venues = thinkingShuffle<'home' | 'away'>(
           ['home', 'home', 'home', 'away', 'away', 'away'],
-          rng
+          r
         );
         const patterns = thinkingShuffle(
           [
@@ -126,15 +132,15 @@ export function generateUnit10QuestionAsker(
             { tensOnly: false, inc: false },
             { tensOnly: false, inc: false },
           ],
-          rng
+          r
         );
 
         const seenGames = new Set<string>();
         const payloads: Unit10TeamStatPayload[] = [];
         for (let i = 0; i < 6; i++) {
-          let games = sampleTeamGames(rng, patterns[i].tensOnly, patterns[i].inc);
+          let games = sampleTeamGames(r, patterns[i].tensOnly, patterns[i].inc);
           for (let retry = 0; retry < 10 && seenGames.has(games.join(',')); retry++) {
-            games = sampleTeamGames(rng, patterns[i].tensOnly, patterns[i].inc);
+            games = sampleTeamGames(r, patterns[i].tensOnly, patterns[i].inc);
           }
           seenGames.add(games.join(','));
           payloads.push({
@@ -154,12 +160,12 @@ export function generateUnit10QuestionAsker(
           })
         );
         const candIds = candidates.map((c) => c.id);
-        const target = thinkingPickOne(candidates, rng);
+        const target = thinkingPickOne(candidates, r);
         const selected = selectSolvableQuestionSet(
           candIds,
           buildTeamPrompts(candidates),
           target.id,
-          rng,
+          r,
           5
         );
         if (!selected) continue;
@@ -189,7 +195,7 @@ export function generateUnit10QuestionAsker(
           { teamName: '橘虎隊', colorHex: '#ea580c', venue: 'home', games: [35, 20, 15] },
           { teamName: '紫豹隊', colorHex: '#7c3aed', venue: 'away', games: [25, 15, 30] },
         ],
-        rng
+        r
       );
       const candidates = fbPayloads.map((payload, idx) => ({
         id: `u10-qa-c-${idx}`,
@@ -202,7 +208,7 @@ export function generateUnit10QuestionAsker(
         candidates.map((c) => c.id),
         buildTeamPrompts(candidates),
         target.id,
-        rng,
+        r,
         5
       )!;
       const sig = `u10-qa-fb-${target.payload.teamName}`;
@@ -220,9 +226,8 @@ export function generateUnit10QuestionAsker(
         revealSummary: `秘密球隊是「${target.payload.teamName}」（${target.payload.venue === 'home' ? '主場' : '客場'}：${target.payload.games.join('・')} 支）！`,
       };
     },
-    (q) => q.signature,
-    prevSignatures
-  );
+  });
+  return question;
 }
 
 /** 4 種第 10 單元動態隨機矛盾模板（雙見證世界驗證） */
@@ -516,11 +521,162 @@ export function generateUnit10ContradictionCourt(
         rng,
       });
     },
+
+    // 模板 5：並列長條圖把紅藍圖例看反
+    () => {
+      const step = thinkingPickOne([2, 5], rng);
+      const redScore = 2 * step;
+      const blueScore = 5 * step;
+
+      interface World {
+        redVal: number;
+        blueVal: number;
+        redWon: boolean;
+      }
+      const witness = verifyUniqueContradictionWitness<World>(
+        [
+          { id: 'c1', satisfies: (w) => w.redVal === redScore && w.blueVal === blueScore && !w.redWon },
+          { id: 'c2', satisfies: (w) => w.redWon },
+          { id: 'n1', satisfies: (w) => w.redVal !== w.blueVal },
+          { id: 'n2', satisfies: (w) => w.redVal > 0 && w.blueVal > 0 },
+        ],
+        ['c1', 'c2'],
+        { redVal: redScore, blueVal: blueScore, redWon: false },
+        { redVal: blueScore, blueVal: redScore, redWon: true },
+        [{ redVal: redScore, blueVal: blueScore, redWon: true }]
+      );
+      const sig = `u10-cc-legend-${step}`;
+      return buildShuffledContradictionQuestion({
+        id: sig,
+        signature: sig,
+        templateId: 'u10_grouped_legend_swap',
+        caseBadge: '情報室矛盾法庭',
+        caseTitle: '並列長條圖的勝負速報打架了！',
+        rawClues: [
+          {
+            id: 'c1',
+            speaker: '圖例紀錄表',
+            text: `這場並列長條圖中，紅色代表紅隊（${redScore} 分）、藍色代表藍隊（${blueScore} 分）。`,
+          },
+          {
+            id: 'c2',
+            speaker: '看台記者',
+            text: `最高那支 ${blueScore} 分的長條一定是紅隊，所以這場由紅隊大幅領先獲勝！`,
+          },
+          { id: 'n1', speaker: '計分板', text: '這場比賽兩隊得分並不相同，沒有打成平手。' },
+          { id: 'n2', speaker: '場邊確認', text: '紅隊和藍隊在這場比賽都有成功得分。' },
+        ],
+        conflictPair: ['c1', 'c2'],
+        rawReasons: [
+          {
+            id: 'r-ok',
+            isCorrect: true,
+            text: `看並列長條圖一定要先核對圖例！拿到 ${blueScore} 分最高的是藍色「藍隊」，紅隊只有 ${redScore} 分！`,
+          },
+          {
+            id: 'r-d1',
+            isCorrect: false,
+            text: '只要長條圖裡有一支特別高，就一律代表紅隊得分。',
+          },
+          {
+            id: 'r-d2',
+            isCorrect: false,
+            text: '並列長條圖無法同時顯示紅隊與藍隊的分數。',
+          },
+        ],
+        resolutionSummary: `對照圖例可知藍隊 ${blueScore} 分大於紅隊 ${redScore} 分，最高長條屬於藍隊！`,
+        witnessVerified: witness.valid,
+        rng,
+      });
+    },
+
+    // 模板 6：水平折線（持平）卻宣稱球速上升
+    () => {
+      const flatSpeed = thinkingPickOne([125, 130, 135], rng);
+      const prevSpeed = flatSpeed - 5;
+      const nextSpeed = flatSpeed + 5;
+
+      interface World {
+        inning2: number;
+        inning3: number;
+        increased2to3: boolean;
+      }
+      const witness = verifyUniqueContradictionWitness<World>(
+        [
+          { id: 'c1', satisfies: (w) => w.inning2 === flatSpeed && w.inning3 === flatSpeed && !w.increased2to3 },
+          { id: 'c2', satisfies: (w) => w.increased2to3 },
+          { id: 'n1', satisfies: (w) => w.inning2 >= prevSpeed },
+          { id: 'n2', satisfies: (w) => w.inning3 <= nextSpeed },
+        ],
+        ['c1', 'c2'],
+        { inning2: flatSpeed, inning3: flatSpeed, increased2to3: false },
+        { inning2: prevSpeed, inning3: flatSpeed, increased2to3: true },
+        [{ inning2: flatSpeed, inning3: flatSpeed, increased2to3: true }]
+      );
+      const sig = `u10-cc-flat-${flatSpeed}`;
+      return buildShuffledContradictionQuestion({
+        id: sig,
+        signature: sig,
+        templateId: 'u10_flat_line_increase',
+        caseBadge: '情報室矛盾法庭',
+        caseTitle: '水平折線的球速變化判讀打架了！',
+        rawClues: [
+          {
+            id: 'c1',
+            speaker: '折線圖刻度',
+            text: `第 2 局與第 3 局球速都是 ${flatSpeed} 公里，兩點之間連成一條完全水平的線。`,
+          },
+          {
+            id: 'c2',
+            speaker: '實習球探',
+            text: '折線從第 2 局往右延伸到第 3 局，代表投手的球速明顯持續上升！',
+          },
+          { id: 'n1', speaker: '前段紀錄', text: `第 1 局球速是 ${prevSpeed} 公里，第 2 局已經達到 ${flatSpeed} 公里。` },
+          { id: 'n2', speaker: '後段紀錄', text: `第 4 局球速最高來到 ${nextSpeed} 公里。` },
+        ],
+        conflictPair: ['c1', 'c2'],
+        rawReasons: [
+          {
+            id: 'r-ok',
+            isCorrect: true,
+            text: `往右只是時間往前進！第 2 局和第 3 局高度都在 ${flatSpeed} 公里形成水平線，代表球速「持平沒變」！`,
+          },
+          {
+            id: 'r-d1',
+            isCorrect: false,
+            text: '只要折線往右畫，就一定代表數值越來越高。',
+          },
+          {
+            id: 'r-d2',
+            isCorrect: false,
+            text: '水平線代表投手在第 3 局沒有上場投球。',
+          },
+        ],
+        resolutionSummary: `水平線代表相鄰兩局數值相同（都是 ${flatSpeed} 公里），球速完全持平沒有上升！`,
+        witnessVerified: witness.valid,
+        rng,
+      });
+    },
   ];
 
-  return thinkingPickDistinct(
-    () => thinkingPickOne(builders, rng)(),
-    (q) => q.signature,
-    prevSignatures
-  );
+  const templateIndices = builders.map((_, idx) => idx);
+  const [picked] = generateFreshProcedural<ContradictionCourtQuestion>({
+    deckKey: 'math-u10:thinking:contradiction-court',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxHistorySize: 10,
+    generator: () => {
+      const [pickedIdx] = drawFreshItems({
+        deckKey: 'math-u10:thinking:cc-template',
+        pool: templateIndices,
+        count: 1,
+        getId: (i) => `tpl-${i}`,
+        rng,
+      });
+      return builders[pickedIdx]();
+    },
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }

@@ -15,6 +15,7 @@ import { Stage2PolysemyAndVocab } from '../../src/units/mandarin-4a-l12/stages/S
 import { Stage3PoetryImagery } from '../../src/units/mandarin-4a-l12/stages/Stage3PoetryImagery';
 import { Stage4Unit4Synthesis } from '../../src/units/mandarin-4a-l12/stages/Stage4Unit4Synthesis';
 import { Stage5DeepSeaLogicLab } from '../../src/units/mandarin-4a-l12/stages/Stage5DeepSeaLogicLab';
+import { resetRecentDecks } from '../../src/utils/antiRepeatDeck';
 import { playNewThinkingStep } from './thinkingTestHelper';
 
 function makeSeededRng(seed: number): () => number {
@@ -33,11 +34,13 @@ function startMissionIfOpen() {
 describe('翰林四上國語 L12《寧靜的音樂會》全 5 關互動流程與統一答錯回饋驗證', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    resetRecentDecks();
   });
 
   it('第 1 關（「夂／夊」辨字音符站）：驗證首錯不洩答保留選擇、完整通關並解鎖徽章', () => {
     const seed = 120101;
     const expectedTasks = generateMandarinL12Stage1Round(makeSeededRng(seed));
+    resetRecentDecks();
 
     const { container } = render(
       <ProgressProvider>
@@ -95,6 +98,7 @@ describe('翰林四上國語 L12《寧靜的音樂會》全 5 關互動流程與
   it('第 2 關（「教養」多義詞語彙館）：驗證教養動名速查對照卡、答錯回饋與全 4 題通關', () => {
     const seed = 120202;
     const expectedTasks = generateMandarinL12Stage2Round(makeSeededRng(seed));
+    resetRecentDecks();
 
     const { container } = render(
       <ProgressProvider>
@@ -145,6 +149,7 @@ describe('翰林四上國語 L12《寧靜的音樂會》全 5 關互動流程與
   it('第 3 關（深海詩歌意象共鳴台）：驗證互動 SVG 舞台光暈切換、答錯不洩答與全 4 題通關', () => {
     const seed = 120303;
     const expectedTasks = generateMandarinL12Stage3Round(makeSeededRng(seed));
+    resetRecentDecks();
 
     const { container } = render(
       <ProgressProvider>
@@ -195,6 +200,7 @@ describe('翰林四上國語 L12《寧靜的音樂會》全 5 關互動流程與
   it('第 4 關（海洋三課主旨整合台）：驗證第肆單元三課對照儀表板歸位與主旨整合全 4 題通關', () => {
     const seed = 120404;
     const expectedTasks = generateMandarinL12Stage4Round(makeSeededRng(seed));
+    resetRecentDecks();
 
     const { container } = render(
       <ProgressProvider>
@@ -245,8 +251,10 @@ describe('翰林四上國語 L12《寧靜的音樂會》全 5 關互動流程與
       expectedKind: 'causal_domino' | 'contradiction_court'
     ) => {
       window.localStorage.clear();
+      resetRecentDecks();
       const expectedRound = generateMandarinL12Stage5Round(makeSeededRng(seed));
       if (expectedRound.newKind !== expectedKind) return false;
+      resetRecentDecks();
 
       const { container, unmount } = render(
         <ProgressProvider>

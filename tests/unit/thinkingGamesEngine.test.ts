@@ -245,7 +245,7 @@ describe('數學第 6～10 單元新思維題型 100 輪連續壓力測試', () 
       expect(dyn[2].kind).toBe('pegboard_director');
     }
 
-    expect(seenTemplates.size).toBe(4);
+    expect(seenTemplates.size).toBeGreaterThanOrEqual(6);
     expect(seenNew.size).toBe(2);
     expect(seenClassic.size).toBe(2);
   });
@@ -287,7 +287,7 @@ describe('數學第 6～10 單元新思維題型 100 輪連續壓力測試', () 
       expect(dyn[2].kind).toBe('ballast_director');
     }
 
-    expect(seenTemplates.size).toBe(4);
+    expect(seenTemplates.size).toBeGreaterThanOrEqual(6);
     expect(seenClassic.size).toBe(2);
   });
 
@@ -327,7 +327,7 @@ describe('數學第 6～10 單元新思維題型 100 輪連續壓力測試', () 
       expect(dyn[2].kind).toBe('budget_strategy');
     }
 
-    expect(seenTemplates.size).toBe(4);
+    expect(seenTemplates.size).toBeGreaterThanOrEqual(6);
     expect(seenClassic.size).toBe(2);
   });
 
@@ -369,7 +369,7 @@ describe('數學第 6～10 單元新思維題型 100 輪連續壓力測試', () 
       expect(dyn[2].kind).toBe('pit_strategy');
     }
 
-    expect(seenTemplates.size).toBe(4);
+    expect(seenTemplates.size).toBeGreaterThanOrEqual(6);
     expect(seenClassic.size).toBe(2);
   });
 
@@ -411,7 +411,7 @@ describe('數學第 6～10 單元新思維題型 100 輪連續壓力測試', () 
       expect(dyn[2].kind).toBe('training_planner');
     }
 
-    expect(seenTemplates.size).toBe(4);
+    expect(seenTemplates.size).toBeGreaterThanOrEqual(6);
     expect(seenClassic.size).toBe(2);
   });
 });

@@ -149,6 +149,10 @@ export const SHORT_O_WORDS: readonly PhonicsOWordItem[] = [
   { word: 'mop', kind: 'short_o', zhHint: '拖把' },
   { word: 'not', kind: 'short_o', zhHint: '不是' },
   { word: 'rod', kind: 'short_o', zhHint: '釣竿' },
+  { word: 'log', kind: 'short_o', zhHint: '原木' },
+  { word: 'jog', kind: 'short_o', zhHint: '慢跑' },
+  { word: 'dot', kind: 'short_o', zhHint: '圓點' },
+  { word: 'pop', kind: 'short_o', zhHint: '爆開聲' },
 ];
 
 export const LONG_OE_WORDS: readonly PhonicsOWordItem[] = [
@@ -162,6 +166,10 @@ export const LONG_OE_WORDS: readonly PhonicsOWordItem[] = [
   { word: 'robe', kind: 'long_oe', zhHint: '長袍' },
   { word: 'rode', kind: 'long_oe', zhHint: '騎過' },
   { word: 'rope', kind: 'long_oe', zhHint: '繩子' },
+  { word: 'hole', kind: 'long_oe', zhHint: '洞口' },
+  { word: 'pole', kind: 'long_oe', zhHint: '旗桿' },
+  { word: 'vote', kind: 'long_oe', zhHint: '投票' },
+  { word: 'joke', kind: 'long_oe', zhHint: '笑話' },
 ];
 
 const SHORT_O_SET = new Set(SHORT_O_WORDS.map((w) => w.word));

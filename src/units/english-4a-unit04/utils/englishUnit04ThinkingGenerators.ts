@@ -1,7 +1,6 @@
 import {
   buildShuffledContradictionQuestion,
   selectSolvableQuestionSet,
-  thinkingPickDistinct,
   thinkingPickOne,
   thinkingShuffle,
   validateContradictionCourtQuestion,
@@ -14,6 +13,7 @@ import {
   type ThinkingRngFn,
   type WitnessCluePredicate,
 } from '../../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 import {
   ITEM_COLORS,
   STATIONERY_LIST,
@@ -313,40 +313,49 @@ function buildVerifiedFallbackTreasureQa(): Eng4QuestionAskerQuestion {
   };
 }
 
-/** 產出英語 Unit 4【3 問猜真相】題目（保證 minimax 3 問內必可唯一鎖定目標） */
+/** 產出英語 Unit 4【3 問猜真相】題目（保證 minimax 3 問內必可唯一鎖定目標 + 防膩去重） */
 export function generateEng4QuestionAsker(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): Eng4QuestionAskerQuestion {
-  return thinkingPickDistinct(
-    () => {
+  const [picked] = generateFreshProcedural<Eng4QuestionAskerQuestion>({
+    deckKey: 'eng4_s5_question_asker',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 14,
+    maxHistorySize: 12,
+    generator: () => {
       for (let attempt = 0; attempt < 80; attempt++) {
         const built = buildTreasureQaOnce(rng);
         if (built) return built;
       }
       return buildVerifiedFallbackTreasureQa();
     },
-    (q) => q.signature,
-    prevSignatures,
-    12
-  );
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }
 
 /* ============================================================================
- * 2. Unit 4【誰跟誰打架了？矛盾法庭】（4 種動態隨機模板 × 雙見證唯一衝突證明）
+ * 2. Unit 4【誰跟誰打架了？矛盾法庭】（6 種動態隨機模板 × 雙見證唯一衝突證明）
  * ========================================================================== */
 
 export type Eng4CcTemplateId =
   | 'eng4_cc_under_desk'
   | 'eng4_cc_in_box'
   | 'eng4_cc_phonics_oe'
-  | 'eng4_cc_window';
+  | 'eng4_cc_window'
+  | 'eng4_cc_on_chair'
+  | 'eng4_cc_drill_order';
 
 const ENG4_CC_TEMPLATE_IDS: readonly Eng4CcTemplateId[] = [
   'eng4_cc_under_desk',
   'eng4_cc_in_box',
   'eng4_cc_phonics_oe',
   'eng4_cc_window',
+  'eng4_cc_on_chair',
+  'eng4_cc_drill_order',
 ];
 
 function buildEng4CcUnderDesk(rng: ThinkingRngFn): Eng4ContradictionCourtQuestion {
@@ -757,15 +766,232 @@ function buildEng4CcWindow(rng: ThinkingRngFn): Eng4ContradictionCourtQuestion {
   };
 }
 
-/** 產出英語 Unit 4【矛盾法庭】題目（4 種動態模板 × 雙見證唯一衝突證明） */
+function buildEng4CcOnChair(rng: ThinkingRngFn): Eng4ContradictionCourtQuestion {
+  const pool = thinkingShuffle<StationeryId>(
+    ['book', 'eraser', 'marker', 'pen', 'pencil', 'ruler'],
+    rng
+  );
+  const item = pool[0];
+  const otherItem = pool[1];
+  const colorId = thinkingPickOne(COLOR_IDS, rng);
+  const reporter = thinkingPickOne(REPORTER_NAMES, rng);
+  const st = STATIONERY_MAP[item];
+  const otherSt = STATIONERY_MAP[otherItem];
+  const color = ITEM_COLORS[colorId];
+
+  interface World {
+    itemSpot: ClassroomSpotId;
+    otherSpot: ClassroomSpotId;
+    askedWhere: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-on-chair', satisfies: (w) => w.itemSpot === 'on_chair' },
+    { id: 'c-under-chair', satisfies: (w) => w.itemSpot === 'under_chair' },
+    { id: 'c-q', satisfies: (w) => w.askedWhere },
+    { id: 'c-other', satisfies: (w) => w.otherSpot === 'in_box' },
+  ];
+  const sampleWorlds: World[] = CLASSROOM_SPOTS.map((sp) => ({
+    itemSpot: sp.id,
+    otherSpot: 'in_box',
+    askedWhere: true,
+  }));
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-on-chair', 'c-under-chair'],
+    { itemSpot: 'on_chair', otherSpot: 'in_box', askedWhere: true },
+    { itemSpot: 'under_chair', otherSpot: 'in_box', askedWhere: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`eng4_cc_on_chair witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  const base = buildShuffledContradictionQuestion({
+    id: `eng4-cc-on-chair-${item}-${colorId}`,
+    signature: `eng4_cc_on_chair:${item}:${otherItem}:${colorId}:${reporter}`,
+    templateId: 'eng4_cc_on_chair',
+    caseBadge: '椅子方位案',
+    caseTitle: `${reporter} 的椅子尋寶紀錄有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-on-chair',
+        speaker: '教室巡檢畫面',
+        badgeText: '畫面',
+        text: `那件${color.zh}${st.zhLabel}（${item}）平放接觸在「椅子座面正上方」。`,
+      },
+      {
+        id: 'c-under-chair',
+        speaker: `${reporter} 英文回報`,
+        badgeText: '英文句',
+        text: `${reporter} 回報這件${st.zhLabel}的位置是："It's under the chair."`,
+      },
+      {
+        id: 'c-q',
+        speaker: '隊長提問紀錄',
+        badgeText: '問句',
+        text: `隊長問這件物品的位置："Where's the ${item}?"`,
+      },
+      {
+        id: 'c-other',
+        speaker: '裝備箱備註',
+        badgeText: '備註',
+        text: `另一件${otherSt.zhLabel}收在箱子裡："It's in the box."`,
+      },
+    ],
+    conflictPair: ['c-on-chair', 'c-under-chair'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: '放在椅子表面上方要用 "on"（It\'s on the chair.），"under" 是椅子底下，兩者互相打架！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: `箱子裡面不能用 "in the box"，要改說 "under the box"。`,
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: `問 1 樣東西在哪裡不能說 "Where's the ${item}?"。`,
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: `放在椅子座面上方應說 "It's on the chair."，掉到椅子下面才用 under！`,
+    witnessVerified: true,
+    rng,
+  });
+
+  return {
+    ...base,
+    clueSpeakMap: {
+      'c-under-chair': "It's under the chair.",
+      'c-q': `Where's the ${item}?`,
+      'c-other': "It's in the box.",
+    },
+    solvedSpeakTextEn: "It's on the chair.",
+    solvedSpeakLabel: "聽正解：It's on the chair.",
+  };
+}
+
+function buildEng4CcDrillOrder(rng: ThinkingRngFn): Eng4ContradictionCourtQuestion {
+  const reporter = thinkingPickOne(REPORTER_NAMES, rng);
+  const supply = thinkingPickOne(SUPPLY_LIST, rng);
+
+  interface World {
+    firstAction: 'drop_cover_hold' | 'run_first_then_drop';
+    aisleClear: boolean;
+    helmetReady: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-order-ok', satisfies: (w) => w.firstAction === 'drop_cover_hold' },
+    { id: 'c-order-bad', satisfies: (w) => w.firstAction === 'run_first_then_drop' },
+    { id: 'c-aisle', satisfies: (w) => w.aisleClear },
+    { id: 'c-kit', satisfies: (w) => w.helmetReady },
+  ];
+  const sampleWorlds: World[] = [
+    { firstAction: 'drop_cover_hold', aisleClear: true, helmetReady: true },
+    { firstAction: 'run_first_then_drop', aisleClear: true, helmetReady: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-order-ok', 'c-order-bad'],
+    { firstAction: 'drop_cover_hold', aisleClear: true, helmetReady: true },
+    { firstAction: 'run_first_then_drop', aisleClear: true, helmetReady: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`eng4_cc_drill_order witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  const base = buildShuffledContradictionQuestion({
+    id: `eng4-cc-drill-order-${supply.id}`,
+    signature: `eng4_cc_drill_order:${reporter}:${supply.id}`,
+    templateId: 'eng4_cc_drill_order',
+    caseBadge: '口訣矛盾案',
+    caseTitle: `${reporter} 貼出的地震演練步驟海報有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-order-ok',
+        speaker: '防災標準口訣',
+        badgeText: '口訣',
+        text: '地震搖晃當下應先就地依序做到："Drop! Cover! Hold on!"（先趴下、掩護頭頸、再穩住桌腳）。',
+      },
+      {
+        id: 'c-order-bad',
+        speaker: `${reporter} 的演練筆記`,
+        badgeText: '筆記',
+        text: '筆記寫著：「地板正在劇烈搖晃時，第一步要立刻站起來衝出門，最後才趴下！」',
+      },
+      {
+        id: 'c-aisle',
+        speaker: '教室安全巡檢',
+        badgeText: '走道',
+        text: '平時保持逃生走道淨空（Keep the walkway clear!），等搖晃停止再依指示疏散。',
+      },
+      {
+        id: 'c-kit',
+        speaker: '避難物資清單',
+        badgeText: '物資',
+        text: `${supply.zhLabel}（${supply.word}）已收妥在安全位置備用。`,
+      },
+    ],
+    conflictPair: ['c-order-ok', 'c-order-bad'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: '搖晃當下奔跑容易跌倒或被掉落物砸傷，必須先就地 "Drop! Cover! Hold on!"，等搖晃停了才疏散！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: '平時應該把大箱子堆在逃生走道上才安全。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: `${supply.zhLabel}在地震演練時完全不能放進緊急避難包。`,
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: '地震保命順序一定是 "Drop! Cover! Hold on!"，搖晃停止後再沿淨空走道疏散！',
+    witnessVerified: true,
+    rng,
+  });
+
+  return {
+    ...base,
+    clueSpeakMap: {
+      'c-order-ok': 'Drop! Cover! Hold on!',
+      'c-aisle': 'Keep the walkway clear!',
+    },
+    solvedSpeakTextEn: 'Drop! Cover! Hold on!',
+    solvedSpeakLabel: '聽保命口訣',
+  };
+}
+
+/** 產出英語 Unit 4【矛盾法庭】題目（6 種動態模板 × 雙見證唯一衝突證明 + 防膩牌庫） */
 export function generateEng4ContradictionCourt(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceTemplateId?: Eng4CcTemplateId
 ): Eng4ContradictionCourtQuestion {
-  return thinkingPickDistinct(
-    () => {
-      const tid = forceTemplateId ?? thinkingPickOne(ENG4_CC_TEMPLATE_IDS, rng);
+  const [picked] = generateFreshProcedural<Eng4ContradictionCourtQuestion>({
+    deckKey: 'eng4_s5_contradiction_court',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 24,
+    maxHistorySize: 12,
+    generator: () => {
+      const tid =
+        forceTemplateId ??
+        drawFreshItems({
+          deckKey: 'eng4_s5_contradiction_court_tpl',
+          pool: ENG4_CC_TEMPLATE_IDS,
+          count: 1,
+          getId: (id) => id,
+          rng,
+        })[0];
       const q =
         tid === 'eng4_cc_under_desk'
           ? buildEng4CcUnderDesk(rng)
@@ -773,15 +999,18 @@ export function generateEng4ContradictionCourt(
             ? buildEng4CcInBox(rng)
             : tid === 'eng4_cc_phonics_oe'
               ? buildEng4CcPhonicsOe(rng)
-              : buildEng4CcWindow(rng);
+              : tid === 'eng4_cc_window'
+                ? buildEng4CcWindow(rng)
+                : tid === 'eng4_cc_on_chair'
+                  ? buildEng4CcOnChair(rng)
+                  : buildEng4CcDrillOrder(rng);
       const check = validateContradictionCourtQuestion(q);
       if (!check.valid) {
         throw new Error(`Unit 4 contradiction court invalid: ${check.errors.join('; ')}`);
       }
       return q;
     },
-    (q) => q.signature,
-    prevSignatures,
-    24
-  );
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }

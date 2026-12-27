@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -18,6 +18,7 @@ import {
   FEYNMAN_SUBJECT_TABS,
   getParentStampedFeynmanCount,
   getTaughtFeynmanCount,
+  pickRecommendedFeynmanLesson,
   type FeynmanLessonId,
   type FeynmanStore,
   type FeynmanSubject,
@@ -105,17 +106,14 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
       : page2Lessons
     : FEYNMAN_LESSONS.filter((lesson) => lesson.subject === filter);
 
-  const nextOverallLesson =
-    FEYNMAN_LESSONS.find((l) => !store.lessons[l.id]?.taught) ??
-    FEYNMAN_LESSONS.find((l) => !store.lessons[l.id]?.parentStamped) ??
-    FEYNMAN_LESSONS[0];
+  const nextOverallLesson = useMemo(() => pickRecommendedFeynmanLesson(store), [store]);
 
   const mathLessons = FEYNMAN_LESSONS.filter((l) => l.subject === 'math');
   const mathTaughtCount = mathLessons.filter((l) => store.lessons[l.id]?.taught).length;
-  const nextMathLesson =
-    mathLessons.find((l) => !store.lessons[l.id]?.taught) ??
-    mathLessons.find((l) => !store.lessons[l.id]?.parentStamped) ??
-    mathLessons[0];
+  const nextMathLesson = useMemo(
+    () => pickRecommendedFeynmanLesson(store, { subject: 'math' }),
+    [store]
+  );
 
   const hasAnyProgress = taughtCount > 0 || stampedCount > 0;
   const isThreeByTwoSingleSubject = filter === 'math' || filter === 'mandarin';

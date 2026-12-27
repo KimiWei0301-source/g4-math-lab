@@ -3,6 +3,7 @@ import {
   type ContradictionCourtQuestion,
   type Stage5PoolOptions,
 } from '../../../components/thinking';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 import {
   generateUnit09ContradictionCourt,
   generateUnit09QuestionAsker,
@@ -24,6 +25,16 @@ export type ControlledDenominator = (typeof CONTROLLED_DENOMINATORS)[number];
 
 /** 全單元單一油箱與答案總桶數硬上限 */
 export const MAX_BARRELS_PER_BANK = 4;
+
+/** 單元 9 跨生活情境變體庫（F1 賽車、棒球場、星狐營地、烘焙坊、日常採買） */
+export const U9_LIFE_STORY_THEMES: readonly { id: string; label: string }[] = [
+  { id: 'f1-pit', label: 'F1 賽車維修站油箱' },
+  { id: 'baseball-hydration', label: '棒球場運動飲料桶' },
+  { id: 'starfox-camp', label: '星狐訓練營能量槽' },
+  { id: 'bakery-batter', label: '烘焙坊鮮奶量杯' },
+  { id: 'market-juice', label: '市集鮮榨果汁壺' },
+  { id: 'kitchen-honey', label: '廚房蜂蜜分裝罐' },
+];
 
 export type RngFn = () => number;
 
@@ -48,16 +59,20 @@ function pickDistinct<T>(
   generator: () => T,
   signatureOf: (item: T) => string,
   avoidSignatures: Set<string>,
-  maxAttempts: number = 40
+  deckKey: string,
+  rng: RngFn,
+  maxAttempts: number = 32
 ): T {
-  let candidate = generator();
-  for (let i = 0; i < maxAttempts; i++) {
-    if (!avoidSignatures.has(signatureOf(candidate))) {
-      return candidate;
-    }
-    candidate = generator();
-  }
-  return candidate;
+  const [picked] = generateFreshProcedural<T>({
+    deckKey,
+    count: 1,
+    generator: () => generator(),
+    getSignature: signatureOf,
+    prevSignatures: avoidSignatures,
+    maxAttemptsPerItem: maxAttempts,
+    rng,
+  });
+  return picked;
 }
 
 /* ============================================================================
@@ -74,6 +89,7 @@ export interface Stage1QuestionData {
   requireMixedNotation: boolean;
   acceptWholeOne: boolean;
   expected: FractionValue;
+  storyTheme?: string;
 }
 
 export function generateStage1Round(
@@ -82,6 +98,13 @@ export function generateStage1Round(
 ): Stage1QuestionData[] {
   const used = new Set(prevSignatures);
   const dens = shuffle(CONTROLLED_DENOMINATORS, rng);
+  const themes = drawFreshItems({
+    deckKey: 'math-4a-unit09:stage1:themes',
+    pool: U9_LIFE_STORY_THEMES,
+    getId: (t) => t.id,
+    count: 3,
+    rng,
+  });
 
   // Q1：真分數（1 <= n < d，1 桶）
   const q1 = pickDistinct(
@@ -99,10 +122,13 @@ export function generateStage1Round(
         requireMixedNotation: false,
         acceptWholeOne: false,
         expected: { whole: 0, numerator: targetCells, denominator: den },
+        storyTheme: themes[0].label,
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage1:proper',
+    rng
   );
   used.add(q1.signature);
 
@@ -122,10 +148,13 @@ export function generateStage1Round(
         requireMixedNotation: false,
         acceptWholeOne: true,
         expected: { whole: 0, numerator: den, denominator: den },
+        storyTheme: themes[1].label,
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage1:one',
+    rng
   );
   used.add(q2.signature);
 
@@ -149,10 +178,13 @@ export function generateStage1Round(
         requireMixedNotation: true,
         acceptWholeOne: false,
         expected: { whole, numerator: rem, denominator: den },
+        storyTheme: themes[2].label,
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage1:mixed',
+    rng
   );
 
   return [q1, q2, q3];
@@ -262,7 +294,9 @@ export function generateStage2Round(
         return buildCompareQuestion(outcome, den, rng);
       },
       (item) => item.signature,
-      used
+      used,
+      `math-4a-unit09:stage2:compare-${outcome}`,
+      rng
     );
     used.add(q.signature);
     return q;
@@ -294,7 +328,9 @@ export function generateStage2Round(
       };
     },
     (item) => item.signature,
-    used
+    used,
+    'math-4a-unit09:stage2:convert',
+    rng
   );
 
   return [...compareQuestions, convertQ];
@@ -365,7 +401,9 @@ export function generateStage3Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage3:carry-add',
+    rng
   );
   used.add(q1.signature);
 
@@ -396,7 +434,9 @@ export function generateStage3Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage3:borrow-sub',
+    rng
   );
   used.add(q2.signature);
 
@@ -425,7 +465,9 @@ export function generateStage3Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage3:whole-sub',
+    rng
   );
 
   return [q1, q2, q3];
@@ -511,7 +553,9 @@ export function generateStage4Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage4:proper-mult',
+    rng
   );
   used.add(q1.signature);
 
@@ -548,7 +592,9 @@ export function generateStage4Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage4:mixed-mult',
+    rng
   );
   used.add(q2.signature);
 
@@ -622,7 +668,9 @@ export function generateStage4Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage4:trap-mult',
+    rng
   );
 
   return [q1, q2, q3];
@@ -806,7 +854,13 @@ function generateStage5DebugQuestion(
 
   return pickDistinct(
     () => {
-      const bugType = pickOne(bugTypes, rng);
+      const [bugType] = drawFreshItems({
+        deckKey: 'math-4a-unit09:stage5:debug-type',
+        pool: bugTypes,
+        getId: (t) => t,
+        count: 1,
+        rng,
+      });
       const den = rng() < 0.7 ? preferredDen : pickOne(CONTROLLED_DENOMINATORS, rng);
 
       if (bugType === 'borrow_as_10') {
@@ -1278,7 +1332,9 @@ function generateStage5DebugQuestion(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage5:debug',
+    rng
   );
 }
 
@@ -1291,7 +1347,13 @@ function generateStage5ReverseQuestion(
 
   return pickDistinct(
     () => {
-      const subType = pickOne(subTypes, rng);
+      const [subType] = drawFreshItems({
+        deckKey: 'math-4a-unit09:stage5:reverse-type',
+        pool: subTypes,
+        getId: (t) => t,
+        count: 1,
+        rng,
+      });
       const den = rng() < 0.7 ? preferredDen : pickOne(CONTROLLED_DENOMINATORS, rng);
       const maxCells = MAX_BARRELS_PER_BANK * den;
 
@@ -1343,7 +1405,9 @@ function generateStage5ReverseQuestion(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage5:reverse',
+    rng
   );
 }
 
@@ -1356,7 +1420,13 @@ function generateStage5StrategyQuestion(
 
   return pickDistinct(
     () => {
-      const constraintType = pickOne(constraintTypes, rng);
+      const [constraintType] = drawFreshItems({
+        deckKey: 'math-4a-unit09:stage5:strategy-type',
+        pool: constraintTypes,
+        getId: (t) => t,
+        count: 1,
+        rng,
+      });
       const den = rng() < 0.7 ? preferredDen : pickOne(CONTROLLED_DENOMINATORS, rng);
 
       interface Candidate {
@@ -1457,7 +1527,9 @@ function generateStage5StrategyQuestion(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit09:stage5:strategy',
+    rng
   );
 }
 

@@ -8,6 +8,7 @@ import {
   type CausalThinkingGameKind,
   type ContradictionCourtQuestion,
 } from '../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems, generateFreshProcedural } from '../../utils/antiRepeatDeck';
 
 /**
  * 翰林四上國語第 10 課《海中的熱帶雨林》（作者：林瑋・說明文）純邏輯引擎
@@ -54,21 +55,6 @@ export function shuffleL10OptionsAntiOrigin<T extends { id: string }>(
     }
   }
   return [...items.slice(1), items[0]];
-}
-
-function pickDistinctL10<T>(
-  build: () => T,
-  getSig: (val: T) => string,
-  prevSignatures?: ReadonlySet<string>,
-  maxAttempts = 12
-): T {
-  let latest = build();
-  if (!prevSignatures || prevSignatures.size === 0) return latest;
-  for (let i = 0; i < maxAttempts; i++) {
-    if (!prevSignatures.has(getSig(latest))) return latest;
-    latest = build();
-  }
-  return latest;
 }
 
 /* ============================================================================
@@ -539,11 +525,36 @@ export function generateL10Stage1Round(
   rng: MandarinL10RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L10Stage1Round {
-  return pickDistinctL10(
-    () => {
-      const rad = shuffleL10Items(L10_STAGE1_RADICAL_BANK, rng)[0];
-      const confs = shuffleL10Items(L10_STAGE1_CONFUSABLE_BANK, rng);
-      const poly = shuffleL10Items(L10_STAGE1_POLYPHONE_BANK, rng)[0];
+  return generateFreshProcedural<L10Stage1Round>({
+    deckKey: 'mandarin-l10-s1-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const [rad] = drawFreshItems({
+        deckKey: 'mandarin-l10-s1-rad',
+        pool: L10_STAGE1_RADICAL_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const confs = drawFreshItems({
+        deckKey: 'mandarin-l10-s1-conf',
+        pool: L10_STAGE1_CONFUSABLE_BANK,
+        getId: (q) => q.id,
+        count: 2,
+        rng,
+      });
+      const [poly] = drawFreshItems({
+        deckKey: 'mandarin-l10-s1-poly',
+        pool: L10_STAGE1_POLYPHONE_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
 
       const chosen = shuffleL10Items([rad, confs[0], confs[1], poly], rng).map((q) => ({
         ...q,
@@ -555,9 +566,7 @@ export function generateL10Stage1Round(
         questions: chosen,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL10Stage1Answer(
@@ -736,6 +745,99 @@ const L10_STAGE2_XI_BANK: readonly L10Stage2Question[] = [
     ],
     explanation: '陸地碳排會影響海洋溫度，兩者緊密相連、互相影響，正適合用「息息相關」！',
   },
+  {
+    id: 'l10-s2-xi-forest',
+    kind: 'xi_contrast',
+    badgeLabel: '「息」字成語辨析',
+    context: '每一座健康的珊瑚礁就像海底搖籃，讓魚苗、蝦蟹與海藻一代代安心成長，展現【？】的活力。',
+    prompt: '形容「大自然生命世代更替、永不停歇地繁衍」，空格裡應填入哪一個成語？',
+    options: [
+      {
+        id: 'shengsheng',
+        label: '生生不息',
+        sublabel: '生命世代繁衍、永續不斷',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'xixi',
+        label: '息息相關',
+        sublabel: '彼此關係非常密切',
+        isCorrect: false,
+        wrongHint: '「息息相關」強調兩件事關係密切相連，這裡是在形容生命一代代繁衍永不停歇喔！',
+      },
+      {
+        id: 'yanqi',
+        label: '屏息以待',
+        sublabel: '緊張地止住呼吸等待結果',
+        isCorrect: false,
+        wrongHint: '「屏息以待」形容人緊張等待的樣子，和海洋生態世代繁衍的活力不同喔！',
+      },
+    ],
+    explanation: '形容海洋生命一代接一代不斷繁衍成長，正適合用「生生不息」！',
+  },
+  {
+    id: 'l10-s2-xi-water',
+    kind: 'xi_contrast',
+    badgeLabel: '「息」字成語辨析',
+    context: '海水是否清澈涼爽與珊瑚蟲體內海藻能不能安心居住【？】，水溫只要長期飆高就會引發白化。',
+    prompt: '強調「海水溫度水質」和「海藻能否共生」緊密牽連，應該填入哪一個成語？',
+    options: [
+      {
+        id: 'xixi',
+        label: '息息相關',
+        sublabel: '像呼吸相連般關係密切',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'shengsheng',
+        label: '生生不息',
+        sublabel: '生命繁衍綿延不絕',
+        isCorrect: false,
+        wrongHint: '這句是在說明「水溫水質」與「海藻共生」兩者互相牽動的密切關係，不是形容繁衍不斷喔！',
+      },
+      {
+        id: 'yansheng',
+        label: '休養生息',
+        sublabel: '暫時停下休息以恢復元氣',
+        isCorrect: false,
+        wrongHint: '「休養生息」是指休息恢復體力，不能放進「A 與 B 關係極為密切」的空格裡喔！',
+      },
+    ],
+    explanation: '「息息相關」點出海溫水質與海藻共生彼此緊密牽連、相互影響的科學關係！',
+  },
+  {
+    id: 'l10-s2-xi-seed',
+    kind: 'xi_contrast',
+    badgeLabel: '「息」字成語辨析',
+    context: '我們從小養成減塑與節約能源的好習慣，就是為了讓地球上珍貴的自然資源能夠【？】。',
+    prompt: '形容「自然界的生命與資源能夠永續綿延、代代不絕」，應該填入哪一個成語？',
+    options: [
+      {
+        id: 'shengsheng',
+        label: '生生不息',
+        sublabel: '生命與生機永續不絕',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'xixi',
+        label: '息息相關',
+        sublabel: '兩件事關係緊密相連',
+        isCorrect: false,
+        wrongHint: '這句只有單一主語「自然資源」，要表達它能夠永續延續不中斷，不是在比兩件事的關聯喔！',
+      },
+      {
+        id: 'wusheng',
+        label: '奄奄一息',
+        sublabel: '氣息微弱、瀕臨危險',
+        isCorrect: false,
+        wrongHint: '「奄奄一息」形容快要沒氣息的危急狀態，跟我們減塑保育的希望剛好相反喔！',
+      },
+    ],
+    explanation: '期許地球自然資源與生命力代代綿延、永續不斷，最適合使用「生生不息」！',
+  },
 ];
 
 const L10_STAGE2_VOCAB_BANK: readonly L10Stage2Question[] = [
@@ -862,6 +964,68 @@ const L10_STAGE2_VOCAB_BANK: readonly L10Stage2Question[] = [
       },
     ],
     explanation: '「過度捕撈」指人類捕魚超出自然恢復的速度，會讓海洋物種大量減少、破壞生態平衡！',
+  },
+  {
+    id: 'l10-s2-voc-friendly',
+    kind: 'vocab_context',
+    badgeLabel: '海洋詞彙情境',
+    context: '去海邊浮潛前，媽媽特別挑選標示【？】的防晒乳，避免化學成分溶進海裡傷害珊瑚蟲。',
+    prompt: '形容「對海洋環境與珊瑚生物安全無害的環保設計」，應該填入哪一個語詞？',
+    options: [
+      {
+        id: 'friendly',
+        label: '海洋友善',
+        sublabel: '不危害海洋生態的環保選擇',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'overfish',
+        label: '過度捕撈',
+        sublabel: '大量無節制捕抓魚群',
+        isCorrect: false,
+        wrongHint: '「過度捕撈」是指捕魚過量傷害生態，不會印在防晒乳包裝上喔！',
+      },
+      {
+        id: 'warming',
+        label: '全球暖化',
+        sublabel: '地球氣溫與海溫持續上升',
+        isCorrect: false,
+        wrongHint: '「全球暖化」是氣候變遷現象，不是用來形容不傷害珊瑚的防晒乳標示喔！',
+      },
+    ],
+    explanation: '挑選標示「海洋友善」的防晒用品，能減少有害成分溶入海水，保護嬌嫩的珊瑚蟲！',
+  },
+  {
+    id: 'l10-s2-voc-nursery',
+    kind: 'vocab_context',
+    badgeLabel: '海洋詞彙情境',
+    context: '珊瑚礁佈滿立體孔洞與縫隙，讓幼魚能躲避天敵、安心覓食，是牠們【？】下一代的天然育兒室。',
+    prompt: '形容「照顧、撫養幼小生物平安長大」，應該填入哪一個語詞？',
+    options: [
+      {
+        id: 'nurture',
+        label: '養育',
+        sublabel: '供給食物與保護、撫養成長',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'bleach',
+        label: '白化',
+        sublabel: '珊瑚失去共生海藻而褪成白色',
+        isCorrect: false,
+        wrongHint: '「白化」是珊瑚因海溫過高生病求救的現象，不是形容珊瑚礁照顧幼魚長大喔！',
+      },
+      {
+        id: 'collect',
+        label: '採集',
+        sublabel: '把野外的動植物撿取帶走',
+        isCorrect: false,
+        wrongHint: '「採集」是把生物或標本帶走，無法搭配後面的「下一代」表達天然育兒室的功能喔！',
+      },
+    ],
+    explanation: '課文以「養育下一代的好地方」說明珊瑚礁提供食物與藏身處，守護幼小海洋生物長大！',
   },
 ];
 
@@ -990,6 +1154,68 @@ const L10_STAGE2_MISUSE_BANK: readonly L10Stage2Question[] = [
     ],
     explanation: '把飲料罐和塑膠袋丟進珊瑚礁是在製造嚴重汙染，和保護生態的「海洋友善」完全相反！',
   },
+  {
+    id: 'l10-s2-mis-thousands',
+    kind: 'spot_misuse',
+    badgeLabel: '語詞抓誤用',
+    context: '下面三則「海洋小記者報導」中，有 1 句把數量詞「成千上萬」用錯情境囉！',
+    prompt: '請像海洋主編一樣，揪出把「成千上萬」用錯的那 1 句話：',
+    options: [
+      {
+        id: 'mis-5',
+        label: '老師拿放大鏡仔細數了又數，這片礁岩縫裡剛好只藏著兩隻成千上萬的小海星。',
+        sublabel: '報導句 A',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'ok-1',
+        label: '一株枝狀珊瑚其實是由成千上萬隻微小的珊瑚蟲共同築成的。',
+        sublabel: '報導句 B',
+        isCorrect: false,
+        wrongHint: '珊瑚蟲數量非常龐大，用「成千上萬」描寫完全正確喔！再看看哪一句數量互相打架！',
+      },
+      {
+        id: 'ok-2',
+        label: '我們減少塑膠垃圾並節約用電，就能幫助珊瑚礁生態生生不息。',
+        sublabel: '報導句 C',
+        isCorrect: false,
+        wrongHint: '這一句用「生生不息」形容海洋生態永續延續，非常恰當喔！',
+      },
+    ],
+    explanation: '「成千上萬」形容數量極多，前面卻寫著「剛好只藏著兩隻」，數量詞彼此嚴重矛盾！',
+  },
+  {
+    id: 'l10-s2-mis-overfish',
+    kind: 'spot_misuse',
+    badgeLabel: '語詞抓誤用',
+    context: '下面三則「海洋小記者報導」中，有 1 句錯把「過度捕撈」當成好事來稱讚！',
+    prompt: '仔細核對語意，點出把語詞用反的那 1 句話：',
+    options: [
+      {
+        id: 'mis-6',
+        label: '為了讓珊瑚礁的熱帶魚越來越多、生態更健康，漁船決定每天加倍「過度捕撈」。',
+        sublabel: '報導句 A',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'ok-1',
+        label: '珊瑚礁雖然面積不大，卻與一百萬種以上海洋動植物的生存息息相關。',
+        sublabel: '報導句 B',
+        isCorrect: false,
+        wrongHint: '珊瑚礁與百萬種生物關係密切，「息息相關」用得很精準喔！再檢查另外兩句！',
+      },
+      {
+        id: 'ok-2',
+        label: '全球暖化使海水溫度長期偏高，迫使共生海藻離開而引發珊瑚白化。',
+        sublabel: '報導句 C',
+        isCorrect: false,
+        wrongHint: '這一句正確說明了「全球暖化」與珊瑚白化的因果，再找找哪一句把傷害海洋的行為當成保育方法！',
+      },
+    ],
+    explanation: '「過度捕撈」會害魚群銳減、破壞食物鏈平衡，絕不是讓海洋魚類變多的方法！',
+  },
 ];
 
 /**
@@ -999,11 +1225,36 @@ export function generateL10Stage2Round(
   rng: MandarinL10RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L10Stage2Round {
-  return pickDistinctL10(
-    () => {
-      const xi = shuffleL10Items(L10_STAGE2_XI_BANK, rng)[0];
-      const vocs = shuffleL10Items(L10_STAGE2_VOCAB_BANK, rng);
-      const mis = shuffleL10Items(L10_STAGE2_MISUSE_BANK, rng)[0];
+  return generateFreshProcedural<L10Stage2Round>({
+    deckKey: 'mandarin-l10-s2-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const [xi] = drawFreshItems({
+        deckKey: 'mandarin-l10-s2-xi',
+        pool: L10_STAGE2_XI_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
+      const vocs = drawFreshItems({
+        deckKey: 'mandarin-l10-s2-vocab',
+        pool: L10_STAGE2_VOCAB_BANK,
+        getId: (q) => q.id,
+        count: 2,
+        rng,
+      });
+      const [mis] = drawFreshItems({
+        deckKey: 'mandarin-l10-s2-misuse',
+        pool: L10_STAGE2_MISUSE_BANK,
+        getId: (q) => q.id,
+        count: 1,
+        rng,
+      });
 
       const chosen = shuffleL10Items([xi, vocs[0], vocs[1], mis], rng).map((q) => ({
         ...q,
@@ -1015,9 +1266,7 @@ export function generateL10Stage2Round(
         questions: chosen,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL10Stage2Answer(
@@ -1253,6 +1502,76 @@ const L10_STAGE3_CLICK_BANK: readonly L10CondenseClickTask[] = [
     targetCondensed: '到海邊戲水時，我們應該選用海洋友善防晒用品。',
     explanation: '把原因（因為…）和舉例（像是…）收起，留下俐落的行動重點：「到海邊戲水時，我們應該選用海洋友善防晒用品。」',
   },
+  {
+    id: 'l10-s3-click-algae-color',
+    badgeLabel: '科學成因縮寫',
+    prompt: '剪掉【原因】與【舉例】片段，留下說明「健康珊瑚色彩來源」的最簡重點！',
+    segments: [
+      {
+        id: 'seg-subj',
+        text: '健康珊瑚的美麗色彩',
+        role: 'core',
+        roleLabel: '主詞重點',
+        keepWrongHint: '「健康珊瑚的美麗色彩」是這句要解釋的主角，留著它句子意思才清楚喔！',
+      },
+      {
+        id: 'seg-example',
+        text: '例如鮮豔的紅、黃、綠、藍等繽紛色澤，',
+        role: 'example',
+        roleLabel: '舉例補充',
+      },
+      {
+        id: 'seg-reason',
+        text: '因為不同種類的海藻與珊瑚蟲互助共生，',
+        role: 'reason',
+        roleLabel: '原因補充',
+      },
+      {
+        id: 'seg-pred',
+        text: '其實來自珊瑚蟲體內的海藻。',
+        role: 'core',
+        roleLabel: '核心重點',
+        keepWrongHint: '「其實來自珊瑚蟲體內的海藻」是整句的科學結論，千萬別剪掉喔！',
+      },
+    ],
+    targetCondensed: '健康珊瑚的美麗色彩其實來自珊瑚蟲體內的海藻。',
+    explanation: '剪掉「例如…」與「因為…」的補充細節，留下核心重點：「健康珊瑚的美麗色彩其實來自珊瑚蟲體內的海藻。」',
+  },
+  {
+    id: 'l10-s3-click-daily-eco',
+    badgeLabel: '減塑行動縮寫',
+    prompt: '點選剪除句中的【原因】與【舉例】積木，保留最核心的護海行動句！',
+    segments: [
+      {
+        id: 'seg-subj',
+        text: '日常生活中的我們',
+        role: 'core',
+        roleLabel: '主詞重點',
+        keepWrongHint: '「日常生活中的我們」點出行動的主角，刪掉就不知道誰要行動囉！',
+      },
+      {
+        id: 'seg-reason',
+        text: '因為減碳減塑能幫助海洋降溫與保持潔淨，',
+        role: 'reason',
+        roleLabel: '原因補充',
+      },
+      {
+        id: 'seg-example',
+        text: '像是自備環保水壺、餐具與隨手關燈，',
+        role: 'example',
+        roleLabel: '舉例補充',
+      },
+      {
+        id: 'seg-pred',
+        text: '也能守護遠方的珊瑚礁。',
+        role: 'core',
+        roleLabel: '核心重點',
+        keepWrongHint: '「也能守護遠方的珊瑚礁」是整句話最重要的結論，一定要保留喔！',
+      },
+    ],
+    targetCondensed: '日常生活中的我們也能守護遠方的珊瑚礁。',
+    explanation: '把原因和生活舉例剪掉後，主幹簡潔明瞭：「日常生活中的我們也能守護遠方的珊瑚礁。」',
+  },
 ];
 
 const L10_STAGE3_SUMMARY_BANK: readonly L10BestSummaryTask[] = [
@@ -1368,21 +1687,99 @@ const L10_STAGE3_SUMMARY_BANK: readonly L10BestSummaryTask[] = [
     ],
     explanation: '保留「面積雖小」與「對海洋生態極為重要」的核心骨架，去掉細部原因與動物舉例，就是滿分縮寫！',
   },
+  {
+    id: 'l10-s3-sum-bleach-crisis',
+    badgeLabel: '選出最精準縮寫句',
+    originalSentence:
+      '近年因為人類過度捕撈、環境汙染以及全球暖化使海水溫度長期過高，導致珊瑚失去體內海藻而紛紛白化，連帶讓魚群與海龜失去賴以為生的家園。',
+    prompt: '刪掉細部舉例與重複修飾後，哪一句最精準掌握全句主旨？',
+    options: [
+      {
+        id: 'sum-ok',
+        text: '人為破壞與海溫過高導致珊瑚白化，威脅海洋生物的家園。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'sum-distort',
+        text: '魚群與海龜讓海水溫度升高，害珊瑚失去海藻。',
+        isCorrect: false,
+        wrongHint: '因果對象顛倒囉！是人為破壞與全球暖化造成海溫升高，魚群與海龜是受害者喔！',
+      },
+      {
+        id: 'sum-incomplete',
+        text: '魚群與海龜很喜歡住在色彩繽紛的海底家園裡。',
+        isCorrect: false,
+        wrongHint: '這句完全漏掉原文最核心的警訊：「人為破壞與海溫過高導致珊瑚白化」！',
+      },
+    ],
+    explanation: '保留「原因（人為破壞與海溫過高）➔ 結果（珊瑚白化、威脅海洋生物家園）」的骨架，精準又俐落！',
+  },
+  {
+    id: 'l10-s3-sum-no-trade',
+    badgeLabel: '選出最精準縮寫句',
+    originalSentence:
+      '到漁港或夜市遊玩時，為了避免助長商家濫捕珊瑚礁海域的稀有生物，大家不要購買珊瑚飾品、不要飼養小丑魚，也不要點選珊瑚礁魚類來食用。',
+    prompt: '把「飾品、小丑魚、點餐」等具體舉例歸納後，哪一個縮寫句最完整準確？',
+    options: [
+      {
+        id: 'sum-ok',
+        text: '大家應做到不購買、不飼養、不食用珊瑚礁生物。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'sum-narrow',
+        text: '大家以後都不能去漁港或夜市散步逛街。',
+        isCorrect: false,
+        wrongHint: '原文不是禁止逛夜市，而是提醒大家逛街時不要買賣或食用珊瑚礁生物喔！',
+      },
+      {
+        id: 'sum-one',
+        text: '大家只要不要在家裡養小丑魚就足夠了。',
+        isCorrect: false,
+        wrongHint: '這句只留了一個舉例，漏掉「不購買珊瑚飾品」和「不食用珊瑚礁魚類」等重要規範喔！',
+      },
+    ],
+    explanation: '把三項具體例子收攏成「不購買、不飼養、不食用珊瑚礁生物」，既不漏重點又超好記！',
+  },
 ];
 
 export function generateL10Stage3Round(
   rng: MandarinL10RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L10Stage3Round {
-  return pickDistinctL10(
-    () => {
-      const clicks = shuffleL10Items(L10_STAGE3_CLICK_BANK, rng);
-      const clickPair: [L10CondenseClickTask, L10CondenseClickTask] = [clicks[0], clicks[1]];
+  return generateFreshProcedural<L10Stage3Round>({
+    deckKey: 'mandarin-l10-s3-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const drawnClicks = drawFreshItems({
+        deckKey: 'mandarin-l10-s3-click',
+        pool: L10_STAGE3_CLICK_BANK,
+        getId: (t) => t.id,
+        count: 2,
+        rng,
+      });
+      const clickPair: [L10CondenseClickTask, L10CondenseClickTask] = [
+        drawnClicks[0],
+        drawnClicks[1],
+      ];
 
-      const sums = shuffleL10Items(L10_STAGE3_SUMMARY_BANK, rng);
+      const drawnSums = drawFreshItems({
+        deckKey: 'mandarin-l10-s3-summary',
+        pool: L10_STAGE3_SUMMARY_BANK,
+        getId: (t) => t.id,
+        count: 2,
+        rng,
+      });
       const sumPair: [L10BestSummaryTask, L10BestSummaryTask] = [
-        { ...sums[0], options: shuffleL10OptionsAntiOrigin(sums[0].options, rng) },
-        { ...sums[1], options: shuffleL10OptionsAntiOrigin(sums[1].options, rng) },
+        { ...drawnSums[0], options: shuffleL10OptionsAntiOrigin(drawnSums[0].options, rng) },
+        { ...drawnSums[1], options: shuffleL10OptionsAntiOrigin(drawnSums[1].options, rng) },
       ];
 
       return {
@@ -1391,9 +1788,7 @@ export function generateL10Stage3Round(
         summaryTasks: sumPair,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 /** 組合未被剪掉的片段成即時縮寫預覽句 */
@@ -1668,6 +2063,70 @@ const L10_STAGE4_SCIENCE_BANK: readonly L10Stage4Question[] = [
     ],
     explanation: '珊瑚礁雖占海洋面積不大，卻像熱帶雨林一樣擁有豐富資源與百萬種以上生物，因此贏得「海洋熱帶雨林」美稱！',
   },
+  {
+    id: 'l10-s4-sci-nursery',
+    mode: 'science',
+    badgeLabel: '海底育兒室',
+    suggestedTemp: 'normal',
+    scenario: '課文說珊瑚礁「是海洋生物養育下一代的好地方」，吸引各種幼魚與海龜前來棲息。',
+    prompt: '珊瑚礁為什麼特別適合讓幼小海洋生物安心成長？',
+    options: [
+      {
+        id: 'nur-shelter',
+        label: '擁有立體縫隙可以躲避天敵，也能提供豐富食物',
+        detail: '既安全又有充足營養，是天然的海底避風港',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'nur-hot',
+        label: '因為珊瑚礁周圍的海水特別滾燙，像溫泉一樣熱',
+        detail: '海水溫度越高小魚就長得越快',
+        isCorrect: false,
+        wrongHint: '海水長期過高反而會造成珊瑚白化死亡喔！想想珊瑚礁的「立體縫隙」提供幼魚哪兩大幫助！',
+      },
+      {
+        id: 'nur-empty',
+        label: '因為珊瑚礁平滑得沒有任何孔洞，也沒有其他生物靠近',
+        detail: '整片海底空蕩蕩的只有白色岩石',
+        isCorrect: false,
+        wrongHint: '課文提到珊瑚礁有「許多縫隙」可以藏身，而且聚集了極為豐富的食物與多樣生物喔！',
+      },
+    ],
+    explanation: '珊瑚礁佈滿縫隙方便藏身避敵，又能提供豐富食物，因此成為海洋生物養育下一代的好地方！',
+  },
+  {
+    id: 'l10-s4-sci-threats',
+    mode: 'science',
+    badgeLabel: '危機總體檢',
+    suggestedTemp: 'hot',
+    scenario: '如果這片海域原本色彩繽紛，近幾年卻出現大片白化與魚群減少的危機。',
+    prompt: '根據課文，造成珊瑚礁陷入生存危機的「主要人為與環境推手」包含哪些？',
+    options: [
+      {
+        id: 'th-human',
+        label: '全球暖化造成海溫過高、環境汙染與人類過度捕撈',
+        detail: '這些威脅互相疊加，加速珊瑚白化與海洋食物鏈失衡',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'th-algae',
+        label: '珊瑚蟲體內住進共生海藻，讓珊瑚變得太鮮豔',
+        detail: '海藻把珊瑚染上紅黃綠藍各種色彩',
+        isCorrect: false,
+        wrongHint: '體內有共生海藻代表珊瑚非常健康喔！真正傷害珊瑚的是海溫過高、汙染與過度捕撈！',
+      },
+      {
+        id: 'th-friendly',
+        label: '遊客改穿長袖防晒泳衣並把自己的垃圾帶回家',
+        detail: '落實不汙染海洋的環保行為',
+        isCorrect: false,
+        wrongHint: '穿防晒衣和不留垃圾是在保護珊瑚礁喔！題目問的是讓珊瑚陷入危機的推手！',
+      },
+    ],
+    explanation: '全球暖化讓海溫長期過高，再加上環境汙染與過度捕撈，正是威脅珊瑚礁存亡的關鍵危機！',
+  },
 ];
 
 const L10_STAGE4_RULES_BANK: readonly L10Stage4Question[] = [
@@ -1795,21 +2254,102 @@ const L10_STAGE4_RULES_BANK: readonly L10Stage4Question[] = [
     ],
     explanation: '一般防晒乳的特定化學成分會加速珊瑚白化與傷害幼體，下海應改用「海洋友善」防晒用品或防晒衣！',
   },
+  {
+    id: 'l10-s4-rule-intertidal',
+    mode: 'rules',
+    badgeLabel: '護海規範糾察隊',
+    scenario: '在老師帶領下走進潮間帶觀察小螃蟹與海星時，哪一種觀察方式最正確？',
+    prompt: '依據海洋活動規範第 1 條，下列哪一項做法才能保護脆弱的潮間帶生物？',
+    options: [
+      {
+        id: 'rule-ok',
+        label: '沿著導覽員指引的步道慢行，蹲下來用眼睛觀察與畫筆記，絕不伸手翻石頭或抓生物',
+        detail: '尊重棲地、只用眼睛觀察，落實不傷害與不破壞',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'rule-bucket',
+        label: '帶小水桶把看到的寄居蟹和小魚全撈進去觀察一小時再隨便倒回沙灘',
+        detail: '把生物撈離原本棲地並長時間裝在桶子裡',
+        isCorrect: false,
+        wrongHint: '把生物撈進小水桶會造成缺氧驚嚇，甚至違反「不採集、不傷害」的原則喔！',
+      },
+      {
+        id: 'rule-flip',
+        label: '用力把潮間帶大石頭翻過來拍完照，拍完直接留在原地不翻回去',
+        detail: '破壞石頭底下原本潮濕避光的棲息環境',
+        isCorrect: false,
+        wrongHint: '隨意翻動礁石會讓藏在石縫的生物暴露在烈日下失去家園，屬於破壞棲地行為喔！',
+      },
+    ],
+    explanation: '走訪潮間帶遵守「只用眼睛看、不翻石不捕捉」，就能在欣賞自然奧妙時零傷害守護生命！',
+  },
+  {
+    id: 'l10-s4-rule-seafood',
+    mode: 'rules',
+    badgeLabel: '護海規範糾察隊',
+    scenario: '假日到海港餐廳聚餐，菜單上同時有「友善養殖魚料理」與「稀有珊瑚礁彩色熱帶魚」。',
+    prompt: '回想課本的海洋活動規範，你應該給家人什麼最棒的點餐建議？',
+    options: [
+      {
+        id: 'rule-ok',
+        label: '主動提醒家人不要點珊瑚礁魚類，改選永續友善食材，並自備環保餐盒打包剩菜',
+        detail: '落實「不食用珊瑚礁生物」與減少浪費、減塑護海',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'rule-rare',
+        label: '趁稀有趕快點兩盤珊瑚礁彩色魚，覺得少吃這兩條對大海沒差別',
+        detail: '助長對珊瑚礁魚群的過度捕撈',
+        isCorrect: false,
+        wrongHint: '如果每位遊客都想「吃一兩條沒差別」，珊瑚礁魚群很快就會銳減！對照第 2 條規範再選一次！',
+      },
+      {
+        id: 'rule-plastic',
+        label: '把吃剩的免洗碗筷和塑膠湯匙全部打包起來，飯後順手丟進港邊海裡餵魚',
+        detail: '把塑膠垃圾丟進海洋製造嚴重汙染',
+        isCorrect: false,
+        wrongHint: '魚群絕不能吃免洗餐具與塑膠！這會直接違反「不丟棄垃圾、不製造汙染」規範喔！',
+      },
+    ],
+    explanation: '拒絕食用珊瑚礁生物、支持永續海鮮並減少一次性垃圾，餐桌上的選擇也能保護大海！',
+  },
 ];
 
 export function generateL10Stage4Round(
   rng: MandarinL10RngFn = Math.random,
   prevSignatures?: ReadonlySet<string>
 ): L10Stage4Round {
-  return pickDistinctL10(
-    () => {
-      const scis = shuffleL10Items(L10_STAGE4_SCIENCE_BANK, rng);
+  return generateFreshProcedural<L10Stage4Round>({
+    deckKey: 'mandarin-l10-s4-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 20,
+    maxHistorySize: 12,
+    getSignature: (r) => r.signature,
+    generator: () => {
+      const scis = drawFreshItems({
+        deckKey: 'mandarin-l10-s4-science',
+        pool: L10_STAGE4_SCIENCE_BANK,
+        getId: (q) => q.id,
+        count: 2,
+        rng,
+      });
       const sciPair: [L10Stage4Question, L10Stage4Question] = [
         { ...scis[0], options: shuffleL10OptionsAntiOrigin(scis[0].options, rng) },
         { ...scis[1], options: shuffleL10OptionsAntiOrigin(scis[1].options, rng) },
       ];
 
-      const rules = shuffleL10Items(L10_STAGE4_RULES_BANK, rng);
+      const rules = drawFreshItems({
+        deckKey: 'mandarin-l10-s4-rules',
+        pool: L10_STAGE4_RULES_BANK,
+        getId: (q) => q.id,
+        count: 2,
+        rng,
+      });
       const rulePair: [L10Stage4Question, L10Stage4Question] = [
         { ...rules[0], options: shuffleL10OptionsAntiOrigin(rules[0].options, rng) },
         { ...rules[1], options: shuffleL10OptionsAntiOrigin(rules[1].options, rng) },
@@ -1821,9 +2361,7 @@ export function generateL10Stage4Round(
         ruleTasks: rulePair,
       };
     },
-    (r) => r.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function evaluateL10Stage4Answer(
@@ -2016,16 +2554,104 @@ export function generateL10CausalDominoQuestion(
           '每個人落實海洋活動規範 ➔ 維持健康彩藻共生 ➔ 守護珊瑚礁縫隙家園 ➔ 讓海洋生態生生不息！',
         rng,
       }),
+    () =>
+      buildShuffledCausalDominoQuestion({
+        id: 'md-l10-dom-rainforest',
+        signature: 'md-l10-dom-rainforest',
+        templateId: 'md-l10-dom-rainforest',
+        chainBadge: '海底家園骨牌',
+        chainTitle: '微小的珊瑚蟲怎麼一步步打造出「海中的熱帶雨林」？',
+        orderedSteps: [
+          {
+            id: 'rf-1',
+            tag: '家園誕生',
+            text: '成千上萬隻微小珊瑚蟲聚集生長，慢慢築起枝狀珊瑚與礁體',
+          },
+          {
+            id: 'rf-2',
+            tag: '家園誕生',
+            text: '共生海藻住進珊瑚蟲體內，為整片珊瑚礁染上紅黃綠藍等繽紛色彩',
+          },
+          {
+            id: 'rf-3',
+            tag: '家園誕生',
+            text: '立體縫隙提供藏身處與豐富食物，吸引魚類、海星和海龜養育下一代',
+          },
+          {
+            id: 'rf-4',
+            tag: '家園誕生',
+            text: '面積雖小卻串聯超過百萬種海洋動植物，贏得「海洋熱帶雨林」美稱',
+          },
+        ],
+        slotHints: [
+          '第 1 步是建築起點：得先有成千上萬隻微小珊瑚蟲築起珊瑚礁骨架喔！',
+          '第 2 步承接珊瑚蟲生長：哪個共生夥伴住進來讓牠們色彩繽紛？',
+          '第 3 步有了健康立體的縫隙與食物，吸引哪些海洋生物來育兒棲息？',
+          '最後一步才是總結這座龐大生態系贏得的美稱喔！',
+        ],
+        summaryText: '珊瑚蟲築礁 ➔ 海藻共生添彩 ➔ 縫隙食物育兒 ➔ 成為串聯百萬生物的海洋熱帶雨林！',
+        rng,
+      }),
+    () =>
+      buildShuffledCausalDominoQuestion({
+        id: 'md-l10-dom-daily',
+        signature: 'md-l10-dom-daily',
+        templateId: 'md-l10-dom-daily',
+        chainBadge: '陸海相連骨牌',
+        chainTitle: '陸地上的減碳減塑習慣如何一步步守護遠方珊瑚礁？',
+        orderedSteps: [
+          {
+            id: 'dl-1',
+            tag: '陸海相連',
+            text: '大家在日常生活裡隨手節約用電、自備環保餐具並減少塑膠垃圾',
+          },
+          {
+            id: 'dl-2',
+            tag: '陸海相連',
+            text: '溫室氣體排放與流進河流大海的塑膠廢棄物同步大幅降低',
+          },
+          {
+            id: 'dl-3',
+            tag: '陸海相連',
+            text: '全球暖化趨緩使海水溫度穩定清涼，珊瑚白化風險明顯減輕',
+          },
+          {
+            id: 'dl-4',
+            tag: '陸海相連',
+            text: '珊瑚礁與百萬種海洋生物健康繁衍，展現人海共好的生生不息',
+          },
+        ],
+        slotHints: [
+          '第 1 步從我們每天在陸地上就能做到的減碳減塑行動開始喔！',
+          '第 2 步是節能減塑帶來的直接環境改變：碳排和塑膠垃圾怎麼變化？',
+          '第 3 步接著影響到遠方大海的溫度，對珊瑚白化有什麼幫助？',
+          '最後一步才是海洋生物健康繁衍、生生不息的美好結果！',
+        ],
+        summaryText: '日常節能減塑 ➔ 減少碳排與海廢 ➔ 海溫穩定減少白化 ➔ 海洋生態生生不息！',
+        rng,
+      }),
   ];
 
-  return pickDistinctL10(
-    () => {
-      const idx = Math.floor(safeUnitRandom(rng) * templates.length);
-      return templates[idx]();
+  const entries = templates.map((build, idx) => ({ id: `l10-cd-${idx}`, build }));
+  return generateFreshProcedural<CausalDominoQuestion>({
+    deckKey: 'mandarin-l10-s5-cd-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 16,
+    maxHistorySize: 6,
+    getSignature: (q) => q.signature,
+    generator: () => {
+      const [picked] = drawFreshItems({
+        deckKey: 'mandarin-l10-s5-cd-tpl',
+        pool: entries,
+        getId: (e) => e.id,
+        count: 1,
+        rng,
+      });
+      return picked.build();
     },
-    (q) => q.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 export function generateL10ContradictionCourtQuestion(
@@ -2191,16 +2817,196 @@ export function generateL10ContradictionCourtQuestion(
         rng,
       });
     },
+    () => {
+      interface SunscreenImpactWorld {
+        chemicalHarmsCoral: boolean;
+        reefAreaSmall: boolean;
+        polypsBuildReef: boolean;
+      }
+      const predicates = [
+        { id: 'marine_guide', satisfies: (w: SunscreenImpactWorld) => w.chemicalHarmsCoral },
+        { id: 'tourist_post', satisfies: (w: SunscreenImpactWorld) => !w.chemicalHarmsCoral },
+        { id: 'map_record', satisfies: (w: SunscreenImpactWorld) => w.reefAreaSmall },
+        { id: 'bio_record', satisfies: (w: SunscreenImpactWorld) => w.polypsBuildReef },
+      ];
+      const allWorlds: SunscreenImpactWorld[] = [];
+      for (const a of [false, true]) {
+        for (const b of [false, true]) {
+          for (const c of [false, true]) {
+            allWorlds.push({ chemicalHarmsCoral: a, reefAreaSmall: b, polypsBuildReef: c });
+          }
+        }
+      }
+      const witnessCheck = verifyUniqueContradictionWitness(
+        predicates,
+        ['marine_guide', 'tourist_post'],
+        { chemicalHarmsCoral: true, reefAreaSmall: true, polypsBuildReef: true },
+        { chemicalHarmsCoral: false, reefAreaSmall: true, polypsBuildReef: true },
+        allWorlds
+      );
+
+      return buildShuffledContradictionQuestion({
+        id: 'md-l10-cc-sunscreen',
+        signature: 'md-l10-cc-sunscreen',
+        templateId: 'md-l10-cc-sunscreen',
+        caseBadge: '海洋矛盾法庭',
+        caseTitle: '一般化學防晒乳下海後，到底會不會傷害珊瑚蟲？',
+        rawClues: [
+          {
+            id: 'marine_guide',
+            speaker: '海域保育手冊',
+            text: '一般防晒乳裡的特定化學成分溶進海水中會傷害珊瑚蟲，因此下水前應選用海洋友善防晒。',
+            badgeText: '保育手冊',
+          },
+          {
+            id: 'tourist_post',
+            speaker: '海邊旅遊札記',
+            text: '任何防晒乳一下水就會完全消失，裡面的化學成分絕對不會對珊瑚蟲造成任何傷害。',
+            badgeText: '旅遊札記',
+          },
+          {
+            id: 'map_record',
+            speaker: '海域測量資料',
+            text: '珊瑚礁占全世界海洋的總面積並不大，卻與一百萬種以上海洋動植物息息相關。',
+            badgeText: '測量資料',
+          },
+          {
+            id: 'bio_record',
+            speaker: '生態館解說牌',
+            text: '一株枝狀珊瑚是由成千上萬隻微小珊瑚蟲聚集組成的海洋動物。',
+            badgeText: '解說紀錄',
+          },
+        ],
+        conflictPair: ['marine_guide', 'tourist_post'],
+        rawReasons: [
+          {
+            id: 'r-ok',
+            text: '一張指出一般防晒乳的化學成分溶進海水會傷害珊瑚蟲，另一張卻說化學成分絕對不會對珊瑚蟲造成傷害，兩者直接衝突！',
+            isCorrect: true,
+          },
+          {
+            id: 'r-w1',
+            text: '因為珊瑚礁面積占了全球海洋九成以上，所以海域測量資料有問題。',
+            isCorrect: false,
+          },
+          {
+            id: 'r-w2',
+            text: '因為一株珊瑚只有單獨一隻珊瑚蟲組成，所以生態館解說牌自相矛盾。',
+            isCorrect: false,
+          },
+        ],
+        resolutionSummary:
+          '一般防晒乳的特定化學成分會傷害珊瑚蟲，所以戲水浮潛時才需要改用「海洋友善防晒用品」或防晒泳衣！',
+        witnessVerified: witnessCheck.valid,
+        rng,
+      });
+    },
+    () => {
+      interface CoralAreaWorld {
+        reefCoversMostOcean: boolean;
+        algaeGivesColor: boolean;
+        noPickingRule: boolean;
+      }
+      const predicates = [
+        { id: 'atlas_stat', satisfies: (w: CoralAreaWorld) => !w.reefCoversMostOcean },
+        { id: 'sailor_log', satisfies: (w: CoralAreaWorld) => w.reefCoversMostOcean },
+        { id: 'lab_color', satisfies: (w: CoralAreaWorld) => w.algaeGivesColor },
+        { id: 'park_sign', satisfies: (w: CoralAreaWorld) => w.noPickingRule },
+      ];
+      const allWorlds: CoralAreaWorld[] = [];
+      for (const a of [false, true]) {
+        for (const b of [false, true]) {
+          for (const c of [false, true]) {
+            allWorlds.push({ reefCoversMostOcean: a, algaeGivesColor: b, noPickingRule: c });
+          }
+        }
+      }
+      const witnessCheck = verifyUniqueContradictionWitness(
+        predicates,
+        ['atlas_stat', 'sailor_log'],
+        { reefCoversMostOcean: false, algaeGivesColor: true, noPickingRule: true },
+        { reefCoversMostOcean: true, algaeGivesColor: true, noPickingRule: true },
+        allWorlds
+      );
+
+      return buildShuffledContradictionQuestion({
+        id: 'md-l10-cc-area',
+        signature: 'md-l10-cc-area',
+        templateId: 'md-l10-cc-area',
+        caseBadge: '海洋矛盾法庭',
+        caseTitle: '珊瑚礁占全世界海洋的面積是大還是小？',
+        rawClues: [
+          {
+            id: 'atlas_stat',
+            speaker: '海洋統計圖鑑',
+            text: '珊瑚礁占全世界海洋的面積其實不大，只分布在部分溫暖清澈的淺海區域。',
+            badgeText: '統計資料',
+          },
+          {
+            id: 'sailor_log',
+            speaker: '航海見聞紀錄',
+            text: '珊瑚礁鋪滿了全世界超過一半以上的海洋海底，面積比深海還要寬廣。',
+            badgeText: '航海筆記',
+          },
+          {
+            id: 'lab_color',
+            speaker: '珊瑚顯微紀錄',
+            text: '健康珊瑚紅、黃、綠、藍等繽紛色澤，來自珊瑚蟲體內共生的海藻。',
+            badgeText: '顯微資料',
+          },
+          {
+            id: 'park_sign',
+            speaker: '海岸公告牌',
+            text: '進入珊瑚礁海岸請遵守不傷害、不破壞、不採集的海洋活動規範。',
+            badgeText: '現場公告',
+          },
+        ],
+        conflictPair: ['atlas_stat', 'sailor_log'],
+        rawReasons: [
+          {
+            id: 'r-ok',
+            text: '一張指出珊瑚礁占全球海洋的面積不大，另一張卻說珊瑚礁鋪滿超過一半以上的海底，兩者不可能同時成立！',
+            isCorrect: true,
+          },
+          {
+            id: 'r-w1',
+            text: '因為海邊公告牌鼓勵遊客多撿珊瑚骨骼回家，所以公告牌寫反了。',
+            isCorrect: false,
+          },
+          {
+            id: 'r-w2',
+            text: '因為健康珊瑚本來就是全白色的，所以顯微紀錄自相矛盾。',
+            isCorrect: false,
+          },
+        ],
+        resolutionSummary:
+          '珊瑚礁占全球海洋面積其實不大，卻養育著百萬種以上生物，所以每一小片珊瑚礁都無比珍貴！',
+        witnessVerified: witnessCheck.valid,
+        rng,
+      });
+    },
   ];
 
-  return pickDistinctL10(
-    () => {
-      const idx = Math.floor(safeUnitRandom(rng) * templates.length);
-      return templates[idx]();
+  const entries = templates.map((build, idx) => ({ id: `l10-cc-${idx}`, build }));
+  return generateFreshProcedural<ContradictionCourtQuestion>({
+    deckKey: 'mandarin-l10-s5-cc-round',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 16,
+    maxHistorySize: 6,
+    getSignature: (q) => q.signature,
+    generator: () => {
+      const [picked] = drawFreshItems({
+        deckKey: 'mandarin-l10-s5-cc-tpl',
+        pool: entries,
+        getId: (e) => e.id,
+        count: 1,
+        rng,
+      });
+      return picked.build();
     },
-    (q) => q.signature,
-    prevSignatures
-  );
+  })[0];
 }
 
 const L10_STAGE5_MYTH_BANK: readonly L10MythTask[] = [
@@ -2260,6 +3066,62 @@ const L10_STAGE5_MYTH_BANK: readonly L10MythTask[] = [
     ],
     explanation: '下水前挑選「海洋友善」防晒用品或穿物理防晒泳衣，就能大大減少化學成分對珊瑚礁的傷害！',
   },
+  {
+    kind: 'ocean_myth',
+    id: 'l10-s5-myth-plant',
+    statement:
+      '海邊導覽單寫道：「珊瑚長得像枝葉茂密的小樹枝，所以它是一種不用進食、靠根吸收海砂養分長大的海底植物！」',
+    isCorrectStatement: false,
+    reasons: [
+      {
+        id: 'm-ok',
+        text: '不對！珊瑚只是外型像樹枝，其實是由成千上萬隻微小珊瑚蟲聚集組成的海洋動物。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'm-w1',
+        text: '不對！因為珊瑚其實是塑膠工廠做出來的裝飾品，不是任何生物。',
+        isCorrect: false,
+        wrongHint: '珊瑚是貨真價實的活生物喔！想想看課文澄清珊瑚常被誤認成植物，但牠其實是哪一種生物？',
+      },
+      {
+        id: 'm-w2',
+        text: '沒錯！只要長得像分枝小樹的海洋生物就一定屬於植物。',
+        isCorrect: false,
+        wrongHint: '別被外型騙囉！一株珊瑚是由成千上萬隻微小「珊瑚蟲」組成的喔！',
+      },
+    ],
+    explanation: '外型像樹枝常讓人誤以為是植物，但珊瑚其實是由成千上萬隻珊瑚蟲組成的海洋動物！',
+  },
+  {
+    kind: 'ocean_myth',
+    id: 'l10-s5-myth-bleach-healthy',
+    statement:
+      '旅遊論壇寫道：「珊瑚整片變成雪白色代表它剛洗完澡很乾淨、非常健康，遊客不用擔心海水溫度升高！」',
+    isCorrectStatement: false,
+    reasons: [
+      {
+        id: 'm-ok',
+        text: '不對！珊瑚白化是因為海水溫度長期過高導致體內共生海藻離開，若不改善珊瑚將會漸漸死去。',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'm-w1',
+        text: '不對！因為珊瑚變白是被海邊的白色油漆不小心潑到了。',
+        isCorrect: false,
+        wrongHint: '珊瑚變白不是被潑到油漆喔！想想高溫讓珊瑚蟲體內的哪一個重要共生夥伴離開了！',
+      },
+      {
+        id: 'm-w2',
+        text: '沒錯！海水越滾燙，珊瑚蟲和海藻就長得越白越強壯。',
+        isCorrect: false,
+        wrongHint: '全球暖化使海水長期過高反而會引發白化危機！白化是珊瑚發出的嚴重求救警訊喔！',
+      },
+    ],
+    explanation: '珊瑚變白代表共生海藻因海溫過高離開，是瀕臨死亡的危機警訊，絕不是健康現象！',
+  },
 ];
 
 const L10_STAGE5_DEDUCTION_BANK: readonly L10DeductionTask[] = [
@@ -2302,6 +3164,46 @@ const L10_STAGE5_DEDUCTION_BANK: readonly L10DeductionTask[] = [
       seaweed: '注意線索 1：這個主角「其實屬於動物」，而且會築起枝狀珊瑚礁，不是海藻喔！',
     },
     explanation: '成千上萬隻微小「珊瑚蟲」聚集組成一株珊瑚，最後堆疊成保護百萬物種的珊瑚礁！',
+  },
+  {
+    kind: 'species_deduction',
+    id: 'l10-s5-ded-threat',
+    prompt: '閱讀兩條環境偵測線索，先排除不合的檔案卡，鎖定真正引發海溫上升的元凶！',
+    clues: [
+      '線索 1：這是一個讓地球整體氣溫與海水溫度持續偏高的環境危機。',
+      '線索 2：它迫使共生海藻離開珊瑚蟲體內，引發大範圍珊瑚白化。',
+    ],
+    cards: [
+      { id: 'warming', title: '全球暖化', traits: '造成海水溫度長期過高，進而引發珊瑚白化危機' },
+      { id: 'friendly-cream', title: '海洋友善防晒', traits: '不含傷害珊瑚蟲的有害化學成分，保護海域健康' },
+      { id: 'reef-gap', title: '珊瑚礁縫隙', traits: '能讓幼魚與海星躲避天敵、安心長大的天然庇護所' },
+    ],
+    correctCardId: 'warming',
+    wrongHintsByCardId: {
+      'friendly-cream': '海洋友善防晒是保護珊瑚的好幫手，不會讓海水溫度持續升高喔！',
+      'reef-gap': '珊瑚礁縫隙是海洋生物的家園庇護所，不是讓海水變熱的環境危機喔！',
+    },
+    explanation: '造成海水溫度長期過高、迫使海藻離開引發白化的環境推手，正是「全球暖化」！',
+  },
+  {
+    kind: 'species_deduction',
+    id: 'l10-s5-ded-idiom',
+    prompt: '根據兩條語意線索排除不合的詞卡，選出最精準的本課核心成語！',
+    clues: [
+      '線索 1：它用來形容「大自然生命一代代繁衍成長、永不停止」。',
+      '線索 2：它不是用來說明「兩件事關係密切」，而是祝福海洋生態永續長存。',
+    ],
+    cards: [
+      { id: 'shengsheng', title: '生生不息', traits: '強調生命世代交替、永續繁衍不斷絕' },
+      { id: 'xixi', title: '息息相關', traits: '比喻像呼吸相連般，兩件事關係非常密切' },
+      { id: 'overfish', title: '過度捕撈', traits: '無節制大量捕魚導致海洋魚群數量銳減' },
+    ],
+    correctCardId: 'shengsheng',
+    wrongHintsByCardId: {
+      xixi: '再看線索 2：這個主角「不是用來說明兩件事關係密切」，而是形容生命繁衍永不停止喔！',
+      overfish: '「過度捕撈」是傷害海洋的行為，絕不是祝福生命世代繁衍的成語喔！',
+    },
+    explanation: '形容自然生命一代代繁衍成長、永續不絕的本課核心成語，正是「生生不息」！',
   },
 ];
 
@@ -2396,6 +3298,96 @@ const L10_STAGE5_DECISION_BANK: readonly L10DecisionTask[] = [
     ],
     explanation: '溫和堅定地提醒身邊夥伴「只用眼睛欣賞、不碰不抓」，就能讓更多人一起守護海中的熱帶雨林！',
   },
+  {
+    id: 'l10-s5-dec-giftshop',
+    scenario:
+      '旅遊結束前，同學在紀念品店看到一串用天然珊瑚骨骼做成的項鍊，問你要不要一人買一條當友誼紀念。',
+    prompt: '依照課本的海洋活動規範，怎麼回應既能守住友誼又能保護海洋？',
+    options: [
+      {
+        id: 'dec-ok',
+        label: '和同學分享珊瑚生長很慢且規範提醒「不購買珊瑚礁生物製品」，提議改挑環保帆布袋或一起畫明信片留念',
+        detail: '拒絕買賣珊瑚製品，同時用創意留住友誼回憶',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'dec-w1',
+        label: '覺得反正商店已經做出來了，趕快多買五條送給全班同學',
+        detail: '持續購買會鼓勵更多商人採集破壞珊瑚礁',
+        isCorrect: false,
+        wrongHint: '沒有買賣就沒有採集傷害！只要消費者拒買珊瑚飾品，就能從源頭減少破壞喔！',
+      },
+      {
+        id: 'dec-w2',
+        label: '建議同學乾脆別花錢買，直接跑回沙灘上自己折兩塊活珊瑚帶回家',
+        detail: '直接破壞與採集自然海域裡的珊瑚',
+        isCorrect: false,
+        wrongHint: '自己到海邊採集活珊瑚一樣嚴重違反「不傷害、不破壞、不採集」規範喔！',
+      },
+    ],
+    explanation: '婉拒購買珊瑚飾品並溫柔分享保育原因，用畫明信片留念，既珍惜友誼又守護大海！',
+  },
+  {
+    id: 'l10-s5-dec-beachclean',
+    scenario:
+      '週末參加社區淨灘活動時，你在珊瑚礁岸邊發現一堆廢棄寶特瓶和纏住樹枝的塑膠漁網。',
+    prompt: '身為四年級護海小尖兵，哪一種處理方式最安全又最有幫助？',
+    options: [
+      {
+        id: 'dec-ok',
+        label: '戴上手套安全撿拾寶特瓶分類回收，遇到沉重或銳利的漁網立刻請大人與志工一起協助清除',
+        detail: '兼顧自身安全與海洋清淨，避免海龜與魚群誤食纏繞',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'dec-w1',
+        label: '把所有寶特瓶和塑膠袋全部推進海浪裡沖走，眼不見為淨',
+        detail: '讓塑膠垃圾漂向遠方海域危害海洋生物',
+        isCorrect: false,
+        wrongHint: '推回海裡會害海龜誤把塑膠袋當水母吃下去！垃圾應該集中帶離海岸妥善回收喔！',
+      },
+      {
+        id: 'dec-w2',
+        label: '徒手硬扯纏在尖銳礁石上的生鏽漁網，受傷也沒關係',
+        detail: '忽略自身安全可能被礁石與漁網割傷',
+        isCorrect: false,
+        wrongHint: '護海行動一定要先保護好自己安全！戴手套並請大人協助處理危險海廢才是最聰明的做法！',
+      },
+    ],
+    explanation: '戴手套做好防護、分類回收寶特瓶並請大人協助清除纏繞漁網，安全又有效地為海洋減壓！',
+  },
+  {
+    id: 'l10-s5-dec-presentation',
+    scenario:
+      '班會課要辦「我與海洋息息相關」宣導發表，老師請每組設計 1 個全校同學每天都能立刻執行的護海任務。',
+    prompt: '哪一項全校行動方案既具體可行，又最貼合本課核心精神？',
+    options: [
+      {
+        id: 'dec-ok',
+        label: '推動「自備環保杯、教室人離關燈、海邊只用眼看」三步驟，讓大家從校園日常就能減碳減塑護珊瑚',
+        detail: '結合日常節能減塑與海邊活動規範，人人天天做得到',
+        isCorrect: true,
+        wrongHint: '',
+      },
+      {
+        id: 'dec-w1',
+        label: '規定全校同學明天都要自己游到外海幫珊瑚礁蓋一座超大遮陽棚',
+        detail: '不切實際且對小學生非常危險',
+        isCorrect: false,
+        wrongHint: '護海行動要安全、具體且人人天天能做到喔！想想校園生活就能執行的減碳減塑行動！',
+      },
+      {
+        id: 'dec-w2',
+        label: '在教室設置大型海水缸，抓一百條野生的珊瑚礁熱帶魚關在裡面觀賞',
+        detail: '違反「不飼養、不採集」珊瑚礁生物規範',
+        isCorrect: false,
+        wrongHint: '捕捉野外珊瑚礁魚類放進教室魚缸違反第 2 條規範喔！讓牠們自由住在大海才最美！',
+      },
+    ],
+    explanation: '把「減塑、節電、友善親海」化為全校天天能落實的小習慣，就能真正讓海中的熱帶雨林生生不息！',
+  },
 ];
 
 export function generateMandarinL10Stage5Round(
@@ -2411,21 +3403,39 @@ export function generateMandarinL10Stage5Round(
   const classicTask: L10MythTask | L10DeductionTask =
     classicSlot === 'detective'
       ? (() => {
-          const raw = shuffleL10Items(L10_STAGE5_MYTH_BANK, rng)[0];
+          const [raw] = drawFreshItems({
+            deckKey: 'mandarin-l10-s5-myth',
+            pool: L10_STAGE5_MYTH_BANK,
+            getId: (m) => m.id,
+            count: 1,
+            rng,
+          });
           return {
             ...raw,
             reasons: shuffleL10OptionsAntiOrigin(raw.reasons, rng),
           };
         })()
       : (() => {
-          const raw = shuffleL10Items(L10_STAGE5_DEDUCTION_BANK, rng)[0];
+          const [raw] = drawFreshItems({
+            deckKey: 'mandarin-l10-s5-deduction',
+            pool: L10_STAGE5_DEDUCTION_BANK,
+            getId: (d) => d.id,
+            count: 1,
+            rng,
+          });
           return {
             ...raw,
             cards: shuffleL10OptionsAntiOrigin(raw.cards, rng),
           };
         })();
 
-  const rawDec = shuffleL10Items(L10_STAGE5_DECISION_BANK, rng)[0];
+  const [rawDec] = drawFreshItems({
+    deckKey: 'mandarin-l10-s5-decision',
+    pool: L10_STAGE5_DECISION_BANK,
+    getId: (d) => d.id,
+    count: 1,
+    rng,
+  });
   const decisionTask: L10DecisionTask = {
     ...rawDec,
     options: shuffleL10OptionsAntiOrigin(rawDec.options, rng),

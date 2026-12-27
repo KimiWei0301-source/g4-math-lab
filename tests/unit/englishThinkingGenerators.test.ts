@@ -100,9 +100,10 @@ describe('英語 Unit 3 & Unit 4 新思維題型 100 輪連續壓力測試（min
       }
     }
 
-    expect(templates).toEqual(
-      new Set(['eng3_cc_far_this', 'eng3_cc_yes_its', 'eng3_cc_a_eraser', 'eng3_cc_phonics_ie'])
-    );
+    for (const req of ['eng3_cc_far_this', 'eng3_cc_yes_its', 'eng3_cc_a_eraser', 'eng3_cc_phonics_ie']) {
+      expect(templates.has(req)).toBe(true);
+    }
+    expect(templates.size).toBeGreaterThanOrEqual(6);
   });
 
   it('Unit 3 第 5 關動態 5 選 3 輪替池：相鄰輪次強制切換新題型、涵蓋兩種經典題且壓軸必為誠實歸還', () => {
@@ -165,7 +166,7 @@ describe('英語 Unit 3 & Unit 4 新思維題型 100 輪連續壓力測試（min
     }
   });
 
-  it('Unit 4《Earthquake Drill》【矛盾法庭】100 輪：4 模板全覆蓋、雙見證唯一衝突且朗讀字串零 CJK', () => {
+  it('Unit 4《Earthquake Drill》【矛盾法庭】100 輪：6 模板全覆蓋、雙見證唯一衝突且朗讀字串零 CJK', () => {
     const rng = createSeededRng(40402);
     const templates = new Set<string>();
 
@@ -184,9 +185,10 @@ describe('英語 Unit 3 & Unit 4 新思維題型 100 輪連續壓力測試（min
       }
     }
 
-    expect(templates).toEqual(
-      new Set(['eng4_cc_under_desk', 'eng4_cc_in_box', 'eng4_cc_phonics_oe', 'eng4_cc_window'])
-    );
+    for (const req of ['eng4_cc_under_desk', 'eng4_cc_in_box', 'eng4_cc_phonics_oe', 'eng4_cc_window']) {
+      expect(templates.has(req)).toBe(true);
+    }
+    expect(templates.size).toBeGreaterThanOrEqual(6);
   });
 
   it('Unit 4 第 5 關動態 5 選 3 輪替池：相鄰輪次強制切換新題型、涵蓋兩種經典題且壓軸必為多解物資部署', () => {

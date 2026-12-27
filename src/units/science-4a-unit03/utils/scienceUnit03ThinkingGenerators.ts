@@ -1,7 +1,6 @@
 import {
   buildShuffledCausalDominoQuestion,
   buildShuffledContradictionQuestion,
-  thinkingPickDistinct,
   thinkingPickOne,
   validateCausalDominoQuestion,
   validateContradictionCourtQuestion,
@@ -11,24 +10,37 @@ import {
   type ThinkingRngFn,
   type WitnessCluePredicate,
 } from '../../../components/thinking/thinkingGamesEngine';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 
 /* ============================================================================
  * 南一四上自然第 3 單元《光和能源》高階思維題庫（全中文零 TTS、零斜線、零紅叉）
- * - 3 組 4 步因果骨牌鏈（影子直線遮擋鏈、平面鏡反射鏈、太陽能減碳鏈）
- * - 4 組雙見證唯一衝突矛盾法庭模板
+ * - 6 組 4 步因果骨牌鏈（影子遮擋、平面鏡反射、太陽能減碳、物距影大、潛望鏡反射、節能減碳）
+ * - 6 組雙見證唯一衝突矛盾法庭模板
  * ========================================================================== */
 
-export type Sci3DominoTemplateId = 'sci3_cd_shadow' | 'sci3_cd_mirror' | 'sci3_cd_solar';
+export type Sci3DominoTemplateId =
+  | 'sci3_cd_shadow'
+  | 'sci3_cd_mirror'
+  | 'sci3_cd_solar'
+  | 'sci3_cd_distance_shadow'
+  | 'sci3_cd_periscope'
+  | 'sci3_cd_energy_saving';
+
 export type Sci3CcTemplateId =
   | 'sci3_cc_shadow_same_side'
   | 'sci3_cc_darkroom_see'
   | 'sci3_cc_noon_long_shadow'
-  | 'sci3_cc_fossil_renewable';
+  | 'sci3_cc_fossil_renewable'
+  | 'sci3_cc_solar_tunnel_fast'
+  | 'sci3_cc_distance_smaller_near';
 
 const SCI3_DOMINO_IDS: readonly Sci3DominoTemplateId[] = [
   'sci3_cd_shadow',
   'sci3_cd_mirror',
   'sci3_cd_solar',
+  'sci3_cd_distance_shadow',
+  'sci3_cd_periscope',
+  'sci3_cd_energy_saving',
 ];
 
 const SCI3_CC_IDS: readonly Sci3CcTemplateId[] = [
@@ -36,6 +48,8 @@ const SCI3_CC_IDS: readonly Sci3CcTemplateId[] = [
   'sci3_cc_darkroom_see',
   'sci3_cc_noon_long_shadow',
   'sci3_cc_fossil_renewable',
+  'sci3_cc_solar_tunnel_fast',
+  'sci3_cc_distance_smaller_near',
 ];
 
 const OPAQUE_OBJECTS = ['木頭積木', '陶瓷馬克杯', '紙偶模型', '鐵製水壺'] as const;
@@ -43,20 +57,34 @@ const STUDENT_NAMES = ['小光', '小晴', '阿哲', '小希', '小禾'] as cons
 const TOWN_NAMES = ['向陽小鎮', '微風社區', '綠光小學', '海風新村'] as const;
 const FOSSIL_FUELS = ['煤和石油', '石油和天然氣', '煤炭'] as const;
 
-/** 產出自然 U3【因果骨牌排序】題目（3 組 4 步鏈，防原序洗牌驗證） */
+/** 產出自然 U3【因果骨牌排序】題目（6 組 4 步鏈，接上防膩牌庫與防原序洗牌驗證） */
 export function generateSci3CausalDomino(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceTemplateId?: Sci3DominoTemplateId
 ): CausalDominoQuestion {
-  return thinkingPickDistinct(
-    () => {
-      const tid = forceTemplateId ?? thinkingPickOne(SCI3_DOMINO_IDS, rng);
+  const [picked] = generateFreshProcedural<CausalDominoQuestion>({
+    deckKey: 'science-4a-unit03:stage5:causal-domino',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 18,
+    getSignature: (q) => q.signature,
+    generator: (genRng) => {
+      const tid =
+        forceTemplateId ??
+        drawFreshItems({
+          deckKey: 'science-4a-unit03:stage5:causal-domino-templates',
+          pool: SCI3_DOMINO_IDS,
+          getId: (id) => id,
+          count: 1,
+          rng: genRng,
+        })[0];
       let q: CausalDominoQuestion;
 
       if (tid === 'sci3_cd_shadow') {
-        const obj = thinkingPickOne(OPAQUE_OBJECTS, rng);
-        const light = thinkingPickOne(['手電筒', '檯燈', '探照燈'] as const, rng);
+        const obj = thinkingPickOne(OPAQUE_OBJECTS, genRng);
+        const light = thinkingPickOne(['手電筒', '檯燈', '探照燈'] as const, genRng);
         q = buildShuffledCausalDominoQuestion({
           id: `sci3-cd-shadow-${obj}`,
           signature: `sci3_cd_shadow:${light}:${obj}`,
@@ -73,14 +101,14 @@ export function generateSci3CausalDomino(
             '第 1 步要先有「發出光線」的源頭，想想看影子實驗最先要做什麼？',
             '有了光線之後，光會用什麼方式往物體的方向前進呢？',
             '光直線往前走時，遇到不透明物體會發生什麼事？',
-            '最後一步才是我們看到的「影子形成結果」喔！',
+            '最後一步才是我們看到的「影子形成」喔！',
           ],
           summaryText: `先有光源發光 ➔ 光直線前進 ➔ 被不透明的${obj}擋住 ➔ 才會在背光側形成影子！`,
-          rng,
+          rng: genRng,
         });
       } else if (tid === 'sci3_cd_mirror') {
-        const target = thinkingPickOne(['神殿寶石', '轉角標靶', '牆上星星'] as const, rng);
-        const mirrorLabel = thinkingPickOne(['光滑的平面鏡', '調整好角度的平面鏡'] as const, rng);
+        const target = thinkingPickOne(['神殿寶石', '轉角標靶', '牆上星星'] as const, genRng);
+        const mirrorLabel = thinkingPickOne(['光滑的平面鏡', '調整好角度的平面鏡'] as const, genRng);
         q = buildShuffledCausalDominoQuestion({
           id: `sci3-cd-mirror-${target}`,
           signature: `sci3_cd_mirror:${target}:${mirrorLabel}`,
@@ -97,13 +125,13 @@ export function generateSci3CausalDomino(
             '第 1 步要先有光源射出光束，鏡子本身不會自己發光喔！',
             '光束射出後，要先碰到哪個光滑表面才會改變方向？',
             '光束照到平面鏡之後，鏡面會對光束做什麼事？',
-            `最後一步才是反射光照亮「${target}」的結果喔！`,
+            `最後一步才是反射光照亮「${target}」的現象喔！`,
           ],
           summaryText: `光先射向平面鏡，經光滑鏡面改變方向反射後，就能沿直線照亮${target}！`,
-          rng,
+          rng: genRng,
         });
-      } else {
-        const town = thinkingPickOne(TOWN_NAMES, rng);
+      } else if (tid === 'sci3_cd_solar') {
+        const town = thinkingPickOne(TOWN_NAMES, genRng);
         q = buildShuffledCausalDominoQuestion({
           id: `sci3-cd-solar-${town}`,
           signature: `sci3_cd_solar:${town}`,
@@ -120,10 +148,79 @@ export function generateSci3CausalDomino(
             '第 1 步要先有大自然的能量照到屋頂，太陽能板才能工作喔！',
             '陽光照到太陽能板後，接下來會先轉換成什麼？',
             '有了太陽能發出的電，社區的傳統發電方式可以怎麼調整？',
-            '最後一步才是對空氣與地球帶來的減碳結果喔！',
+            '最後一步才是對空氣與地球帶來的減碳成效喔！',
           ],
           summaryText: `陽光照在太陽能板 ➔ 轉成電能 ➔ 減少燃煤發電 ➔ 空氣中的二氧化碳就跟著降低！`,
-          rng,
+          rng: genRng,
+        });
+      } else if (tid === 'sci3_cd_distance_shadow') {
+        const puppet = thinkingPickOne(['恐龍紙偶', '機器人立牌', '城堡剪影'] as const, genRng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `sci3-cd-dist-${puppet}`,
+          signature: `sci3_cd_distance_shadow:${puppet}`,
+          templateId: 'sci3_cd_distance_shadow',
+          chainBadge: '影大因果鏈',
+          chainTitle: `排出「讓${puppet}影子變超大」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'd1', tag: '架設', text: '將手電筒固定在左邊，白色投影布幕立在最右側。' },
+            { id: 'd2', tag: '移近', text: `把不透明的${puppet}沿軌道往手電筒方向移近。` },
+            { id: 'd3', tag: '遮光', text: `${puppet}離點光源變近，擋住更大張角的直線發散光線。` },
+            { id: 'd4', tag: '放大', text: '右側投影布幕上出現比原本大許多的清晰暗影。' },
+          ],
+          slotHints: [
+            '第 1 步要先固定好實驗的手電筒和右側布幕位置喔！',
+            '固定好光源與布幕後，要把紙偶往哪個方向移動？',
+            '紙偶靠近手電筒時，對發散光束會產生什麼遮擋變化？',
+            '最後一步才是布幕上看到影子變大的畫面喔！',
+          ],
+          summaryText: `固定光源與布幕 ➔ 將${puppet}移近手電筒 ➔ 擋住更大範圍光線 ➔ 布幕影子就變得超大！`,
+          rng: genRng,
+        });
+      } else if (tid === 'sci3_cd_periscope') {
+        const view = thinkingPickOne(['操場大樹', '高牆外風景', '海面帆船'] as const, genRng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `sci3-cd-peri-${view}`,
+          signature: `sci3_cd_periscope:${view}`,
+          templateId: 'sci3_cd_periscope',
+          chainBadge: '潛望鏡因果鏈',
+          chainTitle: `排出「用潛望鏡看見${view}」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'p1', tag: '入射', text: `${view}反射的陽光，沿直線穿過潛望鏡上方窗口進入鏡筒。` },
+            { id: 'p2', tag: '上鏡', text: '上方斜放的平面鏡將光線垂直向下反射至鏡筒底部。' },
+            { id: 'p3', tag: '下鏡', text: '下方斜放的平面鏡再把光線水平反射到觀察口。' },
+            { id: 'p4', tag: '入眼', text: '光線進入眼睛，我們就能越過障礙看見遠方的景物。' },
+          ],
+          slotHints: [
+            `第 1 步要先有來自「${view}」的光線從上方開口進入鏡筒！`,
+            '光線進到上方後，會先碰到哪一面平面鏡改變方向？',
+            '光線往下傳到鏡筒底部後，接下來會碰到哪一面鏡子？',
+            '最後一步才是光線進入眼睛看見景物喔！',
+          ],
+          summaryText: `景物光進入上方窗口 ➔ 上平面鏡向下反射 ➔ 下平面鏡水平反射 ➔ 光進入眼睛就能越牆看見景物！`,
+          rng: genRng,
+        });
+      } else {
+        const town = thinkingPickOne(TOWN_NAMES, genRng);
+        q = buildShuffledCausalDominoQuestion({
+          id: `sci3-cd-save-${town}`,
+          signature: `sci3_cd_energy_saving:${town}`,
+          templateId: 'sci3_cd_energy_saving',
+          chainBadge: '節電因果鏈',
+          chainTitle: `排出「${town}夏日節電護地球」的 4 步因果順序！`,
+          orderedSteps: [
+            { id: 'v1', tag: '設定', text: `${town}教室把冷氣設定在 26 至 28 度並搭配電風扇循環。` },
+            { id: 'v2', tag: '省電', text: '冷氣壓縮機運轉負擔減輕，全校用電度數明顯下降。' },
+            { id: 'v3', tag: '減煤', text: '電廠不必額外多燒煤炭與天然氣來供應尖峰電力。' },
+            { id: 'v4', tag: '清淨', text: '小鎮減少二氧化碳排放，天空維持清澈又減緩暖化。' },
+          ],
+          slotHints: [
+            '第 1 步要先看教室裡採取了哪個省電行動喔！',
+            '調高冷氣溫度並搭電風扇後，教室的用電量會怎麼變化？',
+            '大家一起省電之後，對發電廠燃燒化石燃料的需求有什麼影響？',
+            '最後一步才是小鎮空氣清淨與減少碳排的成果喔！',
+          ],
+          summaryText: '冷氣定溫搭電扇 ➔ 減少耗電 ➔ 降低化石燃料發電需求 ➔ 減少碳排守護地球！',
+          rng: genRng,
         });
       }
 
@@ -133,10 +230,8 @@ export function generateSci3CausalDomino(
       }
       return q;
     },
-    (q) => q.signature,
-    prevSignatures,
-    18
-  );
+  });
+  return picked;
 }
 
 function buildSci3CcShadowSameSide(rng: ThinkingRngFn): ContradictionCourtQuestion {
@@ -483,15 +578,200 @@ function buildSci3CcFossilRenewable(rng: ThinkingRngFn): ContradictionCourtQuest
   });
 }
 
-/** 產出自然 U3【矛盾法庭】題目（4 組模板 × 雙見證唯一衝突證明） */
+function buildSci3CcSolarTunnelFast(rng: ThinkingRngFn): ContradictionCourtQuestion {
+  const name = thinkingPickOne(STUDENT_NAMES, rng);
+  const town = thinkingPickOne(TOWN_NAMES, rng);
+
+  interface World {
+    inDarkTunnel: boolean;
+    hasBackupBattery: boolean;
+    carSpeedsUp: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-dark', satisfies: (w) => w.inDarkTunnel && !w.hasBackupBattery && !w.carSpeedsUp },
+    { id: 'c-fast', satisfies: (w) => w.carSpeedsUp },
+    { id: 'c-panel', satisfies: (w) => !w.hasBackupBattery },
+    { id: 'c-sunny', satisfies: () => true },
+  ];
+  const sampleWorlds: World[] = [
+    { inDarkTunnel: true, hasBackupBattery: false, carSpeedsUp: false },
+    { inDarkTunnel: false, hasBackupBattery: false, carSpeedsUp: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-dark', 'c-fast'],
+    { inDarkTunnel: true, hasBackupBattery: false, carSpeedsUp: false },
+    { inDarkTunnel: false, hasBackupBattery: false, carSpeedsUp: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`sci3_cc_solar_tunnel_fast witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  return buildShuffledContradictionQuestion({
+    id: `sci3-cc-tunnel-${name}`,
+    signature: `sci3_cc_solar_tunnel_fast:${name}:${town}`,
+    templateId: 'sci3_cc_solar_tunnel_fast',
+    caseBadge: '太陽能矛盾案',
+    caseTitle: `${name} 在${town}的「太陽能車隧道測試單」有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-dark',
+        speaker: '場地感測紀錄',
+        badgeText: '場地',
+        text: '無備用電池的太陽能車開進完全無光的長隧道後，太陽能板照不到光線，馬達停止供電。',
+      },
+      {
+        id: 'c-fast',
+        speaker: '跑道觀察卡',
+        badgeText: '觀察',
+        text: '紀錄寫著：「太陽能車進到全黑隧道後，因為裡面較涼快，車速反而越來越快衝出終點。」',
+      },
+      {
+        id: 'c-panel',
+        speaker: '車體規格卡',
+        badgeText: '規格',
+        text: '這台測試車只靠車頂太陽能板即時發電，沒有安裝額外乾電池。',
+      },
+      {
+        id: 'c-sunny',
+        speaker: '起跑紀錄卡',
+        badgeText: '起跑',
+        text: '在隧道口外的陽光下測試時，這台太陽能車原本跑得很順暢。',
+      },
+    ],
+    conflictPair: ['c-dark', 'c-fast'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: '太陽能板必須接收光線才能發電！沒裝電池又進到全黑隧道，電力中斷車子會停下來，不可能加速！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: '只要隧道裡涼快一點，沒有陽光也能靠冷風讓太陽能板發電。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: '太陽能車在陽光下反而跑不動，只能在黑暗中前進。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: '無電池的太陽能車失去光線就無法發電，進入全黑隧道會減速停止！',
+    witnessVerified: true,
+    rng,
+  });
+}
+
+function buildSci3CcDistanceSmallerNear(rng: ThinkingRngFn): ContradictionCourtQuestion {
+  const obj = thinkingPickOne(OPAQUE_OBJECTS, rng);
+  const name = thinkingPickOne(STUDENT_NAMES, rng);
+
+  interface World {
+    movedCloserToLight: boolean;
+    shadowBecameSmaller: boolean;
+    lightFixed: boolean;
+  }
+  const predicates: WitnessCluePredicate<World>[] = [
+    { id: 'c-near', satisfies: (w) => w.movedCloserToLight && !w.shadowBecameSmaller },
+    { id: 'c-small', satisfies: (w) => w.shadowBecameSmaller },
+    { id: 'c-fixed', satisfies: (w) => w.lightFixed },
+    { id: 'c-screen', satisfies: (w) => w.lightFixed },
+  ];
+  const sampleWorlds: World[] = [
+    { movedCloserToLight: true, shadowBecameSmaller: false, lightFixed: true },
+    { movedCloserToLight: false, shadowBecameSmaller: true, lightFixed: true },
+  ];
+  const witness = verifyUniqueContradictionWitness(
+    predicates,
+    ['c-near', 'c-small'],
+    { movedCloserToLight: true, shadowBecameSmaller: false, lightFixed: true },
+    { movedCloserToLight: false, shadowBecameSmaller: true, lightFixed: true },
+    sampleWorlds
+  );
+  if (!witness.valid) {
+    throw new Error(`sci3_cc_distance_smaller_near witness failed: ${witness.errors.join('; ')}`);
+  }
+
+  return buildShuffledContradictionQuestion({
+    id: `sci3-cc-dist-${obj}`,
+    signature: `sci3_cc_distance_smaller_near:${obj}:${name}`,
+    templateId: 'sci3_cc_distance_smaller_near',
+    caseBadge: '皮影矛盾案',
+    caseTitle: `${name} 的「${obj}皮影戲距離紀錄單」有 2 張互相打架！`,
+    rawClues: [
+      {
+        id: 'c-near',
+        speaker: '操作步驟卡',
+        badgeText: '步驟',
+        text: `手電筒與布幕位置固定，將不透光的${obj}往手電筒方向移近，遮住更多發散光線使影子放大。`,
+      },
+      {
+        id: 'c-small',
+        speaker: '布幕量測卡',
+        badgeText: '布幕',
+        text: `紀錄寫著：「把${obj}移得更靠近手電筒後，右側布幕上的影子縮得比原本更小巧！」`,
+      },
+      {
+        id: 'c-fixed',
+        speaker: '器材位置卡',
+        badgeText: '器材',
+        text: '實驗全程手電筒都固定在左側支架，沒有移動角度。',
+      },
+      {
+        id: 'c-screen',
+        speaker: '環境條件卡',
+        badgeText: '環境',
+        text: '右側白色布幕固定在桌緣，方便清楚觀察影子大小變化。',
+      },
+    ],
+    conflictPair: ['c-near', 'c-small'],
+    rawReasons: [
+      {
+        id: 'r-ok',
+        text: '物體越靠近光源會擋住越多光線，布幕上的影子反而會「變大」，想讓影子變小要離光源遠一點！',
+        isCorrect: true,
+      },
+      {
+        id: 'r-w1',
+        text: '無論物體移近或移遠，布幕上的影子大小永遠不會改變。',
+        isCorrect: false,
+      },
+      {
+        id: 'r-w2',
+        text: '手電筒照不透光物體時，影子會出現在手電筒的後方。',
+        isCorrect: false,
+      },
+    ],
+    resolutionSummary: '物體越靠近光源影子越大，越遠離光源（靠近布幕）影子才越小！',
+    witnessVerified: true,
+    rng,
+  });
+}
+
+/** 產出自然 U3【矛盾法庭】題目（6 組模板 × 雙見證唯一衝突證明 × 防膩牌庫） */
 export function generateSci3ContradictionCourt(
   rng: ThinkingRngFn = Math.random,
   prevSignatures?: ReadonlySet<string>,
   forceTemplateId?: Sci3CcTemplateId
 ): ContradictionCourtQuestion {
-  return thinkingPickDistinct(
-    () => {
-      const tid = forceTemplateId ?? thinkingPickOne(SCI3_CC_IDS, rng);
+  const [picked] = generateFreshProcedural<ContradictionCourtQuestion>({
+    deckKey: 'science-4a-unit03:stage5:contradiction-court',
+    count: 1,
+    rng,
+    prevSignatures,
+    maxAttemptsPerItem: 24,
+    generator: () => {
+      const tid =
+        forceTemplateId ??
+        drawFreshItems({
+          deckKey: 'science-4a-unit03:stage5:cc-template',
+          pool: SCI3_CC_IDS,
+          count: 1,
+          getId: (id) => id,
+          rng,
+        })[0];
       const q =
         tid === 'sci3_cc_shadow_same_side'
           ? buildSci3CcShadowSameSide(rng)
@@ -499,15 +779,18 @@ export function generateSci3ContradictionCourt(
             ? buildSci3CcDarkroomSee(rng)
             : tid === 'sci3_cc_noon_long_shadow'
               ? buildSci3CcNoonLongShadow(rng)
-              : buildSci3CcFossilRenewable(rng);
+              : tid === 'sci3_cc_fossil_renewable'
+                ? buildSci3CcFossilRenewable(rng)
+                : tid === 'sci3_cc_solar_tunnel_fast'
+                  ? buildSci3CcSolarTunnelFast(rng)
+                  : buildSci3CcDistanceSmallerNear(rng);
       const check = validateContradictionCourtQuestion(q);
       if (!check.valid) {
         throw new Error(`Sci3 contradiction court invalid: ${check.errors.join('; ')}`);
       }
       return q;
     },
-    (q) => q.signature,
-    prevSignatures,
-    24
-  );
+    getSignature: (q) => q.signature,
+  });
+  return picked;
 }

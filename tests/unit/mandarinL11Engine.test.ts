@@ -242,7 +242,7 @@ describe('翰林四上國語 L11《美食島》純邏輯引擎（mandarinL11Engi
 
     expect(Array.from(seenKinds).sort()).toEqual(['causal_domino', 'contradiction_court']);
     expect(Array.from(seenClassic).sort()).toEqual(['evidence_deduction', 'ocean_myth']);
-    expect(seenDec.size).toBe(3);
+    expect(seenDec.size).toBeGreaterThanOrEqual(6);
   });
 
   it('矛盾法庭標籤防破梗合規掃描：絕不包含「糊塗／失實／造假／胡說／錯誤」等暗示字眼，且零紅叉零斜線分數', () => {

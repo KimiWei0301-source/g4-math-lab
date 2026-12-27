@@ -3,6 +3,7 @@ import {
   type ContradictionCourtQuestion,
   type Stage5PoolOptions,
 } from '../../../components/thinking';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 import {
   generateUnit08ContradictionCourt,
   generateUnit08QuestionAsker,
@@ -40,17 +41,53 @@ function pickDistinct<T>(
   generator: () => T,
   signatureOf: (item: T) => string,
   avoidSignatures: Set<string>,
-  maxAttempts: number = 40
+  deckKey: string,
+  rng: Unit08RngFn,
+  maxAttempts: number = 32
 ): T {
-  let candidate = generator();
-  for (let i = 0; i < maxAttempts; i++) {
-    if (!avoidSignatures.has(signatureOf(candidate))) {
-      return candidate;
-    }
-    candidate = generator();
-  }
-  return candidate;
+  const [picked] = generateFreshProcedural<T>({
+    deckKey,
+    count: 1,
+    generator: () => generator(),
+    getSignature: signatureOf,
+    prevSignatures: avoidSignatures,
+    maxAttemptsPerItem: maxAttempts,
+    rng,
+  });
+  return picked;
 }
+
+const U8_S1_SUBADD_STORIES: readonly { id: string; unitWord: string; build: (a: number, b: number, c: number) => string }[] = [
+  { id: 'baseball', unitWord: '顆', build: (a, b, c) => `球袋原本有 ${a} 顆練習球，打擊訓練拿出 ${b} 顆後，裝備車又補進 ${c} 顆。現在球袋裡共有幾顆球？` },
+  { id: 'f1', unitWord: '顆', build: (a, b, c) => `F1 維修站原有 ${a} 顆備用螺帽，換胎用掉 ${b} 顆後，補給箱又送進 ${c} 顆，現在共有幾顆？` },
+  { id: 'starfox', unitWord: '張', build: (a, b, c) => `星狐訓練營原有 ${a} 張任務卡，發出 ${b} 張後，教官又印了 ${c} 張補進來，現在共有幾張？` },
+  { id: 'baking', unitWord: '個', build: (a, b, c) => `烘焙坊架上有 ${a} 個可頌，早上賣出 ${b} 個後，烤箱又出爐 ${c} 個，現在架上有幾個？` },
+  { id: 'market', unitWord: '元', build: (a, b, c) => `採買零錢包裡原本有 ${a} 元，買文具花掉 ${b} 元後，爸爸又放進 ${c} 元，現在共有幾元？` },
+];
+
+const U8_S1_DIVMULT_STORIES: readonly { id: string; unitWord: string; build: (a: number, b: number, c: number) => string }[] = [
+  { id: 'baseball', unitWord: '顆', build: (a, b, c) => `球隊把 ${a} 顆棒球平分裝成 ${b} 個球袋，同樣裝法的球袋一共準備了 ${c} 袋，總共有幾顆球？` },
+  { id: 'f1', unitWord: '條', build: (a, b, c) => `車隊把 ${a} 條賽車輪胎平分到 ${b} 個車庫，同樣規格的 ${c} 個車庫總共有幾條輪胎？` },
+  { id: 'starfox', unitWord: '份', build: (a, b, c) => `星狐營地把 ${a} 份點心平分給 ${b} 支小隊，同樣份量的 ${c} 支小隊合計拿到幾份點心？` },
+  { id: 'baking', unitWord: '塊', build: (a, b, c) => `烘焙師把 ${a} 塊餅乾平分裝成 ${b} 盒，客人一次買了 ${c} 盒，一共買到幾塊餅乾？` },
+  { id: 'market', unitWord: '枝', build: (a, b, c) => `文具行把 ${a} 枝彩色筆平分綁成 ${b} 束，老師採買了 ${c} 束，總共拿到幾枝彩色筆？` },
+];
+
+const U8_S1_PSUB_STORIES: readonly { id: string; unitWord: string; build: (a: number, b: number, c: number) => string }[] = [
+  { id: 'baseball', unitWord: '顆', build: (a, b, c) => `球袋原有 ${a} 顆球，一隊借走 ${b} 顆、二隊借走 ${c} 顆，先把兩隊借走的合起來扣掉，還剩幾顆球？` },
+  { id: 'f1', unitWord: '公升', build: (a, b, c) => `車庫原有 ${a} 公升備用機油，紅車用掉 ${b} 公升、藍車用掉 ${c} 公升，合起來扣掉後還剩幾公升？` },
+  { id: 'starfox', unitWord: '張', build: (a, b, c) => `星狐營地有 ${a} 張貼紙，甲組領走 ${b} 張、乙組領走 ${c} 張，合起來扣掉後還剩幾張？` },
+  { id: 'baking', unitWord: '個', build: (a, b, c) => `烘焙盤原有 ${a} 個杯子蛋糕，外帶 ${b} 個、內用 ${c} 個，先把拿走的合起來扣掉，還剩幾個？` },
+  { id: 'market', unitWord: '元', build: (a, b, c) => `採買預算有 ${a} 元，買水果花 ${b} 元、買牛奶花 ${c} 元，把花掉的合起來扣掉，還剩幾元？` },
+];
+
+const U8_S1_PDIV_STORIES: readonly { id: string; unitWord: string; build: (a: number, b: number, c: number) => string }[] = [
+  { id: 'baseball', unitWord: '顆', build: (a, b, c) => `球隊有 ${a} 顆球，要裝進 ${b} 個大箱子、每箱再分成 ${c} 小袋，每小袋可以分到幾顆球？` },
+  { id: 'f1', unitWord: '個', build: (a, b, c) => `賽車廠有 ${a} 個螺絲，平分裝進 ${b} 個工具櫃、每櫃有 ${c} 個抽屜，每個抽屜放幾個？` },
+  { id: 'starfox', unitWord: '本', build: (a, b, c) => `星狐營地有 ${a} 本手冊，平分給 ${b} 個中隊、每個中隊有 ${c} 個小隊，每小隊分到幾本？` },
+  { id: 'baking', unitWord: '塊', build: (a, b, c) => `烘焙坊烤了 ${a} 塊司康，裝成 ${b} 大盒、每大盒再分 ${c} 小包，每小包有幾塊？` },
+  { id: 'market', unitWord: '顆', build: (a, b, c) => `果農採收 ${a} 顆橘子，裝進 ${b} 個紙箱、每箱分 ${c} 網袋，每網袋有幾顆？` },
+];
 
 /* ============================================================================
  * 關卡 1：球袋管理員（8-1、8-2 同級由左而右＋括號改變順序，每輪 3 題）
@@ -77,7 +114,14 @@ export function generateUnit08Stage1Round(
 ): [Unit08Stage1Question, Unit08Stage1Question, Unit08Stage1Question] {
   const used = new Set(prevSignatures);
 
-  // Q1：先減後加 A － B ＋ C（確保 A > B + C，誤算右邊也會得出正數但結果明顯矛盾）
+  // Q1：先減後加 A － B ＋ C
+  const [subAddStory] = drawFreshItems({
+    deckKey: 'math-4a-unit08:stage1:subadd-story',
+    pool: U8_S1_SUBADD_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const q1 = pickDistinct(
     () => {
       const b = randInt(12, 34, rng);
@@ -90,8 +134,8 @@ export function generateUnit08Stage1Round(
         id: signature,
         signature,
         subType: 'sub_add' as const,
-        story: `球袋原本有 ${a} 顆練習球，打擊訓練拿出 ${b} 顆後，裝備車又補進 ${c} 顆。現在球袋裡共有幾顆球？`,
-        unitWord: '顆',
+        story: subAddStory.build(a, b, c),
+        unitWord: subAddStory.unitWord,
         expr,
         firstSide: evalRes.firstSide,
         intermediate: evalRes.intermediate,
@@ -100,11 +144,20 @@ export function generateUnit08Stage1Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage1:subadd',
+    rng
   );
   used.add(q1.signature);
 
-  // Q2：先除後乘 A ÷ B × C（保證 A 可同時被 B 與 B×C 整除，讓右先算形成強烈球數矛盾）
+  // Q2：先除後乘 A ÷ B × C
+  const [divMultStory] = drawFreshItems({
+    deckKey: 'math-4a-unit08:stage1:divmult-story',
+    pool: U8_S1_DIVMULT_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const q2 = pickDistinct(
     () => {
       const candidates: { a: number; b: number; c: number }[] = [];
@@ -127,8 +180,8 @@ export function generateUnit08Stage1Round(
         id: signature,
         signature,
         subType: 'div_mult' as const,
-        story: `球隊把 ${a} 顆棒球平分裝成 ${b} 個球袋，同樣裝法的球袋一共準備了 ${c} 袋，總共有幾顆球？`,
-        unitWord: '顆',
+        story: divMultStory.build(a, b, c),
+        unitWord: divMultStory.unitWord,
         expr,
         firstSide: evalRes.firstSide,
         intermediate: evalRes.intermediate,
@@ -137,11 +190,27 @@ export function generateUnit08Stage1Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage1:divmult',
+    rng
   );
   used.add(q2.signature);
 
   // Q3：帶括號改變順序 A － (B ＋ C) 或 A ÷ (B × C)
+  const [pSubStory] = drawFreshItems({
+    deckKey: 'math-4a-unit08:stage1:psub-story',
+    pool: U8_S1_PSUB_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
+  const [pDivStory] = drawFreshItems({
+    deckKey: 'math-4a-unit08:stage1:pdiv-story',
+    pool: U8_S1_PDIV_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const q3 = pickDistinct(
     () => {
       const useDiv = rng() < 0.5;
@@ -156,8 +225,8 @@ export function generateUnit08Stage1Round(
           id: signature,
           signature,
           subType: 'parens_override' as const,
-          story: `球袋原有 ${a} 顆球，一隊借走 ${b} 顆、二隊借走 ${c} 顆，先把兩隊借走的合起來扣掉，球袋還剩幾顆球？`,
-          unitWord: '顆',
+          story: pSubStory.build(a, b, c),
+          unitWord: pSubStory.unitWord,
           expr,
           firstSide: evalRes.firstSide,
           intermediate: evalRes.intermediate,
@@ -185,8 +254,8 @@ export function generateUnit08Stage1Round(
         id: signature,
         signature,
         subType: 'parens_override' as const,
-        story: `球隊有 ${a} 顆球，要裝進 ${b} 個大箱子、每箱再分成 ${c} 小袋，算算看每小袋可以分到幾顆球？`,
-        unitWord: '顆',
+        story: pDivStory.build(a, b, c),
+        unitWord: pDivStory.unitWord,
         expr,
         firstSide: evalRes.firstSide,
         intermediate: evalRes.intermediate,
@@ -195,7 +264,9 @@ export function generateUnit08Stage1Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage1:parens',
+    rng
   );
 
   return [q1, q2, q3];
@@ -222,9 +293,9 @@ export interface Unit08Stage2Question {
   wrongOrderResult: { wrongIntermediate: number; wrongFinal: number } | null;
 }
 
-const SINGLE_SNACKS = ['鮪魚飯糰', '起司三明治', '烤雞腿堡', '鮮奶吐司'] as const;
-const MULTI_DRINKS = ['運動飲料', '現打果汁', '冰紅茶', '能量果凍'] as const;
-const MULTI_SNACKS = ['熱狗堡', '奶油玉米杯', '棒球雞蛋糕', '薯條杯'] as const;
+const SINGLE_SNACKS = ['鮪魚飯糰', '起司三明治', '烤雞腿堡', '鮮奶吐司', '焦糖布丁', '肉鬆麵包'] as const;
+const MULTI_DRINKS = ['運動飲料', '現打果汁', '冰紅茶', '能量果凍', '鮮奶茶', '冬瓜茶'] as const;
+const MULTI_SNACKS = ['熱狗堡', '奶油玉米杯', '棒球雞蛋糕', '薯條杯', '酥皮蛋塔', '地瓜球'] as const;
 
 export function generateUnit08Stage2Round(
   rng: Unit08RngFn = Math.random,
@@ -238,8 +309,20 @@ export function generateUnit08Stage2Round(
       const a = randInt(6, 20, rng) * 5; // 30..100
       const b = randInt(4, 14, rng) * 5; // 20..70
       const c = randInt(2, 6, rng);
-      const snack = pickOne(SINGLE_SNACKS, rng);
-      const drink = pickOne(MULTI_DRINKS, rng);
+      const [snack] = drawFreshItems({
+        deckKey: 'math-4a-unit08:stage2:single-snack',
+        pool: SINGLE_SNACKS,
+        getId: (x) => x,
+        count: 1,
+        rng,
+      });
+      const [drink] = drawFreshItems({
+        deckKey: 'math-4a-unit08:stage2:multi-drink',
+        pool: MULTI_DRINKS,
+        getId: (x) => x,
+        count: 1,
+        rng,
+      });
       const expr: TwoStepExpression = { a, op1: '+', b, op2: '*', c, parens: 'none' };
       const evalRes = evaluateTwoStep(expr);
       const signature = `u8-s2-addmult-${a}-${b}-${c}`;
@@ -247,7 +330,7 @@ export function generateUnit08Stage2Round(
         id: signature,
         signature,
         subType: 'add_mult' as const,
-        story: `球員買了 1 份 ${a} 元的${snack}，又買了 ${c} 杯每杯 ${b} 元的${drink}，收銀機一共該收幾元？`,
+        story: `顧客買了 1 份 ${a} 元的${snack}，又買了 ${c} 杯每杯 ${b} 元的${drink}，收銀機一共該收幾元？`,
         singleItemLabel: `1 份${snack}（${a} 元）`,
         multiItemLabel: `${c} 杯${drink}（每杯 ${b} 元）`,
         protestQuote: `抗議！我只買 1 份${snack}，怎麼連${snack}也算我 ${c} 份的錢啦！`,
@@ -259,7 +342,9 @@ export function generateUnit08Stage2Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage2:addmult',
+    rng
   );
   used.add(q1.signature);
 
@@ -272,7 +357,13 @@ export function generateUnit08Stage2Round(
       const maxWallet = Math.min(500, minWallet + 150);
       const steps = Math.max(0, Math.floor((maxWallet - minWallet) / 50));
       const a = minWallet + randInt(0, steps, rng) * 50;
-      const item = pickOne(MULTI_SNACKS, rng);
+      const [item] = drawFreshItems({
+        deckKey: 'math-4a-unit08:stage2:multi-snack',
+        pool: MULTI_SNACKS,
+        getId: (x) => x,
+        count: 1,
+        rng,
+      });
       const expr: TwoStepExpression = { a, op1: '-', b, op2: '*', c, parens: 'none' };
       const evalRes = evaluateTwoStep(expr);
       const signature = `u8-s2-submult-${a}-${b}-${c}`;
@@ -280,7 +371,7 @@ export function generateUnit08Stage2Round(
         id: signature,
         signature,
         subType: 'sub_mult' as const,
-        story: `經理帶了 ${a} 元去販賣部，幫隊員買了 ${c} 份每份 ${b} 元的${item}，付錢後還剩下幾元？`,
+        story: `小隊長帶了 ${a} 元去採買點心，買了 ${c} 份每份 ${b} 元的${item}，付錢後還剩下幾元？`,
         singleItemLabel: `原本帶了 ${a} 元`,
         multiItemLabel: `${c} 份${item}（每份 ${b} 元）`,
         protestQuote: `等等！如果先用 ${a} － ${b} 再乘 ${c}，剩下的錢竟然比原本帶的還多，帳單怪怪的！`,
@@ -292,7 +383,9 @@ export function generateUnit08Stage2Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage2:submult',
+    rng
   );
   used.add(q2.signature);
 
@@ -340,7 +433,9 @@ export function generateUnit08Stage2Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage2:addsubdiv',
+    rng
   );
 
   return [q1, q2, q3];
@@ -370,6 +465,22 @@ export interface Unit08Stage3Question {
   missingParensEffect: string;
 }
 
+const U8_S3_COMBO_STORIES: readonly { id: string; build: (a: number, b: number, c: number) => string }[] = [
+  { id: 'baseball', build: (a, b, c) => `球隊幫 ${c} 位球員各買 1 份能量套餐，每份套餐有 ${a} 元漢堡和 ${b} 元果汁，一共要付幾元？` },
+  { id: 'f1', build: (a, b, c) => `F1 車隊替 ${c} 位技師各訂 1 組餐點，每組含 ${a} 元便當和 ${b} 元茶飲，合計幾元？` },
+  { id: 'starfox', build: (a, b, c) => `星狐訓練營替 ${c} 個小隊各準備 1 份補給包，內含 ${a} 元餅乾和 ${b} 元堅果，共要幾元？` },
+  { id: 'baking', build: (a, b, c) => `烘焙坊賣出 ${c} 組下午茶禮盒，每組有 ${a} 元蛋糕和 ${b} 元紅茶，總共賣得幾元？` },
+  { id: 'market', build: (a, b, c) => `開學採買 ${c} 組文具袋，每組放進 ${a} 元筆盒和 ${b} 元筆記本，合計要付幾元？` },
+];
+
+const U8_S3_REMAIN_STORIES: readonly { id: string; unitWord: string; build: (a: number, b: number, c: number) => string }[] = [
+  { id: 'baseball', unitWord: '顆', build: (a, b, c) => `球庫原本有 ${a} 顆棒球，先挑出 ${b} 顆比賽用球收好，剩下的平分給 ${c} 個守備組練習，每組分到幾顆？` },
+  { id: 'f1', unitWord: '張', build: (a, b, c) => `賽車場印了 ${a} 張通行證，先留下 ${b} 張給工作人員，剩下的平分給 ${c} 支車隊，每隊幾張？` },
+  { id: 'starfox', unitWord: '枚', build: (a, b, c) => `星狐營地共有 ${a} 枚徽章，先收起 ${b} 枚當決賽獎品，其餘平分給 ${c} 個小隊，每隊幾枚？` },
+  { id: 'baking', unitWord: '塊', build: (a, b, c) => `烘焙師烤了 ${a} 塊餅乾，先留 ${b} 塊當試吃品，剩下的平分裝進 ${c} 個禮盒，每盒幾塊？` },
+  { id: 'market', unitWord: '顆', build: (a, b, c) => `箱子裡有 ${a} 顆蘋果，先送出 ${b} 顆給鄰居，剩下的平分裝成 ${c} 袋，每袋有幾顆？` },
+];
+
 export function generateUnit08Stage3Round(
   rng: Unit08RngFn = Math.random,
   prevSignatures: Set<string> = new Set()
@@ -377,6 +488,13 @@ export function generateUnit08Stage3Round(
   const used = new Set(prevSignatures);
 
   // 題型 A：買多組套餐 (A ＋ B) × C（必須加左括號）
+  const [comboStory] = drawFreshItems({
+    deckKey: 'math-4a-unit08:stage3:combo-story',
+    pool: U8_S3_COMBO_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const comboQ = pickDistinct(
     () => {
       const a = randInt(7, 15, rng) * 5; // 35..75
@@ -390,22 +508,31 @@ export function generateUnit08Stage3Round(
         id: signature,
         signature,
         subType: 'combo_mult' as const,
-        story: `球隊幫 ${c} 位球員各買 1 份能量套餐，每份套餐有 ${a} 元漢堡和 ${b} 元果汁，一共要付幾元？`,
+        story: comboStory.build(a, b, c),
         unitWord: '元',
         baseExpr,
         expectedParens: 'left' as const,
         correctExpr,
         expectedIntermediate: evalRes.intermediate,
         expectedResult: evalRes.finalResult,
-        missingParensEffect: `漏加括號了！包裝機只把果汁乘了 ${c} 杯，漢堡只有 1 個，其他 ${c - 1} 位隊員拿到空盤子啦！`,
+        missingParensEffect: `漏加括號了！包裝機只把第二項乘了 ${c} 份，第一項只有 1 份，其他 ${c - 1} 份拿到空盤子啦！`,
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage3:combo',
+    rng
   );
   used.add(comboQ.signature);
 
   // 題型 B：剩下再平分 (A － B) ÷ C（必須加左括號，保證完全整除）
+  const [remainStory] = drawFreshItems({
+    deckKey: 'math-4a-unit08:stage3:remain-story',
+    pool: U8_S3_REMAIN_STORIES,
+    getId: (s) => s.id,
+    count: 1,
+    rng,
+  });
   const remainQ = pickDistinct(
     () => {
       const c = randInt(2, 6, rng);
@@ -420,18 +547,20 @@ export function generateUnit08Stage3Round(
         id: signature,
         signature,
         subType: 'remain_div' as const,
-        story: `球庫原本有 ${a} 顆棒球，先挑出 ${b} 顆比賽用球收好，剩下的平分給 ${c} 個守備組練習，每組分到幾顆？`,
-        unitWord: '顆',
+        story: remainStory.build(a, b, c),
+        unitWord: remainStory.unitWord,
         baseExpr,
         expectedParens: 'left' as const,
         correctExpr,
         expectedIntermediate: evalRes.intermediate,
         expectedResult: evalRes.finalResult,
-        missingParensEffect: `漏加括號了！包裝機沒先扣掉保留球，反而先拿 ${b} 顆去除以 ${c}，每組分到的球箱全亂套啦！`,
+        missingParensEffect: `漏加括號了！包裝機沒先扣掉保留份量，反而先拿 ${b} 去除以 ${c}，每組分到的數量全亂套啦！`,
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage3:remain',
+    rng
   );
   used.add(remainQ.signature);
 
@@ -474,7 +603,9 @@ export function generateUnit08Stage3Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage3:noparens',
+    rng
   );
 
   // 隨機打亂順序，避免孩子背「第 3 題都不用加括號」
@@ -535,7 +666,9 @@ export function generateUnit08Stage4Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage4:same',
+    rng
   );
   used.add(q1.signature);
 
@@ -577,7 +710,9 @@ export function generateUnit08Stage4Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage4:mdr',
+    rng
   );
   used.add(q2.signature);
 
@@ -609,7 +744,9 @@ export function generateUnit08Stage4Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage4:lp',
+    rng
   );
   used.add(q3.signature);
 
@@ -646,7 +783,9 @@ export function generateUnit08Stage4Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage4:rp',
+    rng
   );
 
   return [q1, q2, q3, q4];
@@ -784,7 +923,13 @@ function generateUnit08DebugQuestion(
 
   return pickDistinct(
     () => {
-      const bugType = pickOne(bugTypes, rng);
+      const [bugType] = drawFreshItems({
+        deckKey: 'math-4a-unit08:stage5:debug-type',
+        pool: bugTypes,
+        getId: (t) => t,
+        count: 1,
+        rng,
+      });
 
       if (bugType === 'same_level_right_first') {
         const b = randInt(15, 35, rng);
@@ -1031,7 +1176,9 @@ function generateUnit08DebugQuestion(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage5:debug',
+    rng
   );
 }
 
@@ -1048,7 +1195,13 @@ function generateUnit08BlankQuestion(
 
   return pickDistinct(
     () => {
-      const pattern = pickOne(patterns, rng);
+      const [pattern] = drawFreshItems({
+        deckKey: 'math-4a-unit08:stage5:blank-pattern',
+        pool: patterns,
+        getId: (p) => p,
+        count: 1,
+        rng,
+      });
 
       if (pattern === 'left_add_mult') {
         const answer = randInt(8, 45, rng);
@@ -1126,7 +1279,9 @@ function generateUnit08BlankQuestion(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage5:blank',
+    rng
   );
 }
 
@@ -1137,6 +1292,8 @@ const EQUIPMENT_POOL: readonly { name: string; iconKey: BudgetEquipmentItem['ico
   { name: '球隊鴨舌帽', iconKey: 'cap' },
   { name: '止滑握把布', iconKey: 'grip' },
   { name: '吸汗護腕', iconKey: 'wristband' },
+  { name: '軟式練習球', iconKey: 'ball' },
+  { name: '保冷水壺', iconKey: 'bottle' },
 ];
 
 interface PrecomputedBudgetSetup {
@@ -1202,7 +1359,13 @@ function generateUnit08BudgetQuestion(
   return pickDistinct(
     () => {
       const setup = pickOne(validSetups, rng);
-      const pickedMeta = shuffle(EQUIPMENT_POOL, rng).slice(0, 3);
+      const pickedMeta = drawFreshItems({
+        deckKey: 'math-4a-unit08:stage5:budget-items',
+        pool: EQUIPMENT_POOL,
+        getId: (item) => item.name,
+        count: 3,
+        rng,
+      });
       const items: [BudgetEquipmentItem, BudgetEquipmentItem, BudgetEquipmentItem] = [
         { id: 'eq-0', name: pickedMeta[0].name, iconKey: pickedMeta[0].iconKey, price: setup.prices[0] },
         { id: 'eq-1', name: pickedMeta[1].name, iconKey: pickedMeta[1].iconKey, price: setup.prices[1] },
@@ -1222,7 +1385,9 @@ function generateUnit08BudgetQuestion(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    'math-4a-unit08:stage5:budget',
+    rng
   );
 }
 

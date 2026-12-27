@@ -188,9 +188,9 @@ describe('翰林四上國語 L9《王子折箭》純邏輯引擎與 100 輪壓�
       }
     }
 
-    expect(seenIdentifyIds.size).toBe(3);
-    expect(seenRuleIds.size).toBe(2);
-    expect(seenDirIds.size).toBe(4);
+    expect(seenIdentifyIds.size).toBeGreaterThanOrEqual(6);
+    expect(seenRuleIds.size).toBeGreaterThanOrEqual(4);
+    expect(seenDirIds.size).toBeGreaterThanOrEqual(6);
   });
 
   it('第 4 關 100 輪壓力測試：四位王子長處盲點檔案、三幕歸類與劇本安排用意全覆蓋', () => {
@@ -232,7 +232,7 @@ describe('翰林四上國語 L9《王子折箭》純邏輯引擎與 100 輪壓�
 
     expect(seenPrinces).toEqual(new Set(['keqiang', 'kezhong', 'keren', 'kezhi']));
     expect(seenActs).toEqual(new Set([1, 2, 3]));
-    expect(seenPurposes.size).toBe(2);
+    expect(seenPurposes.size).toBeGreaterThanOrEqual(4);
   });
 
   it('第 5 關 100 輪壓力測試：因果骨牌與矛盾法庭雙見證全數合法、相鄰輪次交替切換且團結思辨正確', () => {

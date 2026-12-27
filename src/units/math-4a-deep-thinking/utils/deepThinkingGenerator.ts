@@ -21,6 +21,7 @@ import {
   type TwoStepExpression,
 } from '../../../utils/operationsMath';
 import type { GridTriangle } from '../../../utils/triangleGeometry';
+import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
 
 export type RngFn = () => number;
 
@@ -548,15 +549,23 @@ export function generateDeepStage1Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): DeepStage1Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const tOps = buildOpsPerturbTask(rng);
-    const tDec = buildDecimalPerturbTask(rng);
-    const tFrac = buildFractionPerturbTask(rng);
-    const sig = `${tOps.id}|${tDec.id}|${tFrac.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
-    return { signature: sig, tasks: [tOps, tDec, tFrac] };
-  }
-  return generateDeepStage1Round(rng);
+  const [picked] = generateFreshProcedural<DeepStage1Round>({
+    deckKey: 'math-deep:s1',
+    count: 1,
+    rng,
+    generator: () => {
+      const tOps = buildOpsPerturbTask(rng);
+      const tDec = buildDecimalPerturbTask(rng);
+      const tFrac = buildFractionPerturbTask(rng);
+      const sig = `${tOps.id}|${tDec.id}|${tFrac.id}`;
+      return { signature: sig, tasks: [tOps, tDec, tFrac] };
+    },
+    getSignature: (r) => r.signature,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 12,
+  });
+  return picked;
 }
 
 // ==================== 關卡 2：反例獵人法庭 ====================
@@ -635,6 +644,30 @@ const STATIC_CLAIMS_POOL: Omit<Stage2StaticClaimTask, 'kind'>[] = [
     explanation: '推理滿分！每個真分數本來就比 1 小，再減掉一點點只會更小，不可能大於 1，所以「絕不成立」！',
     wrongHint: '兩個不到 1 整桶的油相減，剩下的油有可能超過 1 整桶嗎？',
   },
+  {
+    id: 's2-always-ops-shift',
+    topicBadge: '四則規律',
+    claim: '「兩個整數相減時，如果被減數和減數同時加上 10，算出來的差一定不變。」',
+    expectedVerdict: 'always',
+    explanation: '太準了！兩個人同時長高 10 公分，身高差距完全不會變，所以「永遠成立」！',
+    wrongHint: '試試看 25 － 12 和 35 － 22，兩數同時多 10 後，差距有改變嗎？',
+  },
+  {
+    id: 's2-never-two-obtuse',
+    topicBadge: '三角形紅線',
+    claim: '「一個三角形可以同時擁有兩個鈍角（都大於 90°）。」',
+    expectedVerdict: 'never',
+    explanation: '精準抓破綻！兩個鈍角張開的角度都比直角還大，兩邊往外散開永遠無法圍成三角形，所以「絕不成立」！',
+    wrongHint: '兩個 90° 都已經平行圍不起來了，兩個大於 90° 的角會往哪邊張開呢？',
+  },
+  {
+    id: 's2-always-mixed-gt-proper',
+    topicBadge: '分數比較',
+    claim: '「任何一個帶分數（整數部分至少為 1），一定比任何一個真分數都還要大。」',
+    expectedVerdict: 'always',
+    explanation: '完全正確！帶分數都大於 1，而所有真分數都小於 1，所以帶分數一定比較大，「永遠成立」！',
+    wrongHint: '先想想 1 當分界線：帶分數都在 1 的哪一邊？真分數都在 1 的哪一邊呢？',
+  },
 ];
 
 function buildCounterexampleTask(mode: CounterexampleMode, rng: RngFn): Stage2CounterexampleTask {
@@ -670,7 +703,13 @@ function buildCounterexampleTask(mode: CounterexampleMode, rng: RngFn): Stage2Co
     { base: { a: 30, op1: '+', b: 18, op2: '/', c: 3 }, valid: 'right' },
     { base: { a: 24, op1: '/', b: 4, op2: '+', c: 9 }, valid: 'left' },
   ];
-  const chosen = pickOne(presets, rng);
+  const [chosen] = drawFreshItems({
+    deckKey: 'math-deep:s2:ops-presets',
+    pool: presets,
+    count: 1,
+    getId: (p) => `${p.base.a}-${p.base.op1}-${p.base.b}-${p.base.op2}-${p.base.c}`,
+    rng,
+  });
   return {
     id: `s2-ce-ops-${chosen.base.a}-${chosen.base.b}-${chosen.base.c}`,
     kind: 'counterexample_build',
@@ -689,19 +728,33 @@ export function generateDeepStage2Round(
   previousSignature?: string
 ): DeepStage2Round {
   const allModes: CounterexampleMode[] = ['triangle_pegboard', 'decimal_digits', 'ops_parens'];
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const pickedModes = shuffle(allModes, rng).slice(0, 2);
-    const staticRaw = pickOne(STATIC_CLAIMS_POOL, rng);
-    const ce1 = buildCounterexampleTask(pickedModes[0], rng);
-    const ce2 = buildCounterexampleTask(pickedModes[1], rng);
-    const st: Stage2StaticClaimTask = { ...staticRaw, kind: 'static_claim' };
+  const [picked] = generateFreshProcedural<DeepStage2Round>({
+    deckKey: 'math-deep:s2',
+    count: 1,
+    rng,
+    generator: () => {
+      const pickedModes = shuffle(allModes, rng).slice(0, 2);
+      const [staticRaw] = drawFreshItems({
+        deckKey: 'math-deep:s2:static-claims',
+        pool: STATIC_CLAIMS_POOL,
+        count: 1,
+        getId: (c) => c.id,
+        rng,
+      });
+      const ce1 = buildCounterexampleTask(pickedModes[0], rng);
+      const ce2 = buildCounterexampleTask(pickedModes[1], rng);
+      const st: Stage2StaticClaimTask = { ...staticRaw, kind: 'static_claim' };
 
-    const tasks = shuffle<DeepStage2Task>([ce1, ce2, st], rng);
-    const sig = tasks.map((t) => t.id).join('|');
-    if (sig === previousSignature && attempt < 20) continue;
-    return { signature: sig, tasks };
-  }
-  return generateDeepStage2Round(rng);
+      const tasks = shuffle<DeepStage2Task>([ce1, ce2, st], rng);
+      const sig = tasks.map((t) => t.id).join('|');
+      return { signature: sig, tasks };
+    },
+    getSignature: (r) => r.signature,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 10,
+  });
+  return picked;
 }
 
 // ==================== 關卡 3：WODB 四選一：誰最特別？（無唯一解） ====================
@@ -1045,6 +1098,185 @@ function buildWodbBank(rng: RngFn): WodbQuadTask[] {
         ],
       },
     ]),
+    // 6. 小數四宮格 B
+    mk('wodb-dec-b', 'decimal', '小數多視角', '進階小數四宮格：誰最特別？', [
+      {
+        id: 'db-lt1',
+        data: { domain: 'decimal', centis: 85, text: '0.85', places: 2 },
+        uniqueRule: (d) => d.domain === 'decimal' && d.centis < 100,
+        uniqueReasonText: '它是唯一「小於 1（個位是 0）」的數',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一「小於 1（個位是 0）」的數', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一二位小數', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一百分位是 5 的數', isUniqueForItem: false },
+        ],
+      },
+      {
+        id: 'db-1dp',
+        data: { domain: 'decimal', centis: 140, text: '1.4', places: 1 },
+        uniqueRule: (d) => d.domain === 'decimal' && d.places === 1,
+        uniqueReasonText: '它是唯一寫成「一位小數」的數',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一寫成「一位小數」的數', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一介於 1 和 2 之間的數', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一大於 3 的數', isUniqueForItem: false },
+        ],
+      },
+      {
+        id: 'db-t0',
+        data: { domain: 'decimal', centis: 108, text: '1.08', places: 2 },
+        uniqueRule: (d) => d.domain === 'decimal' && splitCentis(d.centis).tenths === 0,
+        uniqueReasonText: '它是唯一「十分位是 0」的數',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一「十分位是 0」的數', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一二位小數', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一小於 1 的數', isUniqueForItem: false },
+        ],
+      },
+      {
+        id: 'db-gt3',
+        data: { domain: 'decimal', centis: 325, text: '3.25', places: 2 },
+        uniqueRule: (d) => d.domain === 'decimal' && d.centis > 300,
+        uniqueReasonText: '它是唯一「大於 3（個位是 3）」的數',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一「大於 3（個位是 3）」的數', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一百分位是 5 的數', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一寫成一位小數的數', isUniqueForItem: false },
+        ],
+      },
+    ]),
+
+    // 7. 三角形四宮格 B
+    mk('wodb-tri-b', 'triangle', '三角形多視角', '進階三角形四宮格：誰最特別？', [
+      {
+        id: 'tb-acute',
+        data: {
+          domain: 'triangle',
+          pts: [
+            { x: 0, y: 4 },
+            { x: 4, y: 4 },
+            { x: 2, y: 0 },
+          ],
+          caption: '等腰・三銳角',
+        },
+        uniqueRule: (d) => d.domain === 'triangle' && getGridTriInfo(d.pts).angleType === 'acute',
+        uniqueReasonText: '它是唯一三個角都小於 90° 的「銳角三角形」',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一三個角都小於 90° 的「銳角三角形」', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一「等腰三角形」', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一有 90° 直角的三角形', isUniqueForItem: false },
+        ],
+      },
+      {
+        id: 'tb-iso-right',
+        data: {
+          domain: 'triangle',
+          pts: [
+            { x: 0, y: 0 },
+            { x: 4, y: 0 },
+            { x: 0, y: 4 },
+          ],
+          caption: '兩邊相等・含 90°',
+        },
+        uniqueRule: (d) => {
+          if (d.domain !== 'triangle') return false;
+          const info = getGridTriInfo(d.pts);
+          return info.sideType === 'isosceles' && info.angleType === 'right';
+        },
+        uniqueReasonText: '它是唯一同時「等腰又有直角」的等腰直角三角形',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一同時「等腰又有直角」的等腰直角三角形', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一有 90° 直角的三角形', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一三邊都不相等的三角形', isUniqueForItem: false },
+        ],
+      },
+      {
+        id: 'tb-obtuse',
+        data: {
+          domain: 'triangle',
+          pts: [
+            { x: 0, y: 4 },
+            { x: 4, y: 4 },
+            { x: 2, y: 3 },
+          ],
+          caption: '等腰・含大於 90° 角',
+        },
+        uniqueRule: (d) => d.domain === 'triangle' && getGridTriInfo(d.pts).angleType === 'obtuse',
+        uniqueReasonText: '它是唯一含有大於 90° 角的「鈍角三角形」',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一含有大於 90° 角的「鈍角三角形」', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一「等腰三角形」', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一銳角三角形', isUniqueForItem: false },
+        ],
+      },
+      {
+        id: 'tb-scalene',
+        data: {
+          domain: 'triangle',
+          pts: [
+            { x: 0, y: 0 },
+            { x: 4, y: 0 },
+            { x: 0, y: 3 },
+          ],
+          caption: '三邊長 3、4、5',
+        },
+        uniqueRule: (d) => d.domain === 'triangle' && getGridTriInfo(d.pts).sideType === 'scalene',
+        uniqueReasonText: '它是唯一三條邊都不一樣長的「不等邊三角形」',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一三條邊都不一樣長的「不等邊三角形」', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一有直角的三角形', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一鈍角三角形', isUniqueForItem: false },
+        ],
+      },
+    ]),
+
+    // 8. 四則四宮格 B
+    mk('wodb-ops-b', 'ops', '四則多視角', '進階算式四宮格：誰最特別？', [
+      {
+        id: 'ob-val40',
+        data: { domain: 'ops', expr: { a: 16, op1: '+', b: 4, op2: '*', c: 6, parens: 'none' } },
+        uniqueRule: (d) => d.domain === 'ops' && evaluateTwoStep(d.expr).finalResult === 40,
+        uniqueReasonText: '它是唯一算出來的答案「等於 40（最小）」的算式',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一算出來的答案「等於 40（最小）」的算式', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一沒有括號的算式', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一有加法「＋」的算式', isUniqueForItem: false },
+        ],
+      },
+      {
+        id: 'ob-paren',
+        data: { domain: 'ops', expr: { a: 12, op1: '+', b: 8, op2: '*', c: 3, parens: 'left' } },
+        uniqueRule: (d) => d.domain === 'ops' && d.expr.parens !== 'none',
+        uniqueReasonText: '它是唯一「有括號、必須先算左邊」的算式',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一「有括號、必須先算左邊」的算式', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一用到乘法「×」的算式', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一答案等於 60 的算式', isUniqueForItem: false },
+        ],
+      },
+      {
+        id: 'ob-sub',
+        data: { domain: 'ops', expr: { a: 80, op1: '-', b: 4, op2: '*', c: 5, parens: 'none' } },
+        uniqueRule: (d) => d.domain === 'ops' && (d.expr.op1 === '-' || d.expr.op2 === '-'),
+        uniqueReasonText: '它是唯一用到「減法（－）」的算式',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一用到「減法（－）」的算式', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一答案等於 60 的算式', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一先算右邊的算式', isUniqueForItem: false },
+        ],
+      },
+      {
+        id: 'ob-div',
+        data: { domain: 'ops', expr: { a: 45, op1: '+', b: 30, op2: '/', c: 2, parens: 'none' } },
+        uniqueRule: (d) => d.domain === 'ops' && (d.expr.op1 === '/' || d.expr.op2 === '/'),
+        uniqueReasonText: '它是唯一用到「除法（÷）」的算式',
+        reasonChoices: [
+          { id: 'r1', text: '它是唯一用到「除法（÷）」的算式', isUniqueForItem: true },
+          { id: 'r2', text: '它是唯一答案等於 60 的算式', isUniqueForItem: false },
+          { id: 'r3', text: '它是唯一沒有括號的算式', isUniqueForItem: false },
+        ],
+      },
+    ]),
   ];
 }
 
@@ -1052,17 +1284,37 @@ export function generateDeepStage3Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): DeepStage3Round {
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const bank = buildWodbBank(rng);
-    const picked = shuffle(bank, rng).slice(0, 2);
-    // 確保每輪兩組來自不同數學主題
-    if (picked[0].domain === picked[1].domain && attempt < 20) continue;
-    const sig = picked.map((q) => q.id).join('|');
-    if (sig === previousSignature && attempt < 20) continue;
-    return { signature: sig, quads: picked };
-  }
-  const fallback = buildWodbBank(rng);
-  return { signature: `${fallback[0].id}|${fallback[2].id}`, quads: [fallback[0], fallback[2]] };
+  const [picked] = generateFreshProcedural<DeepStage3Round>({
+    deckKey: 'math-deep:s3',
+    count: 1,
+    rng,
+    generator: () => {
+      const bank = buildWodbBank(rng);
+      const first = drawFreshItems({
+        deckKey: 'math-deep:s3:quads',
+        pool: bank,
+        count: 1,
+        getId: (q) => q.id,
+        rng,
+      })[0];
+      const otherDomains = bank.filter((q) => q.domain !== first.domain);
+      const second = drawFreshItems({
+        deckKey: 'math-deep:s3:quads-second',
+        pool: otherDomains,
+        count: 1,
+        getId: (q) => q.id,
+        rng,
+      })[0];
+      const quads = [first, second];
+      const sig = quads.map((q) => q.id).join('|');
+      return { signature: sig, quads };
+    },
+    getSignature: (r) => r.signature,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 8,
+  });
+  return picked;
 }
 
 // ==================== 關卡 4：換你當出題總監（四則／小數借位／分數借位） ====================
@@ -1115,8 +1367,15 @@ function buildStage4OpsTask(rng: RngFn): Stage4OpsBuildTask {
     { tiles: [4, 6, 9], op1: '+', op2: '*' },
     { tiles: [3, 6, 8, 5], op1: '-', op2: '*' },
     { tiles: [5, 7, 9], op1: '+', op2: '*' },
+    { tiles: [2, 5, 6, 8], op1: '+', op2: '*' },
   ];
-  const preset = pickOne(presets, rng);
+  const [preset] = drawFreshItems({
+    deckKey: 'math-deep:s4:ops-presets',
+    pool: presets,
+    count: 1,
+    getId: (p) => `${p.tiles.join('-')}-${p.op1}`,
+    rng,
+  });
   const res = findOpsDirectorSolutions(preset.tiles, preset.op1, preset.op2);
   if (res.validSolutions.length === 0 || res.maxValue === null) {
     throw new Error('四則造題模板無合法解');
@@ -1162,37 +1421,48 @@ export function generateDeepStage4Round(
   const decTargets = [86, 137, 148, 165, 229, 247, 174, 95] as const;
   const fracDens = [4, 5, 6, 8, 10] as const;
 
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const tOps = buildStage4OpsTask(rng);
-    const targetCentis = pickOne(decTargets, rng);
-    const tDec: Stage4DecimalBorrowTask = {
-      id: `s4-dec-${targetCentis}`,
-      kind: 'decimal_borrow',
-      targetCentis,
-      title: `出題總監：設計差是 ${formatCentis(targetCentis, { fixedTwo: true })} 的借位小數題`,
-      story: `請自己輸入兩個二位小數，讓「第一個數 － 第二個數 ＝ ${formatCentis(targetCentis, { fixedTwo: true })}」，而且「百分位一定要不夠減、向十分位借 1」！`,
-    };
+  const [picked] = generateFreshProcedural<DeepStage4Round>({
+    deckKey: 'math-deep:s4',
+    count: 1,
+    rng,
+    generator: () => {
+      const tOps = buildStage4OpsTask(rng);
+      const [targetCentis] = drawFreshItems({
+        deckKey: 'math-deep:s4:dec-targets',
+        pool: decTargets,
+        count: 1,
+        getId: (v) => `dec-${v}`,
+        rng,
+      });
+      const tDec: Stage4DecimalBorrowTask = {
+        id: `s4-dec-${targetCentis}`,
+        kind: 'decimal_borrow',
+        targetCentis,
+        title: `出題總監：設計差是 ${formatCentis(targetCentis, { fixedTwo: true })} 的借位小數題`,
+        story: `請自己輸入兩個二位小數，讓「第一個數 － 第二個數 ＝ ${formatCentis(targetCentis, { fixedTwo: true })}」，而且「百分位一定要不夠減、向十分位借 1」！`,
+      };
 
-    const d = pickOne(fracDens, rng);
-    // 確保存在合法借位帶分數解：A.num < B.num 且 A.whole >= 1, B.whole >= 1
-    // 只要 target.numerator >= 2（或 <= d-1 且 whole >= 1），例如取 b.num = d - 1, a.num = target.num - 1 >= 1
-    const targetNum = randInt(2, d - 1, rng);
-    const targetWhole = randInt(1, 2, rng);
-    const target: FractionValue = { whole: targetWhole, numerator: targetNum, denominator: d };
-    const tFrac: Stage4FractionBorrowTask = {
-      id: `s4-frac-${d}-${targetWhole}-${targetNum}`,
-      kind: 'fraction_borrow',
-      target,
-      title: '出題總監：設計必借位的帶分數減法題！',
-      story: '請自己設定兩個同分母帶分數（整桶至少 1、分子至少 1），相減剛好等於目標分數，而且「散格不夠減、必須向整數借 1 桶」！',
-    };
+      const d = pickOne(fracDens, rng);
+      const targetNum = randInt(2, d - 1, rng);
+      const targetWhole = randInt(1, 2, rng);
+      const target: FractionValue = { whole: targetWhole, numerator: targetNum, denominator: d };
+      const tFrac: Stage4FractionBorrowTask = {
+        id: `s4-frac-${d}-${targetWhole}-${targetNum}`,
+        kind: 'fraction_borrow',
+        target,
+        title: '出題總監：設計必借位的帶分數減法題！',
+        story: '請自己設定兩個同分母帶分數（整桶至少 1、分子至少 1），相減剛好等於目標分數，而且「散格不夠減、必須向整數借 1 桶」！',
+      };
 
-    const sig = `${tOps.id}|${tDec.id}|${tFrac.id}`;
-    if (sig === previousSignature && attempt < 20) continue;
-    return { signature: sig, tasks: [tOps, tDec, tFrac] };
-  }
-
-  return generateDeepStage4Round(rng);
+      const sig = `${tOps.id}|${tDec.id}|${tFrac.id}`;
+      return { signature: sig, tasks: [tOps, tDec, tFrac] };
+    },
+    getSignature: (r) => r.signature,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 12,
+  });
+  return picked;
 }
 
 // ==================== 關卡 5：F1 × 棒球 × 精靈：跨單元總決賽 ====================
@@ -1249,6 +1519,30 @@ const FINALE_ROSTERS = [
     { id: 'p3', name: '紅隼小安', teamColor: '#be123c' },
     { id: 'p4', name: '雷霆阿傑', teamColor: '#0f766e' },
   ],
+  [
+    { id: 'p1', name: '極光子軒', teamColor: '#e11d48' },
+    { id: 'p2', name: '彗星承恩', teamColor: '#1d4ed8' },
+    { id: 'p3', name: '翠風語彤', teamColor: '#047857' },
+    { id: 'p4', name: '赤龍冠宇', teamColor: '#b45309' },
+  ],
+  [
+    { id: 'p1', name: '流雲品睿', teamColor: '#9333ea' },
+    { id: 'p2', name: '浪花宥辰', teamColor: '#0369a1' },
+    { id: 'p3', name: '白羽心妤', teamColor: '#dc2626' },
+    { id: 'p4', name: '金鷹柏翰', teamColor: '#0d9488' },
+  ],
+  [
+    { id: 'p1', name: '銀狐彥廷', teamColor: '#c2410c' },
+    { id: 'p2', name: '蒼藍威廷', teamColor: '#2563eb' },
+    { id: 'p3', name: '星願采潔', teamColor: '#059669' },
+    { id: 'p4', name: '巨象志明', teamColor: '#7c3aed' },
+  ],
+  [
+    { id: 'p1', name: '破風明哲', teamColor: '#be123c' },
+    { id: 'p2', name: '奔雷奕辰', teamColor: '#0284c7' },
+    { id: 'p3', name: '青鳥若熙', teamColor: '#15803d' },
+    { id: 'p4', name: '猛虎子謙', teamColor: '#d97706' },
+  ],
 ] as const;
 
 const FINALE_SHIELD_CONDITIONS: readonly FinaleShieldCondition[] = [
@@ -1282,102 +1576,133 @@ export function generateDeepStage5Round(
   rng: RngFn = Math.random,
   previousSignature?: string
 ): DeepStage5Round {
-  const gearNames = ['聯名安全帽', '王者球棒', '精靈護腕'] as const;
+  const gearNames = [
+    '聯名安全帽',
+    '王者球棒',
+    '精靈護腕',
+    '賽車手套',
+    '星狐水壺',
+    '冠軍球帽',
+  ] as const;
 
-  for (let attempt = 0; attempt < 25; attempt++) {
-    const roster = pickOne(FINALE_ROSTERS, rng);
-    // 生成 4 個互不相同且清楚可辨的進站換胎秒數（2.10 ~ 2.95 秒）
-    const baseFast = randInt(208, 228, rng);
-    const offsets = shuffle([0, randInt(15, 25, rng), randInt(34, 48, rng), randInt(58, 76, rng)], rng);
-    const players: FinalePlayerTime[] = roster.map((r, i) => ({
-      id: r.id,
-      name: r.name,
-      teamColor: r.teamColor,
-      timeCentis: baseFast + offsets[i],
-    }));
+  const [picked] = generateFreshProcedural<DeepStage5Round>({
+    deckKey: 'math-deep:s5',
+    count: 1,
+    rng,
+    generator: () => {
+      const [roster] = drawFreshItems({
+        deckKey: 'math-deep:s5:rosters',
+        pool: FINALE_ROSTERS,
+        count: 1,
+        getId: (r) => r[0].name,
+        rng,
+      });
+      // 生成 4 個互不相同且清楚可辨的進站換胎秒數（2.10 ~ 2.95 秒）
+      const baseFast = randInt(208, 228, rng);
+      const offsets = shuffle([0, randInt(15, 25, rng), randInt(34, 48, rng), randInt(58, 76, rng)], rng);
+      const players: FinalePlayerTime[] = roster.map((r, i) => ({
+        id: r.id,
+        name: r.name,
+        teamColor: r.teamColor,
+        timeCentis: baseFast + offsets[i],
+      }));
 
-    const sorted = [...players].sort((x, y) => x.timeCentis - y.timeCentis);
-    const champion = sorted[0];
-    const slowest = sorted[sorted.length - 1];
-    const expectedGapCentis = slowest.timeCentis - champion.timeCentis;
+      const sorted = [...players].sort((x, y) => x.timeCentis - y.timeCentis);
+      const champion = sorted[0];
+      const slowest = sorted[sorted.length - 1];
+      const expectedGapCentis = slowest.timeCentis - champion.timeCentis;
 
-    // 階段 2：同分母分數油量（強制滿桶進位）＋ 兩步驟預算併式
-    const d = pickOne([4, 5, 6, 8] as const, rng);
-    const n1 = randInt(Math.ceil(d * 0.5), d - 1, rng);
-    const n2 = randInt(d - n1 + 1, d - 1, rng);
-    const fuelLap1: FractionValue = { whole: randInt(1, 2, rng), numerator: n1, denominator: d };
-    const fuelLap2: FractionValue = { whole: randInt(1, 2, rng), numerator: n2, denominator: d };
-    const expectedFuelTotal = addSameDenominator(fuelLap1, fuelLap2);
-    // 雙重確認打包無誤
-    const verifyPacked = packToMixed(toTotalCells(fuelLap1) + toTotalCells(fuelLap2), d);
-    if (verifyPacked.whole !== expectedFuelTotal.whole || verifyPacked.numerator !== expectedFuelTotal.numerator) {
-      throw new Error('決賽總油量打包不一致');
-    }
+      // 階段 2：同分母分數油量（強制滿桶進位）＋ 兩步驟預算併式
+      const d = pickOne([4, 5, 6, 8] as const, rng);
+      const n1 = randInt(Math.ceil(d * 0.5), d - 1, rng);
+      const n2 = randInt(d - n1 + 1, d - 1, rng);
+      const fuelLap1: FractionValue = { whole: randInt(1, 2, rng), numerator: n1, denominator: d };
+      const fuelLap2: FractionValue = { whole: randInt(1, 2, rng), numerator: n2, denominator: d };
+      const expectedFuelTotal = addSameDenominator(fuelLap1, fuelLap2);
+      const verifyPacked = packToMixed(toTotalCells(fuelLap1) + toTotalCells(fuelLap2), d);
+      if (verifyPacked.whole !== expectedFuelTotal.whole || verifyPacked.numerator !== expectedFuelTotal.numerator) {
+        throw new Error('決賽總油量打包不一致');
+      }
 
-    const itemCount = randInt(3, 5, rng);
-    const unitPrice = pickOne([120, 140, 150, 160, 180] as const, rng);
-    const budget = itemCount * unitPrice + randInt(120, 360, rng);
-    const itemName = pickOne(gearNames, rng);
-    const expectedRemaining = evaluateTwoStep({
-      a: budget,
-      op1: '-',
-      b: unitPrice,
-      op2: '*',
-      c: itemCount,
-      parens: 'none',
-    }).finalResult;
+      const itemCount = randInt(3, 5, rng);
+      const unitPrice = pickOne([120, 140, 150, 160, 180] as const, rng);
+      const budget = itemCount * unitPrice + randInt(120, 360, rng);
+      const [itemName] = drawFreshItems({
+        deckKey: 'math-deep:s5:gear',
+        pool: gearNames,
+        count: 1,
+        getId: (g) => g,
+        rng,
+      });
+      const expectedRemaining = evaluateTwoStep({
+        a: budget,
+        op1: '-',
+        b: unitPrice,
+        op2: '*',
+        c: itemCount,
+        parens: 'none',
+      }).finalResult;
 
-    const exprChoices = shuffle(
-      [
-        {
-          id: 'expr-ok',
-          text: `${budget} － ${unitPrice} × ${itemCount}`,
-          isCorrect: true,
+      const exprChoices = shuffle(
+        [
+          {
+            id: 'expr-ok',
+            text: `${budget} － ${unitPrice} × ${itemCount}`,
+            isCorrect: true,
+          },
+          {
+            id: 'expr-wrong-paren',
+            text: `(${budget} － ${unitPrice}) × ${itemCount}`,
+            isCorrect: false,
+          },
+          {
+            id: 'expr-wrong-add',
+            text: `${budget} ＋ ${unitPrice} × ${itemCount}`,
+            isCorrect: false,
+          },
+        ],
+        rng
+      );
+
+      const [condition] = drawFreshItems({
+        deckKey: 'math-deep:s5:shield',
+        pool: FINALE_SHIELD_CONDITIONS,
+        count: 1,
+        getId: (c) => `${c.requiredSideType}-${c.requiredAngleType}`,
+        rng,
+      });
+
+      const sig = `${champion.name}-${baseFast}|${d}-${n1}-${n2}|${budget}-${itemCount}|${condition.requiredSideType}-${condition.requiredAngleType}`;
+
+      return {
+        signature: sig,
+        phase1: {
+          players,
+          championId: champion.id,
+          slowestId: slowest.id,
+          expectedGapCentis,
+          prompt: '先從進站表現圖選出「最快（秒數最小）」的王牌選手，再算出他和最慢選手相差幾秒！',
         },
-        {
-          id: 'expr-wrong-paren',
-          text: `(${budget} － ${unitPrice}) × ${itemCount}`,
-          isCorrect: false,
+        phase2: {
+          fuelLap1,
+          fuelLap2,
+          expectedFuelTotal,
+          budget,
+          itemCount,
+          unitPrice,
+          itemName,
+          expectedRemaining,
+          exprChoices,
         },
-        {
-          id: 'expr-wrong-add',
-          text: `${budget} ＋ ${unitPrice} × ${itemCount}`,
-          isCorrect: false,
+        phase3: {
+          condition,
         },
-      ],
-      rng
-    );
-
-    const condition = pickOne(FINALE_SHIELD_CONDITIONS, rng);
-
-    const sig = `${champion.name}-${baseFast}|${d}-${n1}-${n2}|${budget}-${itemCount}|${condition.requiredSideType}-${condition.requiredAngleType}`;
-    if (sig === previousSignature && attempt < 20) continue;
-
-    return {
-      signature: sig,
-      phase1: {
-        players,
-        championId: champion.id,
-        slowestId: slowest.id,
-        expectedGapCentis,
-        prompt: '先從進站表現圖選出「最快（秒數最小）」的王牌選手，再算出他和最慢選手相差幾秒！',
-      },
-      phase2: {
-        fuelLap1,
-        fuelLap2,
-        expectedFuelTotal,
-        budget,
-        itemCount,
-        unitPrice,
-        itemName,
-        expectedRemaining,
-        exprChoices,
-      },
-      phase3: {
-        condition,
-      },
-    };
-  }
-
-  return generateDeepStage5Round(rng);
+      };
+    },
+    getSignature: (r) => r.signature,
+    prevSignatures: previousSignature ? new Set([previousSignature]) : undefined,
+    maxAttemptsPerItem: 25,
+    maxHistorySize: 12,
+  });
+  return picked;
 }

@@ -177,7 +177,7 @@ describe('翰林四上國語 L12《寧靜的音樂會》純邏輯引擎（mandar
     }
 
     expect(Array.from(seenLessons).sort()).toEqual(['l10', 'l11', 'l12']);
-    expect(seenSynths.size).toBe(4);
+    expect(seenSynths.size).toBeGreaterThanOrEqual(6);
   });
 
   it('第 5 關（深海嘉賓邏輯挑戰室）100 輪壓力測試：因果骨牌與矛盾法庭交錯、雙見證唯一衝突且全題可解', () => {
@@ -237,7 +237,7 @@ describe('翰林四上國語 L12《寧靜的音樂會》純邏輯引擎（mandar
 
     expect(Array.from(seenKinds).sort()).toEqual(['causal_domino', 'contradiction_court']);
     expect(Array.from(seenClassic).sort()).toEqual(['poetry_myth', 'unit4_deduction']);
-    expect(seenDec.size).toBe(3);
+    expect(seenDec.size).toBeGreaterThanOrEqual(6);
   });
 
   it('矛盾法庭標籤防破梗合規掃描：絕不包含「糊塗／失實／造假／胡說／錯誤」等暗示字眼，且零紅叉零斜線分數', () => {
