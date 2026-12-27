@@ -15,6 +15,16 @@ import { Stage2ClassroomPrepositions } from './english-4a-unit04/stages/Stage2Cl
 import { Stage3WhereTreasureRadar } from './english-4a-unit04/stages/Stage3WhereTreasureRadar';
 import { Stage4EarthquakeCommander } from './english-4a-unit04/stages/Stage4EarthquakeCommander';
 import { Stage5SafetyLogicLab } from './english-4a-unit04/stages/Stage5SafetyLogicLab';
+import { g4s2MathU1Manifest } from './g4s2/mathU1MultiDigitMulDiv';
+import { MATH_U1_STAGE_COMPONENTS, MathU1Hub } from './g4s2/MathU1Game';
+import { g4s2MathU2Manifest } from './g4s2/mathU2Quadrilaterals';
+import { MATH_U2_STAGE_COMPONENTS, MathU2Hub } from './g4s2/MathU2Game';
+import { g4s2MathU3Manifest } from './g4s2/mathU3Rounding';
+import { MATH_U3_STAGE_COMPONENTS, MathU3Hub } from './g4s2/MathU3Game';
+import { g4s2MathU4Manifest } from './g4s2/mathU4Patterns';
+import { MATH_U4_STAGE_COMPONENTS, MathU4Hub } from './g4s2/MathU4Game';
+import { g4s2MathU5Manifest } from './g4s2/mathU5DecimalMul';
+import { MATH_U5_STAGE_COMPONENTS, MathU5Hub } from './g4s2/MathU5Game';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { DeepThinkingHub } from './math-4a-deep-thinking/DeepThinkingHub';
 import { Stage1VariableRadar } from './math-4a-deep-thinking/stages/Stage1VariableRadar';
@@ -346,6 +356,31 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
       'stage-4': Stage4Unit4Synthesis,
       'stage-5': Stage5DeepSeaLogicLab,
     },
+  },
+  {
+    manifest: g4s2MathU1Manifest,
+    HubComponent: MathU1Hub,
+    stageComponents: MATH_U1_STAGE_COMPONENTS,
+  },
+  {
+    manifest: g4s2MathU2Manifest,
+    HubComponent: MathU2Hub,
+    stageComponents: MATH_U2_STAGE_COMPONENTS,
+  },
+  {
+    manifest: g4s2MathU3Manifest,
+    HubComponent: MathU3Hub,
+    stageComponents: MATH_U3_STAGE_COMPONENTS,
+  },
+  {
+    manifest: g4s2MathU4Manifest,
+    HubComponent: MathU4Hub,
+    stageComponents: MATH_U4_STAGE_COMPONENTS,
+  },
+  {
+    manifest: g4s2MathU5Manifest,
+    HubComponent: MathU5Hub,
+    stageComponents: MATH_U5_STAGE_COMPONENTS,
   },
 ];
 

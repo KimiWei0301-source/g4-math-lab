@@ -2424,33 +2424,31 @@ for (const vp of VIEWPORTS) {
       path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-g4s1-home.png`),
     });
 
-    // 2. 切換至「4下」：呈現單屏零捲動「🌱 四下學期包・準備啟航」預覽面板
+    // 2. 切換至「4下」：呈現單屏零捲動「康軒四下數學期中範圍 U1–U5（5 單元／25 徽章）」大廳
     await page.getByTestId('semester-tab-g4s2').click();
     await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
-    await expect(page.getByTestId('semester-coming-soon-panel')).toBeVisible();
-    await expect(page.getByTestId('semester-coming-soon-panel')).toContainText(
-      '🌱 四下學期包・準備啟航'
-    );
-    await expect(page.getByTestId('coming-soon-edition-math')).toContainText('康軒四下數學');
-    await expect(page.getByTestId('coming-soon-edition-science')).toContainText('南一四下自然');
-    await expect(page.getByTestId('coming-soon-edition-social')).toContainText('康軒四下社會');
-    await expect(page.getByTestId('coming-soon-edition-english')).toContainText('康軒四下英語');
-    await expect(page.getByTestId('coming-soon-edition-mandarin')).toContainText('翰林四下國語');
-    await expect(page.getByTestId('btn-return-g4s1')).toBeVisible();
+    await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 25');
+    await expect(page.getByTestId('lobby-unit-card-g4s2_math_u1')).toBeVisible();
+    await expect(page.getByTestId('lobby-unit-card-g4s2_math_u2')).toBeVisible();
+    await expect(page.getByTestId('lobby-unit-card-g4s2_math_u3')).toBeVisible();
+    await expect(page.getByTestId('lobby-unit-card-g4s2_math_u4')).toBeVisible();
+    await expect(page.getByTestId('lobby-unit-card-g4s2_math_u5')).toBeVisible();
+    await expect(page.getByTestId('g4s2-midterm-upcoming-card')).toBeVisible();
 
     await page.waitForTimeout(80);
-    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 4下學期包預覽面板`, true);
-    await assertNoInternalClipOrRedCross(`${vp.name} 4下學期包預覽面板`, [
-      '[data-testid="semester-coming-soon-panel"]',
-      '[data-testid^="coming-soon-edition-"]',
-      '[data-testid^="coming-soon-engine-"]',
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} 4下數學期中 U1–U5 大廳`, true);
+    await assertNoInternalClipOrRedCross(`${vp.name} 4下數學期中 U1–U5 大廳`, [
+      '[data-testid="home-welcome-banner"]',
+      '[data-testid^="lobby-unit-card-"]',
+      '[data-testid="g4s2-midterm-upcoming-card"]',
     ]);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-g4s2-preview.png`),
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-g4s2-math-lobby.png`),
     });
 
-    // 3. 點擊「⬅️ 回到 4 上期末衝刺」大按鈕切回 4上期末並確認零擠壓回歸
-    await page.getByTestId('btn-return-g4s1').click();
+    // 3. 點擊頂部「4上期末」切回四上期末並確認零擠壓回歸
+    await page.getByTestId('semester-tab-g4s1').click();
     await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s1');
     await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
     await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 90');
@@ -2486,6 +2484,77 @@ for (const vp of VIEWPORTS) {
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-regression-mock-exam.png`),
     });
+  });
+
+  test(`🚀 康軒四下數學期中範圍 g4s2（U1–U5 全 5 大廳＋25 關卡）雙視口單屏零捲動、零 Console Error、零 Tooltip 驗收：${vp.name} (${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(180000);
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(err.message);
+    });
+
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+
+    // 1. 切換至 4下 並檢查數學大廳 ＋ 非數學籌備中分頁單屏零捲動
+    await page.goto('/?r=g4s2#/');
+    await page.getByTestId('semester-tab-g4s2').click();
+    await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
+    await expect(page.getByTestId('lobby-unit-card-g4s2_math_u1')).toBeVisible();
+    await expect(page.getByTestId('lobby-unit-card-g4s2_math_u5')).toBeVisible();
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} g4s2 數學大廳`, true);
+
+    await page.getByTestId('subject-tab-science').click();
+    await expect(page.getByTestId('subject-coming-soon-panel')).toBeVisible();
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} g4s2 自然籌備頁`, true);
+    await page.getByTestId('btn-goto-g4s2-math').click();
+    await expect(page.getByTestId('lobby-unit-card-g4s2_math_u1')).toBeVisible();
+
+    // 2. 逐一巡檢 U1–U5 全 5 座單元大廳與全 25 關卡（5 單元 × 5 關）
+    const g4s2Units = [
+      { id: 'g4s2_math_u1', hubTestId: 'g4s2-u1-hub-root', label: 'U1 多位數乘除' },
+      { id: 'g4s2_math_u2', hubTestId: 'g4s2-u2-hub-root', label: 'U2 四邊形' },
+      { id: 'g4s2_math_u3', hubTestId: 'g4s2-u3-hub-root', label: 'U3 概數' },
+      { id: 'g4s2_math_u4', hubTestId: 'g4s2-u4-hub-root', label: 'U4 數量規律' },
+      { id: 'g4s2_math_u5', hubTestId: 'g4s2-u5-hub-root', label: 'U5 小數乘法' },
+    ] as const;
+
+    for (const u of g4s2Units) {
+      await page.goto(`/#/unit/${u.id}`);
+      await expect(page.getByTestId(u.hubTestId)).toBeVisible();
+      await page.waitForTimeout(60);
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} ${u.label} 大廳`, true);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.id}-hub.png`),
+      });
+
+      for (let s = 1; s <= 5; s++) {
+        await page.goto(`/?r=${u.id}s${s}#/unit/${u.id}/stage/stage-${s}`);
+        await expect(page.locator('#btn-mission-start')).toBeVisible();
+        await page.locator('#btn-mission-start').click();
+        await page.waitForTimeout(80);
+        await assertNoVerticalScrollTouchAndZeroTooltips(
+          page,
+          `${vp.name} ${u.label} 關卡 ${s}`,
+          true
+        );
+        if (s === 1 || s === 5 || (u.id === 'g4s2_math_u5' && s === 4)) {
+          await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.id}-stage-${s}.png`),
+          });
+        }
+      }
+    }
+
+    expect(consoleErrors, `${vp.name} g4s2 巡檢過程不可出現 console error`).toEqual([]);
+    expect(pageErrors, `${vp.name} g4s2 巡檢過程不可出現未捕獲 pageerror`).toEqual([]);
   });
 }
 

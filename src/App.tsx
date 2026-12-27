@@ -262,6 +262,12 @@ export const AppContent: React.FC<AppContentProps> = ({
   const handleSelectSemester = useCallback(
     (nextSemester: SemesterId) => {
       syncSemesterId(nextSemester, true);
+      if (nextSemester === 'g4s2') {
+        setActiveSubject('math');
+      }
+      if (window.location.hash !== '#/' && window.location.hash !== '') {
+        window.location.hash = '/';
+      }
       setRoute((prev) =>
         prev.view === 'main' && prev.unitId === null && prev.stageId === null
           ? prev
@@ -614,6 +620,10 @@ export const AppContent: React.FC<AppContentProps> = ({
     }
   }
 
+  const atlasTotalCount = getAtlasCatalogBySemester(activeSemesterId).length;
+  const feynmanTotalCount = getFeynmanLessonsBySemester(activeSemesterId).length;
+  const mockExamTotalSubjects = getMockExamSubjectSpecsBySemester(activeSemesterId).length;
+
   return (
     <HomePage
       activeUnitId={route.unitId}
@@ -625,14 +635,14 @@ export const AppContent: React.FC<AppContentProps> = ({
       onSelectUnit={navigateUnitHub}
       onSelectStage={navigateStage}
       atlasMasteredCount={getMasteredAtlasCount(atlasStore, activeSemesterId)}
-      atlasTotalCount={getAtlasCatalogBySemester(activeSemesterId).length}
-      onOpenVisualAtlas={navigateAtlasHub}
+      atlasTotalCount={atlasTotalCount}
+      onOpenVisualAtlas={atlasTotalCount > 0 ? navigateAtlasHub : undefined}
       feynmanTaughtCount={getTaughtFeynmanCount(feynmanStore, activeSemesterId)}
-      feynmanTotalCount={getFeynmanLessonsBySemester(activeSemesterId).length}
-      onOpenFeynmanLab={navigateFeynmanHub}
+      feynmanTotalCount={feynmanTotalCount}
+      onOpenFeynmanLab={feynmanTotalCount > 0 ? navigateFeynmanHub : undefined}
       mockExamCompletedCount={getCompletedMockExamSubjectCount(mockExamStore, activeSemesterId)}
-      mockExamTotalSubjects={getMockExamSubjectSpecsBySemester(activeSemesterId).length}
-      onOpenMockExam={navigateMockExamHub}
+      mockExamTotalSubjects={mockExamTotalSubjects}
+      onOpenMockExam={mockExamTotalSubjects > 0 ? navigateMockExamHub : undefined}
     />
   );
 };

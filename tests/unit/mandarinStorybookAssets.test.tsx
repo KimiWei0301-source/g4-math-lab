@@ -21,8 +21,12 @@ import {
   MANDARIN_STORYBOOK_ASSETS,
   MANDARIN_STORYBOOK_META,
 } from '../../src/units/mandarin-shared/mandarinStorybookAssets';
-import { ALL_UNIT_MANIFESTS, SUBJECT_CATALOG } from '../../src/units/manifests';
-import { UNIT_REGISTRY } from '../../src/units/registry';
+import {
+  ALL_UNIT_MANIFESTS,
+  getUnitsBySemester,
+  SUBJECT_CATALOG,
+} from '../../src/units/manifests';
+import { getRegisteredUnitsBySemester, UNIT_REGISTRY } from '../../src/units/registry';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 
@@ -108,10 +112,13 @@ describe('國語第 5 科 3×2 全滿編繪本大廳（L7–L12）繪本資產�
       'english',
       'mandarin',
     ]);
-    expect(ALL_UNIT_MANIFESTS).toHaveLength(18);
-    expect(UNIT_REGISTRY).toHaveLength(18);
-    const totalStages = ALL_UNIT_MANIFESTS.reduce((sum, u) => sum + u.stages.length, 0);
-    expect(totalStages).toBe(90);
+    const g4s1Manifests = getUnitsBySemester('g4s1');
+    const g4s1Registry = getRegisteredUnitsBySemester('g4s1');
+    expect(g4s1Manifests).toHaveLength(18);
+    expect(g4s1Registry).toHaveLength(18);
+    const totalG4s1Stages = g4s1Manifests.reduce((sum, u) => sum + u.stages.length, 0);
+    expect(totalG4s1Stages).toBe(90);
+    expect(ALL_UNIT_MANIFESTS.length).toBe(UNIT_REGISTRY.length);
   });
 
   it('首頁五科頁籤顯示 0 ∕ 90，國語分頁正式滿編為 3×2 全 6 課繪本大卡（L7–L12、零預告槽）且零巢狀按鈕', () => {

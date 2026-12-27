@@ -59,18 +59,211 @@ const STATUS_BADGE: Record<StageStatus, { label: string; className: string }> = 
   },
 };
 
+/** 康軒四下數學期中範圍 U1–U5 迷思標籤對照與親子提醒建議 */
+const G4S2_MISCONCEPTION_TAG_CATALOG: Readonly<Record<string, { label: string; tip: string }>> = {
+  // U1 多位數的乘與除
+  hundreds_not_shifted: {
+    label: '直式乘法百位未左移兩格',
+    tip: '寫直式時請孩子先口唸「百位是幾個百」，確認百位部分積對齊百位再相加。',
+  },
+  place_value_carry_error: {
+    label: '多位數乘法進位或十位為 0 錯位',
+    tip: '遇乘數十位為 0（如 408 × 205）時，請孩子用小字標記進位並檢查百位對齊。',
+  },
+  trailing_zero_missed_new_zero: {
+    label: '尾零乘法漏算前段新生的 0',
+    tip: '提醒孩子像 25 × 4 本身會多生出 0，先算前段再把新舊 0 一起數清楚。',
+  },
+  trailing_zero_extra_zero: {
+    label: '尾零乘法多補了 0',
+    tip: '先把前段乘積算出來，再逐一劃記題目尾數原本有幾個 0。',
+  },
+  remainder_gte_divisor: {
+    label: '除法餘數大於或等於除數',
+    tip: '每算完商都養成回頭檢查「餘數有沒有比除數小」的習慣。',
+  },
+  quotient_off_by_one: {
+    label: '三位數除法估商偏多或偏少',
+    tip: '引導孩子先用整百估商，再用商 × 除數檢核是否最接近被除數。',
+  },
+  zero_div_remainder_unrestored: {
+    label: '尾零除法餘數忘記補回 0',
+    tip: '用「整疊百元鈔」比喻：同消兩個 0 後剩下的 3 代表 3 個百，餘數是 300 不是 3。',
+  },
+  inverse_relation_error: {
+    label: '乘除互逆驗算漏加餘數或算錯方向',
+    tip: '口訣練習：被除數＝商 × 除數 ＋ 餘數，先乘回滿箱再加上剩下的零散數量。',
+  },
+  two_step_operation_error: {
+    label: '兩步驟乘除應用題步驟順序混淆',
+    tip: '請孩子先用自己的話分兩句說出「先算總量還是先分裝」，再動筆列式。',
+  },
+  // U2 四邊形
+  rotated_square_as_rhombus: {
+    label: '誤認斜放 45° 的正方形為菱形',
+    tip: '陪孩子把紙轉一轉看四個角落：四邊等長又有四個直角，歪著放依然是正方形。',
+  },
+  slanted_parallel_distance: {
+    label: '把斜線段當成平行線間的距離',
+    tip: '拿直尺比劃：量兩條平行線距離必須「垂直」擺尺，最短那條才是真實距離。',
+  },
+  parallelogram_vs_trapezoid: {
+    label: '混淆平行四邊形與梯形',
+    tip: '請孩子用兩支筆沿對邊滑動數「有幾雙平行」：只有一雙是梯形，兩雙是平行四邊形家族。',
+  },
+  square_missing_in_rectangle: {
+    label: '包含關係漏選正方形（以為正方形不是長方形）',
+    tip: '討論條件清單：正方形同時滿足長方形、菱形和平行四邊形的所有條件。',
+  },
+  perpendicular_angle_check: {
+    label: '垂直 90° 判定混淆',
+    tip: '用三角板直角比對交角，只有剛好 90° 才是互相垂直。',
+  },
+  parallel_common_perp_check: {
+    label: '垂直於同一直線必平行概念待加強',
+    tip: '想像鐵軌枕木：兩條線都垂直同一條基準線，間距不變就互相平行。',
+  },
+  quad_property_check: {
+    label: '四邊形邊角性質判斷待鞏固',
+    tip: '用「對邊平行幾雙、四邊是否等長、有無四個直角」三問法逐一檢核。',
+  },
+  diagonal_congruence_check: {
+    label: '對角線分割與全等三角形判斷混淆',
+    tip: '拿長方形與梯形便條紙實際沿對角線剪開疊疊看，感受全等與非全等差異。',
+  },
+  grid_collinear_or_concave: {
+    label: '格點畫四邊形出現三點共線或凹陷',
+    tip: '先默想四個頂點圍起來是否像完整操場邊界，四點不可排成一直線。',
+  },
+  grid_wrong_quad_type: {
+    label: '格點第 4 頂點未符合指定四邊形條件',
+    tip: '數一數格點橫向與縱向步數，檢查對邊是否平行且符合題目要求。',
+  },
+  // U3 概數
+  exact_vs_approx_confused: {
+    label: '精確編號與概數統計量混淆',
+    tip: '問孩子：電話號碼或學號如果改用「大約」還打得通嗎？編號絕不可取概數。',
+  },
+  ceil_zero_tail_forced_up: {
+    label: '無條件進入法遇全 0 尾數仍硬進位',
+    tip: '拿鈔票舉例：買 3000 元剛好帶 3 張千元鈔就夠付，尾數全 0 不必多進 1。',
+  },
+  ceil_underpaid: {
+    label: '無條件進入法忘記進位導致金額／座位不足',
+    tip: '只要多出 1 元或 1 位乘客，就得多帶一張鈔票或多派一輛車才夠喔。',
+  },
+  floor_999_rounded_up: {
+    label: '無條件捨去法遇 ...999 仍忍不住進位',
+    tip: '用裝箱舉例：999 顆果子差 1 顆還是湊不滿一箱，無條件捨去法看的是「滿箱數」。',
+  },
+  wrong_target_place: {
+    label: '取概數看錯指定位數或右鄰位數',
+    tip: '請孩子在指定位數下方畫線、在右邊緊鄰數字畫圈，避免位移錯看。',
+  },
+  chain_carry_dropped: {
+    label: '四捨五入遇 9 連續進位忘記往前推',
+    tip: '像骨牌一樣帶孩子練習 19960 取百位：9 進 1 變 10，要一路推到千位與萬位變 20000。',
+  },
+  boundary_4_5_reversed: {
+    label: '四捨五入臨界值 4 捨 5 入記反',
+    tip: '記住口訣：0 到 4 直接捨去，5 到 9 向前進 1。',
+  },
+  compute_before_round: {
+    label: '估算題先精算再取概數（未先取概數再算）',
+    tip: '讀題時圈出「先取概數，再加減」，先各自變身概數再快速心算。',
+  },
+  wrong_rounding_method: {
+    label: '套錯取概數方法（進入／捨去／四捨五入混用）',
+    tip: '動筆前先大聲唸出題目指定的取概數方法名稱再開始判斷。',
+  },
+  // U4 數量規律
+  remainder_zero_as_first: {
+    label: '週期整除（餘數為 0）誤選第 1 個圖案',
+    tip: '帶孩子畫分組框：餘 0 代表剛剛好收在最後一組的「最後一個」，不是下一組第 1 個。',
+  },
+  flag_remainder_offset: {
+    label: '週期餘數數錯位置',
+    tip: '先確認一組有幾個圖案，再用餘數從該組第 1 個往後點數。',
+  },
+  growth_shared_edge_or_diff: {
+    label: '遞增圖形共用邊或差值看錯',
+    tip: '請孩子先把前 4 組數字寫成一排，觀察相鄰兩組每次「多加幾個」再往後推。',
+  },
+  grid_divisible_row_off_by_one: {
+    label: '二維表格整除邊界排數多算 1 排',
+    tip: '舉例 4 欄座位表：第 12 號除以 4 剛好等於 3 沒剩餘，所以坐在第 3 排最後一格。',
+  },
+  calendar_step_offset: {
+    label: '月曆直行加 7 或對角線差值算錯',
+    tip: '攤開家裡月曆一起指指看：往下跳一週是加 7，往右下斜跳是加 8、左下是加 6。',
+  },
+  odd_plus_odd_as_odd: {
+    label: '誤以為「奇數＋奇數」還是奇數',
+    tip: '拿 3 顆與 5 顆積木兩兩配對：各自落單的那 1 顆湊成一對，所以奇＋奇＝偶！',
+  },
+  parity_ones_digit_check: {
+    label: '判斷大數奇偶時未直接看個位數',
+    tip: '提醒孩子判斷奇數偶數不必算整串大數，只要盯緊最右邊的「個位數」即可。',
+  },
+  parity_add_sub_rule: {
+    label: '奇偶加減規律混淆',
+    tip: '口訣記憶：同性（奇奇、偶偶）加減得偶數，異性（奇偶）加減得奇數。',
+  },
+  odd_times_even_as_odd: {
+    label: '誤以為「奇數 × 偶數」是奇數',
+    tip: '用成雙鞋盒比喻：乘法只要有一個是偶數，總數一定都能兩兩配成對變成偶數。',
+  },
+  parity_mul_rule: {
+    label: '奇偶乘法規律待熟練',
+    tip: '乘法只有「奇 × 奇」結果才是奇數，只要出現偶數，積必為偶數。',
+  },
+  dual_clue_elimination: {
+    label: '雙條件奇偶推理解題漏看其中一條線索',
+    tip: '教孩子先依奇偶條件刪去一半選項，再用第二條數字條件鎖定唯一答案。',
+  },
+  // U5 小數乘法
+  forgot_decimal_point: {
+    label: '小數乘法忘記點小數點（放大 10 或 100 倍）',
+    tip: '先當整數算完後，務必回頭數被乘數有幾位小數，再從積的右邊數過來點小數點。',
+  },
+  trim_zero_before_dot: {
+    label: '先畫掉尾零才數小數位（順序顛倒縮小 10 倍）',
+    tip: '強調鐵律：「先點好小數點，最後才把小數點後末尾的 0 畫掉」。',
+  },
+  numberline_scale_confusion: {
+    label: '小數數線混淆 0.1 與 0.01 刻度',
+    tip: '先數清楚相鄰兩個主數字之間平分成幾小格，確認一小格代表 0.1 還是 0.01 再點選。',
+  },
+  leading_zero_omitted: {
+    label: '純小數乘法個位或十分位忘記補 0',
+    tip: '以位值口唸：0.08 是 8 個 0.01，乘以 6 是 48 個 0.01，個位要補 0 寫成 0.48。',
+  },
+  wrong_second_op: {
+    label: '兩步驟小數應用題第二步加減方向搞錯',
+    tip: '請孩子圈出「分掉／用掉（減）」或「又倒入／再補進（加）」等情境關鍵字。',
+  },
+  stopped_at_step1: {
+    label: '兩步驟小數應用題只算完第一步乘法就停住',
+    tip: '答題前先重讀最後一句問句，確認是否還需要加減第二步。',
+  },
+  calc_slip: {
+    label: '整數乘法進位或小數加減微幅筆誤',
+    tip: '鼓勵孩子寫完後估算個位數大約多少，快速檢查答案合理性。',
+  },
+};
+
 /**
  * 右上角「家長小筆記」防誤觸按鈕＋跨科雙層分頁側邊觀察抽屜：
  * - 長按約 1 秒開啟，輕點僅提示大人長按，避免孩子作答時誤觸分心
  * - 頂部顯示目前檢視學期標籤，並依啟用學期動態篩選單元進度、費曼口說與期末模擬考統計
- * - 純本機 localStorage 統計各關狀態、遊玩次數、試錯次數與專屬陪聊句
+ * - 純本機 localStorage 統計各關狀態、遊玩次數、試錯次數、最近 10 筆迷思標籤與專屬陪聊句
  */
 export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
   unit,
   availableUnits,
   semesterId,
 }) => {
-  const { semesterId: contextSemesterId, getStage, getHotspots, resetAll } = useProgress();
+  const { semesterId: contextSemesterId, store, getStage, getHotspots, resetAll } = useProgress();
   const activeSemesterId: SemesterId =
     semesterId ?? contextSemesterId ?? (unit ? getManifestSemesterId(unit) : DEFAULT_SEMESTER_ID);
   const activeSemesterPack = getSemesterPack(activeSemesterId);
@@ -220,6 +413,25 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
 
   const orderedStageIds = activeUnit ? activeUnit.stages.map((s) => s.id) : [];
   const hotspotIds = activeUnit ? getHotspots(activeUnit.id, orderedStageIds) : [];
+  const recentMisconceptionTags = activeUnit
+    ? (store.units[activeUnit.id]?.recentMisconceptionTags ?? []).slice(-10).reverse()
+    : [];
+  const aggregatedMisconceptionTags = useMemo(() => {
+    if (!activeUnit) return [] as { tag: string; count: number }[];
+    const counts = new Map<string, number>();
+    for (const stage of activeUnit.stages) {
+      const reasons = getStage(activeUnit.id, stage.id).mistakeReasons;
+      for (const [tag, count] of Object.entries(reasons)) {
+        if (count > 0 && tag !== 'correct') {
+          counts.set(tag, (counts.get(tag) ?? 0) + count);
+        }
+      }
+    }
+    return [...counts.entries()]
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+  }, [activeUnit, getStage]);
+  const isG4s2Semester = activeSemesterId === 'g4s2';
 
   return (
     <div className="relative inline-block shrink-0">
@@ -315,7 +527,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
             </div>
 
             {/* 第一層：五科科目切換列（數學｜自然｜社會｜英語｜國語，奇數末欄滿寬不留缺角） */}
-            {availableSubjects.length > 1 && (
+            {availableSubjects.length > 1 ? (
               <div
                 data-testid="parent-subject-tabs"
                 className="px-4 py-2.5 bg-slate-800 border-b border-slate-700 grid grid-cols-2 gap-1.5 shrink-0"
@@ -333,6 +545,9 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                           u.stages.map((s) => s.id)
                         ).length > 0
                     );
+                  const subjectTabLabel = isG4s2Semester
+                    ? `${activeSemesterPack.editions[subj.id]}`
+                    : subj.label;
 
                   return (
                     <button
@@ -349,10 +564,10 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                           : 'bg-slate-900 text-slate-200 border-slate-700 hover:bg-slate-700'
                       }`}
                     >
-                      <span className="truncate">{subj.label}</span>
+                      <span className="truncate">{subjectTabLabel}</span>
                       {subjectHasHotspot && (
                         <Flame
-                          aria-label={`${subj.label}有卡關熱點`}
+                          aria-label={`${subjectTabLabel}有卡關熱點`}
                           className={`w-3.5 h-3.5 shrink-0 ${
                             isActive ? 'text-red-700' : 'text-amber-400'
                           }`}
@@ -362,7 +577,19 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                   );
                 })}
               </div>
-            )}
+            ) : isG4s2Semester && availableSubjects.length === 1 ? (
+              <div
+                data-testid="parent-g4s2-subject-header"
+                className="px-5 py-2 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-2 shrink-0"
+              >
+                <span className="text-xs font-black text-amber-300">
+                  📚 四下數學（康軒）・期中範圍 U1–U5（5 單元・25 徽章）
+                </span>
+                <span className="text-[11px] font-bold text-slate-300">
+                  獨立儲存 g4s2_*
+                </span>
+              </div>
+            ) : null}
 
             {/* 第二層：該科目下的分單元切換列 */}
             {activeUnit && unitsInSelectedSubject.length >= 1 && (
@@ -466,6 +693,81 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                       })}
                     </div>
                   </section>
+
+                  {/* 1b. 四下數學（康軒）最近 10 筆錯題迷思弱點統計與親子提醒 */}
+                  {isG4s2Semester && (
+                    <section
+                      aria-label="四下數學錯題迷思標籤統計"
+                      data-testid="parent-g4s2-misconception-stats"
+                      className="space-y-3 rounded-2xl border-2 border-amber-300 bg-amber-50/65 p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-base font-black text-slate-900">
+                          🎯 四下數學（康軒）・錯題迷思弱點追蹤
+                        </h3>
+                        <span className="text-xs font-extrabold text-amber-900 bg-amber-200/80 px-2.5 py-0.5 rounded-full tabular-nums-mono">
+                          最近 {recentMisconceptionTags.length} ∕ 10 筆
+                        </span>
+                      </div>
+
+                      {aggregatedMisconceptionTags.length === 0 ? (
+                        <p className="text-sm font-bold text-slate-700 leading-relaxed">
+                          本單元目前尚無錯題迷思標籤！孩子若在關卡中觸發迷思陷阱，系統會自動紀錄最近 10 筆迷思類型並整理親子提醒。
+                        </p>
+                      ) : (
+                        <div className="space-y-2.5">
+                          <ul className="space-y-2">
+                            {aggregatedMisconceptionTags.slice(0, 5).map(({ tag, count }) => {
+                              const info = G4S2_MISCONCEPTION_TAG_CATALOG[tag];
+                              return (
+                                <li
+                                  key={tag}
+                                  data-testid={`parent-g4s2-tag-${tag}`}
+                                  className="rounded-xl bg-white border border-amber-200 px-3.5 py-2.5 space-y-1"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-sm font-black text-slate-900">
+                                      {info?.label ?? tag}
+                                    </span>
+                                    <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 shrink-0 tabular-nums-mono">
+                                      觸發 {count} 次
+                                    </span>
+                                  </div>
+                                  {info?.tip && (
+                                    <p className="text-xs text-slate-700 leading-relaxed">
+                                      <strong className="text-emerald-800">親子提醒：</strong>
+                                      {info.tip}
+                                    </p>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+
+                          {recentMisconceptionTags.length > 0 && (
+                            <div className="pt-1">
+                              <div className="text-xs font-extrabold text-slate-600 mb-1.5">
+                                最近錯題軌跡（由新到舊，最多 10 筆）：
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {recentMisconceptionTags.map((entry, idx) => {
+                                  const info = G4S2_MISCONCEPTION_TAG_CATALOG[entry.tag];
+                                  return (
+                                    <span
+                                      key={`${entry.recordedAt}-${idx}`}
+                                      className="text-[11px] font-bold bg-white text-amber-950 border border-amber-300 px-2 py-0.5 rounded-full"
+                                    >
+                                      {info?.label ?? entry.tag}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </section>
+                  )}
 
                   {/* 2. 卡關熱點置頂提示與各關迷思陪聊指南 */}
                   <section aria-label="常見迷思與家長陪聊建議" className="space-y-3">
