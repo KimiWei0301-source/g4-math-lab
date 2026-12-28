@@ -14,10 +14,18 @@ import {
   generateStage3Round,
   generateStage4Round,
   generateStage5Round,
+  generateUnit09Stage5DynamicRound,
   MAX_BARRELS_PER_BANK,
+  U9_STORY_SKIN_IDS,
   type LapDriveMode,
+  type RichMathSegment,
   type RngFn,
+  type U9StorySkinId,
 } from '../../src/units/math-4a-unit09/utils/questionGenerator';
+import {
+  generateUnit09ContradictionCourt,
+  generateUnit09QuestionAsker,
+} from '../../src/units/math-4a-unit09/utils/unit09ThinkingGenerators';
 
 const WHITELIST = new Set<number>(CONTROLLED_DENOMINATORS);
 
@@ -334,5 +342,207 @@ describe('受控隨機出題引擎（100 輪連續壓力驗證：白名單分母
     expect(seenReverseSubTypes).toEqual(new Set(['find_per_lap', 'find_initial']));
     expect(seenStrategyConstraints).toEqual(new Set(['min_sprint', 'min_reserve']));
     expect(seenStrategyDens.size).toBe(CONTROLLED_DENOMINATORS.length);
+  });
+});
+
+describe('第 9 單元《分數》故事皮膚池 30 輪壓力測試（4 原創主題、直式 <Fraction /> 結構、零相鄰重複、字數 <= 55、零斜線／商標）', () => {
+  const TEMPLATE_LEAK_RE = /undefined|NaN|\{|\}/;
+  const RED_CROSS_RE = /[❌✖✗]/;
+  const TRADEMARK_RE =
+    /gundam|鋼彈|lego|樂高|mario|瑪利歐|馬力歐|minecraft|tomica|多美|brawl\s*stars|荒野亂鬥|clash\s*royale|clash\s*of\s*clans|皇室戰爭|部落衝突|haikyu|排球少年|pokemon|寶可夢|神奇寶貝/i;
+
+  function assertTextClean(text: string, label: string, maxLen?: number): void {
+    expect(text.length, `${label} 不可為空`).toBeGreaterThan(4);
+    if (maxLen !== undefined) {
+      expect(text.length, `${label} 超過 ${maxLen} 字 (${text.length}): ${text}`).toBeLessThanOrEqual(
+        maxLen
+      );
+    }
+    expect(text, `${label} 含模板外洩`).not.toMatch(TEMPLATE_LEAK_RE);
+    expect(text, `${label} 不可含斜線分數或斜線`).not.toContain('/');
+    expect(text, `${label} 不可含紅叉符號`).not.toMatch(RED_CROSS_RE);
+    expect(text, `${label} 不可含商標原名`).not.toMatch(TRADEMARK_RE);
+  }
+
+  function assertVerticalFractionSegments(
+    segments: readonly RichMathSegment[],
+    label: string,
+    requireFractionSeg: boolean = true
+  ): void {
+    if (requireFractionSeg) {
+      expect(
+        segments.some((s) => s.kind === 'fraction'),
+        `${label} 必須包含直式 fraction 結構段落`
+      ).toBe(true);
+    }
+    for (const seg of segments) {
+      if (seg.kind === 'fraction') {
+        expect(seg.value.denominator).toBeGreaterThan(1);
+      } else {
+        expect(seg.text, `${label} 段落文字不可含斜線`).not.toContain('/');
+        expect(seg.text, `${label} 段落文字含模板外洩`).not.toMatch(TEMPLATE_LEAK_RE);
+        expect(seg.text, `${label} 段落文字不可含商標`).not.toMatch(TRADEMARK_RE);
+      }
+    }
+  }
+
+  it('U9 全 5 關（含動態第 5 關、QA、CC）連續 30 輪 100% 覆蓋 4 主題、相鄰零重複、全面直式分數且零斜線', () => {
+    expect([...U9_STORY_SKIN_IDS]).toEqual([
+      'pit_garage',
+      'mushroom_bakery',
+      'volleyball_hydration',
+      'space_ration',
+    ]);
+
+    const rng = createSeededRng(20260909);
+
+    const checkStageRounds = (
+      name: string,
+      runRound: (
+        prevSkin?: U9StorySkinId
+      ) => Array<{
+        skinId: U9StorySkinId;
+        prompts: string[];
+        extras?: string[];
+        segmentGroups?: Array<{ segs: readonly RichMathSegment[]; requireFrac?: boolean }>;
+      }>
+    ) => {
+      const seen = new Set<U9StorySkinId>();
+      let lastSkin: U9StorySkinId | undefined;
+      for (let r = 0; r < 30; r++) {
+        const items = runRound(lastSkin);
+        expect(items.length).toBeGreaterThanOrEqual(1);
+        for (const item of items) {
+          expect(U9_STORY_SKIN_IDS).toContain(item.skinId);
+          if (lastSkin !== undefined) {
+            expect(item.skinId, `${name} 第 ${r + 1} 輪相鄰兩題不可重複 ${item.skinId}`).not.toBe(
+              lastSkin
+            );
+          }
+          lastSkin = item.skinId;
+          seen.add(item.skinId);
+          for (const p of item.prompts) assertTextClean(p, `${name} prompt`, 55);
+          for (const e of item.extras ?? []) assertTextClean(e, `${name} extra`);
+          for (const g of item.segmentGroups ?? []) {
+            assertVerticalFractionSegments(g.segs, `${name} segments`, g.requireFrac ?? true);
+          }
+        }
+      }
+      expect(seen.size, `${name} 30 輪須 100% 覆蓋 4 組皮膚`).toBe(4);
+      for (const expectedId of U9_STORY_SKIN_IDS) {
+        expect(seen.has(expectedId)).toBe(true);
+      }
+    };
+
+    checkStageRounds('U9-S1', (prevSkin) =>
+      generateStage1Round(rng, new Set(), prevSkin).map((q) => ({
+        skinId: q.skinId,
+        prompts: [q.storyContext],
+        extras: [q.hintLead, q.storyTheme ?? ''],
+        segmentGroups: [{ segs: q.promptSegments, requireFrac: true }],
+      }))
+    );
+
+    checkStageRounds('U9-S2', (prevSkin) =>
+      generateStage2Round(rng, new Set(), prevSkin).map((q) => ({
+        skinId: q.skinId,
+        prompts: [q.storyContext],
+        extras: [q.hintLead],
+        segmentGroups: [{ segs: q.promptSegments, requireFrac: true }],
+      }))
+    );
+
+    checkStageRounds('U9-S3', (prevSkin) =>
+      generateStage3Round(rng, new Set(), prevSkin).map((q) => ({
+        skinId: q.skinId,
+        prompts: [q.storyContext],
+        extras: [q.hintLead],
+        segmentGroups: [{ segs: q.promptSegments, requireFrac: true }],
+      }))
+    );
+
+    checkStageRounds('U9-S4', (prevSkin) =>
+      generateStage4Round(rng, new Set(), prevSkin).map((q) => ({
+        skinId: q.skinId,
+        prompts: [q.storyContext],
+        extras: [q.hintLead],
+        segmentGroups: [{ segs: q.promptSegments, requireFrac: true }],
+      }))
+    );
+
+    checkStageRounds('U9-S5-classic', (prevSkin) => {
+      const [q1, q2, q3] = generateStage5Round(rng, new Set(), prevSkin);
+      const allSprint: LapDriveMode[] = Array.from({ length: q3.totalLaps }, () => 'sprint');
+      const stratHint = evaluateStage5Strategy(q3, allSprint).hint ?? '';
+      return [
+        {
+          skinId: q1.skinId,
+          prompts: [q1.storyContext],
+          extras: [q1.hintLead],
+          segmentGroups: [
+            { segs: q1.problemSegments, requireFrac: true },
+            ...q1.steps.map((st) => ({ segs: st.segments, requireFrac: false })),
+            ...q1.reasons.map((rs) => ({ segs: rs.segments, requireFrac: false })),
+          ],
+        },
+        {
+          skinId: q2.skinId,
+          prompts: [q2.storyContext],
+          extras: [q2.hintLead],
+          segmentGroups: [{ segs: q2.promptSegments, requireFrac: true }],
+        },
+        {
+          skinId: q3.skinId,
+          prompts: [q3.storyContext],
+          extras: [q3.hintLead, stratHint],
+          segmentGroups: [{ segs: q3.promptSegments, requireFrac: true }],
+        },
+      ];
+    });
+
+    checkStageRounds('U9-S5-dynamic', (prevSkin) =>
+      generateUnit09Stage5DynamicRound(rng, { excludeFirstSkinId: prevSkin }).map((q) => ({
+        skinId: q.skinId,
+        prompts: [q.storyContext],
+      }))
+    );
+
+    checkStageRounds('U9-QA', (prevSkin) => {
+      const q = generateUnit09QuestionAsker(rng, undefined, { excludeSkinId: prevSkin });
+      return [
+        {
+          skinId: q.skinId,
+          prompts: [q.storyContext, q.themeTitle],
+          extras: [q.themeBadge, q.revealSummary, ...q.questions.map((p) => p.text)],
+          segmentGroups: q.revealSegments
+            ? [{ segs: q.revealSegments, requireFrac: true }]
+            : [],
+        },
+      ];
+    });
+
+    checkStageRounds('U9-CC', (prevSkin) => {
+      const q = generateUnit09ContradictionCourt(rng, undefined, { excludeSkinId: prevSkin });
+      const segGroups: Array<{ segs: readonly RichMathSegment[]; requireFrac?: boolean }> = [];
+      for (const c of q.clues) {
+        if (c.richSegments) segGroups.push({ segs: c.richSegments, requireFrac: true });
+      }
+      if (q.resolutionSegments) {
+        segGroups.push({ segs: q.resolutionSegments, requireFrac: true });
+      }
+      return [
+        {
+          skinId: q.skinId,
+          prompts: [q.storyContext, q.caseTitle],
+          extras: [
+            q.caseBadge,
+            q.resolutionSummary,
+            ...q.clues.map((c) => c.text),
+            ...q.reasons.map((r) => r.text),
+          ],
+          segmentGroups: segGroups,
+        },
+      ];
+    });
   });
 });

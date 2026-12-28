@@ -1,12 +1,18 @@
 import {
   composeStage5DynamicRound,
-  type ContradictionCourtQuestion,
   type Stage5PoolOptions,
 } from '../../../components/thinking';
 import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
+import { buildStorySkinSchedule } from '../../../utils/g4s2MathStorySkins';
 import {
+  U8_SKIN_MAP,
+  U8_STORY_SKINS,
+  U8_STORY_SKIN_IDS,
   generateUnit08ContradictionCourt,
   generateUnit08QuestionAsker,
+  type U8StorySkinId,
+  type U8StorySkinSpec,
+  type Unit08ContradictionCourtQuestion,
   type Unit08QuestionAskerQuestion,
 } from './unit08ThinkingGenerators';
 import {
@@ -17,6 +23,9 @@ import {
   type StepSide,
   type TwoStepExpression,
 } from '../../../utils/operationsMath';
+
+export { U8_STORY_SKIN_IDS };
+export type { U8StorySkinId };
 
 export type Unit08RngFn = () => number;
 
@@ -57,38 +66,6 @@ function pickDistinct<T>(
   return picked;
 }
 
-const U8_S1_SUBADD_STORIES: readonly { id: string; unitWord: string; build: (a: number, b: number, c: number) => string }[] = [
-  { id: 'baseball', unitWord: '顆', build: (a, b, c) => `球袋原本有 ${a} 顆練習球，打擊訓練拿出 ${b} 顆後，裝備車又補進 ${c} 顆。現在球袋裡共有幾顆球？` },
-  { id: 'f1', unitWord: '顆', build: (a, b, c) => `F1 維修站原有 ${a} 顆備用螺帽，換胎用掉 ${b} 顆後，補給箱又送進 ${c} 顆，現在共有幾顆？` },
-  { id: 'starfox', unitWord: '張', build: (a, b, c) => `星狐訓練營原有 ${a} 張任務卡，發出 ${b} 張後，教官又印了 ${c} 張補進來，現在共有幾張？` },
-  { id: 'baking', unitWord: '個', build: (a, b, c) => `烘焙坊架上有 ${a} 個可頌，早上賣出 ${b} 個後，烤箱又出爐 ${c} 個，現在架上有幾個？` },
-  { id: 'market', unitWord: '元', build: (a, b, c) => `採買零錢包裡原本有 ${a} 元，買文具花掉 ${b} 元後，爸爸又放進 ${c} 元，現在共有幾元？` },
-];
-
-const U8_S1_DIVMULT_STORIES: readonly { id: string; unitWord: string; build: (a: number, b: number, c: number) => string }[] = [
-  { id: 'baseball', unitWord: '顆', build: (a, b, c) => `球隊把 ${a} 顆棒球平分裝成 ${b} 個球袋，同樣裝法的球袋一共準備了 ${c} 袋，總共有幾顆球？` },
-  { id: 'f1', unitWord: '條', build: (a, b, c) => `車隊把 ${a} 條賽車輪胎平分到 ${b} 個車庫，同樣規格的 ${c} 個車庫總共有幾條輪胎？` },
-  { id: 'starfox', unitWord: '份', build: (a, b, c) => `星狐營地把 ${a} 份點心平分給 ${b} 支小隊，同樣份量的 ${c} 支小隊合計拿到幾份點心？` },
-  { id: 'baking', unitWord: '塊', build: (a, b, c) => `烘焙師把 ${a} 塊餅乾平分裝成 ${b} 盒，客人一次買了 ${c} 盒，一共買到幾塊餅乾？` },
-  { id: 'market', unitWord: '枝', build: (a, b, c) => `文具行把 ${a} 枝彩色筆平分綁成 ${b} 束，老師採買了 ${c} 束，總共拿到幾枝彩色筆？` },
-];
-
-const U8_S1_PSUB_STORIES: readonly { id: string; unitWord: string; build: (a: number, b: number, c: number) => string }[] = [
-  { id: 'baseball', unitWord: '顆', build: (a, b, c) => `球袋原有 ${a} 顆球，一隊借走 ${b} 顆、二隊借走 ${c} 顆，先把兩隊借走的合起來扣掉，還剩幾顆球？` },
-  { id: 'f1', unitWord: '公升', build: (a, b, c) => `車庫原有 ${a} 公升備用機油，紅車用掉 ${b} 公升、藍車用掉 ${c} 公升，合起來扣掉後還剩幾公升？` },
-  { id: 'starfox', unitWord: '張', build: (a, b, c) => `星狐營地有 ${a} 張貼紙，甲組領走 ${b} 張、乙組領走 ${c} 張，合起來扣掉後還剩幾張？` },
-  { id: 'baking', unitWord: '個', build: (a, b, c) => `烘焙盤原有 ${a} 個杯子蛋糕，外帶 ${b} 個、內用 ${c} 個，先把拿走的合起來扣掉，還剩幾個？` },
-  { id: 'market', unitWord: '元', build: (a, b, c) => `採買預算有 ${a} 元，買水果花 ${b} 元、買牛奶花 ${c} 元，把花掉的合起來扣掉，還剩幾元？` },
-];
-
-const U8_S1_PDIV_STORIES: readonly { id: string; unitWord: string; build: (a: number, b: number, c: number) => string }[] = [
-  { id: 'baseball', unitWord: '顆', build: (a, b, c) => `球隊有 ${a} 顆球，要裝進 ${b} 個大箱子、每箱再分成 ${c} 小袋，每小袋可以分到幾顆球？` },
-  { id: 'f1', unitWord: '個', build: (a, b, c) => `賽車廠有 ${a} 個螺絲，平分裝進 ${b} 個工具櫃、每櫃有 ${c} 個抽屜，每個抽屜放幾個？` },
-  { id: 'starfox', unitWord: '本', build: (a, b, c) => `星狐營地有 ${a} 本手冊，平分給 ${b} 個中隊、每個中隊有 ${c} 個小隊，每小隊分到幾本？` },
-  { id: 'baking', unitWord: '塊', build: (a, b, c) => `烘焙坊烤了 ${a} 塊司康，裝成 ${b} 大盒、每大盒再分 ${c} 小包，每小包有幾塊？` },
-  { id: 'market', unitWord: '顆', build: (a, b, c) => `果農採收 ${a} 顆橘子，裝進 ${b} 個紙箱、每箱分 ${c} 網袋，每網袋有幾顆？` },
-];
-
 /* ============================================================================
  * 關卡 1：球袋管理員（8-1、8-2 同級由左而右＋括號改變順序，每輪 3 題）
  * ========================================================================== */
@@ -98,6 +75,7 @@ export type Unit08Stage1SubType = 'sub_add' | 'div_mult' | 'parens_override';
 export interface Unit08Stage1Question {
   id: string;
   signature: string;
+  skinId: U8StorySkinId;
   subType: Unit08Stage1SubType;
   story: string;
   unitWord: string;
@@ -110,18 +88,18 @@ export interface Unit08Stage1Question {
 
 export function generateUnit08Stage1Round(
   rng: Unit08RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U8StorySkinId
 ): [Unit08Stage1Question, Unit08Stage1Question, Unit08Stage1Question] {
   const used = new Set(prevSignatures);
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U8_STORY_SKINS,
+    3,
+    rng,
+    excludeFirstSkinId
+  );
 
   // Q1：先減後加 A － B ＋ C
-  const [subAddStory] = drawFreshItems({
-    deckKey: 'math-4a-unit08:stage1:subadd-story',
-    pool: U8_S1_SUBADD_STORIES,
-    getId: (s) => s.id,
-    count: 1,
-    rng,
-  });
   const q1 = pickDistinct(
     () => {
       const b = randInt(12, 34, rng);
@@ -133,9 +111,10 @@ export function generateUnit08Stage1Round(
       return {
         id: signature,
         signature,
+        skinId: skin1.id,
         subType: 'sub_add' as const,
-        story: subAddStory.build(a, b, c),
-        unitWord: subAddStory.unitWord,
+        story: skin1.s1SubAdd(a, b, c),
+        unitWord: skin1.s1SubAddUnit,
         expr,
         firstSide: evalRes.firstSide,
         intermediate: evalRes.intermediate,
@@ -151,13 +130,6 @@ export function generateUnit08Stage1Round(
   used.add(q1.signature);
 
   // Q2：先除後乘 A ÷ B × C
-  const [divMultStory] = drawFreshItems({
-    deckKey: 'math-4a-unit08:stage1:divmult-story',
-    pool: U8_S1_DIVMULT_STORIES,
-    getId: (s) => s.id,
-    count: 1,
-    rng,
-  });
   const q2 = pickDistinct(
     () => {
       const candidates: { a: number; b: number; c: number }[] = [];
@@ -179,9 +151,10 @@ export function generateUnit08Stage1Round(
       return {
         id: signature,
         signature,
+        skinId: skin2.id,
         subType: 'div_mult' as const,
-        story: divMultStory.build(a, b, c),
-        unitWord: divMultStory.unitWord,
+        story: skin2.s1DivMult(a, b, c),
+        unitWord: skin2.s1DivMultUnit,
         expr,
         firstSide: evalRes.firstSide,
         intermediate: evalRes.intermediate,
@@ -197,20 +170,6 @@ export function generateUnit08Stage1Round(
   used.add(q2.signature);
 
   // Q3：帶括號改變順序 A － (B ＋ C) 或 A ÷ (B × C)
-  const [pSubStory] = drawFreshItems({
-    deckKey: 'math-4a-unit08:stage1:psub-story',
-    pool: U8_S1_PSUB_STORIES,
-    getId: (s) => s.id,
-    count: 1,
-    rng,
-  });
-  const [pDivStory] = drawFreshItems({
-    deckKey: 'math-4a-unit08:stage1:pdiv-story',
-    pool: U8_S1_PDIV_STORIES,
-    getId: (s) => s.id,
-    count: 1,
-    rng,
-  });
   const q3 = pickDistinct(
     () => {
       const useDiv = rng() < 0.5;
@@ -224,9 +183,10 @@ export function generateUnit08Stage1Round(
         return {
           id: signature,
           signature,
+          skinId: skin3.id,
           subType: 'parens_override' as const,
-          story: pSubStory.build(a, b, c),
-          unitWord: pSubStory.unitWord,
+          story: skin3.s1PSub(a, b, c),
+          unitWord: skin3.s1PSubUnit,
           expr,
           firstSide: evalRes.firstSide,
           intermediate: evalRes.intermediate,
@@ -253,9 +213,10 @@ export function generateUnit08Stage1Round(
       return {
         id: signature,
         signature,
+        skinId: skin3.id,
         subType: 'parens_override' as const,
-        story: pDivStory.build(a, b, c),
-        unitWord: pDivStory.unitWord,
+        story: skin3.s1PDiv(a, b, c),
+        unitWord: skin3.s1PDivUnit,
         expr,
         firstSide: evalRes.firstSide,
         intermediate: evalRes.intermediate,
@@ -281,6 +242,7 @@ export type Unit08Stage2SubType = 'add_mult' | 'sub_mult' | 'addsub_div';
 export interface Unit08Stage2Question {
   id: string;
   signature: string;
+  skinId: U8StorySkinId;
   subType: Unit08Stage2SubType;
   story: string;
   singleItemLabel: string;
@@ -293,15 +255,18 @@ export interface Unit08Stage2Question {
   wrongOrderResult: { wrongIntermediate: number; wrongFinal: number } | null;
 }
 
-const SINGLE_SNACKS = ['鮪魚飯糰', '起司三明治', '烤雞腿堡', '鮮奶吐司', '焦糖布丁', '肉鬆麵包'] as const;
-const MULTI_DRINKS = ['運動飲料', '現打果汁', '冰紅茶', '能量果凍', '鮮奶茶', '冬瓜茶'] as const;
-const MULTI_SNACKS = ['熱狗堡', '奶油玉米杯', '棒球雞蛋糕', '薯條杯', '酥皮蛋塔', '地瓜球'] as const;
-
 export function generateUnit08Stage2Round(
   rng: Unit08RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U8StorySkinId
 ): [Unit08Stage2Question, Unit08Stage2Question, Unit08Stage2Question] {
   const used = new Set(prevSignatures);
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U8_STORY_SKINS,
+    3,
+    rng,
+    excludeFirstSkinId
+  );
 
   // Q1：加乘混合 A ＋ B × C（乘法放右側）
   const q1 = pickDistinct(
@@ -309,16 +274,16 @@ export function generateUnit08Stage2Round(
       const a = randInt(6, 20, rng) * 5; // 30..100
       const b = randInt(4, 14, rng) * 5; // 20..70
       const c = randInt(2, 6, rng);
-      const [snack] = drawFreshItems({
-        deckKey: 'math-4a-unit08:stage2:single-snack',
-        pool: SINGLE_SNACKS,
+      const [singleItem] = drawFreshItems({
+        deckKey: `math-4a-unit08:stage2:single-item:${skin1.id}`,
+        pool: skin1.s2SingleItems,
         getId: (x) => x,
         count: 1,
         rng,
       });
-      const [drink] = drawFreshItems({
-        deckKey: 'math-4a-unit08:stage2:multi-drink',
-        pool: MULTI_DRINKS,
+      const [multiDrink] = drawFreshItems({
+        deckKey: `math-4a-unit08:stage2:multi-drink:${skin1.id}`,
+        pool: skin1.s2MultiDrinks,
         getId: (x) => x,
         count: 1,
         rng,
@@ -329,11 +294,12 @@ export function generateUnit08Stage2Round(
       return {
         id: signature,
         signature,
+        skinId: skin1.id,
         subType: 'add_mult' as const,
-        story: `顧客買了 1 份 ${a} 元的${snack}，又買了 ${c} 杯每杯 ${b} 元的${drink}，收銀機一共該收幾元？`,
-        singleItemLabel: `1 份${snack}（${a} 元）`,
-        multiItemLabel: `${c} 杯${drink}（每杯 ${b} 元）`,
-        protestQuote: `抗議！我只買 1 份${snack}，怎麼連${snack}也算我 ${c} 份的錢啦！`,
+        story: `${skin1.worldLabel}：買 1 份 ${a} 元${singleItem}和 ${c} 份 ${b} 元${multiDrink}，共幾元？`,
+        singleItemLabel: `1 份${singleItem}（${a} 元）`,
+        multiItemLabel: `${c} 份${multiDrink}（每份 ${b} 元）`,
+        protestQuote: `${skin1.hintLead}只買 1 份${singleItem}，不能連${singleItem}也一起乘 ${c} 份！`,
         expr,
         firstSide: evalRes.firstSide,
         intermediate: evalRes.intermediate,
@@ -358,8 +324,8 @@ export function generateUnit08Stage2Round(
       const steps = Math.max(0, Math.floor((maxWallet - minWallet) / 50));
       const a = minWallet + randInt(0, steps, rng) * 50;
       const [item] = drawFreshItems({
-        deckKey: 'math-4a-unit08:stage2:multi-snack',
-        pool: MULTI_SNACKS,
+        deckKey: `math-4a-unit08:stage2:multi-item:${skin2.id}`,
+        pool: skin2.s2MultiItems,
         getId: (x) => x,
         count: 1,
         rng,
@@ -370,11 +336,12 @@ export function generateUnit08Stage2Round(
       return {
         id: signature,
         signature,
+        skinId: skin2.id,
         subType: 'sub_mult' as const,
-        story: `小隊長帶了 ${a} 元去採買點心，買了 ${c} 份每份 ${b} 元的${item}，付錢後還剩下幾元？`,
+        story: `${skin2.worldLabel}帶 ${a} 元，買 ${c} 份 ${b} 元${item}，付錢後還剩幾元？`,
         singleItemLabel: `原本帶了 ${a} 元`,
         multiItemLabel: `${c} 份${item}（每份 ${b} 元）`,
-        protestQuote: `等等！如果先用 ${a} － ${b} 再乘 ${c}，剩下的錢竟然比原本帶的還多，帳單怪怪的！`,
+        protestQuote: `${skin2.hintLead}若先算 ${a} － ${b} 再乘 ${c}，剩下的錢反而比原本還多，應先乘後減！`,
         expr,
         firstSide: evalRes.firstSide,
         intermediate: evalRes.intermediate,
@@ -411,19 +378,20 @@ export function generateUnit08Stage2Round(
       const evalRes = evaluateTwoStep(expr);
       const signature = `u8-s2-div-${useSub ? 'sub' : 'add'}-${a}-${b}-${c}`;
       const story = useSub
-        ? `球隊帶了 ${a} 元去買 1 顆單賣的比賽球（1 盒 ${c} 顆賣 ${b} 元），付錢後還剩下幾元？`
-        : `小球員買了 1 條 ${a} 元的護腕，再單買 1 顆比賽球（1 盒 ${c} 顆賣 ${b} 元），一共要付幾元？`;
+        ? `${skin3.worldLabel}帶 ${a} 元單買 1 ${skin3.s2DivPackUnit}${skin3.s2DivUnitItem}（${c} ${skin3.s2DivPackUnit}共 ${b} 元），還剩幾元？`
+        : `${skin3.worldLabel}：買 ${a} 元${skin3.s2DivSingleLabel}與 1 ${skin3.s2DivPackUnit}${skin3.s2DivUnitItem}（${c} ${skin3.s2DivPackUnit} ${b} 元），共幾元？`;
       const protestQuote = useSub
-        ? `抗議！我只買 1 顆球，怎麼把整盒 ${c} 顆的價錢先拿去扣掉再除啦！`
-        : `抗議！護腕沒有要平分給 ${c} 個人，怎麼連護腕也一起拿去除以 ${c} 啦！`;
+        ? `${skin3.hintLead}只買 1 ${skin3.s2DivPackUnit}${skin3.s2DivUnitItem}，應先算 ${b} ÷ ${c} 單價再減！`
+        : `${skin3.hintLead}${skin3.s2DivSingleLabel}沒有平分，不能把它一起拿去除以 ${c}！`;
 
       return {
         id: signature,
         signature,
+        skinId: skin3.id,
         subType: 'addsub_div' as const,
         story,
-        singleItemLabel: useSub ? `帶了 ${a} 元` : `1 條護腕（${a} 元）`,
-        multiItemLabel: `1 顆球（${b} 元 ÷ ${c} 顆）`,
+        singleItemLabel: useSub ? `帶了 ${a} 元` : `1 件${skin3.s2DivSingleLabel}（${a} 元）`,
+        multiItemLabel: `1 ${skin3.s2DivPackUnit}${skin3.s2DivUnitItem}（${b} 元 ÷ ${c} ${skin3.s2DivPackUnit}）`,
         protestQuote,
         expr,
         firstSide: evalRes.firstSide,
@@ -450,6 +418,7 @@ export type Unit08Stage3SubType = 'combo_mult' | 'remain_div' | 'no_parens_neede
 export interface Unit08Stage3Question {
   id: string;
   signature: string;
+  skinId: U8StorySkinId;
   subType: Unit08Stage3SubType;
   story: string;
   unitWord: string;
@@ -465,152 +434,138 @@ export interface Unit08Stage3Question {
   missingParensEffect: string;
 }
 
-const U8_S3_COMBO_STORIES: readonly { id: string; build: (a: number, b: number, c: number) => string }[] = [
-  { id: 'baseball', build: (a, b, c) => `球隊幫 ${c} 位球員各買 1 份能量套餐，每份套餐有 ${a} 元漢堡和 ${b} 元果汁，一共要付幾元？` },
-  { id: 'f1', build: (a, b, c) => `F1 車隊替 ${c} 位技師各訂 1 組餐點，每組含 ${a} 元便當和 ${b} 元茶飲，合計幾元？` },
-  { id: 'starfox', build: (a, b, c) => `星狐訓練營替 ${c} 個小隊各準備 1 份補給包，內含 ${a} 元餅乾和 ${b} 元堅果，共要幾元？` },
-  { id: 'baking', build: (a, b, c) => `烘焙坊賣出 ${c} 組下午茶禮盒，每組有 ${a} 元蛋糕和 ${b} 元紅茶，總共賣得幾元？` },
-  { id: 'market', build: (a, b, c) => `開學採買 ${c} 組文具袋，每組放進 ${a} 元筆盒和 ${b} 元筆記本，合計要付幾元？` },
-];
-
-const U8_S3_REMAIN_STORIES: readonly { id: string; unitWord: string; build: (a: number, b: number, c: number) => string }[] = [
-  { id: 'baseball', unitWord: '顆', build: (a, b, c) => `球庫原本有 ${a} 顆棒球，先挑出 ${b} 顆比賽用球收好，剩下的平分給 ${c} 個守備組練習，每組分到幾顆？` },
-  { id: 'f1', unitWord: '張', build: (a, b, c) => `賽車場印了 ${a} 張通行證，先留下 ${b} 張給工作人員，剩下的平分給 ${c} 支車隊，每隊幾張？` },
-  { id: 'starfox', unitWord: '枚', build: (a, b, c) => `星狐營地共有 ${a} 枚徽章，先收起 ${b} 枚當決賽獎品，其餘平分給 ${c} 個小隊，每隊幾枚？` },
-  { id: 'baking', unitWord: '塊', build: (a, b, c) => `烘焙師烤了 ${a} 塊餅乾，先留 ${b} 塊當試吃品，剩下的平分裝進 ${c} 個禮盒，每盒幾塊？` },
-  { id: 'market', unitWord: '顆', build: (a, b, c) => `箱子裡有 ${a} 顆蘋果，先送出 ${b} 顆給鄰居，剩下的平分裝成 ${c} 袋，每袋有幾顆？` },
-];
-
 export function generateUnit08Stage3Round(
   rng: Unit08RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U8StorySkinId
 ): [Unit08Stage3Question, Unit08Stage3Question, Unit08Stage3Question] {
   const used = new Set(prevSignatures);
-
-  // 題型 A：買多組套餐 (A ＋ B) × C（必須加左括號）
-  const [comboStory] = drawFreshItems({
-    deckKey: 'math-4a-unit08:stage3:combo-story',
-    pool: U8_S3_COMBO_STORIES,
-    getId: (s) => s.id,
-    count: 1,
-    rng,
-  });
-  const comboQ = pickDistinct(
-    () => {
-      const a = randInt(7, 15, rng) * 5; // 35..75
-      const b = randInt(3, 8, rng) * 5; // 15..40
-      const c = randInt(2, 6, rng);
-      const baseExpr: TwoStepExpression = { a, op1: '+', b, op2: '*', c, parens: 'none' };
-      const correctExpr: TwoStepExpression = { ...baseExpr, parens: 'left' };
-      const evalRes = evaluateTwoStep(correctExpr);
-      const signature = `u8-s3-combo-${a}-${b}-${c}`;
-      return {
-        id: signature,
-        signature,
-        subType: 'combo_mult' as const,
-        story: comboStory.build(a, b, c),
-        unitWord: '元',
-        baseExpr,
-        expectedParens: 'left' as const,
-        correctExpr,
-        expectedIntermediate: evalRes.intermediate,
-        expectedResult: evalRes.finalResult,
-        missingParensEffect: `漏加括號了！包裝機只把第二項乘了 ${c} 份，第一項只有 1 份，其他 ${c - 1} 份拿到空盤子啦！`,
-      };
-    },
-    (q) => q.signature,
-    used,
-    'math-4a-unit08:stage3:combo',
-    rng
-  );
-  used.add(comboQ.signature);
-
-  // 題型 B：剩下再平分 (A － B) ÷ C（必須加左括號，保證完全整除）
-  const [remainStory] = drawFreshItems({
-    deckKey: 'math-4a-unit08:stage3:remain-story',
-    pool: U8_S3_REMAIN_STORIES,
-    getId: (s) => s.id,
-    count: 1,
-    rng,
-  });
-  const remainQ = pickDistinct(
-    () => {
-      const c = randInt(2, 6, rng);
-      const perGroup = randInt(5, 16, rng);
-      const b = randInt(10, 32, rng);
-      const a = b + perGroup * c;
-      const baseExpr: TwoStepExpression = { a, op1: '-', b, op2: '/', c, parens: 'none' };
-      const correctExpr: TwoStepExpression = { ...baseExpr, parens: 'left' };
-      const evalRes = evaluateTwoStep(correctExpr);
-      const signature = `u8-s3-remain-${a}-${b}-${c}`;
-      return {
-        id: signature,
-        signature,
-        subType: 'remain_div' as const,
-        story: remainStory.build(a, b, c),
-        unitWord: remainStory.unitWord,
-        baseExpr,
-        expectedParens: 'left' as const,
-        correctExpr,
-        expectedIntermediate: evalRes.intermediate,
-        expectedResult: evalRes.finalResult,
-        missingParensEffect: `漏加括號了！包裝機沒先扣掉保留份量，反而先拿 ${b} 去除以 ${c}，每組分到的數量全亂套啦！`,
-      };
-    },
-    (q) => q.signature,
-    used,
-    'math-4a-unit08:stage3:remain',
-    rng
-  );
-  used.add(remainQ.signature);
-
-  // 題型 C：不需加括號防盲目亂加（A ＋ B × C 或 A － B × C）
-  const noParensQ = pickDistinct(
-    () => {
-      const useSub = rng() < 0.45;
-      const b = randInt(4, 12, rng) * 5;
-      const c = randInt(2, 5, rng);
-      const a = useSub
-        ? Math.ceil((b * c + 30) / 50) * 50 + randInt(0, 2, rng) * 50
-        : randInt(6, 18, rng) * 5;
-
-      const baseExpr: TwoStepExpression = {
-        a,
-        op1: useSub ? '-' : '+',
-        b,
-        op2: '*',
-        c,
-        parens: 'none',
-      };
-      const evalRes = evaluateTwoStep(baseExpr);
-      const signature = `u8-s3-noparens-${useSub ? 'sub' : 'add'}-${a}-${b}-${c}`;
-      const story = useSub
-        ? `球隊公費原本有 ${a} 元，買了 ${c} 盒每盒 ${b} 元的止滑粉，公費還剩下幾元？`
-        : `球隊原本已有 ${a} 元公費，賣出 ${c} 張每張 ${b} 元的應援票後，現在公費總共有幾元？`;
-
-      return {
-        id: signature,
-        signature,
-        subType: 'no_parens_needed' as const,
-        story,
-        unitWord: '元',
-        baseExpr,
-        expectedParens: 'none' as const,
-        correctExpr: baseExpr,
-        expectedIntermediate: evalRes.intermediate,
-        expectedResult: evalRes.finalResult,
-        missingParensEffect: `這題原本就會先算 ${b} × ${c}，把 ${a} 硬框進括號裡反而把公費和單價混在一起乘，金額全算錯啦！`,
-      };
-    },
-    (q) => q.signature,
-    used,
-    'math-4a-unit08:stage3:noparens',
+  const schedule = buildStorySkinSchedule(U8_STORY_SKINS, 3, rng, excludeFirstSkinId);
+  // 先決定三題題型呈現順序，再依最終順序派發不重複皮膚，確保相鄰兩題與跨輪首題絕不撞梗
+  const subTypeOrder = shuffle<Unit08Stage3SubType>(
+    ['combo_mult', 'remain_div', 'no_parens_needed'],
     rng
   );
 
-  // 隨機打亂順序，避免孩子背「第 3 題都不用加括號」
-  const ordered = shuffle([comboQ, remainQ, noParensQ], rng);
-  return [ordered[0], ordered[1], ordered[2]];
+  const buildBySubType = (
+    subType: Unit08Stage3SubType,
+    skin: U8StorySkinSpec
+  ): Unit08Stage3Question => {
+    if (subType === 'combo_mult') {
+      return pickDistinct(
+        () => {
+          const a = randInt(7, 15, rng) * 5; // 35..75
+          const b = randInt(3, 8, rng) * 5; // 15..40
+          const c = randInt(2, 6, rng);
+          const baseExpr: TwoStepExpression = { a, op1: '+', b, op2: '*', c, parens: 'none' };
+          const correctExpr: TwoStepExpression = { ...baseExpr, parens: 'left' };
+          const evalRes = evaluateTwoStep(correctExpr);
+          const signature = `u8-s3-combo-${a}-${b}-${c}`;
+          return {
+            id: signature,
+            signature,
+            skinId: skin.id,
+            subType: 'combo_mult' as const,
+            story: skin.s3Combo(a, b, c),
+            unitWord: '元',
+            baseExpr,
+            expectedParens: 'left' as const,
+            correctExpr,
+            expectedIntermediate: evalRes.intermediate,
+            expectedResult: evalRes.finalResult,
+            missingParensEffect: `${skin.hintLead}漏加括號了！包裝機只把第二項乘了 ${c} 份，第一項漏乘！`,
+          };
+        },
+        (q) => q.signature,
+        used,
+        'math-4a-unit08:stage3:combo',
+        rng
+      );
+    }
+
+    if (subType === 'remain_div') {
+      return pickDistinct(
+        () => {
+          const c = randInt(2, 6, rng);
+          const perGroup = randInt(5, 16, rng);
+          const b = randInt(10, 32, rng);
+          const a = b + perGroup * c;
+          const baseExpr: TwoStepExpression = { a, op1: '-', b, op2: '/', c, parens: 'none' };
+          const correctExpr: TwoStepExpression = { ...baseExpr, parens: 'left' };
+          const evalRes = evaluateTwoStep(correctExpr);
+          const signature = `u8-s3-remain-${a}-${b}-${c}`;
+          return {
+            id: signature,
+            signature,
+            skinId: skin.id,
+            subType: 'remain_div' as const,
+            story: skin.s3Remain(a, b, c),
+            unitWord: skin.s3RemainUnit,
+            baseExpr,
+            expectedParens: 'left' as const,
+            correctExpr,
+            expectedIntermediate: evalRes.intermediate,
+            expectedResult: evalRes.finalResult,
+            missingParensEffect: `${skin.hintLead}漏加括號了！沒先扣掉保留份量，反而先拿 ${b} 除以 ${c}！`,
+          };
+        },
+        (q) => q.signature,
+        used,
+        'math-4a-unit08:stage3:remain',
+        rng
+      );
+    }
+
+    return pickDistinct(
+      () => {
+        const useSub = rng() < 0.45;
+        const b = randInt(4, 12, rng) * 5;
+        const c = randInt(2, 5, rng);
+        const a = useSub
+          ? Math.ceil((b * c + 30) / 50) * 50 + randInt(0, 2, rng) * 50
+          : randInt(6, 18, rng) * 5;
+
+        const baseExpr: TwoStepExpression = {
+          a,
+          op1: useSub ? '-' : '+',
+          b,
+          op2: '*',
+          c,
+          parens: 'none',
+        };
+        const evalRes = evaluateTwoStep(baseExpr);
+        const signature = `u8-s3-noparens-${useSub ? 'sub' : 'add'}-${a}-${b}-${c}`;
+        const story = useSub ? skin.s3NoParenSub(a, b, c) : skin.s3NoParenAdd(a, b, c);
+
+        return {
+          id: signature,
+          signature,
+          skinId: skin.id,
+          subType: 'no_parens_needed' as const,
+          story,
+          unitWord: '元',
+          baseExpr,
+          expectedParens: 'none' as const,
+          correctExpr: baseExpr,
+          expectedIntermediate: evalRes.intermediate,
+          expectedResult: evalRes.finalResult,
+          missingParensEffect: `${skin.hintLead}這題原本就會先算 ${b} × ${c}，把 ${a} 框進括號反而把金額混在一起乘！`,
+        };
+      },
+      (q) => q.signature,
+      used,
+      'math-4a-unit08:stage3:noparens',
+      rng
+    );
+  };
+
+  const results: Unit08Stage3Question[] = [];
+  for (let idx = 0; idx < 3; idx++) {
+    const built = buildBySubType(subTypeOrder[idx], schedule[idx]);
+    used.add(built.signature);
+    results.push(built);
+  }
+  return [results[0], results[1], results[2]];
 }
 
 /* ============================================================================
@@ -820,6 +775,8 @@ export interface Unit08Stage5DebugQuestion {
   kind: 'debug_detective';
   id: string;
   signature: string;
+  skinId: U8StorySkinId;
+  storyContext: string;
   bugType: Unit08DebugBugType;
   problemTitle: string;
   steps: [Unit08DebugStep, Unit08DebugStep, Unit08DebugStep];
@@ -840,6 +797,8 @@ export interface Unit08Stage5BlankQuestion {
   kind: 'reverse_blank';
   id: string;
   signature: string;
+  skinId: U8StorySkinId;
+  storyContext: string;
   pattern: Unit08BlankPattern;
   /** 呈現給孩子的遮字算式，含「□」與標準中文運算符號 */
   equationText: string;
@@ -861,6 +820,8 @@ export interface Unit08Stage5BudgetQuestion {
   kind: 'budget_strategy';
   id: string;
   signature: string;
+  skinId: U8StorySkinId;
+  storyContext: string;
   budget: number;
   maxChange: number;
   minDistinctItems: number;
@@ -912,7 +873,8 @@ export function evaluateUnit08BudgetStrategy(
 
 function generateUnit08DebugQuestion(
   rng: Unit08RngFn,
-  used: Set<string>
+  used: Set<string>,
+  skin: U8StorySkinSpec
 ): Unit08Stage5DebugQuestion {
   const bugTypes: readonly Unit08DebugBugType[] = [
     'same_level_right_first',
@@ -936,6 +898,7 @@ function generateUnit08DebugQuestion(
         const c = randInt(10, 25, rng);
         const a = randInt(b + c + 10, Math.min(98, b + c + 35), rng);
         const expr: TwoStepExpression = { a, op1: '-', b, op2: '+', c, parens: 'none' };
+        const exprStr = formatTwoStepExpression(expr);
         const correct = evaluateTwoStep(expr).finalResult;
         const wrongRight = b + c;
         const wrongAns = a - wrongRight;
@@ -945,8 +908,10 @@ function generateUnit08DebugQuestion(
           kind: 'debug_detective' as const,
           id: signature,
           signature,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}紀錄員檢算：${exprStr}`,
           bugType,
-          problemTitle: `計算：${formatTwoStepExpression(expr)}`,
+          problemTitle: `${skin.worldLabel}：計算 ${exprStr}`,
           steps: [
             {
               stepNumber: 1,
@@ -986,7 +951,7 @@ function generateUnit08DebugQuestion(
             rng
           ),
           correctAnswer: correct,
-          correctExprText: `${formatTwoStepExpression(expr)} ＝ ${correct}`,
+          correctExprText: `${exprStr} ＝ ${correct}`,
         };
       }
 
@@ -995,6 +960,7 @@ function generateUnit08DebugQuestion(
         const b = randInt(3, 12, rng) * 5;
         const c = randInt(2, 5, rng);
         const expr: TwoStepExpression = { a, op1: '+', b, op2: '*', c, parens: 'none' };
+        const exprStr = formatTwoStepExpression(expr);
         const correct = evaluateTwoStep(expr).finalResult;
         const wrongSum = a + b;
         const wrongAns = wrongSum * c;
@@ -1004,8 +970,10 @@ function generateUnit08DebugQuestion(
           kind: 'debug_detective' as const,
           id: signature,
           signature,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}紀錄員檢算：${exprStr}`,
           bugType,
-          problemTitle: `計算：${formatTwoStepExpression(expr)}`,
+          problemTitle: `${skin.worldLabel}：計算 ${exprStr}`,
           steps: [
             {
               stepNumber: 1,
@@ -1045,7 +1013,7 @@ function generateUnit08DebugQuestion(
             rng
           ),
           correctAnswer: correct,
-          correctExprText: `${formatTwoStepExpression(expr)} ＝ ${correct}`,
+          correctExprText: `${exprStr} ＝ ${correct}`,
         };
       }
 
@@ -1057,23 +1025,26 @@ function generateUnit08DebugQuestion(
         const correct = evaluateTwoStep(correctExpr).finalResult;
         const wrongAns = a + b * c;
         const signature = `u8-s5-dbg-mp-${a}-${b}-${c}`;
+        const title = skin.s5DebugMissingParenTitle(a, b, c);
 
         return {
           kind: 'debug_detective' as const,
           id: signature,
           signature,
+          skinId: skin.id,
+          storyContext: title,
           bugType,
-          problemTitle: `情境：${c} 位隊員每人買 1 個 ${a} 元漢堡和 1 杯 ${b} 元果汁，共幾元？`,
+          problemTitle: title,
           steps: [
             {
               stepNumber: 1,
-              title: '整理每人套餐內容',
-              body: `每位隊員都點了 ${a} 元漢堡和 ${b} 元果汁，需要先合起來算 1 份套餐的價錢。`,
+              title: '整理每組組合內容',
+              body: `每組都要 ${a} 元${skin.s5DebugItemA}和 ${b} 元${skin.s5DebugItemB}，需要先合起來算 1 組價錢。`,
             },
             {
               stepNumber: 2,
-              title: '確認總共要買幾份',
-              body: `球隊一共有 ${c} 位隊員都要這套一樣的餐點，要把 1 份套餐乘以 ${c}。`,
+              title: '確認總共要買幾組',
+              body: `${skin.worldLabel}共有 ${c} 個${skin.s5DebugGroupName}要買同套組合，要把 1 組價錢乘以 ${c}。`,
             },
             {
               stepNumber: 3,
@@ -1087,12 +1058,12 @@ function generateUnit08DebugQuestion(
               {
                 id: 'reason-correct',
                 isCorrect: true,
-                text: `要先算 1 份套餐（${a} ＋ ${b}）再乘以 ${c}，併式必須加上括號寫成 (${a} ＋ ${b}) × ${c}！`,
+                text: `要先算 1 組（${a} ＋ ${b}）再乘以 ${c}，併式必須加上括號寫成 (${a} ＋ ${b}) × ${c}！`,
               },
               {
                 id: 'reason-d1',
                 isCorrect: false,
-                text: `括號應該加在乘法外面寫成 ${a} ＋ (${b} × ${c})，這樣漢堡才不會少算。`,
+                text: `括號應該加在乘法外面寫成 ${a} ＋ (${b} × ${c})，這樣${skin.s5DebugItemA}才不會少算。`,
               },
               {
                 id: 'reason-d2',
@@ -1122,6 +1093,7 @@ function generateUnit08DebugQuestion(
       }
       const { a, b, c } = pickOne(candidates, rng);
       const expr: TwoStepExpression = { a, op1: '/', b, op2: '*', c, parens: 'none' };
+      const exprStr = formatTwoStepExpression(expr);
       const correct = evaluateTwoStep(expr).finalResult;
       const wrongProd = b * c;
       const wrongAns = a / wrongProd;
@@ -1131,8 +1103,10 @@ function generateUnit08DebugQuestion(
         kind: 'debug_detective' as const,
         id: signature,
         signature,
+        skinId: skin.id,
+        storyContext: `${skin.worldLabel}紀錄員檢算：${exprStr}`,
         bugType: 'div_mult_right_first' as const,
-        problemTitle: `計算：${formatTwoStepExpression(expr)}`,
+        problemTitle: `${skin.worldLabel}：計算 ${exprStr}`,
         steps: [
           {
             stepNumber: 1,
@@ -1172,7 +1146,7 @@ function generateUnit08DebugQuestion(
           rng
         ),
         correctAnswer: correct,
-        correctExprText: `${formatTwoStepExpression(expr)} ＝ ${correct}`,
+        correctExprText: `${exprStr} ＝ ${correct}`,
       };
     },
     (q) => q.signature,
@@ -1184,7 +1158,8 @@ function generateUnit08DebugQuestion(
 
 function generateUnit08BlankQuestion(
   rng: Unit08RngFn,
-  used: Set<string>
+  used: Set<string>,
+  skin: U8StorySkinSpec
 ): Unit08Stage5BlankQuestion {
   const patterns: readonly Unit08BlankPattern[] = [
     'left_add_mult',
@@ -1209,16 +1184,19 @@ function generateUnit08BlankQuestion(
         const c = randInt(2, 6, rng);
         const r = (answer + b) * c;
         const signature = `u8-s5-blk-lam-${answer}-${b}-${c}`;
+        const story = `${skin.worldLabel}算式遮住一格！先算括號再乘 ${c} 得 ${r}，請倒推 □ 是多少？`;
         return {
           kind: 'reverse_blank' as const,
           id: signature,
           signature,
+          skinId: skin.id,
+          storyContext: story,
           pattern,
           equationText: `(□ ＋ ${b}) × ${c} ＝ ${r}`,
-          story: `計分板有個數字被泥巴遮住了！先算括號再乘以 ${c} 剛好等於 ${r}，請倒推出 □ 是多少？`,
+          story,
           answer,
           commonWrongHintNumber: r / c + b,
-          step1HintText: `先把括號 (□ ＋ ${b}) 當成一整包：一整包 × ${c} ＝ ${r}，先用 ${r} ÷ ${c} 算出括號裡是多少！`,
+          step1HintText: `${skin.hintLead}先把括號 (□ ＋ ${b}) 當一整包，用 ${r} ÷ ${c} 算出括號裡是多少！`,
         };
       }
 
@@ -1228,16 +1206,19 @@ function generateUnit08BlankQuestion(
         const b = randInt(10, 35, rng);
         const answer = r * c + b;
         const signature = `u8-s5-blk-lsd-${answer}-${b}-${c}`;
+        const story = `${skin.worldLabel}原有 □ ${skin.s5BlankUnit}，扣 ${b} ${skin.s5BlankUnit}平分 ${c} ${skin.s5BlankPackName}得 ${r} ${skin.s5BlankUnit}，求 □？`;
         return {
           kind: 'reverse_blank' as const,
           id: signature,
           signature,
+          skinId: skin.id,
+          storyContext: story,
           pattern,
           equationText: `(□ － ${b}) ÷ ${c} ＝ ${r}`,
-          story: `原本有 □ 顆球，先扣掉 ${b} 顆再平分成 ${c} 袋，每袋剛好 ${r} 顆。請問 □ 是多少？`,
+          story,
           answer,
           commonWrongHintNumber: Math.max(0, r * c - b),
-          step1HintText: `先把 (□ － ${b}) 當成一整包：一整包 ÷ ${c} ＝ ${r}，先倒推 ${r} × ${c} 算出括號裡是多少，再加回 ${b}！`,
+          step1HintText: `${skin.hintLead}先把 (□ － ${b}) 當一整包，先倒推 ${r} × ${c} 再加回 ${b}！`,
         };
       }
 
@@ -1247,16 +1228,19 @@ function generateUnit08BlankQuestion(
         const a = randInt(15, 85, rng);
         const r = a + answer * c;
         const signature = `u8-s5-blk-ram-${a}-${answer}-${c}`;
+        const story = `${skin.worldLabel}無括號先乘後加！${a} 加「□ × ${c}」得 ${r}，請問 □ 是多少？`;
         return {
           kind: 'reverse_blank' as const,
           id: signature,
           signature,
+          skinId: skin.id,
+          storyContext: story,
           pattern,
           equationText: `${a} ＋ □ × ${c} ＝ ${r}`,
-          story: `沒有括號要先乘後加！${a} 加上「□ × ${c}」剛好等於 ${r}，請問神秘數字 □ 是多少？`,
+          story,
           answer,
           commonWrongHintNumber: r - a,
-          step1HintText: `先把「□ × ${c}」當成一塊：${a} 加上那一塊等於 ${r}，先用 ${r} － ${a} 算出那一塊，再除以 ${c}！`,
+          step1HintText: `${skin.hintLead}先把「□ × ${c}」當一塊，先用 ${r} － ${a} 算出那一塊，再除以 ${c}！`,
         };
       }
 
@@ -1266,16 +1250,19 @@ function generateUnit08BlankQuestion(
       const r = randInt(15, 90, rng);
       const a = r + answer * c;
       const signature = `u8-s5-blk-rsm-${a}-${answer}-${c}`;
+      const story = `${skin.worldLabel}有 ${a} 元，扣掉 ${c} 件 □ 元裝備剩 ${r} 元，每件 □ 幾元？`;
       return {
         kind: 'reverse_blank' as const,
         id: signature,
         signature,
+        skinId: skin.id,
+        storyContext: story,
         pattern: 'right_sub_mult' as const,
         equationText: `${a} － □ × ${c} ＝ ${r}`,
-        story: `原本有 ${a} 元，扣掉「${c} 件每件 □ 元」的裝備後還剩 ${r} 元，請問每件裝備 □ 是幾元？`,
+        story,
         answer,
         commonWrongHintNumber: a - r,
-        step1HintText: `先算一共花掉多少元（${a} － ${r}），那正是「□ × ${c}」的結果，最後再除以 ${c} 就知道 □ 了！`,
+        step1HintText: `${skin.hintLead}先算花掉多少元（${a} － ${r}），那是「□ × ${c}」，再除以 ${c} 就知道 □！`,
       };
     },
     (q) => q.signature,
@@ -1284,17 +1271,6 @@ function generateUnit08BlankQuestion(
     rng
   );
 }
-
-const EQUIPMENT_POOL: readonly { name: string; iconKey: BudgetEquipmentItem['iconKey'] }[] = [
-  { name: '比賽用棒球', iconKey: 'ball' },
-  { name: '打擊手套', iconKey: 'glove' },
-  { name: '運動水壺', iconKey: 'bottle' },
-  { name: '球隊鴨舌帽', iconKey: 'cap' },
-  { name: '止滑握把布', iconKey: 'grip' },
-  { name: '吸汗護腕', iconKey: 'wristband' },
-  { name: '軟式練習球', iconKey: 'ball' },
-  { name: '保冷水壺', iconKey: 'bottle' },
-];
 
 interface PrecomputedBudgetSetup {
   budget: number;
@@ -1352,7 +1328,8 @@ function getValidBudgetSetups(): PrecomputedBudgetSetup[] {
 
 function generateUnit08BudgetQuestion(
   rng: Unit08RngFn,
-  used: Set<string>
+  used: Set<string>,
+  skin: U8StorySkinSpec
 ): Unit08Stage5BudgetQuestion {
   const validSetups = getValidBudgetSetups();
 
@@ -1360,8 +1337,8 @@ function generateUnit08BudgetQuestion(
     () => {
       const setup = pickOne(validSetups, rng);
       const pickedMeta = drawFreshItems({
-        deckKey: 'math-4a-unit08:stage5:budget-items',
-        pool: EQUIPMENT_POOL,
+        deckKey: `math-4a-unit08:stage5:budget-items:${skin.id}`,
+        pool: skin.s5BudgetPool,
         getId: (item) => item.name,
         count: 3,
         rng,
@@ -1377,6 +1354,8 @@ function generateUnit08BudgetQuestion(
         kind: 'budget_strategy' as const,
         id: signature,
         signature,
+        skinId: skin.id,
+        storyContext: `${skin.worldLabel}採買任務：預算 ${setup.budget} 元內至少選 2 種裝備。`,
         budget: setup.budget,
         maxChange: setup.maxChange,
         minDistinctItems: 2,
@@ -1391,6 +1370,23 @@ function generateUnit08BudgetQuestion(
   );
 }
 
+function generateUnit08Stage5RoundWithSkins(
+  rng: Unit08RngFn,
+  prevSignatures: Set<string>,
+  skins: [U8StorySkinSpec, U8StorySkinSpec, U8StorySkinSpec]
+): [Unit08Stage5DebugQuestion, Unit08Stage5BlankQuestion, Unit08Stage5BudgetQuestion] {
+  const used = new Set(prevSignatures);
+
+  const q1 = generateUnit08DebugQuestion(rng, used, skins[0]);
+  used.add(q1.signature);
+
+  const q2 = generateUnit08BlankQuestion(rng, used, skins[1]);
+  used.add(q2.signature);
+
+  const q3 = generateUnit08BudgetQuestion(rng, used, skins[2]);
+  return [q1, q2, q3];
+}
+
 /**
  * 第 8 單元關卡 5【總教練邏輯挑戰室】：每輪動態生成 3 種進階邏輯題型
  * 1. 菜鳥紀錄員抓錯偵探（除錯思維）
@@ -1399,27 +1395,25 @@ function generateUnit08BudgetQuestion(
  */
 export function generateUnit08Stage5Round(
   rng: Unit08RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U8StorySkinId
 ): [Unit08Stage5DebugQuestion, Unit08Stage5BlankQuestion, Unit08Stage5BudgetQuestion] {
-  const used = new Set(prevSignatures);
-
-  const q1 = generateUnit08DebugQuestion(rng, used);
-  used.add(q1.signature);
-
-  const q2 = generateUnit08BlankQuestion(rng, used);
-  used.add(q2.signature);
-
-  const q3 = generateUnit08BudgetQuestion(rng, used);
-  return [q1, q2, q3];
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U8_STORY_SKINS,
+    3,
+    rng,
+    excludeFirstSkinId
+  );
+  return generateUnit08Stage5RoundWithSkins(rng, prevSignatures, [skin1, skin2, skin3]);
 }
 
 export type Unit08Stage5DynamicQuestion =
   | Unit08QuestionAskerQuestion
-  | ContradictionCourtQuestion
+  | Unit08ContradictionCourtQuestion
   | Unit08Stage5Question;
 
 export type Unit08Stage5DynamicRound = [
-  Unit08QuestionAskerQuestion | ContradictionCourtQuestion,
+  Unit08QuestionAskerQuestion | Unit08ContradictionCourtQuestion,
   Unit08Stage5DebugQuestion | Unit08Stage5BlankQuestion,
   Unit08Stage5BudgetQuestion,
 ];
@@ -1432,15 +1426,27 @@ export type Unit08Stage5DynamicRound = [
  */
 export function generateUnit08Stage5DynamicRound(
   rng: Unit08RngFn = Math.random,
-  options: Stage5PoolOptions = {}
+  options: Stage5PoolOptions & { excludeFirstSkinId?: U8StorySkinId } = {}
 ): Unit08Stage5DynamicRound {
   const prev = new Set(options.prevSignatures ?? []);
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U8_STORY_SKINS,
+    3,
+    rng,
+    options.excludeFirstSkinId
+  );
   return composeStage5DynamicRound(
     rng,
     {
-      buildQuestionAsker: () => generateUnit08QuestionAsker(rng, prev),
-      buildContradictionCourt: () => generateUnit08ContradictionCourt(rng, prev),
-      buildClassicRound: () => generateUnit08Stage5Round(rng, prev),
+      buildQuestionAsker: () => generateUnit08QuestionAsker(rng, prev, { skinId: skin1.id }),
+      buildContradictionCourt: () =>
+        generateUnit08ContradictionCourt(rng, prev, { skinId: skin1.id }),
+      buildClassicRound: () =>
+        generateUnit08Stage5RoundWithSkins(rng, prev, [
+          U8_SKIN_MAP[skin2.id],
+          U8_SKIN_MAP[skin2.id],
+          U8_SKIN_MAP[skin3.id],
+        ]),
     },
     options
   );

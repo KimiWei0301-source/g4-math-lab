@@ -12,6 +12,7 @@ import {
   type ThinkingRngFn,
 } from '../../../components/thinking';
 import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
+import { pickNextStorySkin } from '../../../utils/g4s2MathStorySkins';
 import {
   evaluateTwoStep,
   formatTwoStepExpression,
@@ -19,6 +20,256 @@ import {
   type StepSide,
   type TwoStepExpression,
 } from '../../../utils/operationsMath';
+
+export type U8StorySkinId =
+  | 'baseball_dugout'
+  | 'brick_city_build'
+  | 'elixir_camp'
+  | 'alloy_car_depot';
+
+export const U8_STORY_SKIN_IDS: readonly U8StorySkinId[] = [
+  'baseball_dugout',
+  'brick_city_build',
+  'elixir_camp',
+  'alloy_car_depot',
+] as const;
+
+export interface U8StorySkinSpec {
+  readonly id: U8StorySkinId;
+  readonly worldLabel: string;
+  readonly hintLead: string;
+  readonly qaThemeBadge: string;
+  readonly qaThemeTitle: string;
+  readonly qaCardTerm: string;
+  readonly ccCaseBadge: string;
+  readonly ccUnitName: string;
+  readonly ccComboItemA: string;
+  readonly ccComboItemB: string;
+  readonly s1SubAddUnit: string;
+  readonly s1SubAdd: (a: number, b: number, c: number) => string;
+  readonly s1DivMultUnit: string;
+  readonly s1DivMult: (a: number, b: number, c: number) => string;
+  readonly s1PSubUnit: string;
+  readonly s1PSub: (a: number, b: number, c: number) => string;
+  readonly s1PDivUnit: string;
+  readonly s1PDiv: (a: number, b: number, c: number) => string;
+  readonly s2SingleItems: readonly string[];
+  readonly s2MultiDrinks: readonly string[];
+  readonly s2MultiItems: readonly string[];
+  readonly s2DivSingleLabel: string;
+  readonly s2DivUnitItem: string;
+  readonly s2DivPackUnit: string;
+  readonly s3Combo: (a: number, b: number, c: number) => string;
+  readonly s3RemainUnit: string;
+  readonly s3Remain: (a: number, b: number, c: number) => string;
+  readonly s3NoParenSub: (a: number, b: number, c: number) => string;
+  readonly s3NoParenAdd: (a: number, b: number, c: number) => string;
+  readonly s5DebugMissingParenTitle: (a: number, b: number, c: number) => string;
+  readonly s5DebugItemA: string;
+  readonly s5DebugItemB: string;
+  readonly s5DebugGroupName: string;
+  readonly s5BlankUnit: string;
+  readonly s5BlankPackName: string;
+  readonly s5BudgetPool: readonly {
+    name: string;
+    iconKey: 'ball' | 'glove' | 'bottle' | 'cap' | 'grip' | 'wristband';
+  }[];
+}
+
+export const U8_STORY_SKINS: readonly U8StorySkinSpec[] = [
+  {
+    id: 'baseball_dugout',
+    worldLabel: '棒球隊經理指揮中心',
+    hintLead: '核對球隊算式帳本時，',
+    qaThemeBadge: '球隊戰術併式池',
+    qaThemeTitle: '棒球隊經理室：6 張併式 3 問推理',
+    qaCardTerm: '戰術算式',
+    ccCaseBadge: '球場矛盾法庭',
+    ccUnitName: '球袋練習球',
+    ccComboItemA: '飯糰',
+    ccComboItemB: '運動飲料',
+    s1SubAddUnit: '顆',
+    s1SubAdd: (a, b, c) => `球袋原有 ${a} 顆練習球，拿出 ${b} 顆又補進 ${c} 顆，現有幾顆？`,
+    s1DivMultUnit: '顆',
+    s1DivMult: (a, b, c) => `把 ${a} 顆棒球平分裝 ${b} 袋，同樣裝法準備 ${c} 袋共幾顆？`,
+    s1PSubUnit: '顆',
+    s1PSub: (a, b, c) => `球袋原有 ${a} 顆球，兩隊各借走 ${b} 與 ${c} 顆，還剩幾顆？`,
+    s1PDivUnit: '顆',
+    s1PDiv: (a, b, c) => `球隊把 ${a} 顆球裝進 ${b} 大箱、每箱分 ${c} 小袋，每袋幾顆？`,
+    s2SingleItems: ['鮪魚飯糰', '起司三明治', '烤雞腿堡', '鮮奶吐司'],
+    s2MultiDrinks: ['運動飲料', '現打果汁', '冰紅茶', '能量果凍'],
+    s2MultiItems: ['熱狗堡', '奶油玉米杯', '棒球雞蛋糕', '薯條杯'],
+    s2DivSingleLabel: '護腕',
+    s2DivUnitItem: '比賽球',
+    s2DivPackUnit: '顆',
+    s3Combo: (a, b, c) => `球隊買 ${c} 份能量套餐，每份含 ${a} 元漢堡和 ${b} 元果汁，共幾元？`,
+    s3RemainUnit: '顆',
+    s3Remain: (a, b, c) => `球庫原有 ${a} 顆球，留 ${b} 顆比賽用，其餘平分 ${c} 組，每組幾顆？`,
+    s3NoParenSub: (a, b, c) => `球隊公費原有 ${a} 元，買 ${c} 盒每盒 ${b} 元止滑粉，還剩幾元？`,
+    s3NoParenAdd: (a, b, c) => `球隊原有 ${a} 元公費，賣出 ${c} 張 ${b} 元應援票，現有幾元？`,
+    s5DebugMissingParenTitle: (a, b, c) => `球隊買 ${c} 份套餐（${a} 元漢堡＋${b} 元果汁）共幾元？`,
+    s5DebugItemA: '漢堡',
+    s5DebugItemB: '果汁',
+    s5DebugGroupName: '隊員',
+    s5BlankUnit: '顆',
+    s5BlankPackName: '球袋',
+    s5BudgetPool: [
+      { name: '比賽用棒球', iconKey: 'ball' },
+      { name: '打擊手套', iconKey: 'glove' },
+      { name: '運動水壺', iconKey: 'bottle' },
+      { name: '球隊鴨舌帽', iconKey: 'cap' },
+      { name: '止滑握把布', iconKey: 'grip' },
+      { name: '吸汗護腕', iconKey: 'wristband' },
+    ],
+  },
+  {
+    id: 'brick_city_build',
+    worldLabel: '迷你積木城市',
+    hintLead: '計算積木城市零件時，',
+    qaThemeBadge: '積木城市併式池',
+    qaThemeTitle: '迷你積木城市：6 張併式 3 問推理',
+    qaCardTerm: '城市藍圖算式',
+    ccCaseBadge: '積木城市法庭',
+    ccUnitName: '顆粒積木塊',
+    ccComboItemA: '屋頂磚包',
+    ccComboItemB: '窗框零件包',
+    s1SubAddUnit: '顆',
+    s1SubAdd: (a, b, c) => `積木箱有 ${a} 顆磚，蓋車站用掉 ${b} 顆又補進 ${c} 顆，現有幾顆？`,
+    s1DivMultUnit: '顆',
+    s1DivMult: (a, b, c) => `把 ${a} 顆積木平分裝 ${b} 盒，同樣規格買 ${c} 盒共有幾顆？`,
+    s1PSubUnit: '顆',
+    s1PSub: (a, b, c) => `積木盒原有 ${a} 顆，蓋塔用 ${b} 顆、鋪路用 ${c} 顆，還剩幾顆？`,
+    s1PDivUnit: '顆',
+    s1PDiv: (a, b, c) => `把 ${a} 顆積木分進 ${b} 大盒、每盒分 ${c} 小包，每小包幾顆？`,
+    s2SingleItems: ['城門底座', '車站屋頂組', '公園大樹組', '紅綠燈組'],
+    s2MultiDrinks: ['透明窗框包', '路燈零件包', '人偶配件包', '彩色花磚包'],
+    s2MultiItems: ['房屋牆面組', '馬路底板組', '消防車零件', '橋樑支架組'],
+    s2DivSingleLabel: '城市底板',
+    s2DivUnitItem: '積木小包',
+    s2DivPackUnit: '包',
+    s3Combo: (a, b, c) => `積木工坊買 ${c} 套建築組，每套含 ${a} 元磚包和 ${b} 元底板，共幾元？`,
+    s3RemainUnit: '顆',
+    s3Remain: (a, b, c) => `積木桶有 ${a} 顆零件，先留 ${b} 顆當備品，其餘分給 ${c} 區，每區幾顆？`,
+    s3NoParenSub: (a, b, c) => `積木預算有 ${a} 元，買了 ${c} 包每包 ${b} 元路燈零件，還剩幾元？`,
+    s3NoParenAdd: (a, b, c) => `積木基金原有 ${a} 元，賣出 ${c} 盒 ${b} 元展示組，現有幾元？`,
+    s5DebugMissingParenTitle: (a, b, c) => `買 ${c} 套積木屋（${a} 元磚包＋${b} 元底板）共幾元？`,
+    s5DebugItemA: '磚包',
+    s5DebugItemB: '底板',
+    s5DebugGroupName: '街區',
+    s5BlankUnit: '顆',
+    s5BlankPackName: '收納盒',
+    s5BudgetPool: [
+      { name: '高樓積木組', iconKey: 'ball' },
+      { name: '道路底板包', iconKey: 'grip' },
+      { name: '透明窗框盒', iconKey: 'bottle' },
+      { name: '街景路燈組', iconKey: 'cap' },
+      { name: '橋樑支架包', iconKey: 'glove' },
+      { name: '小鎮花磚包', iconKey: 'wristband' },
+    ],
+  },
+  {
+    id: 'elixir_camp',
+    worldLabel: '聖水卡牌塔防營',
+    hintLead: '核算塔防聖水併式時，',
+    qaThemeBadge: '塔防配隊併式池',
+    qaThemeTitle: '聖水卡牌塔防營：6 張併式 3 問推理',
+    qaCardTerm: '配隊併式',
+    ccCaseBadge: '塔防營矛盾法庭',
+    ccUnitName: '聖水能量瓶',
+    ccComboItemA: '箭塔藍圖',
+    ccComboItemB: '聖水補給瓶',
+    s1SubAddUnit: '滴',
+    s1SubAdd: (a, b, c) => `聖水塔原有 ${a} 滴聖水，出兵耗 ${b} 滴又回充 ${c} 滴，現有幾滴？`,
+    s1DivMultUnit: '張',
+    s1DivMult: (a, b, c) => `把 ${a} 張防禦卡平分 ${b} 副牌組，同樣配法組 ${c} 副共幾張？`,
+    s1PSubUnit: '滴',
+    s1PSub: (a, b, c) => `儲水槽有 ${a} 滴聖水，升箭塔用 ${b} 滴、放法術用 ${c} 滴，剩幾滴？`,
+    s1PDivUnit: '張',
+    s1PDiv: (a, b, c) => `營地有 ${a} 張技能卡，分給 ${b} 營區、每區分 ${c} 小隊，每小隊幾張？`,
+    s2SingleItems: ['城門護盾券', '箭塔升級券', '法師徽章', '聖水核心石'],
+    s2MultiDrinks: ['聖水補充瓶', '盾兵卡牌包', '弓手卡牌包', '治療藥水瓶'],
+    s2MultiItems: ['精銳卡牌包', '城牆強化卷', '能量晶石袋', '投石機藍圖'],
+    s2DivSingleLabel: '防禦徽章',
+    s2DivUnitItem: '精銳卡牌',
+    s2DivPackUnit: '張',
+    s3Combo: (a, b, c) => `塔防營組 ${c} 支守備隊，每隊花 ${a} 元升塔和 ${b} 元補水，共幾元？`,
+    s3RemainUnit: '滴',
+    s3Remain: (a, b, c) => `聖水庫有 ${a} 滴聖水，先留 ${b} 滴守主塔，其餘分 ${c} 隊，每隊幾滴？`,
+    s3NoParenSub: (a, b, c) => `塔防軍費原有 ${a} 元，買 ${c} 瓶每瓶 ${b} 元聖水藥劑，還剩幾元？`,
+    s3NoParenAdd: (a, b, c) => `營地原本有 ${a} 元金幣，領取 ${c} 份 ${b} 元守城獎勵，現有幾元？`,
+    s5DebugMissingParenTitle: (a, b, c) => `組 ${c} 支守備隊（${a} 元升塔＋${b} 元補給）共幾元？`,
+    s5DebugItemA: '升塔費',
+    s5DebugItemB: '補給瓶',
+    s5DebugGroupName: '小隊',
+    s5BlankUnit: '張',
+    s5BlankPackName: '牌庫',
+    s5BudgetPool: [
+      { name: '箭塔強化包', iconKey: 'cap' },
+      { name: '聖水補給瓶', iconKey: 'bottle' },
+      { name: '盾兵卡牌盒', iconKey: 'glove' },
+      { name: '法師符文石', iconKey: 'ball' },
+      { name: '城牆修復布', iconKey: 'grip' },
+      { name: '先鋒護腕章', iconKey: 'wristband' },
+    ],
+  },
+  {
+    id: 'alloy_car_depot',
+    worldLabel: '迷你合金車調度站',
+    hintLead: '核對合金車出貨單時，',
+    qaThemeBadge: '車庫調度併式池',
+    qaThemeTitle: '迷你合金車調度站：6 張併式推理',
+    qaCardTerm: '調度算式',
+    ccCaseBadge: '調度站矛盾法庭',
+    ccUnitName: '迷你合金車',
+    ccComboItemA: '合金跑車',
+    ccComboItemB: '壓克力展示盒',
+    s1SubAddUnit: '輛',
+    s1SubAdd: (a, b, c) => `車庫原有 ${a} 輛合金車，出貨 ${b} 輛又進貨 ${c} 輛，現有幾輛？`,
+    s1DivMultUnit: '輛',
+    s1DivMult: (a, b, c) => `把 ${a} 輛合金車平裝進 ${b} 個貨櫃，相同貨櫃共 ${c} 個有幾輛？`,
+    s1PSubUnit: '輛',
+    s1PSub: (a, b, c) => `倉庫有 ${a} 輛合金車，北區領 ${b} 輛、南區領 ${c} 輛，還剩幾輛？`,
+    s1PDivUnit: '輛',
+    s1PDiv: (a, b, c) => `調度站將 ${a} 輛車裝 ${b} 貨櫃、每櫃分 ${c} 門市，每門市幾輛？`,
+    s2SingleItems: ['雙層拖車頭', '立體停車場', '警車特別版', '雲梯消防車'],
+    s2MultiDrinks: ['迷你跑車', '工程砂石車', '展示壓克力盒', '賽道彎道組'],
+    s2MultiItems: ['收藏禮盒組', '經典合金車', '貨櫃收納盒', '軌道直道組'],
+    s2DivSingleLabel: '展示台座',
+    s2DivUnitItem: '迷你合金車',
+    s2DivPackUnit: '輛',
+    s3Combo: (a, b, c) => `門市訂 ${c} 組收藏包，每組含 ${a} 元合金車和 ${b} 元運費，共幾元？`,
+    s3RemainUnit: '輛',
+    s3Remain: (a, b, c) => `調度站有 ${a} 輛車，先留 ${b} 輛展示，其餘平分 ${c} 門市，每家幾輛？`,
+    s3NoParenSub: (a, b, c) => `門市採買金有 ${a} 元，買 ${c} 輛每輛 ${b} 元合金車，還剩幾元？`,
+    s3NoParenAdd: (a, b, c) => `調度站原有 ${a} 元零用金，賣出 ${c} 盒 ${b} 元展示箱，現有幾元？`,
+    s5DebugMissingParenTitle: (a, b, c) => `訂 ${c} 組收藏包（${a} 元合金車＋${b} 元運費）共幾元？`,
+    s5DebugItemA: '合金車',
+    s5DebugItemB: '運費',
+    s5DebugGroupName: '門市',
+    s5BlankUnit: '輛',
+    s5BlankPackName: '貨櫃',
+    s5BudgetPool: [
+      { name: '經典合金跑車', iconKey: 'ball' },
+      { name: '雙層貨櫃箱', iconKey: 'bottle' },
+      { name: '壓克力展示盒', iconKey: 'cap' },
+      { name: '防刮保養布', iconKey: 'grip' },
+      { name: '車庫整備手套', iconKey: 'glove' },
+      { name: '限定車貼組', iconKey: 'wristband' },
+    ],
+  },
+] as const;
+
+export const U8_SKIN_MAP: Readonly<Record<U8StorySkinId, U8StorySkinSpec>> = {
+  baseball_dugout: U8_STORY_SKINS[0],
+  brick_city_build: U8_STORY_SKINS[1],
+  elixir_camp: U8_STORY_SKINS[2],
+  alloy_car_depot: U8_STORY_SKINS[3],
+};
+
+export interface U8ThinkingSkinOptions {
+  skinId?: U8StorySkinId;
+  excludeSkinId?: U8StorySkinId;
+}
 
 export interface Unit08ExprCandidatePayload {
   expr: TwoStepExpression;
@@ -30,7 +281,15 @@ export interface Unit08ExprCandidatePayload {
   parensChangeResult: boolean;
 }
 
-export type Unit08QuestionAskerQuestion = QuestionAskerQuestion<Unit08ExprCandidatePayload>;
+export type Unit08QuestionAskerQuestion = QuestionAskerQuestion<Unit08ExprCandidatePayload> & {
+  skinId: U8StorySkinId;
+  storyContext: string;
+};
+
+export type Unit08ContradictionCourtQuestion = ContradictionCourtQuestion & {
+  skinId: U8StorySkinId;
+  storyContext: string;
+};
 
 const CARD_CODES = ['A 卡', 'B 卡', 'C 卡', 'D 卡', 'E 卡', 'F 卡'] as const;
 
@@ -204,8 +463,13 @@ function buildExprPrompts(
 /** 生成第 8 單元《整數四則計算》【3 問猜真相】題目（卡片絕不偷印結果） */
 export function generateUnit08QuestionAsker(
   rng: ThinkingRngFn = Math.random,
-  prevSignatures?: ReadonlySet<string>
+  prevSignatures?: ReadonlySet<string>,
+  skinOptions?: U8ThinkingSkinOptions
 ): Unit08QuestionAskerQuestion {
+  const skin = skinOptions?.skinId
+    ? U8_SKIN_MAP[skinOptions.skinId]
+    : pickNextStorySkin(U8_STORY_SKINS, skinOptions?.excludeSkinId, rng);
+
   const [question] = generateFreshProcedural<Unit08QuestionAskerQuestion>({
     deckKey: 'math-4a-unit08:stage5:qa',
     count: 1,
@@ -241,14 +505,16 @@ export function generateUnit08QuestionAsker(
           kind: 'question_asker' as const,
           id: sig,
           signature: sig,
-          themeBadge: '戰術併式卡池',
-          themeTitle: '6 張兩步驟併式・點卡面手動排除',
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}從 6 張兩步驟併式藏了 1 張，3 問內鎖定！`,
+          themeBadge: skin.qaThemeBadge,
+          themeTitle: skin.qaThemeTitle,
           maxQuestions: 3,
           candidates,
           questions: selected.questions,
           targetId: target.id,
           witnessQuestionIds: selected.witnessQuestionIds,
-          revealSummary: `秘密戰術算式是「${target.code}：${target.payload.exprText}（＝ ${target.payload.finalResult}）」！`,
+          revealSummary: `秘密${skin.qaCardTerm}是「${target.code}：${target.payload.exprText}（＝ ${target.payload.finalResult}）」！`,
         };
       }
 
@@ -283,14 +549,16 @@ export function generateUnit08QuestionAsker(
         kind: 'question_asker' as const,
         id: sig,
         signature: sig,
-        themeBadge: '戰術併式卡池',
-        themeTitle: '6 張兩步驟併式・點卡面手動排除',
+        skinId: skin.id,
+        storyContext: `${skin.worldLabel}從 6 張兩步驟併式藏了 1 張，3 問內鎖定！`,
+        themeBadge: skin.qaThemeBadge,
+        themeTitle: skin.qaThemeTitle,
         maxQuestions: 3,
         candidates,
         questions: selected.questions,
         targetId: target.id,
         witnessQuestionIds: selected.witnessQuestionIds,
-        revealSummary: `秘密戰術算式是「${target.code}：${target.payload.exprText}（＝ ${target.payload.finalResult}）」！`,
+        revealSummary: `秘密${skin.qaCardTerm}是「${target.code}：${target.payload.exprText}（＝ ${target.payload.finalResult}）」！`,
       };
     },
   });
@@ -300,11 +568,16 @@ export function generateUnit08QuestionAsker(
 /** 6 種第 8 單元動態隨機矛盾模板（無負數、除法必整除、雙見證世界驗證） */
 export function generateUnit08ContradictionCourt(
   rng: ThinkingRngFn = Math.random,
-  prevSignatures?: ReadonlySet<string>
-): ContradictionCourtQuestion {
+  prevSignatures?: ReadonlySet<string>,
+  skinOptions?: U8ThinkingSkinOptions
+): Unit08ContradictionCourtQuestion {
+  const skin = skinOptions?.skinId
+    ? U8_SKIN_MAP[skinOptions.skinId]
+    : pickNextStorySkin(U8_STORY_SKINS, skinOptions?.excludeSkinId, rng);
+
   const templatePool: readonly {
     templateId: string;
-    build: (r: ThinkingRngFn) => ContradictionCourtQuestion;
+    build: (r: ThinkingRngFn) => Unit08ContradictionCourtQuestion;
   }[] = [
     // 模板 1：A - B × C（無括號） vs 第一步先算 A - B
     {
@@ -336,16 +609,16 @@ export function generateUnit08ContradictionCourt(
           [{ hasParensLeft: false, firstIsSub: true, isTwoStep: true, hasSubAndMul: true }]
         );
         const sig = `u8-cc-submul-${a}-${b}-${c}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u8_sub_mul_order',
-          caseBadge: '球場矛盾法庭',
-          caseTitle: '紀錄員的加減乘混合算式打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：加減乘混合算式打架了！`,
           rawClues: [
             { id: 'c1', speaker: '官方計分單', text: `原本的算式是 ${exprText}（裡面沒有括號）。` },
-            { id: 'c2', speaker: '場邊紀錄員', text: `照四則規則，第一步要先算 ${a} － ${b}，再乘 ${c}！` },
-            { id: 'n1', speaker: '賽務組', text: '這是一道正整數的兩步驟併式。' },
+            { id: 'c2', speaker: '現場紀錄員', text: `照四則規則，第一步要先算 ${a} － ${b}，再乘 ${c}！` },
+            { id: 'n1', speaker: '核對組', text: '這是一道正整數的兩步驟併式。' },
             { id: 'n2', speaker: '符號核對', text: '算式裡同時出現了減號「－」和乘號「×」。' },
           ],
           conflictPair: ['c1', 'c2'],
@@ -370,6 +643,11 @@ export function generateUnit08ContradictionCourt(
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}查驗混合算式紀錄，揪出打架的兩條！`,
+        };
       },
     },
 
@@ -402,17 +680,17 @@ export function generateUnit08ContradictionCourt(
           [{ hasParensRight: false, firstRightAdd: true, onlyAddSub: true, positiveResult: true }]
         );
         const sig = `u8-cc-same-${a}-${b}-${c}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u8_same_level_right_first',
-          caseBadge: '球場矛盾法庭',
-          caseTitle: '球袋點數的加減順序打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：${skin.ccUnitName}加減順序打架！`,
           rawClues: [
-            { id: 'c1', speaker: '球袋紀錄', text: `原本算式是 ${a} － ${b} ＋ ${c}（沒有任何括號）。` },
+            { id: 'c1', speaker: '盤點紀錄', text: `原本算式是 ${a} － ${b} ＋ ${c}（沒有任何括號）。` },
             { id: 'c2', speaker: '計分助理', text: `為了好算，要先算 ${b} ＋ ${c}，再用 ${a} 去減掉它！` },
             { id: 'n1', speaker: '符號檢查', text: '這道算式裡只有加法和減法。' },
-            { id: 'n2', speaker: '總教練', text: '算完的結果一定是一個正整數。' },
+            { id: 'n2', speaker: '組長覆核', text: '算完的結果一定是一個正整數。' },
           ],
           conflictPair: ['c1', 'c2'],
           rawReasons: [
@@ -436,6 +714,11 @@ export function generateUnit08ContradictionCourt(
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}核對同級加減順序，找出互相衝突的兩條！`,
+        };
       },
     },
 
@@ -468,32 +751,32 @@ export function generateUnit08ContradictionCourt(
           [{ comboCountForRice: k, totalEqualsWrong: true, ricePrice: p1, drinkCount: k }]
         );
         const sig = `u8-cc-paren-${p1}-${p2}-${k}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u8_combo_missing_parens',
-          caseBadge: '球場矛盾法庭',
-          caseTitle: '販賣部套餐的結帳括號打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：套組結帳括號紀錄打架！`,
           rawClues: [
             {
               id: 'c1',
-              speaker: '點餐單',
-              text: `買 ${k} 組套餐（每組 1 個 ${p1} 元飯糰和 1 杯 ${p2} 元飲料），列式 (${p1} ＋ ${p2}) × ${k}。`,
+              speaker: '採購單',
+              text: `買 ${k} 組套組（每組 1 份 ${p1} 元${skin.ccComboItemA}和 1 份 ${p2} 元${skin.ccComboItemB}），列式 (${p1} ＋ ${p2}) × ${k}。`,
             },
             {
               id: 'c2',
-              speaker: '櫃台人員',
+              speaker: '結帳人員',
               text: `把括號拿掉改成 ${p1} ＋ ${p2} × ${k} 來結帳，總金額會一模一樣！`,
             },
-            { id: 'n1', speaker: '價目表', text: `單買 1 個飯糰的定價是 ${p1} 元。` },
-            { id: 'n2', speaker: '飲料吧台', text: `這筆訂單總共裝了 ${k} 杯飲料。` },
+            { id: 'n1', speaker: '價目表', text: `單買 1 份${skin.ccComboItemA}的定價是 ${p1} 元。` },
+            { id: 'n2', speaker: '出貨清單', text: `這筆訂單總共裝了 ${k} 份${skin.ccComboItemB}。` },
           ],
           conflictPair: ['c1', 'c2'],
           rawReasons: [
             {
               id: 'r-ok',
               isCorrect: true,
-              text: `拿掉括號後只會算到 1 個飯糰和 ${k} 杯飲料（${wrongTotal} 元），少了 ${k - 1} 個飯糰，跟 ${rightTotal} 元不同！`,
+              text: `拿掉括號只會算到 1 份${skin.ccComboItemA}和 ${k} 份${skin.ccComboItemB}（${wrongTotal} 元），少了 ${k - 1} 份，跟 ${rightTotal} 元不同！`,
             },
             {
               id: 'r-d1',
@@ -506,10 +789,15 @@ export function generateUnit08ContradictionCourt(
               text: `(${p1} ＋ ${p2}) × ${k} 應該要先算 ${p2} × ${k} 再加 ${p1}。`,
             },
           ],
-          resolutionSummary: `套餐打包必須保留括號，(${p1} ＋ ${p2}) × ${k} ＝ ${rightTotal} 元，與 ${wrongTotal} 元不同！`,
+          resolutionSummary: `套組打包必須保留括號，(${p1} ＋ ${p2}) × ${k} ＝ ${rightTotal} 元，與 ${wrongTotal} 元不同！`,
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}檢查套組括號併式，揪出矛盾的兩張卡！`,
+        };
       },
     },
 
@@ -543,17 +831,17 @@ export function generateUnit08ContradictionCourt(
           [{ result: wrongVal, divExact: true, noParens: true }]
         );
         const sig = `u8-cc-adddiv-${a}-${b}-${c}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u8_add_div_wrong_total',
-          caseBadge: '球場矛盾法庭',
-          caseTitle: '棒球平分計算單的答案打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：平分計算單的答案打架了！`,
           rawClues: [
             { id: 'c1', speaker: '官方題卡', text: `沒有括號的算式 ${a} ＋ ${b} ÷ ${c} 照規則計算。` },
             { id: 'c2', speaker: '計算小單', text: `我算完這張題卡，最後的正確答案是 ${wrongVal}！` },
             { id: 'n1', speaker: '驗算筆記', text: `${b} ÷ ${c} 可以剛好完全整除，沒有餘數。` },
-            { id: 'n2', speaker: '出題老師', text: '題卡裡的每個數字都是正整數。' },
+            { id: 'n2', speaker: '檢核員', text: '題卡裡的每個數字都是正整數。' },
           ],
           conflictPair: ['c1', 'c2'],
           rawReasons: [
@@ -577,6 +865,11 @@ export function generateUnit08ContradictionCourt(
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}覆核加除混合單，找出打架的兩條線索！`,
+        };
       },
     },
 
@@ -610,15 +903,15 @@ export function generateUnit08ContradictionCourt(
           [{ hasRightParens: false, firstIsRightMul: true, onlyMulDiv: true, exactDiv: true }]
         );
         const sig = `u8-cc-divmul-${a}-${b}-${c}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u8_div_mult_right_first',
-          caseBadge: '球場矛盾法庭',
-          caseTitle: '烘焙坊餅乾盒數的乘除順序打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：${skin.ccUnitName}乘除順序打架！`,
           rawClues: [
-            { id: 'c1', speaker: '烘焙工單', text: `沒有括號的算式是 ${a} ÷ ${b} × ${c}。` },
-            { id: 'c2', speaker: '包裝記錄員', text: `乘法比除法優先，所以必須先算右邊的 ${b} × ${c}，得到結果 ${wrongVal}！` },
+            { id: 'c1', speaker: '作業工單', text: `沒有括號的算式是 ${a} ÷ ${b} × ${c}。` },
+            { id: 'c2', speaker: '分裝記錄員', text: `乘法比除法優先，所以必須先算右邊的 ${b} × ${c}，得到結果 ${wrongVal}！` },
             { id: 'n1', speaker: '符號檢查', text: '這道算式只包含除法「÷」與乘法「×」。' },
             { id: 'n2', speaker: '庫存表', text: `${a} 除以 ${b} 可以剛好整除沒有餘數。` },
           ],
@@ -644,6 +937,11 @@ export function generateUnit08ContradictionCourt(
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}比對乘除同級紀錄，找出矛盾的兩張卡！`,
+        };
       },
     },
 
@@ -677,17 +975,17 @@ export function generateUnit08ContradictionCourt(
           [{ hasLeftParens: false, result: rightAns, isTwoStep: true, exactDiv: true }]
         );
         const sig = `u8-cc-remdiv-${a}-${b}-${c}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u8_remain_div_parens',
-          caseBadge: '球場矛盾法庭',
-          caseTitle: '星狐營地物資平分的括號紀錄打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：分配括號紀錄打架了！`,
           rawClues: [
-            { id: 'c1', speaker: '營地算式板', text: `黑板上寫的是沒有括號的 ${a} － ${b} ÷ ${c}。` },
-            { id: 'c2', speaker: '物資驗算單', text: `這道黑板算式照規則算出來的正確答案是 ${rightAns}！` },
-            { id: 'n1', speaker: '教官備註', text: '這是一道包含減號和除號的兩步驟算式。' },
-            { id: 'n2', speaker: '清點員', text: `式子裡的除法都可以整除，沒有小數或餘數。` },
+            { id: 'c1', speaker: '公告算式板', text: `看板上寫的是沒有括號的 ${a} － ${b} ÷ ${c}。` },
+            { id: 'c2', speaker: '物資驗算單', text: `這道看板算式照規則算出來的正確答案是 ${rightAns}！` },
+            { id: 'n1', speaker: '調度備註', text: '這是一道包含減號和除號的兩步驟算式。' },
+            { id: 'n2', speaker: '清點員', text: '式子裡的除法都可以整除，沒有小數或餘數。' },
           ],
           conflictPair: ['c1', 'c2'],
           rawReasons: [
@@ -711,11 +1009,16 @@ export function generateUnit08ContradictionCourt(
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}核對先減再除紀錄，揪出矛盾的兩張！`,
+        };
       },
     },
   ];
 
-  const [question] = generateFreshProcedural<ContradictionCourtQuestion>({
+  const [question] = generateFreshProcedural<Unit08ContradictionCourtQuestion>({
     deckKey: 'math-4a-unit08:stage5:cc',
     count: 1,
     rng,

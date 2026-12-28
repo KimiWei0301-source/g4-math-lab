@@ -13,15 +13,158 @@ import {
   type ThinkingTextSegment,
 } from '../../../components/thinking';
 import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
+import { pickNextStorySkin } from '../../../utils/g4s2MathStorySkins';
 import type { FractionValue } from '../../../types/fraction';
 import { toTotalCells } from '../../../utils/fractionMath';
+
+export type U9StorySkinId =
+  | 'pit_garage'
+  | 'mushroom_bakery'
+  | 'volleyball_hydration'
+  | 'space_ration';
+
+export const U9_STORY_SKIN_IDS: readonly U9StorySkinId[] = [
+  'pit_garage',
+  'mushroom_bakery',
+  'volleyball_hydration',
+  'space_ration',
+] as const;
+
+export interface U9StorySkinSpec {
+  readonly id: U9StorySkinId;
+  readonly worldLabel: string;
+  readonly storyThemeLabel: string;
+  readonly hintLead: string;
+  readonly qaBadgePrefix: string;
+  readonly qaBarrelNoun: string;
+  readonly qaLiquidTerm: string;
+  readonly ccCaseBadge: string;
+  readonly ccContainer: string;
+  readonly ccPartUnit: string;
+  readonly ccSubstance: string;
+  readonly ccActionUnit: string;
+  readonly ccWorkerA: string;
+  readonly ccWorkerB: string;
+  readonly s1ContainerNoun: string;
+  readonly s2TeamLabel: string;
+  readonly s3ItemNoun: string;
+  readonly s4RoundUnit: string;
+  readonly s5DebugNoun: string;
+}
+
+export const U9_STORY_SKINS: readonly U9StorySkinSpec[] = [
+  {
+    id: 'pit_garage',
+    worldLabel: '極速賽車維修站',
+    storyThemeLabel: '極速賽車維修站油箱',
+    hintLead: '檢查賽車油箱刻度時，',
+    qaBadgePrefix: '賽車油箱池',
+    qaBarrelNoun: '油箱',
+    qaLiquidTerm: '油量',
+    ccCaseBadge: '維修站矛盾法庭',
+    ccContainer: '桶',
+    ccPartUnit: '格',
+    ccSubstance: '賽車油',
+    ccActionUnit: '圈',
+    ccWorkerA: '油量分類員',
+    ccWorkerB: '加油技師',
+    s1ContainerNoun: '油箱',
+    s2TeamLabel: '紅藍賽車油箱',
+    s3ItemNoun: '賽車油箱',
+    s4RoundUnit: '圈',
+    s5DebugNoun: '賽車油量',
+  },
+  {
+    id: 'mushroom_bakery',
+    worldLabel: '蘑菇王國點心舖',
+    storyThemeLabel: '蘑菇點心舖派盤',
+    hintLead: '切分蘑菇披薩與星星派時，',
+    qaBadgePrefix: '點心鮮奶桶池',
+    qaBarrelNoun: '點心鮮奶桶',
+    qaLiquidTerm: '鮮奶量',
+    ccCaseBadge: '點心舖矛盾法庭',
+    ccContainer: '盒',
+    ccPartUnit: '塊',
+    ccSubstance: '星星派',
+    ccActionUnit: '盤',
+    ccWorkerA: '點心檢驗員',
+    ccWorkerB: '烘焙助手',
+    s1ContainerNoun: '星星派盤',
+    s2TeamLabel: '蘑菇披薩與星星派',
+    s3ItemNoun: '蘑菇派盤',
+    s4RoundUnit: '盤',
+    s5DebugNoun: '點心麵糊',
+  },
+  {
+    id: 'volleyball_hydration',
+    worldLabel: '熱血排球社補給站',
+    storyThemeLabel: '排球社運動飲料壺',
+    hintLead: '計算排球社飲料壺容量時，',
+    qaBadgePrefix: '排球社飲料桶池',
+    qaBarrelNoun: '運動飲料桶',
+    qaLiquidTerm: '飲料量',
+    ccCaseBadge: '排球社矛盾法庭',
+    ccContainer: '壺',
+    ccPartUnit: '格',
+    ccSubstance: '運動飲料',
+    ccActionUnit: '場',
+    ccWorkerA: '補給管理員',
+    ccWorkerB: '排球社經理',
+    s1ContainerNoun: '運動飲料壺',
+    s2TeamLabel: '主攻與舉球飲料壺',
+    s3ItemNoun: '運動飲料壺',
+    s4RoundUnit: '場',
+    s5DebugNoun: '飲料補給量',
+  },
+  {
+    id: 'space_ration',
+    worldLabel: '火星太空站補給艙',
+    storyThemeLabel: '火星補給艙儲水槽',
+    hintLead: '分配火星補給艙刻度時，',
+    qaBadgePrefix: '太空站補給桶池',
+    qaBarrelNoun: '補給水槽桶',
+    qaLiquidTerm: '儲水量',
+    ccCaseBadge: '火星站矛盾法庭',
+    ccContainer: '槽',
+    ccPartUnit: '格',
+    ccSubstance: '能量補給水',
+    ccActionUnit: '天',
+    ccWorkerA: '補給官',
+    ccWorkerB: '太空站工程師',
+    s1ContainerNoun: '儲水槽',
+    s2TeamLabel: '主艙與備用能量槽',
+    s3ItemNoun: '儲水補給槽',
+    s4RoundUnit: '天',
+    s5DebugNoun: '補給儲水量',
+  },
+] as const;
+
+export const U9_SKIN_MAP: Readonly<Record<U9StorySkinId, U9StorySkinSpec>> = {
+  pit_garage: U9_STORY_SKINS[0],
+  mushroom_bakery: U9_STORY_SKINS[1],
+  volleyball_hydration: U9_STORY_SKINS[2],
+  space_ration: U9_STORY_SKINS[3],
+};
+
+export interface U9ThinkingSkinOptions {
+  skinId?: U9StorySkinId;
+  excludeSkinId?: U9StorySkinId;
+}
 
 export interface Unit09FractionCandidatePayload {
   value: FractionValue;
   totalCells: number;
 }
 
-export type Unit09QuestionAskerQuestion = QuestionAskerQuestion<Unit09FractionCandidatePayload>;
+export type Unit09QuestionAskerQuestion = QuestionAskerQuestion<Unit09FractionCandidatePayload> & {
+  skinId: U9StorySkinId;
+  storyContext: string;
+};
+
+export type Unit09ContradictionCourtQuestion = ContradictionCourtQuestion & {
+  skinId: U9StorySkinId;
+  storyContext: string;
+};
 
 const VISUAL_DENOMINATORS = [3, 4, 5, 6, 8] as const;
 const TANK_CODES = ['1 號桶', '2 號桶', '3 號桶', '4 號桶', '5 號桶', '6 號桶'] as const;
@@ -56,7 +199,7 @@ function buildFractionPoolForDenominator(d: number): FractionValue[] {
   for (let n = d + 1; n <= d * 2 + Math.min(2, d - 1); n++) {
     pool.push({ whole: 0, numerator: n, denominator: d });
   }
-  // 帶分數（1 又 r/d 與 2 又 r/d）
+  // 帶分數（1 又 r 分之 d 與 2 又 r 分之 d）
   for (let r = 1; r < d; r++) {
     pool.push({ whole: 1, numerator: r, denominator: d });
     pool.push({ whole: 2, numerator: r, denominator: d });
@@ -69,7 +212,8 @@ function buildFractionPoolForDenominator(d: number): FractionValue[] {
 
 function buildFractionPrompts(
   candidates: readonly QuestionAskerCandidate<Unit09FractionCandidatePayload>[],
-  d: number
+  d: number,
+  skin: U9StorySkinSpec
 ): QuestionAskerPrompt[] {
   const threshHalf: FractionValue = {
     whole: 1,
@@ -77,6 +221,7 @@ function buildFractionPrompts(
     denominator: d,
   };
   const threshHalfCells = toTotalCells(threshHalf);
+  const qty = skin.qaLiquidTerm;
 
   const defs: Array<{
     id: string;
@@ -86,22 +231,22 @@ function buildFractionPrompts(
   }> = [
     {
       id: 'u9-q-proper',
-      text: '油量不到 1 整桶（真分數）嗎？',
+      text: `${qty}不到 1 整桶（真分數）嗎？`,
       test: (p) => p.totalCells < d,
     },
     {
       id: 'u9-q-gt-one',
-      text: '油量比 1 整桶多嗎？',
+      text: `${qty}比 1 整桶多嗎？`,
       test: (p) => p.totalCells > d,
     },
     {
       id: 'u9-q-ge-two',
-      text: '油量至少有 2 整桶嗎？',
+      text: `${qty}至少有 2 整桶嗎？`,
       test: (p) => p.totalCells >= d * 2,
     },
     {
       id: 'u9-q-exact-whole',
-      text: '油量剛好是整數桶（沒多散格）嗎？',
+      text: `${qty}剛好是整數桶（沒多散格）嗎？`,
       test: (p) => p.totalCells % d === 0,
     },
     {
@@ -116,8 +261,8 @@ function buildFractionPrompts(
     },
     {
       id: 'u9-q-gt-thresh',
-      text: `油量比 ${plainFractionLabel(threshHalf)} 桶多嗎？`,
-      richSegments: [txt('油量比'), fracSeg(threshHalf), txt('桶多嗎？')],
+      text: `${qty}比 ${plainFractionLabel(threshHalf)} 桶多嗎？`,
+      richSegments: [txt(`${qty}比`), fracSeg(threshHalf), txt('桶多嗎？')],
       test: (p) => p.totalCells > threshHalfCells,
     },
     {
@@ -143,8 +288,13 @@ function buildFractionPrompts(
 /** 生成第 9 單元《分數》【3 問猜真相】題目（嚴守同分母、標準直式分數、零斜線、不約分） */
 export function generateUnit09QuestionAsker(
   rng: ThinkingRngFn = Math.random,
-  prevSignatures?: ReadonlySet<string>
+  prevSignatures?: ReadonlySet<string>,
+  skinOptions?: U9ThinkingSkinOptions
 ): Unit09QuestionAskerQuestion {
+  const skin = skinOptions?.skinId
+    ? U9_SKIN_MAP[skinOptions.skinId]
+    : pickNextStorySkin(U9_STORY_SKINS, skinOptions?.excludeSkinId, rng);
+
   const [question] = generateFreshProcedural<Unit09QuestionAskerQuestion>({
     deckKey: 'math-4a-unit09:stage5:qa',
     count: 1,
@@ -201,7 +351,7 @@ export function generateUnit09QuestionAsker(
         const target = thinkingPickOne(candidates, r);
         const selected = selectSolvableQuestionSet(
           candIds,
-          buildFractionPrompts(candidates, d),
+          buildFractionPrompts(candidates, d, skin),
           target.id,
           r,
           5
@@ -214,16 +364,18 @@ export function generateUnit09QuestionAsker(
           kind: 'question_asker' as const,
           id: sig,
           signature: sig,
-          themeBadge: `1 桶 ${d} 格油箱池`,
-          themeTitle: '6 張同分母分數卡・點卡面手動排除',
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}：3 問找出秘密${skin.qaBarrelNoun}分數卡！`,
+          themeBadge: `${skin.qaBadgePrefix}・1 桶 ${d} 格`,
+          themeTitle: `${skin.worldLabel}：6 張分數卡 3 問推理`,
           maxQuestions: 3,
           candidates,
           questions: selected.questions,
           targetId: target.id,
           witnessQuestionIds: selected.witnessQuestionIds,
-          revealSummary: `秘密油箱是「${target.code}（${plainFractionLabel(target.payload.value)} 桶）」！`,
+          revealSummary: `秘密${skin.qaBarrelNoun}是「${target.code}（${plainFractionLabel(target.payload.value)} 桶）」！`,
           revealSegments: [
-            txt('秘密油箱就是「'),
+            txt(`秘密${skin.qaBarrelNoun}就是「`),
             bold(target.code),
             txt('：'),
             fracSeg(target.payload.value),
@@ -253,7 +405,7 @@ export function generateUnit09QuestionAsker(
       const target = candidates[0];
       const selected = selectSolvableQuestionSet(
         candidates.map((c) => c.id),
-        buildFractionPrompts(candidates, d),
+        buildFractionPrompts(candidates, d, skin),
         target.id,
         r,
         5
@@ -263,16 +415,18 @@ export function generateUnit09QuestionAsker(
         kind: 'question_asker' as const,
         id: sig,
         signature: sig,
-        themeBadge: `1 桶 ${d} 格油箱池`,
-        themeTitle: '6 張同分母分數卡・點卡面手動排除',
+        skinId: skin.id,
+        storyContext: `${skin.worldLabel}：3 問找出秘密${skin.qaBarrelNoun}分數卡！`,
+        themeBadge: `${skin.qaBadgePrefix}・1 桶 ${d} 格`,
+        themeTitle: `${skin.worldLabel}：6 張分數卡 3 問推理`,
         maxQuestions: 3,
         candidates,
         questions: selected.questions,
         targetId: target.id,
         witnessQuestionIds: selected.witnessQuestionIds,
-        revealSummary: `秘密油箱是「${target.code}（${plainFractionLabel(target.payload.value)} 桶）」！`,
+        revealSummary: `秘密${skin.qaBarrelNoun}是「${target.code}（${plainFractionLabel(target.payload.value)} 桶）」！`,
         revealSegments: [
-          txt('秘密油箱就是「'),
+          txt(`秘密${skin.qaBarrelNoun}就是「`),
           bold(target.code),
           txt('：'),
           fracSeg(target.payload.value),
@@ -284,13 +438,21 @@ export function generateUnit09QuestionAsker(
   return question;
 }
 
-/** 4 種第 9 單元動態隨機矛盾模板（全數採標準直式 <Fraction />、零斜線、雙見證驗證） */
+/** 6 種第 9 單元動態隨機矛盾模板（全數採標準直式 <Fraction />、零斜線、雙見證驗證） */
 export function generateUnit09ContradictionCourt(
   rng: ThinkingRngFn = Math.random,
-  prevSignatures?: ReadonlySet<string>
-): ContradictionCourtQuestion {
-  const builders: Array<() => ContradictionCourtQuestion> = [
-    // 模板 1：真分數油箱 vs 滿 1 桶多散格
+  prevSignatures?: ReadonlySet<string>,
+  skinOptions?: U9ThinkingSkinOptions
+): Unit09ContradictionCourtQuestion {
+  const skin = skinOptions?.skinId
+    ? U9_SKIN_MAP[skinOptions.skinId]
+    : pickNextStorySkin(U9_STORY_SKINS, skinOptions?.excludeSkinId, rng);
+  const unit = skin.ccContainer;
+  const part = skin.ccPartUnit;
+  const item = skin.ccSubstance;
+
+  const builders: Array<() => Unit09ContradictionCourtQuestion> = [
+    // 模板 1：真分數 vs 滿 1 單位多散份
     () => {
       const d = thinkingPickOne(VISUAL_DENOMINATORS, rng);
       const r = thinkingRandInt(1, d - 1, rng);
@@ -314,58 +476,63 @@ export function generateUnit09ContradictionCourt(
         [1, properSample, d, d + r].map((cells) => ({ cells, denom: d }))
       );
       const sig = `u9-cc-proper-${d}-${r}`;
-      return buildShuffledContradictionQuestion({
-        id: sig,
-        signature: sig,
-        templateId: 'u9_proper_vs_mixed_over_one',
-        caseBadge: '維修站矛盾法庭',
-        caseTitle: '賽車油箱的真分數紀錄打架了！',
-        rawClues: [
-          {
-            id: 'c1',
-            speaker: '油量分類員',
-            text: '目前油箱裡的油量是一個「真分數」（還不到 1 整桶）。',
-          },
-          {
-            id: 'c2',
-            speaker: '加油技師',
-            text: `我剛剛裝滿 1 整桶又多倒 ${r} 格，共 ${plainFractionLabel(mixedVal)} 桶。`,
-            richSegments: [
-              txt(`我剛剛裝滿 1 整桶又多 ${r} 格，共`),
-              fracSeg(mixedVal),
-              txt('桶。'),
-            ],
-          },
-          { id: 'n1', speaker: '油桶規格', text: `這台賽車 1 整桶油剛好平分成 ${d} 格。` },
-          { id: 'n2', speaker: '儀表感測', text: '油箱裡面確定有裝油，不是空的。' },
-        ],
-        conflictPair: ['c1', 'c2'],
-        rawReasons: [
-          {
-            id: 'r-ok',
-            isCorrect: true,
-            text: `真分數代表油量少於 1 整桶（不到 ${d} 格），不可能同時滿 1 整桶又多 ${r} 格！`,
-          },
-          {
-            id: 'r-d1',
-            isCorrect: false,
-            text: `因為 1 桶分成 ${d} 格，所以永遠裝不滿 1 整桶。`,
-          },
-          {
-            id: 'r-d2',
-            isCorrect: false,
-            text: '只要油箱不是空的，裝多少油都算是真分數。',
-          },
-        ],
-        resolutionSummary: `真分數必須小於 1 整桶，與裝了 ${plainFractionLabel(mixedVal)} 桶互相矛盾！`,
-        resolutionSegments: [
-          txt('真分數必須少於 1 整桶，與'),
-          fracSeg(mixedVal),
-          txt('桶（超過 1 桶）互相矛盾！'),
-        ],
-        witnessVerified: witness.valid,
-        rng,
-      });
+      const caseTitle = `${skin.worldLabel}：真分數紀錄打架了！`;
+      return {
+        ...buildShuffledContradictionQuestion({
+          id: sig,
+          signature: sig,
+          templateId: 'u9_proper_vs_mixed_over_one',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle,
+          rawClues: [
+            {
+              id: 'c1',
+              speaker: skin.ccWorkerA,
+              text: `目前這批${item}是一個「真分數」（還不到 1 整${unit}）。`,
+            },
+            {
+              id: 'c2',
+              speaker: skin.ccWorkerB,
+              text: `我剛剛裝滿 1 整${unit}又多 ${r} ${part}，共 ${plainFractionLabel(mixedVal)} ${unit}。`,
+              richSegments: [
+                txt(`我剛剛裝滿 1 整${unit}又多 ${r} ${part}，共`),
+                fracSeg(mixedVal),
+                txt(`${unit}。`),
+              ],
+            },
+            { id: 'n1', speaker: '規格紀錄', text: `1 整${unit}${item}剛好平分成 ${d} ${part}。` },
+            { id: 'n2', speaker: '現場盤點', text: `裡面確定有裝${item}，不是空的。` },
+          ],
+          conflictPair: ['c1', 'c2'],
+          rawReasons: [
+            {
+              id: 'r-ok',
+              isCorrect: true,
+              text: `真分數代表不到 1 整${unit}（少於 ${d} ${part}），不可能滿 1 整${unit}又多 ${r} ${part}！`,
+            },
+            {
+              id: 'r-d1',
+              isCorrect: false,
+              text: `因為 1 ${unit}分成 ${d} ${part}，所以永遠裝不滿 1 整${unit}。`,
+            },
+            {
+              id: 'r-d2',
+              isCorrect: false,
+              text: `只要不是空的，裝多少${item}都算是真分數。`,
+            },
+          ],
+          resolutionSummary: `真分數必須少於 1 整${unit}，與 ${plainFractionLabel(mixedVal)} ${unit}互相矛盾！`,
+          resolutionSegments: [
+            txt(`真分數必須少於 1 整${unit}，與`),
+            fracSeg(mixedVal),
+            txt(`${unit}（超過 1 ${unit}）互相矛盾！`),
+          ],
+          witnessVerified: witness.valid,
+          rng,
+        }),
+        skinId: skin.id,
+        storyContext: caseTitle,
+      };
     },
 
     // 模板 2：假分數與帶分數互換時把商和餘數對調
@@ -395,72 +562,77 @@ export function generateUnit09ContradictionCourt(
         [trueCells, swappedCells].map((cells) => ({ cells, denom: d }))
       );
       const sig = `u9-cc-swap-${d}-${r}`;
-      return buildShuffledContradictionQuestion({
-        id: sig,
-        signature: sig,
-        templateId: 'u9_improper_mixed_swap',
-        caseBadge: '維修站矛盾法庭',
-        caseTitle: '封箱打包的帶分數紀錄打架了！',
-        rawClues: [
-          {
-            id: 'c1',
-            speaker: '散格油表',
-            text: `油量總共是 ${plainFractionLabel(impVal)} 桶（共有 ${trueCells} 格）。`,
-            richSegments: [
-              txt('油量總共是'),
-              fracSeg(impVal),
-              txt(`桶（共有 ${trueCells} 格）。`),
-            ],
-          },
-          {
-            id: 'c2',
-            speaker: '菜鳥打包員',
-            text: `封箱打包成帶分數後，剛好變成 ${plainFractionLabel(swappedMixed)} 桶！`,
-            richSegments: [
-              txt('封箱打包成帶分數後，剛好變成'),
-              fracSeg(swappedMixed),
-              txt('桶！'),
-            ],
-          },
-          { id: 'n1', speaker: '油桶規格', text: `1 整桶油剛好平分成 ${d} 格。` },
-          { id: 'n2', speaker: '油量監測', text: '這批油總量確定超過 1 整桶。' },
-        ],
-        conflictPair: ['c1', 'c2'],
-        rawReasons: [
-          {
-            id: 'r-ok',
-            isCorrect: true,
-            text: `${trueCells} 格只能裝滿 1 桶剩 ${r} 格（${plainFractionLabel(trueMixed)} 桶），不能把整數桶和餘數散格寫反！`,
-            richSegments: [
-              txt(`${trueCells} 格只能裝滿 1 桶剩 ${r} 格（`),
-              fracSeg(trueMixed),
-              txt('桶），不能把商和餘數寫反！'),
-            ],
-          },
-          {
-            id: 'r-d1',
-            isCorrect: false,
-            text: '假分數和帶分數不能互換，一定要留著散格。',
-          },
-          {
-            id: 'r-d2',
-            isCorrect: false,
-            text: `打包後分母應該也要一起改成 ${trueCells} 才對。`,
-          },
-        ],
-        resolutionSummary: `${trueCells} 格打包後是 ${plainFractionLabel(trueMixed)} 桶，不是 ${plainFractionLabel(swappedMixed)} 桶！`,
-        resolutionSegments: [
-          fracSeg(impVal),
-          txt('桶封箱後是'),
-          fracSeg(trueMixed),
-          txt('桶，不能把整數與散格寫反！'),
-        ],
-        witnessVerified: witness.valid,
-        rng,
-      });
+      const caseTitle = `${skin.worldLabel}：帶分數換算打架了！`;
+      return {
+        ...buildShuffledContradictionQuestion({
+          id: sig,
+          signature: sig,
+          templateId: 'u9_improper_mixed_swap',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle,
+          rawClues: [
+            {
+              id: 'c1',
+              speaker: skin.ccWorkerA,
+              text: `${item}總共是 ${plainFractionLabel(impVal)} ${unit}（共有 ${trueCells} ${part}）。`,
+              richSegments: [
+                txt(`${item}總共是`),
+                fracSeg(impVal),
+                txt(`${unit}（共有 ${trueCells} ${part}）。`),
+              ],
+            },
+            {
+              id: 'c2',
+              speaker: skin.ccWorkerB,
+              text: `分裝成帶分數後，剛好變成 ${plainFractionLabel(swappedMixed)} ${unit}！`,
+              richSegments: [
+                txt('分裝成帶分數後，剛好變成'),
+                fracSeg(swappedMixed),
+                txt(`${unit}！`),
+              ],
+            },
+            { id: 'n1', speaker: '規格紀錄', text: `1 整${unit}${item}剛好平分成 ${d} ${part}。` },
+            { id: 'n2', speaker: '總量檢查', text: `這批${item}總量確定超過 1 整${unit}。` },
+          ],
+          conflictPair: ['c1', 'c2'],
+          rawReasons: [
+            {
+              id: 'r-ok',
+              isCorrect: true,
+              text: `${trueCells} ${part}只能裝滿 1 ${unit}剩 ${r} ${part}（${plainFractionLabel(trueMixed)} ${unit}），商和餘數寫反了！`,
+              richSegments: [
+                txt(`${trueCells} ${part}只能裝滿 1 ${unit}剩 ${r} ${part}（`),
+                fracSeg(trueMixed),
+                txt(`${unit}），不能把商和餘數寫反！`),
+              ],
+            },
+            {
+              id: 'r-d1',
+              isCorrect: false,
+              text: '假分數和帶分數不能互換，一定要留著散格。',
+            },
+            {
+              id: 'r-d2',
+              isCorrect: false,
+              text: `換成帶分數後，分母也應該一起改成 ${trueCells} 才對。`,
+            },
+          ],
+          resolutionSummary: `${trueCells} ${part}換算後是 ${plainFractionLabel(trueMixed)} ${unit}，不是 ${plainFractionLabel(swappedMixed)} ${unit}！`,
+          resolutionSegments: [
+            fracSeg(impVal),
+            txt(`${unit}換算後是`),
+            fracSeg(trueMixed),
+            txt(`${unit}，不能把整數與餘數寫反！`),
+          ],
+          witnessVerified: witness.valid,
+          rng,
+        }),
+        skinId: skin.id,
+        storyContext: caseTitle,
+      };
     },
 
-    // 模板 3：1 桶 d 格卻借 1 當 10
+    // 模板 3：1 整單位 d 份卻借 1 當 10
     () => {
       const d = thinkingPickOne([4, 5, 6, 8], rng);
       interface World {
@@ -482,40 +654,45 @@ export function generateUnit09ContradictionCourt(
         [{ cellsPerBarrel: d, openedGain: 10, isSameDenomSub: true, wasFullBeforeOpen: true }]
       );
       const sig = `u9-cc-borrow10-${d}`;
-      return buildShuffledContradictionQuestion({
-        id: sig,
-        signature: sig,
-        templateId: 'u9_borrow_as_ten',
-        caseBadge: '維修站矛盾法庭',
-        caseTitle: '開蓋借位的油格數量打架了！',
-        rawClues: [
-          { id: 'c1', speaker: '油桶廠牌', text: `這台車 1 整桶油剛好平分成 ${d} 格（分母是 ${d}）。` },
-          { id: 'c2', speaker: '菜鳥工程師', text: '我打開 1 整桶來借位，散格區就多出 10 格油！' },
-          { id: 'n1', speaker: '進站任務', text: '這次正在做同分母帶分數減法（散格不夠減）。' },
-          { id: 'n2', speaker: '封箱確認', text: '打開借位之前，那一整桶油是完全裝滿的。' },
-        ],
-        conflictPair: ['c1', 'c2'],
-        rawReasons: [
-          {
-            id: 'r-ok',
-            isCorrect: true,
-            text: `1 整桶平分成 ${d} 格，開蓋倒出來就是 ${d} 格，不是整數減法的「借 1 當 10」！`,
-          },
-          {
-            id: 'r-d1',
-            isCorrect: false,
-            text: '只要遇到任何減法借位，永遠都是借 1 當 10。',
-          },
-          {
-            id: 'r-d2',
-            isCorrect: false,
-            text: '帶分數散格不夠減時，不能打開整桶借位。',
-          },
-        ],
-        resolutionSummary: `分母是 ${d}，打開 1 整桶會倒出 ${d} 格，不是 10 格！`,
-        witnessVerified: witness.valid,
-        rng,
-      });
+      const caseTitle = `${skin.worldLabel}：借位${part}數紀錄打架了！`;
+      return {
+        ...buildShuffledContradictionQuestion({
+          id: sig,
+          signature: sig,
+          templateId: 'u9_borrow_as_ten',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle,
+          rawClues: [
+            { id: 'c1', speaker: skin.ccWorkerA, text: `1 整${unit}${item}剛好平分成 ${d} ${part}（分母是 ${d}）。` },
+            { id: 'c2', speaker: skin.ccWorkerB, text: `我拆開 1 整${unit}借位，散份區就多出 10 ${part}！` },
+            { id: 'n1', speaker: '盤點任務', text: '這次正在做同分母帶分數減法（分子不夠減）。' },
+            { id: 'n2', speaker: '出庫確認', text: `拆開借位前，那一整${unit}${item}是完全裝滿的。` },
+          ],
+          conflictPair: ['c1', 'c2'],
+          rawReasons: [
+            {
+              id: 'r-ok',
+              isCorrect: true,
+              text: `1 整${unit}平分成 ${d} ${part}，拆開就是 ${d} ${part}，不是整數減法的「借 1 當 10」！`,
+            },
+            {
+              id: 'r-d1',
+              isCorrect: false,
+              text: '只要遇到任何減法借位，永遠都是借 1 當 10。',
+            },
+            {
+              id: 'r-d2',
+              isCorrect: false,
+              text: `帶分數不夠減時，不能拆開整${unit}來借位。`,
+            },
+          ],
+          resolutionSummary: `分母是 ${d}，拆開 1 整${unit}會變成 ${d} ${part}，不是 10 ${part}！`,
+          witnessVerified: witness.valid,
+          rng,
+        }),
+        skinId: skin.id,
+        storyContext: caseTitle,
+      };
     },
 
     // 模板 4：分數乘整數把分母也乘大
@@ -546,68 +723,73 @@ export function generateUnit09ContradictionCourt(
         [{ totalDenom: d * k, denomUnchanged: true, laps: k, equalEachLap: true }]
       );
       const sig = `u9-cc-mulden-${n}-${d}-${k}`;
-      return buildShuffledContradictionQuestion({
-        id: sig,
-        signature: sig,
-        templateId: 'u9_multiply_denominator',
-        caseBadge: '維修站矛盾法庭',
-        caseTitle: '衝刺賽的總耗油分母打架了！',
-        rawClues: [
-          {
-            id: 'c1',
-            speaker: '規格組長',
-            text: `每圈耗油 ${plainFractionLabel(perLap)} 桶，全程油桶規格（1 桶 ${d} 格）完全沒換。`,
-            richSegments: [
-              txt('每圈耗油'),
-              fracSeg(perLap),
-              txt(`桶，油桶規格（1 桶 ${d} 格）完全沒換。`),
-            ],
-          },
-          {
-            id: 'c2',
-            speaker: '菜鳥算油師',
-            text: `跑完 ${k} 圈分子分母都乘 ${k}，總耗油是 ${plainFractionLabel(wrongTotal)} 桶！`,
-            richSegments: [
-              txt(`跑完 ${k} 圈總耗油是`),
-              fracSeg(wrongTotal),
-              txt('桶（分子分母都乘了 ' + k + '）！'),
-            ],
-          },
-          { id: 'n1', speaker: '賽事紀錄', text: `這場衝刺賽一共跑了 ${k} 圈。` },
-          { id: 'n2', speaker: '引擎監控', text: '每一圈的耗油量都一模一樣。' },
-        ],
-        conflictPair: ['c1', 'c2'],
-        rawReasons: [
-          {
-            id: 'r-ok',
-            isCorrect: true,
-            text: `分數乘以 ${k} 只有份數（分子）變 ${k} 倍，1 桶還是 ${d} 格，應該是 ${plainFractionLabel(rightTotal)} 桶！`,
-            richSegments: [
-              txt(`分數乘以 ${k} 只有分子變 ${k} 倍，分母 ${d} 不變，應是`),
-              fracSeg(rightTotal),
-              txt('桶！'),
-            ],
-          },
-          {
-            id: 'r-d1',
-            isCorrect: false,
-            text: `乘以 ${k} 時只有分母要乘 ${k}，分子不用改變。`,
-          },
-          {
-            id: 'r-d2',
-            isCorrect: false,
-            text: `把分子分母都乘 ${k}，油量就會變成原來的 ${k} 倍多。`,
-          },
-        ],
-        resolutionSummary: `分數乘整數時分母不變，${k} 圈耗油應為 ${plainFractionLabel(rightTotal)} 桶！`,
-        resolutionSegments: [
-          txt(`油桶規格沒變，跑 ${k} 圈耗油應為`),
-          fracSeg(rightTotal),
-          txt('桶，不能把分母也乘大！'),
-        ],
-        witnessVerified: witness.valid,
-        rng,
-      });
+      const caseTitle = `${skin.worldLabel}：整數倍分母打架了！`;
+      return {
+        ...buildShuffledContradictionQuestion({
+          id: sig,
+          signature: sig,
+          templateId: 'u9_multiply_denominator',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle,
+          rawClues: [
+            {
+              id: 'c1',
+              speaker: skin.ccWorkerA,
+              text: `每 ${skin.ccActionUnit}用 ${plainFractionLabel(perLap)} ${unit}，全程規格（1 ${unit} ${d} ${part}）沒變。`,
+              richSegments: [
+                txt(`每 ${skin.ccActionUnit}用`),
+                fracSeg(perLap),
+                txt(`${unit}，全程規格（1 ${unit} ${d} ${part}）沒變。`),
+              ],
+            },
+            {
+              id: 'c2',
+              speaker: skin.ccWorkerB,
+              text: `${k} ${skin.ccActionUnit}把分子分母都乘 ${k}，共 ${plainFractionLabel(wrongTotal)} ${unit}！`,
+              richSegments: [
+                txt(`${k} ${skin.ccActionUnit}共需`),
+                fracSeg(wrongTotal),
+                txt(`${unit}（分子分母都乘 ${k}）！`),
+              ],
+            },
+            { id: 'n1', speaker: '數量紀錄', text: `這次一共連續統計了 ${k} ${skin.ccActionUnit}。` },
+            { id: 'n2', speaker: '現場核對', text: `每 1 ${skin.ccActionUnit}的${item}用量都完全一樣。` },
+          ],
+          conflictPair: ['c1', 'c2'],
+          rawReasons: [
+            {
+              id: 'r-ok',
+              isCorrect: true,
+              text: `分數乘 ${k} 只有分子變 ${k} 倍，分母 ${d} 不變，應是 ${plainFractionLabel(rightTotal)} ${unit}！`,
+              richSegments: [
+                txt(`分數乘 ${k} 只有分子變 ${k} 倍，分母 ${d} 不變，應是`),
+                fracSeg(rightTotal),
+                txt(`${unit}！`),
+              ],
+            },
+            {
+              id: 'r-d1',
+              isCorrect: false,
+              text: `乘以 ${k} 時只有分母要乘 ${k}，分子不用改變。`,
+            },
+            {
+              id: 'r-d2',
+              isCorrect: false,
+              text: `把分子分母都乘 ${k}，份量就會變成原來的 ${k} 倍多。`,
+            },
+          ],
+          resolutionSummary: `分數乘整數時分母不變，${k} ${skin.ccActionUnit}應為 ${plainFractionLabel(rightTotal)} ${unit}！`,
+          resolutionSegments: [
+            txt(`規格沒變，${k} ${skin.ccActionUnit}應為`),
+            fracSeg(rightTotal),
+            txt(`${unit}，不能把分母也乘大！`),
+          ],
+          witnessVerified: witness.valid,
+          rng,
+        }),
+        skinId: skin.id,
+        storyContext: caseTitle,
+      };
     },
 
     // 模板 5：同分母分數相加把分母也相加
@@ -638,73 +820,78 @@ export function generateUnit09ContradictionCourt(
         [{ resultDenom: d * 2, sameBarrelSpec: true, addedCells: n1 + n2 }]
       );
       const sig = `u9-cc-addden-${d}-${n1}-${n2}`;
-      return buildShuffledContradictionQuestion({
-        id: sig,
-        signature: sig,
-        templateId: 'u9_add_denominators',
-        caseBadge: '維修站矛盾法庭',
-        caseTitle: '烘焙坊鮮奶量杯相加的分母紀錄打架了！',
-        rawClues: [
-          {
-            id: 'c1',
-            speaker: '量杯規格卡',
-            text: `先倒 ${plainFractionLabel(f1)} 杯再倒 ${plainFractionLabel(f2)} 杯，全程都是 1 杯分成 ${d} 格的同規格量杯。`,
-            richSegments: [
-              txt('先倒'),
-              fracSeg(f1),
-              txt('杯再倒'),
-              fracSeg(f2),
-              txt(`杯，全程都是 1 杯分成 ${d} 格的同規格量杯。`),
-            ],
-          },
-          {
-            id: 'c2',
-            speaker: '廚房筆記',
-            text: `把分子加分子、分母加分母，算出來總共有 ${plainFractionLabel(wrongSum)} 杯！`,
-            richSegments: [
-              txt('把分子加分子、分母也相加，算出總共有'),
-              fracSeg(wrongSum),
-              txt('杯！'),
-            ],
-          },
-          { id: 'n1', speaker: '刻度紀錄', text: `兩次倒進去的散格合起來一共是 ${n1 + n2} 格。` },
-          { id: 'n2', speaker: '烘焙師', text: '兩次倒入的都是同一種鮮奶。' },
-        ],
-        conflictPair: ['c1', 'c2'],
-        rawReasons: [
-          {
-            id: 'r-ok',
-            isCorrect: true,
-            text: `同分母分數相加只把分子（格數）相加，1 杯仍是 ${d} 格，分母保持 ${d}，應是 ${plainFractionLabel(rightSum)} 杯！`,
-            richSegments: [
-              txt(`同分母相加只加分子，分母保持 ${d} 不變，應是`),
-              fracSeg(rightSum),
-              txt('杯！'),
-            ],
-          },
-          {
-            id: 'r-d1',
-            isCorrect: false,
-            text: '只要兩個分數相加，分母也要跟著加起來才會變大。',
-          },
-          {
-            id: 'r-d2',
-            isCorrect: false,
-            text: `因為兩次都是真分數，加起來的分母一定要變成 ${d * 2}。`,
-          },
-        ],
-        resolutionSummary: `同分母分數相加時分母不變，應為 ${plainFractionLabel(rightSum)} 杯！`,
-        resolutionSegments: [
-          txt('同分母相加分母維持不變，合計應為'),
-          fracSeg(rightSum),
-          txt('杯！'),
-        ],
-        witnessVerified: witness.valid,
-        rng,
-      });
+      const caseTitle = `${skin.worldLabel}：相加分母紀錄打架了！`;
+      return {
+        ...buildShuffledContradictionQuestion({
+          id: sig,
+          signature: sig,
+          templateId: 'u9_add_denominators',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle,
+          rawClues: [
+            {
+              id: 'c1',
+              speaker: skin.ccWorkerA,
+              text: `先加 ${plainFractionLabel(f1)} ${unit}再加 ${plainFractionLabel(f2)} ${unit}，都是 1 ${unit}分 ${d} ${part}。`,
+              richSegments: [
+                txt('先加'),
+                fracSeg(f1),
+                txt(`${unit}再加`),
+                fracSeg(f2),
+                txt(`${unit}，都是 1 ${unit}平分 ${d} ${part}。`),
+              ],
+            },
+            {
+              id: 'c2',
+              speaker: skin.ccWorkerB,
+              text: `分子加分子、分母也相加，算出總共有 ${plainFractionLabel(wrongSum)} ${unit}！`,
+              richSegments: [
+                txt('把分子和分母都相加，算出總共有'),
+                fracSeg(wrongSum),
+                txt(`${unit}！`),
+              ],
+            },
+            { id: 'n1', speaker: '刻度紀錄', text: `兩次合起來的份數一共是 ${n1 + n2} ${part}。` },
+            { id: 'n2', speaker: '現場核對', text: `兩次加入的都是同一種${item}。` },
+          ],
+          conflictPair: ['c1', 'c2'],
+          rawReasons: [
+            {
+              id: 'r-ok',
+              isCorrect: true,
+              text: `同分母相加只加分子，1 ${unit}仍是 ${d} ${part}，應是 ${plainFractionLabel(rightSum)} ${unit}！`,
+              richSegments: [
+                txt(`同分母相加只加分子，分母保持 ${d} 不變，應是`),
+                fracSeg(rightSum),
+                txt(`${unit}！`),
+              ],
+            },
+            {
+              id: 'r-d1',
+              isCorrect: false,
+              text: '只要兩個分數相加，分母也要跟著加起來才會變大。',
+            },
+            {
+              id: 'r-d2',
+              isCorrect: false,
+              text: `因為兩次都是真分數，加起來的分母一定要變成 ${d * 2}。`,
+            },
+          ],
+          resolutionSummary: `同分母分數相加時分母不變，應為 ${plainFractionLabel(rightSum)} ${unit}！`,
+          resolutionSegments: [
+            txt('同分母相加分母維持不變，合計應為'),
+            fracSeg(rightSum),
+            txt(`${unit}！`),
+          ],
+          witnessVerified: witness.valid,
+          rng,
+        }),
+        skinId: skin.id,
+        storyContext: caseTitle,
+      };
     },
 
-    // 模板 6：整數減真分數忘了借 1 整桶（例如 3 - 2/5 錯寫成 3 又 2/5 或 3 又 3/5）
+    // 模板 6：整數減真分數忘了借 1 整單位
     () => {
       const d = thinkingPickOne([3, 4, 5, 6, 8], rng);
       const n = thinkingRandInt(1, d - 1, rng);
@@ -734,72 +921,77 @@ export function generateUnit09ContradictionCourt(
         [{ remainCells: wrongCells, usedPositive: true, startCells }]
       );
       const sig = `u9-cc-wsub-${whole}-${n}-${d}`;
-      return buildShuffledContradictionQuestion({
-        id: sig,
-        signature: sig,
-        templateId: 'u9_whole_minus_forgot_borrow',
-        caseBadge: '維修站矛盾法庭',
-        caseTitle: '星狐訓練營能量桶扣油後的剩餘量打架了！',
-        rawClues: [
-          {
-            id: 'c1',
-            speaker: '能量槽感應器',
-            text: `原本有 ${whole} 整桶能量，用掉 ${plainFractionLabel(subFrac)} 桶後，剩餘量應該比 ${whole} 整桶少。`,
-            richSegments: [
-              txt(`原本有 ${whole} 整桶能量，用掉`),
-              fracSeg(subFrac),
-              txt(`桶後，剩餘量一定比 ${whole} 整桶少。`),
-            ],
-          },
-          {
-            id: 'c2',
-            speaker: '倉管紀錄單',
-            text: `扣完後我寫下還剩下 ${plainFractionLabel(wrongAns)} 桶能量！`,
-            richSegments: [
-              txt('扣完後我算出還剩下'),
-              fracSeg(wrongAns),
-              txt('桶能量！'),
-            ],
-          },
-          { id: 'n1', speaker: '出庫單', text: `出發前桶子裡滿滿裝了 ${whole} 整桶（1 桶 ${d} 格）。` },
-          { id: 'n2', speaker: '巡檢員', text: '用完後桶子裡還有剩餘能量，沒有空桶。' },
-        ],
-        conflictPair: ['c1', 'c2'],
-        rawReasons: [
-          {
-            id: 'r-ok',
-            isCorrect: true,
-            text: `從 ${whole} 整桶打開 1 桶去減後，整數部會從 ${whole} 變成 ${whole - 1}，剩下 ${plainFractionLabel(rightAns)} 桶，不可能比 ${whole} 桶還多！`,
-            richSegments: [
-              txt(`打開 1 整桶去減後整數部只剩 ${whole - 1}，答案是`),
-              fracSeg(rightAns),
-              txt(`桶，不可能比 ${whole} 桶還多！`),
-            ],
-          },
-          {
-            id: 'r-d1',
-            isCorrect: false,
-            text: `整數 ${whole} 減去真分數時，整數部分永遠保持 ${whole} 不用減少。`,
-          },
-          {
-            id: 'r-d2',
-            isCorrect: false,
-            text: '整數桶沒有寫出分母，所以不能減去分數。',
-          },
-        ],
-        resolutionSummary: `整數減真分數須借出 1 整桶，剩餘應為 ${plainFractionLabel(rightAns)} 桶！`,
-        resolutionSegments: [
-          txt('整數借 1 桶換成散格後再減，正確剩餘量為'),
-          fracSeg(rightAns),
-          txt('桶！'),
-        ],
-        witnessVerified: witness.valid,
-        rng,
-      });
+      const caseTitle = `${skin.worldLabel}：整數減分數打架了！`;
+      return {
+        ...buildShuffledContradictionQuestion({
+          id: sig,
+          signature: sig,
+          templateId: 'u9_whole_minus_forgot_borrow',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle,
+          rawClues: [
+            {
+              id: 'c1',
+              speaker: skin.ccWorkerA,
+              text: `原有 ${whole} 整${unit}${item}，用掉 ${plainFractionLabel(subFrac)} ${unit}後，剩餘應少於 ${whole} ${unit}。`,
+              richSegments: [
+                txt(`原有 ${whole} 整${unit}${item}，用掉`),
+                fracSeg(subFrac),
+                txt(`${unit}後，剩餘一定比 ${whole} 整${unit}少。`),
+              ],
+            },
+            {
+              id: 'c2',
+              speaker: skin.ccWorkerB,
+              text: `扣完後我寫下還剩下 ${plainFractionLabel(wrongAns)} ${unit}${item}！`,
+              richSegments: [
+                txt('扣完後我算出還剩下'),
+                fracSeg(wrongAns),
+                txt(`${unit}${item}！`),
+              ],
+            },
+            { id: 'n1', speaker: '出庫單', text: `原本滿滿裝了 ${whole} 整${unit}（1 ${unit} ${d} ${part}）。` },
+            { id: 'n2', speaker: '巡檢員', text: `用完後還有剩餘${item}，沒有見底。` },
+          ],
+          conflictPair: ['c1', 'c2'],
+          rawReasons: [
+            {
+              id: 'r-ok',
+              isCorrect: true,
+              text: `從 ${whole} 整${unit}拆開 1 ${unit}去減後，整數變 ${whole - 1}，剩 ${plainFractionLabel(rightAns)} ${unit}！`,
+              richSegments: [
+                txt(`拆開 1 整${unit}去減後整數只剩 ${whole - 1}，答案是`),
+                fracSeg(rightAns),
+                txt(`${unit}，不可能比 ${whole} ${unit}還多！`),
+              ],
+            },
+            {
+              id: 'r-d1',
+              isCorrect: false,
+              text: `整數 ${whole} 減去真分數時，整數部分永遠保持 ${whole} 不用減少。`,
+            },
+            {
+              id: 'r-d2',
+              isCorrect: false,
+              text: `整數${unit}沒有寫出分母，所以不能減去分數。`,
+            },
+          ],
+          resolutionSummary: `整數減真分數須借出 1 整${unit}，剩餘應為 ${plainFractionLabel(rightAns)} ${unit}！`,
+          resolutionSegments: [
+            txt(`整數借 1 ${unit}換成散份後再減，正確剩餘為`),
+            fracSeg(rightAns),
+            txt(`${unit}！`),
+          ],
+          witnessVerified: witness.valid,
+          rng,
+        }),
+        skinId: skin.id,
+        storyContext: caseTitle,
+      };
     },
   ];
 
-  const [question] = generateFreshProcedural<ContradictionCourtQuestion>({
+  const [question] = generateFreshProcedural<Unit09ContradictionCourtQuestion>({
     deckKey: 'math-4a-unit09:stage5:cc',
     count: 1,
     rng,

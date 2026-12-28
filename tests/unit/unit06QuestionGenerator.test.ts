@@ -17,10 +17,17 @@ import {
   generateUnit06Stage2Round,
   generateUnit06Stage3Round,
   generateUnit06Stage4Round,
+  generateUnit06Stage5DynamicRound,
   generateUnit06Stage5Round,
   PEGBOARD_MAX_COORD,
+  U6_STORY_SKIN_IDS,
+  type U6StorySkinId,
   type Unit06RngFn,
 } from '../../src/units/math-4a-unit06/utils/unit06QuestionGenerator';
+import {
+  generateUnit06ContradictionCourt,
+  generateUnit06QuestionAsker,
+} from '../../src/units/math-4a-unit06/utils/unit06ThinkingGenerators';
 
 function createSeededRng(seed: number): Unit06RngFn {
   let state = seed >>> 0;
@@ -220,5 +227,156 @@ describe('第 6 單元《三角形》受控隨機出題引擎（100 輪連續壓
         'scalene_right_tilted',
       ])
     );
+  });
+});
+
+describe('第 6 單元《三角形》故事皮膚池 30 輪壓力測試（4 原創主題、零相鄰重複、字數 <= 55、零斜線／商標）', () => {
+  const TEMPLATE_LEAK_RE = /undefined|NaN|\{|\}/;
+  const RED_CROSS_RE = /[❌✖✗]/;
+  const TRADEMARK_RE =
+    /gundam|鋼彈|lego|樂高|mario|瑪利歐|馬力歐|minecraft|tomica|多美|brawl\s*stars|荒野亂鬥|clash\s*royale|clash\s*of\s*clans|皇室戰爭|部落衝突|haikyu|排球少年|pokemon|寶可夢|神奇寶貝/i;
+
+  function assertTextClean(text: string, label: string, maxLen?: number): void {
+    expect(text.length, `${label} 不可為空`).toBeGreaterThan(4);
+    if (maxLen !== undefined) {
+      expect(text.length, `${label} 超過 ${maxLen} 字 (${text.length}): ${text}`).toBeLessThanOrEqual(
+        maxLen
+      );
+    }
+    expect(text, `${label} 含模板外洩`).not.toMatch(TEMPLATE_LEAK_RE);
+    expect(text, `${label} 不可含斜線`).not.toContain('/');
+    expect(text, `${label} 不可含紅叉符號`).not.toMatch(RED_CROSS_RE);
+    expect(text, `${label} 不可含商標原名`).not.toMatch(TRADEMARK_RE);
+  }
+
+  it('U6 全 5 關（含動態第 5 關、3 問猜真相、矛盾法庭）連續 30 輪 100% 覆蓋 4 主題、相鄰零重複且全文案合規', () => {
+    expect([...U6_STORY_SKIN_IDS]).toEqual([
+      'elf_shield',
+      'mecha_hangar',
+      'brick_workshop',
+      'mushroom_jump',
+    ]);
+
+    const rng = createSeededRng(20260606);
+
+    const checkStageRounds = (
+      name: string,
+      runRound: (
+        prevSkin?: U6StorySkinId
+      ) => Array<{ skinId: U6StorySkinId; prompts: string[]; extras?: string[] }>
+    ) => {
+      const seen = new Set<U6StorySkinId>();
+      let lastSkin: U6StorySkinId | undefined;
+      for (let r = 0; r < 30; r++) {
+        const items = runRound(lastSkin);
+        expect(items.length).toBeGreaterThanOrEqual(1);
+        for (const item of items) {
+          expect(U6_STORY_SKIN_IDS).toContain(item.skinId);
+          if (lastSkin !== undefined) {
+            expect(item.skinId, `${name} 第 ${r + 1} 輪相鄰兩題不可重複 ${item.skinId}`).not.toBe(
+              lastSkin
+            );
+          }
+          lastSkin = item.skinId;
+          seen.add(item.skinId);
+          for (const p of item.prompts) assertTextClean(p, `${name} prompt`, 55);
+          for (const e of item.extras ?? []) assertTextClean(e, `${name} extra`);
+        }
+      }
+      expect(seen.size, `${name} 30 輪須 100% 覆蓋 4 組皮膚`).toBe(4);
+      for (const expectedId of U6_STORY_SKIN_IDS) {
+        expect(seen.has(expectedId)).toBe(true);
+      }
+    };
+
+    checkStageRounds('U6-S1', (prevSkin) =>
+      generateUnit06Stage1Round(rng, new Set(), prevSkin).map((q) => ({
+        skinId: q.skinId,
+        prompts: [q.storyContext],
+      }))
+    );
+
+    checkStageRounds('U6-S2', (prevSkin) =>
+      generateUnit06Stage2Round(rng, new Set(), prevSkin).map((q) => ({
+        skinId: q.skinId,
+        prompts: [q.storyContext],
+      }))
+    );
+
+    checkStageRounds('U6-S3', (prevSkin) =>
+      generateUnit06Stage3Round(rng, new Set(), prevSkin).map((q) => ({
+        skinId: q.skinId,
+        prompts: [q.storyContext],
+      }))
+    );
+
+    checkStageRounds('U6-S4', (prevSkin) =>
+      generateUnit06Stage4Round(rng, new Set(), prevSkin).map((q) => ({
+        skinId: q.skinId,
+        prompts: [q.storyContext],
+      }))
+    );
+
+    checkStageRounds('U6-S5-classic', (prevSkin) => {
+      const [q1, q2, q3] = generateUnit06Stage5Round(rng, new Set(), prevSkin);
+      const invalidPeg = evaluateUnit06MasterPegboard(q3, [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+        { x: 2, y: 0 },
+      ]);
+      expect(invalidPeg.passed).toBe(false);
+      expect(invalidPeg.hintText.length).toBeGreaterThan(4);
+      return [
+        {
+          skinId: q1.skinId,
+          prompts: [q1.storyContext, q1.rookieClaim],
+          extras: q1.reasons.map((r) => r.text),
+        },
+        {
+          skinId: q2.skinId,
+          prompts: [q2.storyContext],
+          extras: q2.clues,
+        },
+        {
+          skinId: q3.skinId,
+          prompts: [q3.storyContext],
+          extras: [invalidPeg.hintText],
+        },
+      ];
+    });
+
+    checkStageRounds('U6-S5-dynamic', (prevSkin) =>
+      generateUnit06Stage5DynamicRound(rng, { excludeFirstSkinId: prevSkin }).map((q) => ({
+        skinId: q.skinId,
+        prompts: [q.storyContext],
+      }))
+    );
+
+    checkStageRounds('U6-QA', (prevSkin) => {
+      const q = generateUnit06QuestionAsker(rng, undefined, { excludeSkinId: prevSkin });
+      return [
+        {
+          skinId: q.skinId,
+          prompts: [q.storyContext, q.themeTitle],
+          extras: [q.themeBadge, q.revealSummary, ...q.questions.map((p) => p.text)],
+        },
+      ];
+    });
+
+    checkStageRounds('U6-CC', (prevSkin) => {
+      const q = generateUnit06ContradictionCourt(rng, undefined, { excludeSkinId: prevSkin });
+      return [
+        {
+          skinId: q.skinId,
+          prompts: [q.storyContext, q.caseTitle],
+          extras: [
+            q.caseBadge,
+            q.resolutionSummary,
+            ...q.clues.map((c) => c.text),
+            ...q.reasons.map((r) => r.text),
+          ],
+        },
+      ];
+    });
   });
 });

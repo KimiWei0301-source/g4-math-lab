@@ -12,7 +12,127 @@ import {
   type ThinkingRngFn,
 } from '../../../components/thinking';
 import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
+import { pickNextStorySkin } from '../../../utils/g4s2MathStorySkins';
 import type { AngleType, SideType } from '../../../utils/triangleGeometry';
+
+export type U6StorySkinId =
+  | 'elf_shield'
+  | 'mecha_hangar'
+  | 'brick_workshop'
+  | 'mushroom_jump';
+
+export const U6_STORY_SKIN_IDS: readonly U6StorySkinId[] = [
+  'elf_shield',
+  'mecha_hangar',
+  'brick_workshop',
+  'mushroom_jump',
+] as const;
+
+export interface U6StorySkinSpec {
+  readonly id: U6StorySkinId;
+  readonly worldLabel: string;
+  readonly objectName: string;
+  readonly shortItem: string;
+  readonly craftRole: string;
+  readonly hintLead: string;
+  readonly s1ClassifyContext: string;
+  readonly s1ForgeContext: string;
+  readonly s2Context: string;
+  readonly s3Context: string;
+  readonly s4Context: string;
+  readonly s5ClueContext: string;
+  readonly s5PegContext: string;
+  readonly qaThemeBadge: string;
+  readonly qaThemeTitle: string;
+  readonly ccCaseBadge: string;
+}
+
+export const U6_STORY_SKINS: readonly U6StorySkinSpec[] = [
+  {
+    id: 'elf_shield',
+    worldLabel: '精靈護盾鍛造所',
+    objectName: '精靈護盾',
+    shortItem: '護盾',
+    craftRole: '鍛造學徒',
+    hintLead: '檢驗精靈護盾時，',
+    s1ClassifyContext: '精靈護盾鍛造所送來旋轉護盾，量測三邊長判斷三角形分類！',
+    s1ForgeContext: '精靈鍛造爐備妥五根能量棒，自選三根拼出指定三角形護盾！',
+    s2Context: '精靈護盾角度雷達啟動，用 90° 角尺檢驗三內角屬於哪一類！',
+    s3Context: '精靈護盾鍛造所要在格點釘板畫出符合邊角條件的新護盾！',
+    s4Context: '比對左右兩面全等精靈護盾，找出重合對應頂點與對應邊！',
+    s5ClueContext: '精靈護盾庫藏四面護盾，依邊角線索排除並鎖定唯一真身！',
+    s5PegContext: '精靈鍛造總監任務：在釘板畫出同時滿足雙條件的護盾！',
+    qaThemeBadge: '精靈護盾檔案',
+    qaThemeTitle: '精靈護盾鍛造所：6 面護盾 3 問推理',
+    ccCaseBadge: '精靈鍛造法庭',
+  },
+  {
+    id: 'mecha_hangar',
+    worldLabel: '星際機甲整備塢',
+    objectName: '機甲裝甲翼板',
+    shortItem: '翼板',
+    craftRole: '機甲整備員',
+    hintLead: '檢修機甲翼板時，',
+    s1ClassifyContext: '星際機甲整備塢拆下三角翼板，量測三邊長判斷它的分類！',
+    s1ForgeContext: '機甲推進器支架備妥五根合金桿，挑三根拼出指定三角形！',
+    s2Context: '機甲整備雷達掃描三角翼板，用 90° 角尺判別內角類型！',
+    s3Context: '星際機甲整備塢要在格點藍圖設計符合邊角條件的裝甲片！',
+    s4Context: '核對機甲左右對稱的全等裝甲翼板，找出對應頂點與對應邊！',
+    s5ClueContext: '機甲機庫有四片待檢三角翼板，依邊角線索鎖定正確零件！',
+    s5PegContext: '星際機甲總監任務：在藍圖釘板畫出滿足雙條件的裝甲翼板！',
+    qaThemeBadge: '機甲翼板檔案',
+    qaThemeTitle: '星際機甲整備塢：6 片翼板 3 問推理',
+    ccCaseBadge: '機甲整備法庭',
+  },
+  {
+    id: 'brick_workshop',
+    worldLabel: '顆粒積木工坊',
+    objectName: '顆粒積木桁架',
+    shortItem: '積木片',
+    craftRole: '積木拼裝師',
+    hintLead: '拼搭顆粒積木桁架時，',
+    s1ClassifyContext: '顆粒積木工坊拼好三角橋樑桁架，量測三邊判斷它的分類！',
+    s1ForgeContext: '積木工坊準備五根彩色顆粒條，挑三根拼出指定三角桁架！',
+    s2Context: '顆粒積木橋樑要測支撐角度，用 90° 角尺判別三角類型！',
+    s3Context: '顆粒積木工坊要在底板格點拼出符合邊角條件的三角積木！',
+    s4Context: '比對兩組全等的顆粒積木三角片，找出對應頂點與對應邊！',
+    s5ClueContext: '積木工坊展示四組三角桁架，依線索排除找出唯一目標組！',
+    s5PegContext: '顆粒積木總監任務：在底板格點畫出滿足雙條件的橋樑桁架！',
+    qaThemeBadge: '積木桁架檔案',
+    qaThemeTitle: '顆粒積木工坊：6 組積木 3 問推理',
+    ccCaseBadge: '積木工坊法庭',
+  },
+  {
+    id: 'mushroom_jump',
+    worldLabel: '蘑菇跳台王國',
+    objectName: '雲端三角跳板',
+    shortItem: '跳板',
+    craftRole: '跳台設計員',
+    hintLead: '檢查雲端跳板斜坡時，',
+    s1ClassifyContext: '蘑菇跳台王國運來雲端三角跳板，量三邊長判斷三角形分類！',
+    s1ForgeContext: '蘑菇工匠備妥五根旗桿支架條，挑三根組裝指定三角跳台！',
+    s2Context: '觀察蘑菇跳台與旗桿斜坡，用 90° 角尺判別銳直鈍角！',
+    s3Context: '蘑菇跳台王國要在格點地圖設計符合邊角條件的新跳板！',
+    s4Context: '核對兩組全等的蘑菇跳台零件，找出重合對應頂點與對應邊！',
+    s5ClueContext: '雲端倉庫放著四面三角跳板，依線索排除鎖定唯一跳台零件！',
+    s5PegContext: '蘑菇跳台設計任務：在格點畫出同時滿足雙條件的三角斜坡！',
+    qaThemeBadge: '蘑菇跳台檔案',
+    qaThemeTitle: '蘑菇跳台王國：6 面跳板 3 問推理',
+    ccCaseBadge: '蘑菇王國法庭',
+  },
+] as const;
+
+export const U6_SKIN_MAP: Readonly<Record<U6StorySkinId, U6StorySkinSpec>> = {
+  elf_shield: U6_STORY_SKINS[0],
+  mecha_hangar: U6_STORY_SKINS[1],
+  brick_workshop: U6_STORY_SKINS[2],
+  mushroom_jump: U6_STORY_SKINS[3],
+};
+
+export interface U6ThinkingSkinOptions {
+  skinId?: U6StorySkinId;
+  excludeSkinId?: U6StorySkinId;
+}
 
 export interface Unit06ShieldCandidatePayload {
   archetypeId: string;
@@ -28,7 +148,15 @@ export interface Unit06ShieldCandidatePayload {
   minTenths: number;
 }
 
-export type Unit06QuestionAskerQuestion = QuestionAskerQuestion<Unit06ShieldCandidatePayload>;
+export type Unit06QuestionAskerQuestion = QuestionAskerQuestion<Unit06ShieldCandidatePayload> & {
+  skinId: U6StorySkinId;
+  storyContext: string;
+};
+
+export type Unit06ContradictionCourtQuestion = ContradictionCourtQuestion & {
+  skinId: U6StorySkinId;
+  storyContext: string;
+};
 
 interface ShieldBlueprint {
   archetypeId: string;
@@ -127,12 +255,13 @@ function buildShieldPrompts(
 
 function toCandidates(
   blueprints: readonly ShieldBlueprint[],
-  rng: ThinkingRngFn
+  rng: ThinkingRngFn,
+  shortItem: string
 ): QuestionAskerCandidate<Unit06ShieldCandidatePayload>[] {
   return blueprints.map((bp, idx) => ({
     id: `u6-qa-c-${idx}`,
     code: `${CARD_CODES[idx]} 號`,
-    label: `護盾（${bp.displaySides}）`,
+    label: `${shortItem}（${bp.displaySides}）`,
     payload: {
       archetypeId: bp.archetypeId,
       sides: [...bp.sides] as [number, number, number],
@@ -150,8 +279,13 @@ function toCandidates(
 /** 生成第 6 單元《三角形》【3 問猜真相】題目（經決策樹驗證必可於 3 問內唯一鎖定） */
 export function generateUnit06QuestionAsker(
   rng: ThinkingRngFn = Math.random,
-  prevSignatures?: ReadonlySet<string>
+  prevSignatures?: ReadonlySet<string>,
+  skinOptions?: U6ThinkingSkinOptions
 ): Unit06QuestionAskerQuestion {
+  const skin = skinOptions?.skinId
+    ? U6_SKIN_MAP[skinOptions.skinId]
+    : pickNextStorySkin(U6_STORY_SKINS, skinOptions?.excludeSkinId, rng);
+
   const [question] = generateFreshProcedural<Unit06QuestionAskerQuestion>({
     deckKey: 'math-4a-unit06:stage5:qa',
     count: 1,
@@ -162,7 +296,7 @@ export function generateUnit06QuestionAsker(
     generator: (r) => {
       for (let attempt = 0; attempt < 120; attempt++) {
         const picked6 = thinkingShuffle(SHIELD_POOL, r).slice(0, 6);
-        const candidates = toCandidates(picked6, r);
+        const candidates = toCandidates(picked6, r, skin.shortItem);
         const candIds = candidates.map((c) => c.id);
         const target = thinkingPickOne(candidates, r);
         const allPrompts = buildShieldPrompts(candidates);
@@ -174,14 +308,16 @@ export function generateUnit06QuestionAsker(
           kind: 'question_asker' as const,
           id: sig,
           signature: sig,
-          themeBadge: '精靈護盾檔案',
-          themeTitle: '6 面三角形護盾・點卡面手動排除',
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}從 6 片${skin.shortItem}中藏了 1 片，3 問內鎖定真相！`,
+          themeBadge: skin.qaThemeBadge,
+          themeTitle: skin.qaThemeTitle,
           maxQuestions: 3,
           candidates,
           questions: selected.questions,
           targetId: target.id,
           witnessQuestionIds: selected.witnessQuestionIds,
-          revealSummary: `秘密護盾就是「${target.code}」（三邊 ${target.payload.displaySides} 公分）！`,
+          revealSummary: `秘密${skin.objectName}就是「${target.code}」（三邊 ${target.payload.displaySides} 公分）！`,
         };
       }
 
@@ -191,7 +327,7 @@ export function generateUnit06QuestionAsker(
         fallbackIds.map((id) => SHIELD_POOL.find((b) => b.archetypeId === id)!),
         r
       );
-      const candidates = toCandidates(fallbackBps, r);
+      const candidates = toCandidates(fallbackBps, r, skin.shortItem);
       const candIds = candidates.map((c) => c.id);
       const target = candidates[0];
       const selected = selectSolvableQuestionSet(
@@ -206,14 +342,16 @@ export function generateUnit06QuestionAsker(
         kind: 'question_asker' as const,
         id: sig,
         signature: sig,
-        themeBadge: '精靈護盾檔案',
-        themeTitle: '6 面三角形護盾・點卡面手動排除',
+        skinId: skin.id,
+        storyContext: `${skin.worldLabel}從 6 片${skin.shortItem}中藏了 1 片，3 問內鎖定真相！`,
+        themeBadge: skin.qaThemeBadge,
+        themeTitle: skin.qaThemeTitle,
         maxQuestions: 3,
         candidates,
         questions: selected.questions,
         targetId: target.id,
         witnessQuestionIds: selected.witnessQuestionIds,
-        revealSummary: `秘密護盾就是「${target.code}」（三邊 ${target.payload.displaySides} 公分）！`,
+        revealSummary: `秘密${skin.objectName}就是「${target.code}」（三邊 ${target.payload.displaySides} 公分）！`,
       };
     },
   });
@@ -223,11 +361,16 @@ export function generateUnit06QuestionAsker(
 /** 6 種第 6 單元動態隨機矛盾模板（嚴守零 180° 內角和，皆附雙見證世界驗證） */
 export function generateUnit06ContradictionCourt(
   rng: ThinkingRngFn = Math.random,
-  prevSignatures?: ReadonlySet<string>
-): ContradictionCourtQuestion {
+  prevSignatures?: ReadonlySet<string>,
+  skinOptions?: U6ThinkingSkinOptions
+): Unit06ContradictionCourtQuestion {
+  const skin = skinOptions?.skinId
+    ? U6_SKIN_MAP[skinOptions.skinId]
+    : pickNextStorySkin(U6_STORY_SKINS, skinOptions?.excludeSkinId, rng);
+
   const templatePool: readonly {
     templateId: string;
-    build: (r: ThinkingRngFn) => ContradictionCourtQuestion;
+    build: (r: ThinkingRngFn) => Unit06ContradictionCourtQuestion;
   }[] = [
     // 模板 1：鈍角三角形 vs 三個角全部小於 90°
     {
@@ -257,17 +400,17 @@ export function generateUnit06ContradictionCourt(
           }))
         );
         const sig = `u6-cc-obtuse-acute-${leg}-${rot}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u6_obtuse_vs_all_acute',
-          caseBadge: '道館矛盾法庭',
-          caseTitle: '神秘精靈護盾的角度紀錄打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：${skin.objectName}角度紀錄打架了！`,
           rawClues: [
-            { id: 'c1', speaker: '角度雷達員', text: '這面護盾是一個「鈍角三角形」。' },
+            { id: 'c1', speaker: '角度雷達員', text: `這片${skin.objectName}是一個「鈍角三角形」。` },
             { id: 'c2', speaker: '量角記錄員', text: '我用直角尺量過，它的三個角全部都小於 90°。' },
-            { id: 'n1', speaker: '鍛造鐵匠', text: `護盾至少有兩條邊一樣長，都是 ${leg} 公分。` },
-            { id: 'n2', speaker: '展示台紀錄', text: `這面護盾被斜斜旋轉了 ${rot}° 掛在牆上。` },
+            { id: 'n1', speaker: skin.craftRole, text: `${skin.shortItem}至少有兩條邊一樣長，都是 ${leg} 公分。` },
+            { id: 'n2', speaker: '展示台紀錄', text: `這片${skin.shortItem}被斜斜旋轉了 ${rot}° 固定在架上。` },
           ],
           conflictPair: ['c1', 'c2'],
           rawReasons: [
@@ -284,13 +427,18 @@ export function generateUnit06ContradictionCourt(
             {
               id: 'r-d2',
               isCorrect: false,
-              text: `護盾只要旋轉了 ${rot}°，裡面的角就會全部變大或變小。`,
+              text: `${skin.shortItem}只要旋轉了 ${rot}°，裡面的角就會全部變大或變小。`,
             },
           ],
           resolutionSummary: '鈍角三角形一定含 1 個大於 90° 的角，與「三角全小於 90°」互相矛盾！',
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}收到四張角度線索，揪出互相矛盾的兩張！`,
+        };
       },
     },
 
@@ -321,15 +469,15 @@ export function generateUnit06ContradictionCourt(
           ])
         );
         const sig = `u6-cc-eq-diff-${side}-${diff}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u6_equilateral_vs_unequal',
-          caseBadge: '道館矛盾法庭',
-          caseTitle: '水晶護盾的邊長驗收單打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：${skin.objectName}邊長驗收單打架！`,
           rawClues: [
-            { id: 'c1', speaker: '品管組長', text: `這是一面正三角形護盾，三條邊都是 ${side} 公分。` },
-            { id: 'c2', speaker: '捲尺助手', text: `護盾的最長邊比最短邊剛好長了 ${diff} 公分。` },
+            { id: 'c1', speaker: '品管組長', text: `這是正三角形${skin.objectName}，三條邊都是 ${side} 公分。` },
+            { id: 'c2', speaker: '捲尺助手', text: `${skin.shortItem}的最長邊比最短邊剛好長了 ${diff} 公分。` },
             { id: 'n1', speaker: '倉庫管理員', text: `我確定它其中一條邊剛好量出 ${side} 公分。` },
             { id: 'n2', speaker: '安全巡檢', text: '三條邊頭尾都有接緊，是完整的三角形。' },
           ],
@@ -355,6 +503,11 @@ export function generateUnit06ContradictionCourt(
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}核對三邊驗收單，找出打架的兩條紀錄！`,
+        };
       },
     },
 
@@ -401,29 +554,29 @@ export function generateUnit06ContradictionCourt(
           ]
         );
         const sig = `u6-cc-ineq-${a}-${b}-${c}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u6_triangle_inequality',
-          caseBadge: '道館矛盾法庭',
-          caseTitle: '能量棒鍛造紀錄出現不可能的三角形！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：拼裝單出現不可能的三角形！`,
           rawClues: [
-            { id: 'c1', speaker: '鍛造員', text: '我用這三根能量棒，成功頭尾相接圍成一個三角形！' },
-            { id: 'c2', speaker: '領料清單', text: `這三根能量棒的長度分別是 ${a} 公分、${b} 公分和 ${c} 公分。` },
-            { id: 'n1', speaker: '雷射尺', text: `最長的那一根能量棒長度是 ${c} 公分。` },
-            { id: 'n2', speaker: '材料室', text: '三根能量棒的長度全都是整數公分。' },
+            { id: 'c1', speaker: skin.craftRole, text: `我用這三根邊條，成功頭尾相接拼成三角${skin.shortItem}！` },
+            { id: 'c2', speaker: '領料清單', text: `這三根邊條的長度分別是 ${a} 公分、${b} 公分和 ${c} 公分。` },
+            { id: 'n1', speaker: '雷射尺', text: `最長的那一根邊條長度是 ${c} 公分。` },
+            { id: 'n2', speaker: '材料室', text: '三根邊條的長度全都是整數公分。' },
           ],
           conflictPair: ['c1', 'c2'],
           rawReasons: [
             {
               id: 'r-ok',
               isCorrect: true,
-              text: `兩根短棒加起來只有 ${a} ＋ ${b} ＝ ${a + b} 公分，沒有比最長邊 ${c} 公分長，根本接不到一起！`,
+              text: `兩根短邊加起來只有 ${a} ＋ ${b} ＝ ${a + b} 公分，沒有比最長邊 ${c} 公分長，根本接不到一起！`,
             },
             {
               id: 'r-d1',
               isCorrect: false,
-              text: '三根能量棒只要都是整數公分，就無法圍成三角形。',
+              text: '三根邊條只要都是整數公分，就無法圍成三角形。',
             },
             {
               id: 'r-d2',
@@ -435,10 +588,15 @@ export function generateUnit06ContradictionCourt(
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}檢查領料紀錄，揪出無法圍合的矛盾線索！`,
+        };
       },
     },
 
-    // 模板 4：全等護盾可疊合 vs 最長邊長度不同
+    // 模板 4：全等圖形可疊合 vs 最長邊長度不同
     {
       templateId: 'u6_congruent_diff_edge',
       build: (r) => {
@@ -465,17 +623,17 @@ export function generateUnit06ContradictionCourt(
           [{ congruent: true, maxA: l1, maxB: l2, flipped: true, bothTriangles: true }]
         );
         const sig = `u6-cc-cong-${l1}-${l2}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u6_congruent_diff_edge',
-          caseBadge: '道館矛盾法庭',
-          caseTitle: '疊合祭壇的全等鑑定書打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：全等零件鑑定書打架了！`,
           rawClues: [
-            { id: 'c1', speaker: '祭壇守衛', text: '甲、乙兩面護盾是全等三角形，翻轉後可以完全重疊。' },
-            { id: 'c2', speaker: '能量尺紀錄', text: `甲護盾的最長邊是 ${l1} 公分，乙護盾的最長邊是 ${l2} 公分。` },
-            { id: 'n1', speaker: '鏡像紀錄', text: '乙護盾擺放時有經過左右鏡像翻轉。' },
-            { id: 'n2', speaker: '圖鑑編號', text: '甲護盾和乙護盾都是三邊閉合的三角形。' },
+            { id: 'c1', speaker: '品管守衛', text: `甲、乙兩片${skin.shortItem}是全等三角形，翻轉後可完全重疊。` },
+            { id: 'c2', speaker: '量尺紀錄', text: `甲${skin.shortItem}最長邊是 ${l1} 公分，乙${skin.shortItem}最長邊是 ${l2} 公分。` },
+            { id: 'n1', speaker: '鏡像紀錄', text: `乙${skin.shortItem}擺放時有經過左右鏡像翻轉。` },
+            { id: 'n2', speaker: '圖鑑編號', text: `甲${skin.shortItem}和乙${skin.shortItem}都是三邊閉合的三角形。` },
           ],
           conflictPair: ['c1', 'c2'],
           rawReasons: [
@@ -499,6 +657,11 @@ export function generateUnit06ContradictionCourt(
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}比對全等鑑定單，找出矛盾的兩張卡片！`,
+        };
       },
     },
 
@@ -506,7 +669,7 @@ export function generateUnit06ContradictionCourt(
     {
       templateId: 'u6_right_vs_no_right',
       build: (r) => {
-        const base = thinkingPickOne([6, 8, 10], r);
+        const baseLen = thinkingPickOne([6, 8, 10], r);
         interface World {
           angleType: AngleType;
           hasRight: boolean;
@@ -517,31 +680,31 @@ export function generateUnit06ContradictionCourt(
           [
             { id: 'c1', satisfies: (w) => w.angleType === 'right' && w.hasRight },
             { id: 'c2', satisfies: (w) => !w.hasRight },
-            { id: 'n1', satisfies: (w) => w.baseCm === base },
+            { id: 'n1', satisfies: (w) => w.baseCm === baseLen },
             { id: 'n2', satisfies: (w) => w.isTriangle },
           ],
           ['c1', 'c2'],
-          { angleType: 'right', hasRight: true, baseCm: base, isTriangle: true },
-          { angleType: 'acute', hasRight: false, baseCm: base, isTriangle: true },
+          { angleType: 'right', hasRight: true, baseCm: baseLen, isTriangle: true },
+          { angleType: 'acute', hasRight: false, baseCm: baseLen, isTriangle: true },
           (['acute', 'right', 'obtuse'] as const).map((angleType) => ({
             angleType,
             hasRight: angleType === 'right',
-            baseCm: base,
+            baseCm: baseLen,
             isTriangle: true,
           }))
         );
-        const sig = `u6-cc-right-noright-${base}`;
-        return buildShuffledContradictionQuestion({
+        const sig = `u6-cc-right-noright-${baseLen}`;
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u6_right_vs_no_right',
-          caseBadge: '道館矛盾法庭',
-          caseTitle: 'F1 賽道三角旗的直角驗收單打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：${skin.objectName}直角驗收單打架！`,
           rawClues: [
-            { id: 'c1', speaker: '賽道工程師', text: '這面賽道三角旗是標準的「直角三角形」。' },
-            { id: 'c2', speaker: '三角板巡檢', text: '我拿三角板的直角三個角都比對過，沒有任何一個角是 90°。' },
-            { id: 'n1', speaker: '布料裁縫師', text: `三角旗最長的那條邊剛好是 ${base} 公分。` },
-            { id: 'n2', speaker: '車庫管理員', text: '這面旗子有三條筆直的邊和三個頂點。' },
+            { id: 'c1', speaker: skin.craftRole, text: `這片${skin.objectName}是標準的「直角三角形」。` },
+            { id: 'c2', speaker: '角尺巡檢', text: '我拿 90° 直角尺三個角都比對過，沒有任何一個角是 90°。' },
+            { id: 'n1', speaker: '規格清單', text: `${skin.shortItem}最長的那條邊剛好是 ${baseLen} 公分。` },
+            { id: 'n2', speaker: '結構紀錄', text: `這片${skin.shortItem}有三條筆直的邊和三個頂點。` },
           ],
           conflictPair: ['c1', 'c2'],
           rawReasons: [
@@ -553,18 +716,23 @@ export function generateUnit06ContradictionCourt(
             {
               id: 'r-d1',
               isCorrect: false,
-              text: `最長邊為 ${base} 公分的三角形一定全部都是鈍角三角形。`,
+              text: `最長邊為 ${baseLen} 公分的三角形一定全部都是鈍角三角形。`,
             },
             {
               id: 'r-d2',
               isCorrect: false,
-              text: '用三角板比對時只要旗子斜放，90° 的直角就會消失。',
+              text: `用角尺比對時只要${skin.shortItem}斜放，90° 的直角就會消失。`,
             },
           ],
           resolutionSummary: '直角三角形必有 1 個 90° 直角，與「沒有任何一個角是 90°」互相矛盾！',
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}檢驗直角規格卡，揪出打架的兩條線索！`,
+        };
       },
     },
 
@@ -599,17 +767,17 @@ export function generateUnit06ContradictionCourt(
           }))
         );
         const sig = `u6-cc-iso-sca-${s1}-${s2}-${s3}`;
-        return buildShuffledContradictionQuestion({
+        const base = buildShuffledContradictionQuestion({
           id: sig,
           signature: sig,
           templateId: 'u6_isosceles_vs_scalene',
-          caseBadge: '道館矛盾法庭',
-          caseTitle: '烘焙坊三角形餅乾模的尺寸卡打架了！',
+          caseBadge: skin.ccCaseBadge,
+          caseTitle: `${skin.worldLabel}：${skin.objectName}尺寸卡打架了！`,
           rawClues: [
-            { id: 'c1', speaker: '烘焙師傅', text: '這個餅乾模是「等腰三角形」，有兩條邊一樣長。' },
+            { id: 'c1', speaker: skin.craftRole, text: `這片${skin.objectName}是「等腰三角形」，有兩條邊一樣長。` },
             { id: 'c2', speaker: '尺規紀錄員', text: `實際量出三條邊分別是 ${s1} 公分、${s2} 公分和 ${s3} 公分，通通不一樣長。` },
-            { id: 'n1', speaker: '模具標籤', text: `這個三角形餅乾模最短的邊是 ${s1} 公分。` },
-            { id: 'n2', speaker: '品管紀錄', text: '模具三條邊都有接緊，壓出來是完整的三角形餅乾。' },
+            { id: 'n1', speaker: '零件標籤', text: `這片三角形${skin.shortItem}最短的邊是 ${s1} 公分。` },
+            { id: 'n2', speaker: '品管紀錄', text: `零件三條邊都有接緊，是完整的三角形${skin.shortItem}。` },
           ],
           conflictPair: ['c1', 'c2'],
           rawReasons: [
@@ -626,18 +794,23 @@ export function generateUnit06ContradictionCourt(
             {
               id: 'r-d2',
               isCorrect: false,
-              text: '只要是完整的三角形餅乾，就一定是等腰三角形。',
+              text: `只要是完整的三角形${skin.shortItem}，就一定是等腰三角形。`,
             },
           ],
           resolutionSummary: '等腰三角形必有兩條邊等長，與「三條邊長度通通不同」互相矛盾！',
           witnessVerified: witness.valid,
           rng: r,
         });
+        return {
+          ...base,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}比對等腰邊長卡，找出互相打架的兩條！`,
+        };
       },
     },
   ];
 
-  const [question] = generateFreshProcedural<ContradictionCourtQuestion>({
+  const [question] = generateFreshProcedural<Unit06ContradictionCourtQuestion>({
     deckKey: 'math-4a-unit06:stage5:cc',
     count: 1,
     rng,
