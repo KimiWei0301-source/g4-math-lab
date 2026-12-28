@@ -28,6 +28,7 @@ import {
   G4S2_MATH_U4_ID,
   G4S2_MATH_U4_MISCONCEPTIONS,
   G4S2_MATH_U4_STAGES,
+  U4_STORY_SKIN_IDS,
   g4s2MathU4Manifest,
   generateU4Stage1Round,
   generateU4Stage2Round,
@@ -356,6 +357,125 @@ describe('g4s2_math_u4 規律與奇偶 50 輪確定性壓力測試', () => {
           }).length;
           expect(matchingCount).toBe(1);
         }
+      }
+    }
+  });
+
+  it('故事皮膚池壓力測試：U4 全 5 關完整產出 4 主題皮膚、相鄰不重複、題幹 <= 55 字且零模板外洩／斜線／商標', () => {
+    expect([...U4_STORY_SKIN_IDS]).toEqual([
+      'block_redstone',
+      'rail_seating',
+      'volleyball_club',
+      'detective_cipher',
+    ]);
+    const templateLeakRe = /undefined|NaN|\{|\}/;
+    const trademarkRe =
+      /minecraft|tomica|多美|brawl\s*stars|clash\s*royale|clash\s*of\s*clans|皇室戰爭|部落衝突|haikyu|排球少年/i;
+
+    const assertTextClean = (text: string, label: string, maxLen?: number) => {
+      expect(text.length, `${label} 不可為空`).toBeGreaterThan(4);
+      if (maxLen !== undefined) {
+        expect(text.length, `${label} 超過 ${maxLen} 字 (${text.length}): ${text}`).toBeLessThanOrEqual(maxLen);
+      }
+      expect(text, `${label} 含未替換模板字元`).not.toMatch(templateLeakRe);
+      expect(text, `${label} 不可含斜線`).not.toContain('/');
+      expect(text, `${label} 不可含商標字樣`).not.toMatch(trademarkRe);
+      assertGrade4PatternCompliance(text, label);
+    };
+
+    const rng = createSeededRng(20260604);
+    const { adapter } = createMemoryStorage();
+
+    const stages = [
+      {
+        name: 'U4-S1',
+        run: () =>
+          generateU4Stage1Round(rng, undefined, adapter).map((q) => {
+            const wrongId = q.options.find((o) => o.id !== q.correctOptionId)!.id;
+            return {
+              skinId: q.skinId,
+              scenario: q.scenario,
+              prompt: q.prompt,
+              hint: evaluateU4Stage1Answer(q, wrongId).hint ?? '',
+            };
+          }),
+      },
+      {
+        name: 'U4-S2',
+        run: () =>
+          generateU4Stage2Round(rng, undefined, adapter).map((q) => {
+            const wrongId = q.options.find((o) => o.id !== q.correctOptionId)!.id;
+            return {
+              skinId: q.skinId,
+              scenario: q.scenario,
+              prompt: q.prompt,
+              hint: evaluateU4Stage2Answer(q, wrongId).hint ?? '',
+            };
+          }),
+      },
+      {
+        name: 'U4-S3',
+        run: () =>
+          generateU4Stage3Round(rng, undefined, adapter).map((q) => {
+            const wrongId = q.options.find((o) => o.id !== q.correctOptionId)!.id;
+            return {
+              skinId: q.skinId,
+              scenario: q.scenario,
+              prompt: q.prompt,
+              hint: evaluateU4Stage3Answer(q, wrongId).hint ?? '',
+            };
+          }),
+      },
+      {
+        name: 'U4-S4',
+        run: () =>
+          generateU4Stage4Round(rng, undefined, adapter).map((q) => {
+            const wrongId = q.options.find((o) => o.id !== q.correctOptionId)!.id;
+            return {
+              skinId: q.skinId,
+              scenario: q.scenario,
+              prompt: q.prompt,
+              hint: evaluateU4Stage4Answer(q, wrongId).hint ?? '',
+            };
+          }),
+      },
+      {
+        name: 'U4-S5',
+        run: () =>
+          generateU4Stage5Round(rng, undefined, adapter).map((q) => {
+            const wrongId = q.options.find((o) => o.id !== q.correctOptionId)!.id;
+            return {
+              skinId: q.skinId,
+              scenario: q.scenario,
+              prompt: q.prompt,
+              hint: evaluateU4Stage5Answer(q, wrongId).hint ?? '',
+            };
+          }),
+      },
+    ];
+
+    for (const stage of stages) {
+      const seenSkins = new Set<string>();
+      for (let r = 0; r < 30; r++) {
+        const items = stage.run();
+        expect(items).toHaveLength(5);
+        expect(new Set(items.map((x) => x.skinId)).size, `${stage.name} 單輪須覆蓋 4 主題`).toBe(4);
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          seenSkins.add(item.skinId);
+          if (i > 0) {
+            expect(item.skinId, `${stage.name} 相鄰兩題不可重複同一 skinId`).not.toBe(
+              items[i - 1].skinId
+            );
+          }
+          assertTextClean(item.scenario, `${stage.name} scenario`, 55);
+          assertTextClean(item.prompt, `${stage.name} prompt`, 55);
+          assertTextClean(item.hint, `${stage.name} hint`);
+        }
+      }
+      expect(seenSkins.size, `${stage.name} 須 100% 覆蓋 4 組主題皮膚`).toBe(4);
+      for (const expectedId of U4_STORY_SKIN_IDS) {
+        expect(seenSkins.has(expectedId)).toBe(true);
       }
     }
   });

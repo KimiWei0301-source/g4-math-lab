@@ -25,6 +25,7 @@ import {
   G4S2_MATH_U5_ID,
   G4S2_MATH_U5_MISCONCEPTIONS,
   G4S2_MATH_U5_STAGES,
+  U5_STORY_SKIN_IDS,
   countDecimalPlaces,
   g4s2MathU5Manifest,
   generateMathU5Stage1Round,
@@ -425,6 +426,113 @@ describe('康軒四下 U5《小數乘法》（g4s2_math_u5）純邏輯、課綱�
       expect(new Set(q.options.map((o) => o.value)).size).toBe(4);
     }
     expect(edgeS4).toHaveLength(5);
+  });
+
+  it('故事皮膚池壓力測試：U5 應用／數線關（S1/S2/S4/S5）完整產出 4 主題皮膚且相鄰不重複，S3 維持純算式不動', () => {
+    expect([...U5_STORY_SKIN_IDS]).toEqual([
+      'deep_sea_sub',
+      'volleyball_training',
+      'dino_scale',
+      'gem_arena_skill',
+    ]);
+    const templateLeakRe = /undefined|NaN|\{|\}/;
+    const trademarkRe =
+      /minecraft|tomica|多美|brawl\s*stars|clash\s*royale|clash\s*of\s*clans|皇室戰爭|部落衝突|haikyu|排球少年/i;
+
+    const assertTextClean = (text: string, label: string, maxLen?: number) => {
+      expect(text.length, `${label} 不可為空`).toBeGreaterThan(4);
+      if (maxLen !== undefined) {
+        expect(text.length, `${label} 超過 ${maxLen} 字 (${text.length}): ${text}`).toBeLessThanOrEqual(maxLen);
+      }
+      expect(text, `${label} 含未替換模板字元`).not.toMatch(templateLeakRe);
+      expect(text, `${label} 不可含斜線`).not.toContain('/');
+      expect(text, `${label} 不可含商標字樣`).not.toMatch(trademarkRe);
+    };
+
+    const rng = createSeededRng(20260605);
+    const storage = createMemoryStorage();
+
+    // S3 純算式練習關維持清爽算式，不強塞故事皮膚
+    const s3Round = generateMathU5Stage3Round({ rng, storage });
+    for (const q of s3Round) {
+      expect('skinId' in q).toBe(false);
+      expect('storyText' in q).toBe(false);
+    }
+
+    const stages = [
+      {
+        name: 'U5-S1',
+        run: () =>
+          generateMathU5Stage1Round({ rng, storage }).map((q) => ({
+            skinId: q.skinId,
+            storyText: q.storyText,
+            contextTitle: q.contextTitle,
+            hints: q.options.filter((o) => !o.isCorrect).map((o) => o.hintText ?? ''),
+          })),
+      },
+      {
+        name: 'U5-S2',
+        run: () =>
+          generateMathU5Stage2Round({ rng, storage }).map((q) => ({
+            skinId: q.skinId,
+            storyText: q.storyText,
+            contextTitle: q.contextTitle,
+            hints: q.options.filter((o) => !o.isCorrect).map((o) => o.hintText ?? ''),
+          })),
+      },
+      {
+        name: 'U5-S4',
+        run: () =>
+          generateMathU5Stage4Round({ rng, storage }).map((q) => {
+            const wrongTick = q.targetTick === 1 ? 2 : q.targetTick - 1;
+            return {
+              skinId: q.skinId,
+              storyText: q.storyText,
+              contextTitle: '',
+              hints: [getMathU5Stage4MistakeHint(q, wrongTick)],
+            };
+          }),
+      },
+      {
+        name: 'U5-S5',
+        run: () =>
+          generateMathU5Stage5Round({ rng, storage }).map((q) => ({
+            skinId: q.skinId,
+            storyText: q.storyText,
+            contextTitle: q.contextTitle,
+            hints: q.options.filter((o) => !o.isCorrect).map((o) => o.hintText ?? ''),
+          })),
+      },
+    ];
+
+    for (const stage of stages) {
+      const seenSkins = new Set<string>();
+      for (let r = 0; r < 30; r++) {
+        const items = stage.run();
+        expect(items).toHaveLength(5);
+        expect(new Set(items.map((x) => x.skinId)).size, `${stage.name} 單輪須覆蓋 4 主題`).toBe(4);
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          seenSkins.add(item.skinId);
+          if (i > 0) {
+            expect(item.skinId, `${stage.name} 相鄰兩題不可重複同一 skinId`).not.toBe(
+              items[i - 1].skinId
+            );
+          }
+          assertTextClean(item.storyText, `${stage.name} storyText`, 55);
+          if (item.contextTitle) {
+            assertTextClean(item.contextTitle, `${stage.name} contextTitle`, 20);
+          }
+          for (const h of item.hints) {
+            assertTextClean(h, `${stage.name} hint`);
+          }
+        }
+      }
+      expect(seenSkins.size, `${stage.name} 須 100% 覆蓋 4 組主題皮膚`).toBe(4);
+      for (const expectedId of U5_STORY_SKIN_IDS) {
+        expect(seenSkins.has(expectedId)).toBe(true);
+      }
+    }
   });
 });
 

@@ -17,8 +17,143 @@ import {
   shuffleWithRng,
   type RngFn,
 } from '../../utils/g4s2MathHelpers';
+import { buildStorySkinSchedule } from '../../utils/g4s2MathStorySkins';
 
 export const G4S2_MATH_U4_ID = 'g4s2_math_u4' as const;
+
+export type U4StorySkinId =
+  | 'block_redstone'
+  | 'rail_seating'
+  | 'volleyball_club'
+  | 'detective_cipher';
+
+export const U4_STORY_SKIN_IDS: readonly U4StorySkinId[] = [
+  'block_redstone',
+  'rail_seating',
+  'volleyball_club',
+  'detective_cipher',
+] as const;
+
+interface U4StorySkinSpec {
+  readonly id: U4StorySkinId;
+  readonly worldLabel: string;
+  readonly hintLead: string;
+  readonly s1Scenario: string;
+  readonly s1Prompt: (period: number, targetIndex: number) => string;
+  readonly s2Scenario: (patternTitle: string) => string;
+  readonly s3SeatScenario: (cols: number) => string;
+  readonly s3SeatPrompt: (cols: number, targetNumber: number) => string;
+  readonly s3CalColScenario: string;
+  readonly s3CalDiagScenario: string;
+  readonly s4Scenario: string;
+  readonly s5MulScenario: string;
+  readonly s5DoorScenario: string;
+  readonly s5DoorClue1: (sideText: string) => string;
+  readonly s5DoorUnit: string;
+  readonly s5DoorPrompt: string;
+  readonly s5SeatScenario: string;
+  readonly s5SeatClue1: (cols: number, row: number) => string;
+  readonly s5SeatUnit: string;
+  readonly s5SeatPrompt: string;
+}
+
+const U4_STORY_SKINS: readonly U4StorySkinSpec[] = [
+  {
+    id: 'block_redstone',
+    worldLabel: '方塊紅石機關',
+    hintLead: '破解紅石機關時，',
+    s1Scenario: '方塊紅石機關依固定順序亮起彩旗訊號，推算遠方指定位置吧！',
+    s1Prompt: (p, t) => `紅石機關每 ${p} 面彩旗重複一組，第 ${t} 面是哪一種？`,
+    s2Scenario: (title) => `方塊紅石機關依序蓋出圖 1 到圖 4 的「${title}」，找找增加規律！`,
+    s3SeatScenario: (cols) => `方塊紅石機關牆每排固定放 ${cols} 格方塊，由第 1 排第 1 欄往右編號。`,
+    s3SeatPrompt: (cols, num) => `這張 ${cols} 欄機關表中，第 ${num} 號方塊落在第幾排、第幾欄？`,
+    s3CalColScenario: '方塊工坊打開 7 欄建築月曆排程，每星期固定有 7 天。',
+    s3CalDiagScenario: '觀察方塊工坊 7 欄月曆的斜對角規律，找出相鄰斜格日期！',
+    s4Scenario: '紅石感應器收到兩組大數訊號，看個位數字就能秒判加減奇偶！',
+    s5MulScenario: '紅石乘法機關啟動！不硬算直式，直接看個位秒判積的奇偶。',
+    s5DoorScenario: '方塊基地要找出藏有紅石核心的密室門牌，核對兩條奇偶線索！',
+    s5DoorClue1: (side) => `密室位在方塊長廊的「${side}」`,
+    s5DoorUnit: '號密室',
+    s5DoorPrompt: '哪一個密室門牌同時符合上方「線索 1」與「線索 2」？',
+    s5SeatScenario: '紅石倉庫每排格數相同，結合分排與奇偶乘法規律找出指定方塊！',
+    s5SeatClue1: (cols, row) => `在每排固定 ${cols} 格的機關表中，目標位在「第 ${row} 排」`,
+    s5SeatUnit: '號機關格',
+    s5SeatPrompt: '哪一個機關格編號同時滿足「線索 1」與「線索 2」？',
+  },
+  {
+    id: 'rail_seating',
+    worldLabel: '環島火車座位與班次',
+    hintLead: '查看環島火車排程時，',
+    s1Scenario: '環島火車月台依重複順序掛起導航彩旗，推算指定那面旗幟吧！',
+    s1Prompt: (p, t) => `月台彩旗每 ${p} 面一組循環排列，第 ${t} 面是哪一種？`,
+    s2Scenario: (title) => `環島車站依序搭起圖 1 到圖 4 的「${title}」，觀察每次增加幾個！`,
+    s3SeatScenario: (cols) => `環島火車車廂每排固定坐 ${cols} 人，依序從第 1 排第 1 欄往右排號。`,
+    s3SeatPrompt: (cols, num) => `這張 ${cols} 欄火車座位表中，第 ${num} 號位子在第幾排、第幾欄？`,
+    s3CalColScenario: '環島鐵道打開 7 欄班次月曆安排特快車，每星期固定有 7 天。',
+    s3CalDiagScenario: '觀察環島鐵道 7 欄班次月曆的斜對角規律，算出對應日期！',
+    s4Scenario: '環島鐵道記錄兩站大數運量，不列直式，瞄個位數秒判加減奇偶！',
+    s5MulScenario: '鐵道班次乘法表啟動！不列直式，看個位秒判乘法積是奇或偶。',
+    s5DoorScenario: '環島車站要找出停放紀念列車的車庫門牌，核對兩條奇偶線索！',
+    s5DoorClue1: (side) => `車庫位在鐵道維修街的「${side}」`,
+    s5DoorUnit: '號車庫',
+    s5DoorPrompt: '哪一個列車車庫門牌同時符合「線索 1」與「線索 2」？',
+    s5SeatScenario: '環島特快車廂每排座位數相同，結合座位表與奇偶乘法鎖定座號！',
+    s5SeatClue1: (cols, row) => `在每排固定坐 ${cols} 人的火車座位表中，位子在「第 ${row} 排」`,
+    s5SeatUnit: '號座位',
+    s5SeatPrompt: '哪一個火車座位號碼同時滿足「線索 1」與「線索 2」？',
+  },
+  {
+    id: 'volleyball_club',
+    worldLabel: '熱血排球社輪轉',
+    hintLead: '看排球社輪轉表時，',
+    s1Scenario: '熱血排球社在球場邊依輪轉順序插上隊旗，推算指定旗幟吧！',
+    s1Prompt: (p, t) => `排球社隊旗每 ${p} 面輪轉一組，第 ${t} 面是哪一種？`,
+    s2Scenario: (title) => `排球社用器材排出圖 1 到圖 4 的「${title}」，推算後面的數量！`,
+    s3SeatScenario: (cols) => `熱血排球社練球站位表每排 ${cols} 人，從第 1 排第 1 欄往右排號。`,
+    s3SeatPrompt: (cols, num) => `這張 ${cols} 欄排球站位表中，第 ${num} 號隊員在第幾排、第幾欄？`,
+    s3CalColScenario: '熱血排球社打開 7 欄賽季月曆排練球日，每星期固定有 7 天。',
+    s3CalDiagScenario: '觀察排球社 7 欄集訓月曆的斜對角規律，找出下一場練球日！',
+    s4Scenario: '排球社記分板累計兩組接發球大數，看個位數秒判加減奇偶！',
+    s5MulScenario: '排球社輪轉分組乘法檢核！不硬算直式，看個位秒判積的奇偶。',
+    s5DoorScenario: '排球社要找出放著新比賽球的器材室門牌，核對兩條奇偶線索！',
+    s5DoorClue1: (side) => `器材室位在體育館走廊的「${side}」`,
+    s5DoorUnit: '號器材室',
+    s5DoorPrompt: '哪一個器材室門牌同時符合「線索 1」與「線索 2」？',
+    s5SeatScenario: '排球賽觀眾席每排座位相同，結合分排與奇偶乘法找出加油席！',
+    s5SeatClue1: (cols, row) => `在每排固定坐 ${cols} 人的加油席表中，位子在「第 ${row} 排」`,
+    s5SeatUnit: '號加油席',
+    s5SeatPrompt: '哪一個加油席座號同時滿足「線索 1」與「線索 2」？',
+  },
+  {
+    id: 'detective_cipher',
+    worldLabel: '小小偵探密碼鎖',
+    hintLead: '解讀偵探密碼時，',
+    s1Scenario: '小小偵探發現密碼鎖依固定彩旗序列循環，快破解指定那格！',
+    s1Prompt: (p, t) => `密碼鎖每 ${p} 個旗幟色塊一組循環，第 ${t} 格是哪一種？`,
+    s2Scenario: (title) => `小小偵探依序破解圖 1 到圖 4 的「${title}」圖陣，推理後續數量！`,
+    s3SeatScenario: (cols) => `小小偵探的密碼格表每排固定 ${cols} 格，從第 1 排第 1 欄往右編碼。`,
+    s3SeatPrompt: (cols, num) => `這張 ${cols} 欄密碼格表中，第 ${num} 號線索落在第幾排、第幾欄？`,
+    s3CalColScenario: '小小偵探在 7 欄案件月曆上追蹤關鍵日期，每星期固定有 7 天。',
+    s3CalDiagScenario: '觀察偵探室 7 欄線索月曆的斜對角規律，找出斜格密碼日期！',
+    s4Scenario: '偵探密碼鎖輸入兩組大數編號，不列直式，看個位秒判加減奇偶！',
+    s5MulScenario: '偵探室乘法密碼鎖啟動！不硬算直式，直接看個位秒判積的奇偶。',
+    s5DoorScenario: '小小偵探要找出藏有線索信的神秘門牌，同時核對兩條奇偶線索！',
+    s5DoorClue1: (side) => `神祕信箱位在偵探街的「${side}」`,
+    s5DoorUnit: '號信箱',
+    s5DoorPrompt: '哪一個神秘門牌同時符合上方「線索 1」與「線索 2」？',
+    s5SeatScenario: '偵探檔案櫃每排格數相同，結合分排與奇偶乘法鎖定唯一密格！',
+    s5SeatClue1: (cols, row) => `在每排固定 ${cols} 格的檔案櫃表中，密格位在「第 ${row} 排」`,
+    s5SeatUnit: '號檔案格',
+    s5SeatPrompt: '哪一個檔案格編號同時滿足「線索 1」與「線索 2」？',
+  },
+] as const;
+
+const U4_SKIN_MAP: Readonly<Record<U4StorySkinId, U4StorySkinSpec>> = {
+  block_redstone: U4_STORY_SKINS[0],
+  rail_seating: U4_STORY_SKINS[1],
+  volleyball_club: U4_STORY_SKINS[2],
+  detective_cipher: U4_STORY_SKINS[3],
+};
 
 export type U4VisualCue =
   | 'none'
@@ -291,6 +426,7 @@ export const U4_FLAG_SYMBOLS: readonly U4FlagSymbol[] = [
 export interface U4Stage1Question {
   id: string;
   signature: string;
+  skinId: U4StorySkinId;
   period: 3 | 4 | 5;
   cycle: U4FlagSymbol[];
   /** 畫面上展示的旗幟序列（2 完整循環＋前 2 面） */
@@ -322,13 +458,11 @@ export function computeCyclicItem<T>(cycle: readonly T[], targetIndex: number): 
   };
 }
 
-const S1_SCENARIOS = [
-  'F1 主直線賽道兩旁依固定順序插滿彩色領航旗，車隊工程師想知道遠處指定位置的旗幟樣式！',
-  '星狐能源走廊依照重複順序掛起導航彩旗，請算出指定編號的旗子是哪一種圖案。',
-  '維修區終點門上重複懸掛彩旗陣列，依規律推算後面的指定旗幟會是哪一面吧！',
-] as const;
-
-function buildU4Stage1Question(rng: RngFn, slotIndex: number): U4Stage1Question {
+function buildU4Stage1Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U4StorySkinSpec
+): U4Stage1Question {
   // slot 0 與 slot 1 強制為「整除（餘數為 0）」，保證每輪至少 2 題整除
   const forceDivisible = slotIndex === 0 || slotIndex === 1;
   const periodPool: (3 | 4 | 5)[] = [3, 4, 5];
@@ -391,12 +525,13 @@ function buildU4Stage1Question(rng: RngFn, slotIndex: number): U4Stage1Question 
   );
 
   const successDetail = isDivisible
-    ? `每 ${period} 面旗一組，${targetIndex} ÷ ${period} ＝ ${quotient} 剛好整除，所以是每組最後一面「${correctFlag.name}」！`
-    : `每 ${period} 面旗一組，${targetIndex} ÷ ${period} ＝ ${quotient} 餘 ${remainder}，從組頭往後數第 ${remainder} 面就是「${correctFlag.name}」！`;
+    ? `${skin.worldLabel}破解成功！每 ${period} 個一組，${targetIndex} ÷ ${period} ＝ ${quotient} 剛好整除，正是組尾「${correctFlag.name}」！`
+    : `${skin.worldLabel}破解成功！每 ${period} 個一組，${targetIndex} ÷ ${period} ＝ ${quotient} 餘 ${remainder}，數第 ${remainder} 個就是「${correctFlag.name}」！`;
 
   return {
     id: `u4-s1-p${period}-t${targetIndex}-${cycle[0].id}`,
     signature: `u4s1:p${period}:t${targetIndex}:${cycle.map((c) => c.id).join('-')}`,
+    skinId: skin.id,
     period,
     cycle,
     previewFlags,
@@ -406,8 +541,8 @@ function buildU4Stage1Question(rng: RngFn, slotIndex: number): U4Stage1Question 
     correctFlag,
     options,
     correctOptionId: correctFlag.id,
-    scenario: pickOne(S1_SCENARIOS, rng),
-    prompt: `依照上方每 ${period} 面彩旗重複一次的規律，請問第 ${targetIndex} 面彩旗是哪一種？`,
+    scenario: skin.s1Scenario,
+    prompt: skin.s1Prompt(period, targetIndex),
     successDetail,
   };
 }
@@ -417,17 +552,18 @@ export function generateU4Stage1Round(
   prevSignatures?: ReadonlySet<string>,
   storage?: DeckStorageAdapter
 ): U4Stage1Question[] {
-  const items = generateFreshProcedural<U4Stage1Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U4_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U4Stage1Question>({
     deckKey: 'g4s2_math_u4_stage1',
     semesterId: 'g4s2',
     count: 5,
-    generator: (r, idx) => buildU4Stage1Question(r, idx),
+    generator: (r, idx) => buildU4Stage1Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures,
     storage,
   });
-  return shuffleWithRng(items, rng);
 }
 
 export function evaluateU4Stage1Answer(
@@ -437,12 +573,13 @@ export function evaluateU4Stage1Answer(
   if (chosenFlagId === question.correctOptionId) {
     return { passed: true, visualCue: 'flag_group_tail_glow' };
   }
+  const skin = U4_SKIN_MAP[question.skinId];
   // 迷思 1：餘數為 0 誤選第 1 個圖案
   if (question.isDivisible && chosenFlagId === question.cycle[0].id) {
     return {
       passed: false,
       misconceptionTag: 'remainder_zero_as_first',
-      hint: U4_MISCONCEPTION_GUIDANCE.remainder_zero_as_first.hint,
+      hint: `${skin.hintLead}剛好整除沒有餘數，代表停在每組的「最後一個」，不是下一組的第 1 個喔！`,
       visualCue: U4_MISCONCEPTION_GUIDANCE.remainder_zero_as_first.visualCue,
     };
   }
@@ -450,14 +587,14 @@ export function evaluateU4Stage1Answer(
     return {
       passed: false,
       misconceptionTag: 'remainder_zero_as_first',
-      hint: `先算出 ${question.targetIndex} ÷ ${question.period} 有沒有餘數！剛好整除代表剛好停在每一組的「最後一面」喔。`,
+      hint: `${skin.hintLead}算算 ${question.targetIndex} ÷ ${question.period} 有沒有餘數！剛好整除代表停在每組的「最後一個」喔。`,
       visualCue: 'flag_group_tail_glow',
     };
   }
   return {
     passed: false,
     misconceptionTag: 'flag_remainder_offset',
-    hint: `每 ${question.period} 面彩旗排成一組，先做除法看看 ${question.targetIndex} ÷ ${question.period} 會剩下幾面，再從第 1 面往後數喔！`,
+    hint: `${skin.hintLead}每 ${question.period} 個排一組，先算 ${question.targetIndex} ÷ ${question.period} 剩幾個，再從組頭往後數喔！`,
     visualCue: 'flag_group_tail_glow',
   };
 }
@@ -477,6 +614,7 @@ export type U4GrowthPatternKind =
 export interface U4Stage2Question {
   id: string;
   signature: string;
+  skinId: U4StorySkinId;
   patternKind: U4GrowthPatternKind;
   patternTitle: string;
   unitNoun: string;
@@ -521,7 +659,6 @@ interface U4GrowthMeta {
   kind: U4GrowthPatternKind;
   title: string;
   unitNoun: string;
-  scenario: string;
   makeSuccessDetail: (targetStep: number, ans: number) => string;
   makeDistractorValues: (targetStep: number, ans: number) => number[];
 }
@@ -529,9 +666,8 @@ interface U4GrowthMeta {
 const U4_GROWTH_CATALOG: readonly U4GrowthMeta[] = [
   {
     kind: 'square_straws',
-    title: '並排正方形能量棒',
+    title: '並排正方形方格',
     unitNoun: '根能量棒',
-    scenario: '星狐技師用發光能量棒排成一排相連的正方形，相鄰的正方形會共用中間那一根能量棒。',
     makeSuccessDetail: (s, ans) =>
       `圖 1 用 4 根，每往後多排 1 個正方形只會多加 3 根，推算到第 ${s} 組一共需要 ${ans} 根能量棒！`,
     makeDistractorValues: (s, ans) => [s * 4, ans - 3, ans + 3, ans - 1, ans + 1],
@@ -540,25 +676,22 @@ const U4_GROWTH_CATALOG: readonly U4GrowthMeta[] = [
     kind: 'triangle_straws',
     title: '並排三角形支架',
     unitNoun: '根支架',
-    scenario: '賽道護欄用三角形支架一格接一格串聯起來，相鄰的三角形共用中間一根斜支架。',
     makeSuccessDetail: (s, ans) =>
       `圖 1 用 3 根，每往後多接 1 個三角形只增加 2 根，一步步往後加到第 ${s} 組就是 ${ans} 根支架！`,
     makeDistractorValues: (s, ans) => [s * 3, ans - 2, ans + 2, ans + 1, ans - 1],
   },
   {
     kind: 'pentagon_straws',
-    title: '連環五邊形護盾框',
+    title: '連環五邊形框陣',
     unitNoun: '根光條',
-    scenario: '星狐陣列把五邊形能量框一個接一個相連起來，相鄰兩個框共用一條邊。',
     makeSuccessDetail: (s, ans) =>
       `圖 1 用 5 根，每多接 1 個五邊形多增加 4 根，往後推算到第 ${s} 組剛好是 ${ans} 根光條！`,
     makeDistractorValues: (s, ans) => [s * 5, ans - 4, ans + 4, ans - 2, ans + 2],
   },
   {
     kind: 'staircase_blocks',
-    title: '星狐能源階梯塔',
+    title: '遞增方塊階梯塔',
     unitNoun: '塊積木',
-    scenario: '能源發電塔每一層都在底部多加一排階梯方塊，越往後疊得越高。',
     makeSuccessDetail: (s, ans) =>
       `從圖 1 開始每次增加的數量是 ＋2、＋3、＋4、＋5……依序累加到第 ${s} 組一共有 ${ans} 塊積木！`,
     makeDistractorValues: (s, ans) => [
@@ -571,18 +704,16 @@ const U4_GROWTH_CATALOG: readonly U4GrowthMeta[] = [
   },
   {
     kind: 'cross_blocks',
-    title: '十字擴散能源陣',
+    title: '十字擴散方塊陣',
     unitNoun: '顆能量方塊',
-    scenario: '賽道指揮台從中心 1 顆方塊開始，每升一級就在上下左右四個方向各多延伸 1 顆方塊。',
     makeSuccessDetail: (s, ans) =>
       `圖 1 是 1 顆，往後每組四個方向各加 1 顆（共多 4 顆），推算到第 ${s} 組是 ${ans} 顆能量方塊！`,
     makeDistractorValues: (s, ans) => [s * 4, ans - 4, ans + 4, ans + 1, ans - 1],
   },
   {
     kind: 'square_grid_blocks',
-    title: '正方形太陽能板陣列',
+    title: '正方形方塊矩陣',
     unitNoun: '片太陽能板',
-    scenario: '星狐基地把正方形太陽能板逐級擴大，每一組的長邊和寬邊都同時多排 1 片。',
     makeSuccessDetail: (s, ans) =>
       `圖 1 到圖 4 是 1、4、9、16 片，每組增加 3、5、7、9……推算到第 ${s} 組（${s} 排各 ${s} 片）共 ${ans} 片！`,
     makeDistractorValues: (s, ans) => [
@@ -595,7 +726,11 @@ const U4_GROWTH_CATALOG: readonly U4GrowthMeta[] = [
   },
 ];
 
-function buildU4Stage2Question(rng: RngFn, slotIndex: number): U4Stage2Question {
+function buildU4Stage2Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U4StorySkinSpec
+): U4Stage2Question {
   // 前 5 關涵蓋多樣圖形（必定包含吸管並排型與階梯方塊型）
   const slotKindChoices: U4GrowthPatternKind[][] = [
     ['square_straws'],
@@ -639,6 +774,7 @@ function buildU4Stage2Question(rng: RngFn, slotIndex: number): U4Stage2Question 
   return {
     id: `u4-s2-${meta.kind}-step${targetStep}`,
     signature: `u4s2:${meta.kind}:${targetStep}`,
+    skinId: skin.id,
     patternKind: meta.kind,
     patternTitle: meta.title,
     unitNoun: meta.unitNoun,
@@ -648,9 +784,9 @@ function buildU4Stage2Question(rng: RngFn, slotIndex: number): U4Stage2Question 
     correctCount,
     options,
     correctOptionId: correctOption.id,
-    scenario: meta.scenario,
-    prompt: `觀察上方圖 1 到圖 4 的變化規律，照這樣排下去，第 ${targetStep} 組需要多少${meta.unitNoun}？`,
-    successDetail: meta.makeSuccessDetail(targetStep, correctCount),
+    scenario: skin.s2Scenario(meta.title),
+    prompt: `觀察上方圖 1 到圖 4 的規律，照這樣排下去，第 ${targetStep} 組需要多少${meta.unitNoun}？`,
+    successDetail: `${skin.worldLabel}推算正確！${meta.makeSuccessDetail(targetStep, correctCount)}`,
   };
 }
 
@@ -659,17 +795,18 @@ export function generateU4Stage2Round(
   prevSignatures?: ReadonlySet<string>,
   storage?: DeckStorageAdapter
 ): U4Stage2Question[] {
-  const items = generateFreshProcedural<U4Stage2Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U4_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U4Stage2Question>({
     deckKey: 'g4s2_math_u4_stage2',
     semesterId: 'g4s2',
     count: 5,
-    generator: (r, idx) => buildU4Stage2Question(r, idx),
+    generator: (r, idx) => buildU4Stage2Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures,
     storage,
   });
-  return shuffleWithRng(items, rng);
 }
 
 export function evaluateU4Stage2Answer(
@@ -679,6 +816,7 @@ export function evaluateU4Stage2Answer(
   if (chosenOptionId === question.correctOptionId) {
     return { passed: true, visualCue: 'stair_diff_highlight' };
   }
+  const skin = U4_SKIN_MAP[question.skinId];
   const [d1, d2, d3] = question.stepDiffs;
   const isConstantDiff = d1 === d2 && d2 === d3;
 
@@ -686,14 +824,14 @@ export function evaluateU4Stage2Answer(
     return {
       passed: false,
       misconceptionTag: 'growth_shared_edge_or_diff',
-      hint: `先看圖 1 到圖 4 亮起的新增部分：每往後多一組，都會固定多增加 ${d1} ${question.unitNoun}喔！從圖 4 一步一步往上加到第 ${question.targetStep} 組試試看。`,
+      hint: `${skin.hintLead}看圖 1 到圖 4 新增部分：每往後一組固定多加 ${d1} ${question.unitNoun}喔！從圖 4 一步步加到第 ${question.targetStep} 組。`,
       visualCue: 'stair_diff_highlight',
     };
   }
   return {
     passed: false,
     misconceptionTag: 'growth_shared_edge_or_diff',
-    hint: `注意喔！這次每次增加的數量不相同：從圖 1 到圖 4 依序多加了 ${d1}、${d2}、${d3}，照著這個增加的節奏一格一格往後加到第 ${question.targetStep} 組吧！`,
+    hint: `${skin.hintLead}這次每次增加量不同：從圖 1 到圖 4 依序多加 ${d1}、${d2}、${d3}，照這節奏一步步加到第 ${question.targetStep} 組吧！`,
     visualCue: 'stair_diff_highlight',
   };
 }
@@ -711,6 +849,7 @@ export type U4Stage3Kind =
 export interface U4Stage3Question {
   id: string;
   signature: string;
+  skinId: U4StorySkinId;
   kind: U4Stage3Kind;
   cols: 4 | 5 | 6 | 7;
   /** 表格顯示用標頭（座位表或星期日～星期六） */
@@ -752,7 +891,11 @@ function makeSeatColHeaders(cols: 4 | 5 | 6): string[] {
   return Array.from({ length: cols }, (_, i) => `第 ${i + 1} 欄`);
 }
 
-function buildU4Stage3Question(rng: RngFn, slotIndex: number): U4Stage3Question {
+function buildU4Stage3Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U4StorySkinSpec
+): U4Stage3Question {
   // slot 0 與 slot 1 強制為「整除邊界題」（例如 4 欄第 12 號、5 欄第 35 號、6 欄第 48 號）
   const slotKinds: U4Stage3Kind[] = [
     'seat_divisible_boundary',
@@ -802,6 +945,7 @@ function buildU4Stage3Question(rng: RngFn, slotIndex: number): U4Stage3Question 
     return {
       id: `u4-s3-div-c${cols}-n${targetNumber}`,
       signature: `u4s3:div:c${cols}:n${targetNumber}`,
+      skinId: skin.id,
       kind,
       cols,
       colHeaders: makeSeatColHeaders(cols),
@@ -812,9 +956,9 @@ function buildU4Stage3Question(rng: RngFn, slotIndex: number): U4Stage3Question 
       offByOneTrapOptionId: trapOption.id,
       options,
       correctOptionId: correctOption.id,
-      scenario: `高鐵車廂與賽道看台每排固定坐 ${cols} 人，依序從第 1 排第 1 欄往右排號。`,
-      prompt: `這張 ${cols} 欄座位表中，第 ${targetNumber} 號位子落在第幾排、第幾欄？`,
-      successDetail: `每排坐 ${cols} 人，${targetNumber} ÷ ${cols} 剛好等於 ${pos.row} 沒有餘數，所以第 ${targetNumber} 號就在第 ${pos.row} 排最後一個位子（第 ${pos.col} 欄）！`,
+      scenario: skin.s3SeatScenario(cols),
+      prompt: skin.s3SeatPrompt(cols, targetNumber),
+      successDetail: `每排 ${cols} 格，${targetNumber} ÷ ${cols} 剛好等於 ${pos.row} 沒有餘數，所以第 ${targetNumber} 號就在第 ${pos.row} 排最後一格（第 ${pos.col} 欄）！`,
     };
   }
 
@@ -853,6 +997,7 @@ function buildU4Stage3Question(rng: RngFn, slotIndex: number): U4Stage3Question 
     return {
       id: `u4-s3-nondiv-c${cols}-n${targetNumber}`,
       signature: `u4s3:nondiv:c${cols}:n${targetNumber}`,
+      skinId: skin.id,
       kind,
       cols,
       colHeaders: makeSeatColHeaders(cols),
@@ -862,9 +1007,9 @@ function buildU4Stage3Question(rng: RngFn, slotIndex: number): U4Stage3Question 
       isDivisibleBoundary: false,
       options,
       correctOptionId: correctOption.id,
-      scenario: `F1 專屬高鐵車廂每排有 ${cols} 個位子，座位號碼從 1 號開始逐排編號。`,
-      prompt: `請問第 ${targetNumber} 號車票位在這張 ${cols} 欄座位表的第幾排、第幾欄？`,
-      successDetail: `${targetNumber} ÷ ${cols} ＝ ${q} 餘 ${rem}，前面已經坐滿 ${q} 排，多出的 ${rem} 位進到第 ${pos.row} 排第 ${pos.col} 欄！`,
+      scenario: skin.s3SeatScenario(cols),
+      prompt: skin.s3SeatPrompt(cols, targetNumber),
+      successDetail: `${targetNumber} ÷ ${cols} ＝ ${q} 餘 ${rem}，前面已排滿 ${q} 排，多出的 ${rem} 格進到第 ${pos.row} 排第 ${pos.col} 欄！`,
     };
   }
 
@@ -902,6 +1047,7 @@ function buildU4Stage3Question(rng: RngFn, slotIndex: number): U4Stage3Question 
     return {
       id: `u4-s3-calcol-b${baseDate}-w${weeks}`,
       signature: `u4s3:calcol:${baseDate}:${weeks}`,
+      skinId: skin.id,
       kind,
       cols: 7,
       colHeaders: WEEKDAY_HEADERS,
@@ -912,8 +1058,8 @@ function buildU4Stage3Question(rng: RngFn, slotIndex: number): U4Stage3Question 
       isDivisibleBoundary: false,
       options,
       correctOptionId: correctOption.id,
-      scenario: '星狐車隊打開 7 欄賽季月曆安排練車日，每星期固定有 7 天。',
-      prompt: `月曆中 ${baseDate} 號是星期${weekdayLabel}，沿著同一行往下移 ${weeks} 週，會落在幾號？`,
+      scenario: skin.s3CalColScenario,
+      prompt: `月曆中 ${baseDate} 號是星期${weekdayLabel}，沿同一行往下移 ${weeks} 週，會落在幾號？`,
       successDetail: `月曆同一行每往下 1 格就加 7，往下 ${weeks} 週就是 ${baseDate} ＋ ${offsetDays} ＝ ${expectedDate} 號！`,
     };
   }
@@ -958,6 +1104,7 @@ function buildU4Stage3Question(rng: RngFn, slotIndex: number): U4Stage3Question 
   return {
     id: `u4-s3-caldiag-b${baseDate}-o${offsetDays}`,
     signature: `u4s3:caldiag:${baseDate}:${offsetDays}`,
+    skinId: skin.id,
     kind,
     cols: 7,
     colHeaders: WEEKDAY_HEADERS,
@@ -968,8 +1115,8 @@ function buildU4Stage3Question(rng: RngFn, slotIndex: number): U4Stage3Question 
     isDivisibleBoundary: false,
     options,
     correctOptionId: correctOption.id,
-    scenario: '觀察 7 欄月曆的斜對角數字規律，找出相鄰斜格的日期密碼！',
-    prompt: `在 7 欄月曆上，從 ${baseDate} 號往「${dirText}」斜移 1 格，數字會多多少、變成幾號？`,
+    scenario: skin.s3CalDiagScenario,
+    prompt: `在 7 欄月曆上，從 ${baseDate} 號往「${dirText}」斜移 1 格，多多少、變幾號？`,
     successDetail: goRightDown
       ? `往下一週多 7 天、再往右一天多 1 天，所以往右下移 1 格剛好加 8，${baseDate} ＋ 8 ＝ ${expectedDate} 號！`
       : `往下一週多 7 天、往左一天少 1 天，所以往左下移 1 格剛好加 6，${baseDate} ＋ 6 ＝ ${expectedDate} 號！`,
@@ -981,17 +1128,18 @@ export function generateU4Stage3Round(
   prevSignatures?: ReadonlySet<string>,
   storage?: DeckStorageAdapter
 ): U4Stage3Question[] {
-  const items = generateFreshProcedural<U4Stage3Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U4_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U4Stage3Question>({
     deckKey: 'g4s2_math_u4_stage3',
     semesterId: 'g4s2',
     count: 5,
-    generator: (r, idx) => buildU4Stage3Question(r, idx),
+    generator: (r, idx) => buildU4Stage3Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures,
     storage,
   });
-  return shuffleWithRng(items, rng);
 }
 
 export function evaluateU4Stage3Answer(
@@ -1001,6 +1149,7 @@ export function evaluateU4Stage3Answer(
   if (chosenOptionId === question.correctOptionId) {
     return { passed: true, visualCue: 'seat_full_rows_glow' };
   }
+  const skin = U4_SKIN_MAP[question.skinId];
   if (
     question.isDivisibleBoundary &&
     question.targetNumber !== undefined &&
@@ -1009,7 +1158,7 @@ export function evaluateU4Stage3Answer(
     return {
       passed: false,
       misconceptionTag: 'grid_divisible_row_off_by_one',
-      hint: `每排坐 ${question.cols} 人，${question.targetNumber} ÷ ${question.cols} 剛好等於 ${question.expectedRow} 沒有多出來，所以第 ${question.targetNumber} 號還坐在第 ${question.expectedRow} 排最後一個位子喔！`,
+      hint: `${skin.hintLead}每排固定 ${question.cols} 格，${question.targetNumber} ÷ ${question.cols} 剛好整除沒有餘數，代表它停在該排最後一格，不會跳到下一排喔！`,
       visualCue: 'seat_full_rows_glow',
     };
   }
@@ -1017,14 +1166,14 @@ export function evaluateU4Stage3Answer(
     return {
       passed: false,
       misconceptionTag: 'grid_divisible_row_off_by_one',
-      hint: `把 ${question.targetNumber} 除以每排 ${question.cols} 人，先看已經坐滿幾排，再看剩下的餘數代表「下一排」的第幾個位子喔！`,
+      hint: `${skin.hintLead}把 ${question.targetNumber} 除以每排 ${question.cols} 格，先看排滿幾排，剩下的餘數就是「下一排」的第幾欄喔！`,
       visualCue: 'seat_full_rows_glow',
     };
   }
   return {
     passed: false,
     misconceptionTag: 'calendar_step_offset',
-    hint: '月曆每星期有 7 天：垂直往下 1 格加 7；往右下多 1 天變成加 8；往左下少 1 天變成加 6 喔！',
+    hint: `${skin.hintLead}月曆每星期有 7 天：垂直往下 1 格加 7；往右下多 1 天加 8；往左下少 1 天加 6 喔！`,
     visualCue: 'seat_full_rows_glow',
   };
 }
@@ -1057,6 +1206,7 @@ export function evaluateAddSubParity(
 export interface U4Stage4Question {
   id: string;
   signature: string;
+  skinId: U4StorySkinId;
   leftNum: number;
   rightNum: number;
   op: '+' | '-';
@@ -1086,13 +1236,11 @@ function makeBigParityNumber(
   return base + 1 <= maxVal ? base + 1 : base - 1;
 }
 
-const S4_SCENARIOS = [
-  '星狐能源偵測器收到兩組大數訊號，不必列直式，直接觀察個位數字秒判加減結果的奇偶！',
-  'F1 遙測電腦要快速分流奇偶封包，靠奇偶規律不硬算直接判斷結果是奇數還是偶數！',
-  '基地大門只認奇偶密碼，瞄一眼兩個大數的個位數字，快速判斷算式組合與結果吧！',
-] as const;
-
-function buildU4Stage4Question(rng: RngFn, slotIndex: number): U4Stage4Question {
+function buildU4Stage4Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U4StorySkinSpec
+): U4Stage4Question {
   // 5 題完整涵蓋：奇+奇、偶+偶、奇+偶、奇-奇、偶-奇（或奇-偶）
   const slotDefs: Array<{ lp: U4Parity; rp: U4Parity; op: '+' | '-' }> = [
     { lp: 'odd', rp: 'odd', op: '+' },
@@ -1145,6 +1293,7 @@ function buildU4Stage4Question(rng: RngFn, slotIndex: number): U4Stage4Question 
   return {
     id: `u4-s4-${leftNum}${op === '+' ? 'p' : 'm'}${rightNum}`,
     signature: `u4s4:${leftNum}:${op}:${rightNum}`,
+    skinId: skin.id,
     leftNum,
     rightNum,
     op,
@@ -1155,8 +1304,8 @@ function buildU4Stage4Question(rng: RngFn, slotIndex: number): U4Stage4Question 
     options,
     correctOptionId: correctOption.id,
     wrongResultOptionId: wrongResultOption.id,
-    scenario: pickOne(S4_SCENARIOS, rng),
-    prompt: `不硬算直式，先看個位數字判斷「${leftNum} ${opSymbol} ${rightNum}」的組合與結果奇偶！`,
+    scenario: skin.s4Scenario,
+    prompt: `不硬算直式，看個位數字判斷「${leftNum} ${opSymbol} ${rightNum}」的組合與結果奇偶！`,
     successDetail: `${leftNum} 的個位是 ${leftNum % 10}（${U4_PARITY_LABELS[lp]}），${rightNum} 的個位是 ${rightNum % 10}（${U4_PARITY_LABELS[rp]}），所以 ${U4_PARITY_LABELS[lp]} ${opSymbol} ${U4_PARITY_LABELS[rp]} 一定是${U4_PARITY_LABELS[expectedParity]}！`,
   };
 }
@@ -1166,17 +1315,18 @@ export function generateU4Stage4Round(
   prevSignatures?: ReadonlySet<string>,
   storage?: DeckStorageAdapter
 ): U4Stage4Question[] {
-  const items = generateFreshProcedural<U4Stage4Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U4_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U4Stage4Question>({
     deckKey: 'g4s2_math_u4_stage4',
     semesterId: 'g4s2',
     count: 5,
-    generator: (r, idx) => buildU4Stage4Question(r, idx),
+    generator: (r, idx) => buildU4Stage4Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures,
     storage,
   });
-  return shuffleWithRng(items, rng);
 }
 
 export function evaluateU4Stage4Answer(
@@ -1186,6 +1336,7 @@ export function evaluateU4Stage4Answer(
   if (chosenOptionId === question.correctOptionId) {
     return { passed: true, visualCue: 'energy_orb_pair_merge' };
   }
+  const skin = U4_SKIN_MAP[question.skinId];
   // 迷思 2：奇＋奇誤判為奇數
   if (
     question.op === '+' &&
@@ -1196,15 +1347,15 @@ export function evaluateU4Stage4Answer(
     return {
       passed: false,
       misconceptionTag: 'odd_plus_odd_as_odd',
-      hint: U4_MISCONCEPTION_GUIDANCE.odd_plus_odd_as_odd.hint,
+      hint: `${skin.hintLead}${U4_MISCONCEPTION_GUIDANCE.odd_plus_odd_as_odd.hint}`,
       visualCue: U4_MISCONCEPTION_GUIDANCE.odd_plus_odd_as_odd.visualCue,
     };
   }
   if (chosenOptionId === question.wrongResultOptionId) {
     const hint =
       question.leftParity === question.rightParity
-        ? '兩個同類（都是奇數或都是偶數）相加減時，落單的 1 會配對或抵消，結果一定是偶數喔！'
-        : '一個奇數和一個偶數相加減，多出來的那 1 顆找不到伴，結果一定是奇數喔！';
+        ? `${skin.hintLead}兩個同類（同奇或同偶）相加減時，落單的 1 會配對或抵消，結果一定是偶數喔！`
+        : `${skin.hintLead}一奇一偶相加減時，多出來的 1 找不到伴，結果一定是奇數喔！`;
     return {
       passed: false,
       misconceptionTag: 'parity_add_sub_rule',
@@ -1215,7 +1366,7 @@ export function evaluateU4Stage4Answer(
   return {
     passed: false,
     misconceptionTag: 'parity_ones_digit_check',
-    hint: '判斷大數是奇數還是偶數，千萬別看開頭的千位數字！只要看最右邊的「個位數字」是 0、2、4、6、8（偶數）還是 1、3、5、7、9（奇數）就好喔。',
+    hint: `${skin.hintLead}判奇偶別看開頭的千位數字，只看最右邊個位是 0、2、4、6、8（偶）或 1、3、5、7、9（奇）喔！`,
     visualCue: 'energy_orb_pair_merge',
   };
 }
@@ -1229,6 +1380,7 @@ export type U4Stage5Kind = 'mul_parity' | 'door_plate_detective' | 'seat_parity_
 export interface U4Stage5Question {
   id: string;
   signature: string;
+  skinId: U4StorySkinId;
   kind: U4Stage5Kind;
   /** mul_parity 用 */
   leftNum?: number;
@@ -1254,7 +1406,11 @@ export function evaluateMulParity(left: U4Parity, right: U4Parity): U4Parity {
   return left === 'even' || right === 'even' ? 'even' : 'odd';
 }
 
-function buildU4Stage5Question(rng: RngFn, slotIndex: number): U4Stage5Question {
+function buildU4Stage5Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U4StorySkinSpec
+): U4Stage5Question {
   // slot 0: 奇 × 偶（或偶 × 奇）必出，專攻奇×偶迷思
   // slot 1: 奇 × 奇
   // slot 2: 偶 × 偶
@@ -1296,6 +1452,7 @@ function buildU4Stage5Question(rng: RngFn, slotIndex: number): U4Stage5Question 
     return {
       id: `u4-s5-mul-${leftNum}x${rightNum}`,
       signature: `u4s5:mul:${leftNum}x${rightNum}`,
+      skinId: skin.id,
       kind: 'mul_parity',
       leftNum,
       rightNum,
@@ -1305,8 +1462,8 @@ function buildU4Stage5Question(rng: RngFn, slotIndex: number): U4Stage5Question 
       wrongResultOptionId: wrongResultOption.id,
       options,
       correctOptionId: correctOption.id,
-      scenario: '星狐護盾乘法偵測器啟動！不算出完整直式，直接秒判乘法積是奇數還是偶數。',
-      prompt: `觀察個位數字，判斷「${leftNum} × ${rightNum}」屬於哪種組合，乘起來的積是奇數還是偶數？`,
+      scenario: skin.s5MulScenario,
+      prompt: `觀察個位數字，判斷「${leftNum} × ${rightNum}」的組合與乘積奇偶！`,
       successDetail:
         expectedParity === 'even'
           ? `因為算式裡有偶數，乘起來可以把所有方塊兩兩配成雙，所以 ${leftNum} × ${rightNum} 的積一定是偶數！`
@@ -1342,13 +1499,13 @@ function buildU4Stage5Question(rng: RngFn, slotIndex: number): U4Stage5Question 
 
     const sideText =
       targetNumParity === 'odd' ? '單號側（門牌號碼是奇數）' : '雙號側（門牌號碼是偶數）';
-    const clue1 = `車庫位在賽道維修街的「${sideText}」`;
+    const clue1 = skin.s5DoorClue1(sideText);
     const clue2 = `門牌的「十位數字 ＋ 個位數字」合起來是「${U4_PARITY_LABELS[targetSumParity]}」`;
 
-    const correctOption: U4ChoiceOption = { id: `door-${ans}`, label: `${ans} 號車庫` };
+    const correctOption: U4ChoiceOption = { id: `door-${ans}`, label: `${ans} ${skin.s5DoorUnit}` };
     const options = makeFourU4Options(
       correctOption,
-      [d1, d2, d3].map((n) => ({ id: `door-${n}`, label: `${n} 號車庫` })),
+      [d1, d2, d3].map((n) => ({ id: `door-${n}`, label: `${n} ${skin.s5DoorUnit}` })),
       [],
       rng,
       (o) => o.id
@@ -1359,14 +1516,15 @@ function buildU4Stage5Question(rng: RngFn, slotIndex: number): U4Stage5Question 
     return {
       id: `u4-s5-door-${ans}-${d1}-${d2}`,
       signature: `u4s5:door:${ans}:${targetNumParity}:${targetSumParity}`,
+      skinId: skin.id,
       kind: 'door_plate_detective',
       clues: [clue1, clue2],
       candidateNumbers: [ans, d1, d2, d3],
       targetNumber: ans,
       options,
       correctOptionId: correctOption.id,
-      scenario: '星狐車隊要找出藏有備用輪胎的神秘車庫門牌，請同時核對兩條奇偶線索刪去錯誤門牌！',
-      prompt: '哪一個車庫門牌同時符合上方「線索 1」與「線索 2」？',
+      scenario: skin.s5DoorScenario,
+      prompt: skin.s5DoorPrompt,
       successDetail: `${ans} 號是${U4_PARITY_LABELS[targetNumParity]}，而且十位 ${tens} ＋ 個位 ${ones} ＝ ${tens + ones}（${U4_PARITY_LABELS[targetSumParity]}），兩條線索完全命中！`,
     };
   }
@@ -1386,15 +1544,15 @@ function buildU4Stage5Question(rng: RngFn, slotIndex: number): U4Stage5Question 
     ? '「奇數 × 偶數」的積同樣是奇或偶（請先套用奇偶乘法規律）'
     : '「奇數 × 奇數」的積同樣是奇或偶（請先套用奇偶乘法規律）';
 
-  const clue1 = `在每排固定坐 ${seatCols} 人的座位表中，這個座位位在「第 ${targetRow} 排」`;
-  const clue2 = `座位號碼與${multRuleText}`;
+  const clue1 = skin.s5SeatClue1(seatCols, targetRow);
+  const clue2 = `編號與${multRuleText}`;
 
-  const correctOption: U4ChoiceOption = { id: `seat-${ansSeat}`, label: `第 ${ansSeat} 號座位` };
+  const correctOption: U4ChoiceOption = { id: `seat-${ansSeat}`, label: `第 ${ansSeat} ${skin.s5SeatUnit}` };
   const options = makeFourU4Options(
     correctOption,
     [wrongParitySameRow, wrongRowNext, wrongRowPrev].map((n) => ({
       id: `seat-${n}`,
-      label: `第 ${n} 號座位`,
+      label: `第 ${n} ${skin.s5SeatUnit}`,
     })),
     [],
     rng,
@@ -1405,6 +1563,7 @@ function buildU4Stage5Question(rng: RngFn, slotIndex: number): U4Stage5Question 
   return {
     id: `u4-s5-seat-c${seatCols}-r${targetRow}-${wantEven ? 'e' : 'o'}`,
     signature: `u4s5:seat:c${seatCols}:r${targetRow}:${wantEven ? 'e' : 'o'}`,
+    skinId: skin.id,
     kind: 'seat_parity_combo',
     clues: [clue1, clue2],
     candidateNumbers: [ansSeat, wrongParitySameRow, wrongRowNext, wrongRowPrev],
@@ -1413,8 +1572,8 @@ function buildU4Stage5Question(rng: RngFn, slotIndex: number): U4Stage5Question 
     targetNumber: ansSeat,
     options,
     correctOptionId: correctOption.id,
-    scenario: '賽道 VIP 看台每排座位數相同，結合座位表分排與奇偶乘法規律鎖定唯一貴賓座位！',
-    prompt: '哪一個座位號碼同時滿足「線索 1」與「線索 2」？',
+    scenario: skin.s5SeatScenario,
+    prompt: skin.s5SeatPrompt,
     successDetail: `第 ${targetRow} 排的號碼是 ${rowStart} 到 ${rowEnd} 號，其中符合${wantEven ? '偶數' : '奇數'}條件的唯一候選就是第 ${ansSeat} 號！`,
   };
 }
@@ -1424,17 +1583,18 @@ export function generateU4Stage5Round(
   prevSignatures?: ReadonlySet<string>,
   storage?: DeckStorageAdapter
 ): U4Stage5Question[] {
-  const items = generateFreshProcedural<U4Stage5Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U4_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U4Stage5Question>({
     deckKey: 'g4s2_math_u4_stage5',
     semesterId: 'g4s2',
     count: 5,
-    generator: (r, idx) => buildU4Stage5Question(r, idx),
+    generator: (r, idx) => buildU4Stage5Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures,
     storage,
   });
-  return shuffleWithRng(items, rng);
 }
 
 export function evaluateU4Stage5Answer(
@@ -1444,6 +1604,7 @@ export function evaluateU4Stage5Answer(
   if (chosenOptionId === question.correctOptionId) {
     return { passed: true, visualCue: 'even_shield_pair_lock' };
   }
+  const skin = U4_SKIN_MAP[question.skinId];
 
   if (question.kind === 'mul_parity') {
     const hasEven = question.leftParity === 'even' || question.rightParity === 'even';
@@ -1452,7 +1613,7 @@ export function evaluateU4Stage5Answer(
       return {
         passed: false,
         misconceptionTag: 'odd_times_even_as_odd',
-        hint: U4_MISCONCEPTION_GUIDANCE.odd_times_even_as_odd.hint,
+        hint: `${skin.hintLead}${U4_MISCONCEPTION_GUIDANCE.odd_times_even_as_odd.hint}`,
         visualCue: U4_MISCONCEPTION_GUIDANCE.odd_times_even_as_odd.visualCue,
       };
     }
@@ -1460,14 +1621,14 @@ export function evaluateU4Stage5Answer(
       return {
         passed: false,
         misconceptionTag: 'parity_mul_rule',
-        hint: '兩個奇數相乘時，每一份都是奇數且總共有奇數份，沒辦法剛好兩兩配對，所以「奇數 × 奇數 ＝ 奇數」喔！',
+        hint: `${skin.hintLead}兩個奇數相乘時沒辦法兩兩配對，所以「奇數 × 奇數 ＝ 奇數」喔！`,
         visualCue: 'even_shield_pair_lock',
       };
     }
     return {
       passed: false,
       misconceptionTag: 'parity_ones_digit_check',
-      hint: '先檢查兩個數字最右邊的「個位數字」分別是奇數還是偶數，再套用乘法奇偶規律喔！',
+      hint: `${skin.hintLead}先檢查兩數最右邊「個位數字」的奇偶，再套用乘法奇偶規律喔！`,
       visualCue: 'even_shield_pair_lock',
     };
   }
@@ -1476,7 +1637,7 @@ export function evaluateU4Stage5Answer(
     return {
       passed: false,
       misconceptionTag: 'dual_clue_elimination',
-      hint: `先用每排 ${question.seatCols} 人算出「第 ${question.targetSeatRow} 排」包含哪些號碼（記得整除剛好留在該排最後一格），再檢查奇偶條件喔！`,
+      hint: `${skin.hintLead}先用每排 ${question.seatCols} 格找出「第 ${question.targetSeatRow} 排」的號碼範圍（整除留在該排最後一格），再核對奇偶！`,
       visualCue: 'seat_full_rows_glow',
     };
   }
@@ -1484,7 +1645,7 @@ export function evaluateU4Stage5Answer(
   return {
     passed: false,
     misconceptionTag: 'dual_clue_elimination',
-    hint: '把兩條線索分開核對：先用線索 1 看門牌個位數的奇偶刪掉兩個，再把剩下的門牌「十位＋個位」檢查線索 2 喔！',
+    hint: `${skin.hintLead}分開核對兩線索：先看個位奇偶刪掉兩個，再算「十位＋個位」核對線索 2 喔！`,
     visualCue: 'even_shield_pair_lock',
   };
 }

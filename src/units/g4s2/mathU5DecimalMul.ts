@@ -9,8 +9,163 @@ import {
   type DecimalScale,
   type RngFn,
 } from '../../utils/g4s2MathHelpers';
+import { buildStorySkinSchedule } from '../../utils/g4s2MathStorySkins';
 
 export const G4S2_MATH_U5_ID = 'g4s2_math_u5' as const;
+
+export type U5StorySkinId =
+  | 'deep_sea_sub'
+  | 'volleyball_training'
+  | 'dino_scale'
+  | 'gem_arena_skill';
+
+export const U5_STORY_SKIN_IDS: readonly U5StorySkinId[] = [
+  'deep_sea_sub',
+  'volleyball_training',
+  'dino_scale',
+  'gem_arena_skill',
+] as const;
+
+interface U5StorySkinSpec {
+  readonly id: U5StorySkinId;
+  readonly worldLabel: string;
+  readonly hintLead: string;
+  readonly s1Title: string;
+  readonly s1UnitLabel: string;
+  readonly s1ContainerLabel: string;
+  readonly s1Story: (decText: string, mult: number) => string;
+  readonly s2Title: string;
+  readonly s2UnitLabel: string;
+  readonly s2Story: (decText: string, mult: number) => string;
+  readonly s4LocateTenths: (targetText: string) => string;
+  readonly s4LocateHundredths: (targetText: string) => string;
+  readonly s4JumpTenths: (stepText: string, mult: number) => string;
+  readonly s4JumpHundredths: (stepText: string, mult: number) => string;
+  readonly s5SubTitle: string;
+  readonly s5SubUnitLabel: string;
+  readonly s5SubStep1Label: string;
+  readonly s5SubStep2Label: string;
+  readonly s5SubStory: (u: string, m: number, s: string) => string;
+  readonly s5AddTitle: string;
+  readonly s5AddUnitLabel: string;
+  readonly s5AddStep1Label: string;
+  readonly s5AddStep2Label: string;
+  readonly s5AddStory: (u: string, m: number, s: string) => string;
+}
+
+const U5_STORY_SKINS: readonly U5StorySkinSpec[] = [
+  {
+    id: 'deep_sea_sub',
+    worldLabel: '海研號深海潛艇',
+    hintLead: '校準潛艇儀表時，',
+    s1Title: '海研號氧氣補給槽',
+    s1UnitLabel: '公升',
+    s1ContainerLabel: '瓶',
+    s1Story: (d, m) => `海研號潛艇每瓶氧氣槽裝 ${d} 公升，帶上 ${m} 瓶下潛，共帶幾公升？`,
+    s2Title: '深海潛艇下潛測速儀',
+    s2UnitLabel: '公尺',
+    s2Story: (d, m) => `海研號深海潛艇每秒下潛 ${d} 公尺，持續下潛 ${m} 秒，共下潛幾公尺？`,
+    s4LocateTenths: (t) => `海研號深海探測：請在數線上點出下潛 ${t} 公里的刻度！`,
+    s4LocateHundredths: (t) => `海研號精密聲納：請在數線上點出距礁石 ${t} 公尺的刻度！`,
+    s4JumpTenths: (step, m) => `海研號從 0 每次前進 ${step} 公里，連進 ${m} 次（${step} × ${m}），點出停靠點！`,
+    s4JumpHundredths: (step, m) => `深海聲納從 0 每次探測 ${step} 公尺，連測 ${m} 段（${step} × ${m}），點出終點！`,
+    s5SubTitle: '深海氧氣瓶餘量精算',
+    s5SubUnitLabel: '公升',
+    s5SubStep1Label: '先算攜帶氧氣總量',
+    s5SubStep2Label: '再減掉探勘消耗量',
+    s5SubStory: (u, m, s) => `海研號每瓶氧氣 ${u} 公升，帶了 ${m} 瓶，深海探勘用掉 ${s} 公升，還剩幾公升？`,
+    s5AddTitle: '深海聲納探測總距',
+    s5AddUnitLabel: '公尺',
+    s5AddStep1Label: '先算分段探測總長',
+    s5AddStep2Label: '再加上原有探測距',
+    s5AddStory: (u, m, s) => `潛艇聲納每段探測 ${u} 公尺，測了 ${m} 段，加上原有 ${s} 公尺，總探測幾公尺？`,
+  },
+  {
+    id: 'volleyball_training',
+    worldLabel: '熱血排球與羽球訓練',
+    hintLead: '記錄球場訓練數據時，',
+    s1Title: '排球社運動飲料水壺',
+    s1UnitLabel: '公升',
+    s1ContainerLabel: '壺',
+    s1Story: (d, m) => `熱血排球社每壺運動飲料裝 ${d} 公升，備妥 ${m} 壺補水，共幾公升？`,
+    s2Title: '羽球折返跑距離計錄',
+    s2UnitLabel: '公尺',
+    s2Story: (d, m) => `羽球折返跑每趟長 ${d} 公尺，隊員連續衝刺 ${m} 趟，共跑了幾公尺？`,
+    s4LocateTenths: (t) => `排球社路跑訓練：請在數線上點出跑了 ${t} 公里的刻度！`,
+    s4LocateHundredths: (t) => `羽球折返測距尺：請在數線上點出落點 ${t} 公尺的刻度！`,
+    s4JumpTenths: (step, m) => `排球隊從 0 每次折返 ${step} 公里，連跑 ${m} 趟（${step} × ${m}），點出終點！`,
+    s4JumpHundredths: (step, m) => `羽球步法從 0 每步跨 ${step} 公尺，連跨 ${m} 步（${step} × ${m}），點出落點！`,
+    s5SubTitle: '排球社補水餘量精算',
+    s5SubUnitLabel: '公升',
+    s5SubStep1Label: '先算備妥飲料總量',
+    s5SubStep2Label: '再減掉中場喝掉的量',
+    s5SubStory: (u, m, s) => `排球社每壺飲料 ${u} 公升，準備 ${m} 壺，中場喝掉 ${s} 公升後，還剩幾公升？`,
+    s5AddTitle: '羽球折返訓練總距離',
+    s5AddUnitLabel: '公尺',
+    s5AddStep1Label: '先算折返衝刺總距',
+    s5AddStep2Label: '再加上暖身跑距離',
+    s5AddStory: (u, m, s) => `羽球訓練每趟折返 ${u} 公尺，跑了 ${m} 趟，加上暖身 ${s} 公尺，共跑幾公尺？`,
+  },
+  {
+    id: 'dino_scale',
+    worldLabel: '恐龍化石比例營',
+    hintLead: '核對恐龍比例尺時，',
+    s1Title: '化石修復保護液桶',
+    s1UnitLabel: '公升',
+    s1ContainerLabel: '桶',
+    s1Story: (d, m) => `恐龍化石營每桶保護液裝 ${d} 公升，修復組調配 ${m} 桶，共幾公升？`,
+    s2Title: '恐龍步幅比例量測',
+    s2UnitLabel: '公尺',
+    s2Story: (d, m) => `恐龍比例營測得每步步幅 ${d} 公尺，連續走 ${m} 步，共走了幾公尺？`,
+    s4LocateTenths: (t) => `恐龍谷足跡地圖：請在數線上點出走了 ${t} 公里的刻度！`,
+    s4LocateHundredths: (t) => `化石比例尺量測：請在數線上點出骨長 ${t} 公尺的刻度！`,
+    s4JumpTenths: (step, m) => `恐龍隊從 0 每次遷徙 ${step} 公里，連走 ${m} 段（${step} × ${m}），點出位置！`,
+    s4JumpHundredths: (step, m) => `小恐龍從 0 每步步幅 ${step} 公尺，連走 ${m} 步（${step} × ${m}），點出足跡！`,
+    s5SubTitle: '草食恐龍飼料庫存',
+    s5SubUnitLabel: '公斤',
+    s5SubStep1Label: '先算準備飼料總重',
+    s5SubStep2Label: '再減掉餵食耗掉的量',
+    s5SubStory: (u, m, s) => `恐龍比例營每袋飼料 ${u} 公斤，備了 ${m} 袋，餵食耗掉 ${s} 公斤，還剩幾公斤？`,
+    s5AddTitle: '恐龍化石步跡總長',
+    s5AddUnitLabel: '公尺',
+    s5AddStep1Label: '先算連續步跡總長',
+    s5AddStep2Label: '再加上尾跡長度',
+    s5AddStory: (u, m, s) => `恐龍化石步距每步 ${u} 公尺，走了 ${m} 步，加上尾跡 ${s} 公尺，全長幾公尺？`,
+  },
+  {
+    id: 'gem_arena_skill',
+    worldLabel: '星際競技場技能組',
+    hintLead: '計算星際技能數值時，',
+    s1Title: '星際能量液補充管',
+    s1UnitLabel: '公升',
+    s1ContainerLabel: '管',
+    s1Story: (d, m) => `星際競技場每管能量液裝 ${d} 公升，隊伍補滿 ${m} 管，共幾公升？`,
+    s2Title: '星際護盾技能持續秒數',
+    s2UnitLabel: '秒',
+    s2Story: (d, m) => `星際護盾技能每次持續 ${d} 秒，連開 ${m} 次技能組，共持續幾秒？`,
+    s4LocateTenths: (t) => `星際賽場能量條：請在數線上點出射程 ${t} 公里的刻度！`,
+    s4LocateHundredths: (t) => `競技場技能校準：請在數線上點出範圍 ${t} 公尺的刻度！`,
+    s4JumpTenths: (step, m) => `星際戰機從 0 每次衝刺 ${step} 公里，連衝 ${m} 次（${step} × ${m}），點出落點！`,
+    s4JumpHundredths: (step, m) => `能量光束從 0 每段延伸 ${step} 公尺，連發 ${m} 段（${step} × ${m}），點出終點！`,
+    s5SubTitle: '能量晶體合成餘量',
+    s5SubUnitLabel: '公斤',
+    s5SubStep1Label: '先算收集晶體總重',
+    s5SubStep2Label: '再減掉合成用掉的量',
+    s5SubStory: (u, m, s) => `競技場每枚能量晶體 ${u} 公斤，收了 ${m} 枚，合成用掉 ${s} 公斤，還剩幾公斤？`,
+    s5AddTitle: '星際護盾累計持續時間',
+    s5AddUnitLabel: '秒',
+    s5AddStep1Label: '先算連開護盾總秒數',
+    s5AddStep2Label: '再加上額外延長秒數',
+    s5AddStory: (u, m, s) => `星際護盾每次開 ${u} 秒，連開 ${m} 次，加上額外延長 ${s} 秒，共持續幾秒？`,
+  },
+] as const;
+
+const U5_SKIN_MAP: Readonly<Record<U5StorySkinId, U5StorySkinSpec>> = {
+  deep_sea_sub: U5_STORY_SKINS[0],
+  volleyball_training: U5_STORY_SKINS[1],
+  dino_scale: U5_STORY_SKINS[2],
+  gem_arena_skill: U5_STORY_SKINS[3],
+};
 
 export const G4S2_MATH_U5_STAGES: StageMeta[] = [
   {
@@ -203,6 +358,7 @@ export interface U5ChoiceOption {
 export interface MathU5Stage1Question {
   id: string;
   signature: string;
+  skinId: U5StorySkinId;
   archetype: 'trailing_zero' | 'general_carry';
   contextTitle: string;
   storyText: string;
@@ -222,6 +378,7 @@ export interface MathU5Stage1Question {
 export interface MathU5Stage2Question {
   id: string;
   signature: string;
+  skinId: U5StorySkinId;
   archetype:
     | 'pure_leading_zero'
     | 'trailing_zero_to_whole'
@@ -268,6 +425,7 @@ export interface MathU5Stage3Question {
 export interface MathU5Stage4Question {
   id: string;
   signature: string;
+  skinId: U5StorySkinId;
   mode: 'direct_locate' | 'equal_jumps';
   scale: DecimalScale;
   /** 數線起點對應之整數縮放值（scale=10 時 10 代表 1；scale=100 時 10 代表 0.1） */
@@ -292,6 +450,7 @@ export interface MathU5Stage4Question {
 export interface MathU5Stage5Question {
   id: string;
   signature: string;
+  skinId: U5StorySkinId;
   contextTitle: string;
   storyText: string;
   unitLabel: string;
@@ -347,51 +506,6 @@ const HINT_CALC_SLIP =
 
 // ======================== S1：運動飲料量杯（一位小數 × 正整數） ========================
 
-interface S1ContextTemplate {
-  title: string;
-  unitLabel: string;
-  containerLabel: string;
-  buildStory: (decText: string, mult: number) => string;
-}
-
-const S1_CONTEXTS: readonly S1ContextTemplate[] = [
-  {
-    title: '棒球場飲料補給站',
-    unitLabel: '公升',
-    containerLabel: '瓶',
-    buildStory: (d, m) =>
-      `棒球場補給站每瓶運動飲料裝 ${d} 公升，教練一次領了 ${m} 瓶分給球隊，總共有幾公升？`,
-  },
-  {
-    title: '牛棚水壺補水區',
-    unitLabel: '公升',
-    containerLabel: '壺',
-    buildStory: (d, m) =>
-      `牛棚選手水壺每壺裝滿是 ${d} 公升，這場比賽共補滿了 ${m} 壺，一共喝了幾公升？`,
-  },
-  {
-    title: 'F1 冷卻液量杯',
-    unitLabel: '公升',
-    containerLabel: '杯',
-    buildStory: (d, m) =>
-      `F1 維修站每量杯冷卻液是 ${d} 公升，技師依序倒入 ${m} 杯進散熱槽，總共倒入幾公升？`,
-  },
-  {
-    title: '球場白線彩帶段',
-    unitLabel: '公尺',
-    containerLabel: '條',
-    buildStory: (d, m) =>
-      `工作人員剪下每條長 ${d} 公尺的界線標記帶，一共準備了 ${m} 條接起來，全長是幾公尺？`,
-  },
-  {
-    title: '賽車備料配重塊',
-    unitLabel: '公斤',
-    containerLabel: '塊',
-    buildStory: (d, m) =>
-      `車隊測試用配重塊每塊重 ${d} 公斤，工程師在底盤裝上 ${m} 塊，共增加了幾公斤？`,
-  },
-];
-
 const S1_TRAILING_PAIRS: readonly (readonly [number, number])[] = (() => {
   const pairs: [number, number][] = [];
   const fives = [5, 15, 25, 35, 45, 55, 65, 75, 85];
@@ -415,7 +529,11 @@ const S1_TRAILING_PAIRS: readonly (readonly [number, number])[] = (() => {
   return pairs;
 })();
 
-function buildS1Question(rng: RngFn, index: number): MathU5Stage1Question {
+function buildS1Question(
+  rng: RngFn,
+  index: number,
+  skin: U5StorySkinSpec
+): MathU5Stage1Question {
   // 每輪 5 題中，index 0 與 index 2 固定為「積末尾為 0 須化簡」，確保至少 2 題尾零化簡
   const isTrailingSlot = index === 0 || index === 2;
   let rawInt: number;
@@ -447,7 +565,6 @@ function buildS1Question(rng: RngFn, index: number): MathU5Stage1Question {
   const product = multiplyScaledDecimal(rawInt, multiplier, TEN);
   const multiplicandText = formatScaledDecimal(rawInt, TEN);
   const hasTrailingZero = product.scaledProduct % TEN === 0;
-  const ctx = pickOne(S1_CONTEXTS, rng);
 
   const correctOption: U5ChoiceOption = {
     value: product.formatted,
@@ -464,7 +581,7 @@ function buildS1Question(rng: RngFn, index: number): MathU5Stage1Question {
       isCorrect: false,
       misconceptionTag: 'forgot_decimal_point',
       visualEffect: 'beaker_overflow',
-      hintText: HINT_FORGOT_DECIMAL,
+      hintText: `${skin.hintLead}${HINT_FORGOT_DECIMAL}`,
     });
   }
 
@@ -478,7 +595,7 @@ function buildS1Question(rng: RngFn, index: number): MathU5Stage1Question {
         isCorrect: false,
         misconceptionTag: 'trim_zero_before_dot',
         visualEffect: 'gauge_dot_then_trim',
-        hintText: HINT_TRIM_ZERO_FIRST,
+        hintText: `${skin.hintLead}${HINT_TRIM_ZERO_FIRST}`,
       });
     }
   }
@@ -495,7 +612,7 @@ function buildS1Question(rng: RngFn, index: number): MathU5Stage1Question {
         isCorrect: false,
         misconceptionTag: 'calc_slip',
         visualEffect: 'place_value_lights',
-        hintText: HINT_CARRY_SLIP,
+        hintText: `${skin.hintLead}${HINT_CARRY_SLIP}`,
       });
     }
   }
@@ -510,8 +627,8 @@ function buildS1Question(rng: RngFn, index: number): MathU5Stage1Question {
         misconceptionTag: hasTrailingZero ? 'trim_zero_before_dot' : 'leading_zero_omitted',
         visualEffect: hasTrailingZero ? 'gauge_dot_then_trim' : 'place_value_lights',
         hintText: hasTrailingZero
-          ? HINT_TRIM_ZERO_FIRST
-          : '被乘數只有「一位」小數喔！從積的右邊往左數一位點上小數點就可以了。',
+          ? `${skin.hintLead}${HINT_TRIM_ZERO_FIRST}`
+          : `${skin.hintLead}被乘數只有「一位」小數喔！從積的右邊往左數一位點上小數點就可以了。`,
       });
     }
   }
@@ -528,7 +645,7 @@ function buildS1Question(rng: RngFn, index: number): MathU5Stage1Question {
         isCorrect: false,
         misconceptionTag: 'calc_slip',
         visualEffect: 'beaker_overflow',
-        hintText: HINT_CALC_SLIP,
+        hintText: `${skin.hintLead}${HINT_CALC_SLIP}`,
       });
     }
   }
@@ -545,11 +662,12 @@ function buildS1Question(rng: RngFn, index: number): MathU5Stage1Question {
   return {
     id: `u5-s1-${rawInt}x${multiplier}-${index}`,
     signature: `s1:${rawInt}x${multiplier}`,
+    skinId: skin.id,
     archetype: hasTrailingZero ? 'trailing_zero' : 'general_carry',
-    contextTitle: ctx.title,
-    storyText: ctx.buildStory(multiplicandText, multiplier),
-    unitLabel: ctx.unitLabel,
-    containerLabel: ctx.containerLabel,
+    contextTitle: skin.s1Title,
+    storyText: skin.s1Story(multiplicandText, multiplier),
+    unitLabel: skin.s1UnitLabel,
+    containerLabel: skin.s1ContainerLabel,
     rawInt,
     scale: TEN,
     multiplicandText,
@@ -564,6 +682,7 @@ function buildS1Question(rng: RngFn, index: number): MathU5Stage1Question {
 
 export function generateMathU5Stage1Round(options: U5RoundOptions = {}): MathU5Stage1Question[] {
   const { rng = Math.random, prevSignatures, storage } = options;
+  const skinSchedule = buildStorySkinSchedule(U5_STORY_SKINS, 5, rng);
   return generateFreshProcedural<MathU5Stage1Question>({
     deckKey: 'g4s2_math_u5_s1',
     semesterId: 'g4s2',
@@ -572,45 +691,12 @@ export function generateMathU5Stage1Round(options: U5RoundOptions = {}): MathU5S
     prevSignatures,
     storage,
     maxAttemptsPerItem: 28,
-    generator: (r, idx) => buildS1Question(r, idx),
+    generator: (r, idx) => buildS1Question(r, idx, skinSchedule[idx]),
     getSignature: (q) => q.signature,
   });
 }
 
 // ======================== S2：賽車精準油耗儀（二位小數 × 正整數） ========================
-
-interface S2ContextTemplate {
-  title: string;
-  unitLabel: string;
-  buildStory: (decText: string, mult: number) => string;
-}
-
-const S2_CONTEXTS: readonly S2ContextTemplate[] = [
-  {
-    title: 'F1 賽車精準油耗儀',
-    unitLabel: '公升',
-    buildStory: (d, m) =>
-      `F1 賽車測得單圈精準耗油 ${d} 公升，接下來要連續衝刺 ${m} 圈，總共需要幾公升汽油？`,
-  },
-  {
-    title: '維修站機油定量幫浦',
-    unitLabel: '公升',
-    buildStory: (d, m) =>
-      `引擎潤滑幫浦每次定量注入 ${d} 公升機油，完成 ${m} 次保養循環共注入幾公升？`,
-  },
-  {
-    title: '棒球場精準配重球棒',
-    unitLabel: '公斤',
-    buildStory: (d, m) =>
-      `每支特製訓練球棒重 ${d} 公斤，球袋裡整齊放進 ${m} 支，球棒總重是幾公斤？`,
-  },
-  {
-    title: '賽道感測電纜量測',
-    unitLabel: '公尺',
-    buildStory: (d, m) =>
-      `每段計時感測線長 ${d} 公尺，技師在彎道串接了 ${m} 段，總長度是幾公尺？`,
-  },
-];
 
 const S2_PURE_LEADING_ZERO_PAIRS: readonly (readonly [number, number])[] = (() => {
   const pairs: [number, number][] = [];
@@ -677,7 +763,11 @@ const S2_TENTH_SIMPLIFY_PAIRS: readonly (readonly [number, number])[] = (() => {
   return pairs;
 })();
 
-function buildS2Question(rng: RngFn, index: number): MathU5Stage2Question {
+function buildS2Question(
+  rng: RngFn,
+  index: number,
+  skin: U5StorySkinSpec
+): MathU5Stage2Question {
   const archetypes: MathU5Stage2Question['archetype'][] = [
     'pure_leading_zero',
     'trailing_zero_to_whole',
@@ -749,7 +839,6 @@ function buildS2Question(rng: RngFn, index: number): MathU5Stage2Question {
   const multiplicandText = formatScaledDecimal(rawInt, HUNDRED);
   const needsLeadingZero = product.scaledProduct < HUNDRED;
   const hasTrailingZero = product.scaledProduct % TEN === 0;
-  const ctx = pickOne(S2_CONTEXTS, rng);
 
   const correctOption: U5ChoiceOption = {
     value: product.formatted,
@@ -767,8 +856,8 @@ function buildS2Question(rng: RngFn, index: number): MathU5Stage2Question {
       misconceptionTag: 'leading_zero_omitted',
       visualEffect: 'place_value_lights',
       hintText: needsLeadingZero
-        ? HINT_LEADING_ZERO
-        : '被乘數有「兩位」小數喔！從整數積的最右邊往左數兩位點上小數點，再檢查位值表！',
+        ? `${skin.hintLead}${HINT_LEADING_ZERO}`
+        : `${skin.hintLead}被乘數有「兩位」小數喔！從整數積最右邊往左數兩位點上小數點！`,
     });
   }
 
@@ -780,7 +869,7 @@ function buildS2Question(rng: RngFn, index: number): MathU5Stage2Question {
       isCorrect: false,
       misconceptionTag: 'forgot_decimal_point',
       visualEffect: 'beaker_overflow',
-      hintText: HINT_FORGOT_DECIMAL,
+      hintText: `${skin.hintLead}${HINT_FORGOT_DECIMAL}`,
     });
   }
 
@@ -794,7 +883,7 @@ function buildS2Question(rng: RngFn, index: number): MathU5Stage2Question {
         isCorrect: false,
         misconceptionTag: 'trim_zero_before_dot',
         visualEffect: 'gauge_dot_then_trim',
-        hintText: HINT_TRIM_ZERO_FIRST,
+        hintText: `${skin.hintLead}${HINT_TRIM_ZERO_FIRST}`,
       });
     }
     if (product.scaledProduct % HUNDRED === 0) {
@@ -805,7 +894,7 @@ function buildS2Question(rng: RngFn, index: number): MathU5Stage2Question {
           isCorrect: false,
           misconceptionTag: 'trim_zero_before_dot',
           visualEffect: 'gauge_dot_then_trim',
-          hintText: HINT_TRIM_ZERO_FIRST,
+          hintText: `${skin.hintLead}${HINT_TRIM_ZERO_FIRST}`,
         });
       }
     }
@@ -822,7 +911,7 @@ function buildS2Question(rng: RngFn, index: number): MathU5Stage2Question {
         isCorrect: false,
         misconceptionTag: 'leading_zero_omitted',
         visualEffect: 'place_value_lights',
-        hintText: HINT_LEADING_ZERO,
+        hintText: `${skin.hintLead}${HINT_LEADING_ZERO}`,
       });
     }
   }
@@ -839,7 +928,7 @@ function buildS2Question(rng: RngFn, index: number): MathU5Stage2Question {
         isCorrect: false,
         misconceptionTag: 'calc_slip',
         visualEffect: 'place_value_lights',
-        hintText: HINT_CALC_SLIP,
+        hintText: `${skin.hintLead}${HINT_CALC_SLIP}`,
       });
     }
   }
@@ -856,10 +945,11 @@ function buildS2Question(rng: RngFn, index: number): MathU5Stage2Question {
   return {
     id: `u5-s2-${rawInt}x${multiplier}-${index}`,
     signature: `s2:${rawInt}x${multiplier}`,
+    skinId: skin.id,
     archetype,
-    contextTitle: ctx.title,
-    storyText: ctx.buildStory(multiplicandText, multiplier),
-    unitLabel: ctx.unitLabel,
+    contextTitle: skin.s2Title,
+    storyText: skin.s2Story(multiplicandText, multiplier),
+    unitLabel: skin.s2UnitLabel,
     rawInt,
     scale: HUNDRED,
     multiplicandText,
@@ -875,6 +965,7 @@ function buildS2Question(rng: RngFn, index: number): MathU5Stage2Question {
 
 export function generateMathU5Stage2Round(options: U5RoundOptions = {}): MathU5Stage2Question[] {
   const { rng = Math.random, prevSignatures, storage } = options;
+  const skinSchedule = buildStorySkinSchedule(U5_STORY_SKINS, 5, rng);
   return generateFreshProcedural<MathU5Stage2Question>({
     deckKey: 'g4s2_math_u5_s2',
     semesterId: 'g4s2',
@@ -883,7 +974,7 @@ export function generateMathU5Stage2Round(options: U5RoundOptions = {}): MathU5S
     prevSignatures,
     storage,
     maxAttemptsPerItem: 28,
-    generator: (r, idx) => buildS2Question(r, idx),
+    generator: (r, idx) => buildS2Question(r, idx, skinSchedule[idx]),
     getSignature: (q) => q.signature,
   });
 }
@@ -1175,7 +1266,11 @@ const S4_CROSS_TEN_JUMP_PAIRS: readonly (readonly [number, number])[] = S4_JUMP_
   ([step, mult]) => step * mult >= 11 && step * mult <= 20
 );
 
-function buildS4Question(rng: RngFn, index: number): MathU5Stage4Question {
+function buildS4Question(
+  rng: RngFn,
+  index: number,
+  skin: U5StorySkinSpec
+): MathU5Stage4Question {
   // 0: 十分位定位；1: 百分位定位；2: 十分位倍數跳步；3: 百分位倍數跳步；4: 跨大格倍數跳步（十分位／百分位交替）
   if (index === 0 || index === 1) {
     const scale: DecimalScale = index === 0 ? TEN : HUNDRED;
@@ -1192,12 +1287,13 @@ function buildS4Question(rng: RngFn, index: number): MathU5Stage4Question {
     const unitLabel = scale === TEN ? '公里' : '公尺';
     const storyText =
       scale === TEN
-        ? `F1 測試賽道起跑線標記：請在數線上點出 ${targetText} 公里的精準位置！`
-        : `棒球場雷射測距儀：請在精密數線上點出 ${targetText} 公尺的精準刻度！`;
+        ? skin.s4LocateTenths(targetText)
+        : skin.s4LocateHundredths(targetText);
 
     return {
       id: `u5-s4-loc-s${scale}-${startScaled}-${targetTick}-${index}`,
       signature: `s4:loc:s${scale}:${startScaled}:${targetTick}`,
+      skinId: skin.id,
       mode: 'direct_locate',
       scale,
       startScaled,
@@ -1229,12 +1325,13 @@ function buildS4Question(rng: RngFn, index: number): MathU5Stage4Question {
   const unitLabel = scale === TEN ? '公里' : '公尺';
   const storyText =
     scale === TEN
-      ? `補給車從 0 出發，每次固定前進 ${stepDecimalText} 公里，連續前進 ${multiplier} 次（${stepDecimalText} × ${multiplier}），請點出最後停靠的位置！`
-      : `精密測量車從 0 出發，每步前進 ${stepDecimalText} 公尺，連續跳 ${multiplier} 步（${stepDecimalText} × ${multiplier}），請點出最後停留的刻度！`;
+      ? skin.s4JumpTenths(stepDecimalText, multiplier)
+      : skin.s4JumpHundredths(stepDecimalText, multiplier);
 
   return {
     id: `u5-s4-jump-s${scale}-${stepRawInt}x${multiplier}-${index}`,
     signature: `s4:jump:s${scale}:${stepRawInt}x${multiplier}`,
+    skinId: skin.id,
     mode: 'equal_jumps',
     scale,
     startScaled: 0,
@@ -1255,6 +1352,7 @@ function buildS4Question(rng: RngFn, index: number): MathU5Stage4Question {
 
 export function generateMathU5Stage4Round(options: U5RoundOptions = {}): MathU5Stage4Question[] {
   const { rng = Math.random, prevSignatures, storage } = options;
+  const skinSchedule = buildStorySkinSchedule(U5_STORY_SKINS, 5, rng);
   return generateFreshProcedural<MathU5Stage4Question>({
     deckKey: 'g4s2_math_u5_s4',
     semesterId: 'g4s2',
@@ -1263,7 +1361,7 @@ export function generateMathU5Stage4Round(options: U5RoundOptions = {}): MathU5S
     prevSignatures,
     storage,
     maxAttemptsPerItem: 28,
-    generator: (r, idx) => buildS4Question(r, idx),
+    generator: (r, idx) => buildS4Question(r, idx, skinSchedule[idx]),
     getSignature: (q) => q.signature,
   });
 }
@@ -1273,95 +1371,31 @@ export function getMathU5Stage4MistakeHint(
   question: MathU5Stage4Question,
   selectedTick: number
 ): string {
+  const skin = U5_SKIN_MAP[question.skinId];
   const baseScaleHint =
     question.scale === TEN
-      ? '先看兩個大數字之間被平分成幾小格！分成 10 格，每一小格就是 0.1 喔。'
-      : '先看相鄰兩個 0.1 標記之間被平分成幾小格！分成 10 格，每一小格就是 0.01 喔。';
+      ? '先看兩大數字間平分 10 格，每小格是 0.1 喔。'
+      : '先看兩 0.1 標記間平分 10 格，每小格是 0.01 喔。';
 
   if (question.mode === 'equal_jumps' && question.stepDecimalText && question.multiplier) {
     if (selectedTick === question.stepRawInt) {
-      return `那是只前進 1 次（${question.stepDecimalText}）的位置喔！題目要連續等距前進 ${question.multiplier} 次，${baseScaleHint}`;
+      return `${skin.hintLead}那是只前進 1 次（${question.stepDecimalText}）的位置喔！要連續前進 ${question.multiplier} 次，${baseScaleHint}`;
     }
     const direction = selectedTick < question.targetTick ? '往右多數幾格' : '往左退回幾格';
-    return `${baseScaleHint} 從 0 出發每次跳 ${question.stepRawInt} 小格、共跳 ${question.multiplier} 次，試著${direction}看看！`;
+    return `${skin.hintLead}${baseScaleHint}從 0 每次跳 ${question.stepRawInt} 小格、共跳 ${question.multiplier} 次，試著${direction}看看！`;
   }
 
   const direction = selectedTick < question.targetTick ? '再往右數數看' : '再往左檢查一下';
-  return `${baseScaleHint} 看看起點亮燈的 10 等分刻度，從大數字出發一格一格數，${direction}！`;
+  return `${skin.hintLead}${baseScaleHint}看亮燈的 10 等分刻度，從大數字一格格數，${direction}！`;
 }
 
 // ======================== S5：補給站兩步驟任務（小數乘法＋加減應用） ========================
 
-interface S5ScenarioSpec {
-  op: 'add' | 'sub';
-  title: string;
-  unitLabel: string;
-  step1Label: string;
-  step2Label: string;
-  buildStory: (unitDec: string, mult: number, secondDec: string) => string;
-}
-
-const S5_SUB_SCENARIOS: readonly S5ScenarioSpec[] = [
-  {
-    op: 'sub',
-    title: '棒球場飲料補給分配',
-    unitLabel: '公升',
-    step1Label: '先算買回總公升數',
-    step2Label: '再減掉分給隊員的量',
-    buildStory: (u, m, s) =>
-      `補給站每瓶運動飲料 ${u} 公升，教練買了 ${m} 瓶，分給隊員 ${s} 公升後，還剩下幾公升？`,
-  },
-  {
-    op: 'sub',
-    title: 'F1 油箱進站餘油精算',
-    unitLabel: '公升',
-    step1Label: '先算總共加進去的油量',
-    step2Label: '再減掉測試消耗的油量',
-    buildStory: (u, m, s) =>
-      `技師每次為賽車注入 ${u} 公升燃油，共注入 ${m} 次，暖胎測試用掉 ${s} 公升後，油箱還剩幾公升？`,
-  },
-  {
-    op: 'sub',
-    title: '球場白線漆料庫存',
-    unitLabel: '公升',
-    step1Label: '先算領回的漆料總量',
-    step2Label: '再減掉畫線用掉的量',
-    buildStory: (u, m, s) =>
-      `每桶白線漆有 ${u} 公升，球場領了 ${m} 桶，畫完內野邊線用掉 ${s} 公升後，還剩幾公升？`,
-  },
-];
-
-const S5_ADD_SCENARIOS: readonly S5ScenarioSpec[] = [
-  {
-    op: 'add',
-    title: '裝備推車總重檢查',
-    unitLabel: '公斤',
-    step1Label: '先算球袋總重量',
-    step2Label: '再加上額外裝備重量',
-    buildStory: (u, m, s) =>
-      `每袋練習球重 ${u} 公斤，裝備車裝了 ${m} 袋，再加上一個 ${s} 公斤的冰桶，總共重幾公斤？`,
-  },
-  {
-    op: 'add',
-    title: 'F1 備用輪胎與油箱加總',
-    unitLabel: '公升',
-    step1Label: '先算新補充的冷卻液',
-    step2Label: '再加上原本留存的量',
-    buildStory: (u, m, s) =>
-      `每瓶冷卻劑 ${u} 公升，車隊新買了 ${m} 瓶，加上維修車原有 ${s} 公升，現在一共有幾公升？`,
-  },
-  {
-    op: 'add',
-    title: '練習場灑水管總長',
-    unitLabel: '公尺',
-    step1Label: '先算接上的水管總長',
-    step2Label: '再加上原有水管長度',
-    buildStory: (u, m, s) =>
-      `每段新水管長 ${u} 公尺，場務接上了 ${m} 段，再接上原本 ${s} 公尺的舊管，全長共幾公尺？`,
-  },
-];
-
-function buildS5Question(rng: RngFn, index: number): MathU5Stage5Question {
+function buildS5Question(
+  rng: RngFn,
+  index: number,
+  skin: U5StorySkinSpec
+): MathU5Stage5Question {
   // 0: sub(2位小數), 1: add(1位小數), 2: sub(1位小數), 3: add(2位小數), 4: sub(2位小數)
   const op: 'add' | 'sub' = index === 1 || index === 3 ? 'add' : 'sub';
   const unitScale: DecimalScale = index === 1 || index === 2 ? TEN : HUNDRED;
@@ -1427,7 +1461,14 @@ function buildS5Question(rng: RngFn, index: number): MathU5Stage5Question {
   const secondFormatted = formatScaledDecimal(secondCentis, HUNDRED);
   const answerText = formatScaledDecimal(finalCentis, HUNDRED);
 
-  const scenario = pickOne(op === 'sub' ? S5_SUB_SCENARIOS : S5_ADD_SCENARIOS, rng);
+  const contextTitle = op === 'sub' ? skin.s5SubTitle : skin.s5AddTitle;
+  const unitLabel = op === 'sub' ? skin.s5SubUnitLabel : skin.s5AddUnitLabel;
+  const step1Label = op === 'sub' ? skin.s5SubStep1Label : skin.s5AddStep1Label;
+  const step2Label = op === 'sub' ? skin.s5SubStep2Label : skin.s5AddStep2Label;
+  const storyText =
+    op === 'sub'
+      ? skin.s5SubStory(unitDecimalText, multiplier, secondFormatted)
+      : skin.s5AddStory(unitDecimalText, multiplier, secondFormatted);
 
   const correctOption: U5ChoiceOption = {
     value: answerText,
@@ -1448,8 +1489,8 @@ function buildS5Question(rng: RngFn, index: number): MathU5Stage5Question {
         visualEffect: 'two_step_gate_pulse',
         hintText:
           op === 'sub'
-            ? '題目說「分掉／用掉後還剩多少」，第二步應該要用減法，不是把兩個數字加起來喔！'
-            : '題目要算「加上原本的一共有多少」，第二步應該要用加法，不是相減喔！',
+            ? `${skin.hintLead}題目問用掉後「還剩多少」，第二步應該用減法，不是相加喔！`
+            : `${skin.hintLead}題目問加上原本「一共有多少」，第二步應該用加法，不是相減喔！`,
       });
     }
   }
@@ -1461,7 +1502,7 @@ function buildS5Question(rng: RngFn, index: number): MathU5Stage5Question {
       isCorrect: false,
       misconceptionTag: 'stopped_at_step1',
       visualEffect: 'two_step_gate_pulse',
-      hintText: '你算出了第一步乘法的總量，別忘了還要完成第二步的加減任務喔！',
+      hintText: `${skin.hintLead}你算出了第一步乘法總量，別忘了還要完成第二步的加減任務喔！`,
     });
   }
 
@@ -1473,7 +1514,7 @@ function buildS5Question(rng: RngFn, index: number): MathU5Stage5Question {
       isCorrect: false,
       misconceptionTag: 'forgot_decimal_point',
       visualEffect: 'beaker_overflow',
-      hintText: HINT_FORGOT_DECIMAL,
+      hintText: `${skin.hintLead}${HINT_FORGOT_DECIMAL}`,
     });
   }
 
@@ -1486,7 +1527,7 @@ function buildS5Question(rng: RngFn, index: number): MathU5Stage5Question {
         isCorrect: false,
         misconceptionTag: 'trim_zero_before_dot',
         visualEffect: 'gauge_dot_then_trim',
-        hintText: HINT_TRIM_ZERO_FIRST,
+        hintText: `${skin.hintLead}${HINT_TRIM_ZERO_FIRST}`,
       });
     }
   }
@@ -1503,7 +1544,7 @@ function buildS5Question(rng: RngFn, index: number): MathU5Stage5Question {
         isCorrect: false,
         misconceptionTag: 'calc_slip',
         visualEffect: 'place_value_lights',
-        hintText: '再檢查一次第一步乘法與第二步小數點有沒有上下對齊喔！',
+        hintText: `${skin.hintLead}再檢查一次第一步乘法與第二步小數點有沒有上下對齊喔！`,
       });
     }
   }
@@ -1520,11 +1561,12 @@ function buildS5Question(rng: RngFn, index: number): MathU5Stage5Question {
   return {
     id: `u5-s5-${unitRawInt}s${unitScale}x${multiplier}-${op}-${secondCentis}-${index}`,
     signature: `s5:${unitRawInt}s${unitScale}x${multiplier}:${op}:${secondCentis}`,
-    contextTitle: scenario.title,
-    storyText: scenario.buildStory(unitDecimalText, multiplier, secondFormatted),
-    unitLabel: scenario.unitLabel,
-    step1Label: scenario.step1Label,
-    step2Label: scenario.step2Label,
+    skinId: skin.id,
+    contextTitle,
+    storyText,
+    unitLabel,
+    step1Label,
+    step2Label,
     unitRawInt,
     unitScale,
     unitDecimalText,
@@ -1542,6 +1584,7 @@ function buildS5Question(rng: RngFn, index: number): MathU5Stage5Question {
 
 export function generateMathU5Stage5Round(options: U5RoundOptions = {}): MathU5Stage5Question[] {
   const { rng = Math.random, prevSignatures, storage } = options;
+  const skinSchedule = buildStorySkinSchedule(U5_STORY_SKINS, 5, rng);
   return generateFreshProcedural<MathU5Stage5Question>({
     deckKey: 'g4s2_math_u5_s5',
     semesterId: 'g4s2',
@@ -1550,7 +1593,7 @@ export function generateMathU5Stage5Round(options: U5RoundOptions = {}): MathU5S
     prevSignatures,
     storage,
     maxAttemptsPerItem: 28,
-    generator: (r, idx) => buildS5Question(r, idx),
+    generator: (r, idx) => buildS5Question(r, idx, skinSchedule[idx]),
     getSignature: (q) => q.signature,
   });
 }
