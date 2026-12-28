@@ -2,14 +2,19 @@ import {
   drawFreshItems,
   generateFreshProcedural,
 } from '../../../utils/antiRepeatDeck';
+import { buildStorySkinSchedule } from '../../../utils/g4s2MathStorySkins';
 import {
   composeStage5DynamicRound,
-  type ContradictionCourtQuestion,
   type Stage5PoolOptions,
 } from '../../../components/thinking';
 import {
   generateUnit06ContradictionCourt,
   generateUnit06QuestionAsker,
+  U6_SKIN_MAP,
+  U6_STORY_SKIN_IDS,
+  U6_STORY_SKINS,
+  type U6StorySkinId,
+  type Unit06ContradictionCourtQuestion,
   type Unit06QuestionAskerQuestion,
 } from './unit06ThinkingGenerators';
 import {
@@ -30,21 +35,13 @@ import {
   type VertexAngleRelation,
 } from '../../../utils/triangleGeometry';
 
+export { U6_STORY_SKIN_IDS, type U6StorySkinId };
+
 export type Unit06RngFn = () => number;
 
 /** 互動釘板格點尺寸（7×7，座標 0..6，確保每顆格點觸控熱區 >= 48×48px） */
 export const PEGBOARD_SIZE = 7;
 export const PEGBOARD_MAX_COORD = PEGBOARD_SIZE - 1;
-
-/** 第 6 單元跨生活情境故事變體（F1 賽車、棒球、星狐訓練營、烘焙購物、露營手作） */
-const UNIT06_STORY_VARIANTS: readonly string[] = [
-  '星狐訓練營正在鍛造全新幾何護盾，請仔細檢驗這面三角形圖形。',
-  'F1 賽車廠技師正在量測空力尾翼的三角支架，幫車隊確認它的幾何屬性。',
-  '棒球場裝備室要製作三角隊旗與球架支撐片，請協助完成尺寸檢測。',
-  '週末烘焙教室推出造型三角派與餅乾模具，一起檢查烤模的邊長與角度。',
-  '超市文具與生鮮區整理三角飯糰架與三角尺，請幫忙辨認正確規格。',
-  '校外露營隊正在搭設三角帳篷與風箏骨架，先量清楚形狀再組裝喔。',
-];
 
 function randInt(min: number, max: number, rng: Unit06RngFn): number {
   return min + Math.floor(rng() * (max - min + 1));
@@ -76,11 +73,12 @@ export interface Stage1ClassifyQuestion {
   kind: 'classify_sides';
   id: string;
   signature: string;
+  skinId: U6StorySkinId;
   /** 三邊整數公分長：[sideAB, sideBC, sideCA] */
   sides: [number, number, number];
   expectedSideType: SideType;
   initialRotationDeg: number;
-  storyContext?: string;
+  storyContext: string;
 }
 
 export interface EnergyRodItem {
@@ -92,9 +90,10 @@ export interface Stage1ForgeRodsQuestion {
   kind: 'forge_rods';
   id: string;
   signature: string;
+  skinId: U6StorySkinId;
   targetSideType: 'equilateral' | 'isosceles';
   rods: EnergyRodItem[];
-  storyContext?: string;
+  storyContext: string;
 }
 
 export type Unit06Stage1Question = Stage1ClassifyQuestion | Stage1ForgeRodsQuestion;
@@ -156,13 +155,15 @@ const SCALENE_POOL: readonly [number, number, number][] = [
 
 export function generateUnit06Stage1Round(
   rng: Unit06RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U6StorySkinId
 ): [
   Stage1ClassifyQuestion,
   Stage1ClassifyQuestion,
   Stage1ClassifyQuestion,
   Stage1ForgeRodsQuestion,
 ] {
+  const defaultSkin = U6_STORY_SKINS[0];
   const generated = generateFreshProcedural<Unit06Stage1Question>({
     deckKey: 'math-4a-unit06:stage1',
     count: 4,
@@ -171,7 +172,6 @@ export function generateUnit06Stage1Round(
     maxAttemptsPerItem: 40,
     getSignature: (q) => q.signature,
     generator: (r, index) => {
-      const storyContext = pickOne(UNIT06_STORY_VARIANTS, r);
       if (index === 0) {
         const sides = pickOne(EQUILATERAL_POOL, r);
         const rot = randomTiltedAngle(r);
@@ -180,10 +180,11 @@ export function generateUnit06Stage1Round(
           kind: 'classify_sides' as const,
           id: sig,
           signature: sig,
+          skinId: defaultSkin.id,
           sides: [...sides] as [number, number, number],
           expectedSideType: 'equilateral' as const,
           initialRotationDeg: rot,
-          storyContext,
+          storyContext: defaultSkin.s1ClassifyContext,
         };
       }
       if (index === 1) {
@@ -195,10 +196,11 @@ export function generateUnit06Stage1Round(
           kind: 'classify_sides' as const,
           id: sig,
           signature: sig,
+          skinId: defaultSkin.id,
           sides,
           expectedSideType: 'isosceles' as const,
           initialRotationDeg: rot,
-          storyContext,
+          storyContext: defaultSkin.s1ClassifyContext,
         };
       }
       if (index === 2) {
@@ -210,10 +212,11 @@ export function generateUnit06Stage1Round(
           kind: 'classify_sides' as const,
           id: sig,
           signature: sig,
+          skinId: defaultSkin.id,
           sides,
           expectedSideType: 'scalene' as const,
           initialRotationDeg: rot,
-          storyContext,
+          storyContext: defaultSkin.s1ClassifyContext,
         };
       }
 
@@ -249,9 +252,10 @@ export function generateUnit06Stage1Round(
         kind: 'forge_rods' as const,
         id: sig,
         signature: sig,
+        skinId: defaultSkin.id,
         targetSideType,
         rods,
-        storyContext,
+        storyContext: defaultSkin.s1ForgeContext,
       };
     },
   });
@@ -264,11 +268,13 @@ export function generateUnit06Stage1Round(
     ],
     rng
   );
+  const skinSchedule = buildStorySkinSchedule(U6_STORY_SKINS, 4, rng, excludeFirstSkinId);
+  const forgeQ = generated[3] as Stage1ForgeRodsQuestion;
   return [
-    classifyShuffled[0],
-    classifyShuffled[1],
-    classifyShuffled[2],
-    generated[3] as Stage1ForgeRodsQuestion,
+    { ...classifyShuffled[0], skinId: skinSchedule[0].id, storyContext: skinSchedule[0].s1ClassifyContext },
+    { ...classifyShuffled[1], skinId: skinSchedule[1].id, storyContext: skinSchedule[1].s1ClassifyContext },
+    { ...classifyShuffled[2], skinId: skinSchedule[2].id, storyContext: skinSchedule[2].s1ClassifyContext },
+    { ...forgeQ, skinId: skinSchedule[3].id, storyContext: skinSchedule[3].s1ForgeContext },
   ];
 }
 
@@ -279,13 +285,14 @@ export function generateUnit06Stage1Round(
 export interface Unit06Stage2Question {
   id: string;
   signature: string;
+  skinId: U6StorySkinId;
   /** 嚴格整數基準格點座標，確保 90° 點積判定零誤差 */
   basePoints: GridTriangle;
   expectedAngleType: AngleType;
   vertexRelations: [VertexAngleRelation, VertexAngleRelation, VertexAngleRelation];
   largestAngleVertexIndex: 0 | 1 | 2;
   rotationDeg: number;
-  storyContext?: string;
+  storyContext: string;
 }
 
 // 精選角度視覺辨識度極高的整數格點基準池（銳角最大角 <= 76°，鈍角最大角 >= 112°，直角精確 90°）
@@ -375,8 +382,10 @@ const OBTUSE_GRID_POOL: readonly GridTriangle[] = [
 
 export function generateUnit06Stage2Round(
   rng: Unit06RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U6StorySkinId
 ): [Unit06Stage2Question, Unit06Stage2Question, Unit06Stage2Question] {
+  const defaultSkin = U6_STORY_SKINS[0];
   const slots: readonly { pool: readonly GridTriangle[]; tag: AngleType }[] = [
     { pool: ACUTE_GRID_POOL, tag: 'acute' },
     { pool: RIGHT_GRID_POOL, tag: 'right' },
@@ -402,18 +411,24 @@ export function generateUnit06Stage2Round(
       return {
         id: sig,
         signature: sig,
+        skinId: defaultSkin.id,
         basePoints,
         expectedAngleType: tag,
         vertexRelations: analysis.vertexRelations,
         largestAngleVertexIndex: analysis.largestAngleVertexIndex,
         rotationDeg,
-        storyContext: pickOne(UNIT06_STORY_VARIANTS, r),
+        storyContext: defaultSkin.s2Context,
       };
     },
   });
 
   const ordered = shuffle(generated, rng);
-  return [ordered[0], ordered[1], ordered[2]];
+  const skinSchedule = buildStorySkinSchedule(U6_STORY_SKINS, 3, rng, excludeFirstSkinId);
+  return [
+    { ...ordered[0], skinId: skinSchedule[0].id, storyContext: skinSchedule[0].s2Context },
+    { ...ordered[1], skinId: skinSchedule[1].id, storyContext: skinSchedule[1].s2Context },
+    { ...ordered[2], skinId: skinSchedule[2].id, storyContext: skinSchedule[2].s2Context },
+  ];
 }
 
 /* ============================================================================
@@ -423,12 +438,13 @@ export function generateUnit06Stage2Round(
 export interface Unit06Stage3Question {
   id: string;
   signature: string;
+  skinId: U6StorySkinId;
   targetSideType: 'isosceles' | 'scalene';
   targetAngleType: AngleType;
   targetTitle: string;
   /** 1 組保證合法範例（供測試驗證與內部保障，絕不提前顯示給學生） */
   sampleSolution: GridTriangle;
-  storyContext?: string;
+  storyContext: string;
 }
 
 export interface Stage3PegboardEvaluation {
@@ -559,8 +575,10 @@ const STAGE3_ARCHETYPES: readonly {
 
 export function generateUnit06Stage3Round(
   rng: Unit06RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U6StorySkinId
 ): [Unit06Stage3Question, Unit06Stage3Question, Unit06Stage3Question] {
+  const defaultSkin = U6_STORY_SKINS[0];
   // 修正單題簽章對齊：統一使用單題簽章 u6-s3-{side}-{angle} 並透過 generateFreshProcedural 跨輪去重
   const isoArchetypes = STAGE3_ARCHETYPES.filter((a) => a.side === 'isosceles');
   const scaArchetypes = STAGE3_ARCHETYPES.filter((a) => a.side === 'scalene');
@@ -580,17 +598,23 @@ export function generateUnit06Stage3Round(
       return {
         id: sig,
         signature: sig,
+        skinId: defaultSkin.id,
         targetSideType: item.side,
         targetAngleType: item.angle,
         targetTitle: item.title,
         sampleSolution: item.sample,
-        storyContext: pickOne(UNIT06_STORY_VARIANTS, r),
+        storyContext: defaultSkin.s3Context,
       };
     },
   });
 
   const ordered = shuffle(generated, rng);
-  return [ordered[0], ordered[1], ordered[2]];
+  const skinSchedule = buildStorySkinSchedule(U6_STORY_SKINS, 3, rng, excludeFirstSkinId);
+  return [
+    { ...ordered[0], skinId: skinSchedule[0].id, storyContext: skinSchedule[0].s3Context },
+    { ...ordered[1], skinId: skinSchedule[1].id, storyContext: skinSchedule[1].s3Context },
+    { ...ordered[2], skinId: skinSchedule[2].id, storyContext: skinSchedule[2].s3Context },
+  ];
 }
 
 /* ============================================================================
@@ -603,6 +627,7 @@ export type VertexLabelDst = 'D' | 'E' | 'F';
 export interface Unit06Stage4Question {
   id: string;
   signature: string;
+  skinId: U6StorySkinId;
   /** 前 2 題提供旋轉／翻轉／疊合按鈕，後 2 題純空間推理（答錯才播自動疊合動畫） */
   allowManualTools: boolean;
   /** 本體頂點 A, B, C 座標（位於 0..5 格點，保證三邊平方長互異） */
@@ -620,7 +645,7 @@ export interface Unit06Stage4Question {
   /** 小題 2：找出指定邊的對應邊（已標準化字母順序如 'DE'） */
   askEdge: 'AB' | 'BC' | 'CA';
   expectedEdge: 'DE' | 'EF' | 'DF';
-  storyContext?: string;
+  storyContext: string;
 }
 
 export const CONGRUENT_GRID_MAX = 5;
@@ -678,13 +703,15 @@ function normalizeDstEdge(v1: VertexLabelDst, v2: VertexLabelDst): 'DE' | 'EF' |
 
 export function generateUnit06Stage4Round(
   rng: Unit06RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U6StorySkinId
 ): [
   Unit06Stage4Question,
   Unit06Stage4Question,
   Unit06Stage4Question,
   Unit06Stage4Question,
 ] {
+  const skinSchedule = buildStorySkinSchedule(U6_STORY_SKINS, 4, rng, excludeFirstSkinId);
   const srcLabels: readonly VertexLabelSrc[] = ['A', 'B', 'C'];
   const dstLabels: readonly VertexLabelDst[] = ['D', 'E', 'F'];
   const edges: readonly ('AB' | 'BC' | 'CA')[] = ['AB', 'BC', 'CA'];
@@ -707,6 +734,7 @@ export function generateUnit06Stage4Round(
     maxAttemptsPerItem: 40,
     getSignature: (item) => item.signature,
     generator: (r, i) => {
+      const skin = skinSchedule[i];
       const allowManualTools = i < 2;
       const sourceTriangle = pickOne(SCALENE_CONGRUENT_POOL, r);
       if (!hasUniqueSideLengths(sourceTriangle)) {
@@ -757,6 +785,7 @@ export function generateUnit06Stage4Round(
       return {
         id: sig,
         signature: sig,
+        skinId: skin.id,
         allowManualTools,
         sourceTriangle,
         cloneTriangle,
@@ -767,7 +796,7 @@ export function generateUnit06Stage4Round(
         expectedVertex,
         askEdge,
         expectedEdge,
-        storyContext: pickOne(UNIT06_STORY_VARIANTS, r),
+        storyContext: skin.s4Context,
       };
     },
   });
@@ -798,6 +827,8 @@ export interface Unit06Stage5MythQuestion {
   kind: 'myth_detective';
   id: string;
   signature: string;
+  skinId: U6StorySkinId;
+  storyContext: string;
   mythType: Unit06MythType;
   rookieClaim: string;
   /** 菜鳥斷言是否正確（此 4 類迷思皆為 false「有漏洞」） */
@@ -820,6 +851,8 @@ export interface Unit06Stage5ClueQuestion {
   kind: 'clue_elimination';
   id: string;
   signature: string;
+  skinId: U6StorySkinId;
+  storyContext: string;
   cards: [ClueShieldCard, ClueShieldCard, ClueShieldCard, ClueShieldCard];
   clues: string[];
   targetCardId: string;
@@ -835,6 +868,8 @@ export interface Unit06Stage5PegboardQuestion {
   kind: 'pegboard_director';
   id: string;
   signature: string;
+  skinId: U6StorySkinId;
+  storyContext: string;
   constraintType: Unit06MasterConstraintType;
   title: string;
   condition1Text: string;
@@ -866,11 +901,13 @@ export function evaluateUnit06MasterPegboard(
   question: Unit06Stage5PegboardQuestion,
   points: readonly GridPoint[]
 ): MasterPegboardEvaluation {
+  const skin = U6_SKIN_MAP[question.skinId];
+  const lead = skin.hintLead;
   if (points.length !== 3) {
     return {
       passed: false,
       reasonKey: 'need_3_points',
-      hintText: '請先在釘板上點選 3 個格點圍出護盾，再啟動鍛造檢驗喔！',
+      hintText: `${lead}請先在釘板上點選 3 個格點圍出${skin.shortItem}，再啟動檢驗喔！`,
     };
   }
   const tri: GridTriangle = [points[0], points[1], points[2]];
@@ -879,7 +916,7 @@ export function evaluateUnit06MasterPegboard(
     return {
       passed: false,
       reasonKey: 'collinear',
-      hintText: '這三個點排成一條直線了，圍不成三角形！把其中一個點移開試試看！',
+      hintText: `${lead}這三個點排成一條直線了，圍不成三角形！把其中一個點移開試試看！`,
     };
   }
 
@@ -889,14 +926,14 @@ export function evaluateUnit06MasterPegboard(
       return {
         passed: false,
         reasonKey: 'failed_condition_1',
-        hintText: '大小或形狀還跟左邊護盾不一樣喔！數數看左邊三角形兩條邊跨了幾格，畫出完全全等的大小！',
+        hintText: `${lead}大小或形狀還跟左邊${skin.shortItem}不一樣喔！數數看左邊各邊跨了幾格，畫出完全全等的大小！`,
       };
     }
     if (isPureTranslationOf(ref, tri)) {
       return {
         passed: false,
         reasonKey: 'failed_condition_2',
-        hintText: '形狀大小全等對囉！不過目前跟左邊方向完全一樣（只是平移），試著把它旋轉或左右翻轉再畫一次！',
+        hintText: `${lead}形狀大小全等對囉！不過目前跟左邊方向完全一樣（只是平移），試著旋轉或翻轉再畫一次！`,
       };
     }
     return { passed: true, reasonKey: 'passed', hintText: '' };
@@ -909,15 +946,15 @@ export function evaluateUnit06MasterPegboard(
         reasonKey: 'failed_condition_1',
         hintText:
           analysis.sideType !== 'isosceles'
-            ? '目前三邊長都不一樣喔！先畫出兩條一樣長的腰，並讓頂角張開大於 90°！'
-            : '等腰對囉！但目前最大角還不到大於 90° 的鈍角，試著把頂角拉矮拉寬一點！',
+            ? `${lead}目前三邊長都不一樣喔！先畫出兩條一樣長的腰，並讓頂角張開大於 90°！`
+            : `${lead}等腰對囉！但目前最大角還不到大於 90° 的鈍角，試著把頂角拉矮拉寬一點！`,
       };
     }
     if (touchesGridBottom(tri, PEGBOARD_MAX_COORD)) {
       return {
         passed: false,
         reasonKey: 'failed_condition_2',
-        hintText: '等腰鈍角畫對囉！不過有頂點碰到最底下那一排了，試著整個往上移一格不要貼底邊！',
+        hintText: `${lead}等腰鈍角畫對囉！不過有頂點碰到最底下那一排了，試著整個往上移一格不要貼底邊！`,
       };
     }
     return { passed: true, reasonKey: 'passed', hintText: '' };
@@ -930,15 +967,15 @@ export function evaluateUnit06MasterPegboard(
         reasonKey: 'failed_condition_1',
         hintText:
           analysis.sideType !== 'isosceles'
-            ? '兩條腰還不一樣長喔！畫出兩條一樣長且互相垂直（90°）的邊！'
-            : '等腰對囉！但目前沒有剛好 90° 的直角，檢查一下垂直格數喔！',
+            ? `${lead}兩條腰還不一樣長喔！畫出兩條一樣長且互相垂直（90°）的邊！`
+            : `${lead}等腰對囉！但目前沒有剛好 90° 的直角，檢查一下垂直格數喔！`,
       };
     }
     if (touchesGridBottom(tri, PEGBOARD_MAX_COORD)) {
       return {
         passed: false,
         reasonKey: 'failed_condition_2',
-        hintText: '等腰直角畫對囉！不過有頂點碰到最底排了，把整個護盾往上抬一排避開最底邊！',
+        hintText: `${lead}等腰直角畫對囉！不過有頂點碰到最底排了，把整個${skin.shortItem}往上抬一排避開最底邊！`,
       };
     }
     return { passed: true, reasonKey: 'passed', hintText: '' };
@@ -951,15 +988,15 @@ export function evaluateUnit06MasterPegboard(
       reasonKey: 'failed_condition_1',
       hintText:
         analysis.angleType !== 'right'
-          ? '目前還沒形成 90° 直角喔！可以試試看從一個頂點往「右下走 1 格」和往「左下走 2 格」做出斜放直角！'
-          : '直角對囉！但目前兩條直角邊一樣長變等腰了，把其中一條直角邊拉長一點變成不等邊！',
+          ? `${lead}目前還沒形成 90° 直角喔！可以試試看讓兩條斜邊垂直交會做出斜放直角！`
+          : `${lead}直角對囉！但目前兩條直角邊一樣長變等腰了，把其中一條直角邊拉長一點變成不等邊！`,
     };
   }
   if (hasAxisAlignedEdge(tri)) {
     return {
       passed: false,
       reasonKey: 'failed_condition_2',
-      hintText: '不等邊直角畫對囉！但目前還有水平或垂直的邊，挑戰把三條邊全部「斜斜地」畫出來吧！',
+      hintText: `${lead}不等邊直角畫對囉！但目前還有水平或垂直的邊，挑戰把三條邊全部「斜斜地」畫出來吧！`,
     };
   }
   return { passed: true, reasonKey: 'passed', hintText: '' };
@@ -967,8 +1004,10 @@ export function evaluateUnit06MasterPegboard(
 
 function generateUnit06MythQuestion(
   rng: Unit06RngFn,
-  used: Set<string>
+  used: Set<string>,
+  skinId: U6StorySkinId
 ): Unit06Stage5MythQuestion {
+  const skin = U6_SKIN_MAP[skinId];
   const mythTemplates: readonly {
     variantId: string;
     type: Unit06MythType;
@@ -980,43 +1019,43 @@ function generateUnit06MythQuestion(
     {
       variantId: 'two-acute-1',
       type: 'two_acute_means_acute',
-      claim: '「這個三角形裡面有兩個銳角，所以我一眼就能確定它一定是銳角三角形！」',
+      claim: `「這片${skin.objectName}有兩個銳角，我一眼就確定它一定是銳角三角形！」`,
       correctReason:
         '直角三角形和鈍角三角形也都有兩個銳角！必須檢查「三個角全部都小於 90°」才是銳角三角形！',
-      d1: '只要三角形有任意一個銳角，它就一定是銳角三角形，所以菜鳥說得沒錯。',
+      d1: '只要三角形有任意一個銳角，它就一定是銳角三角形，所以說法沒錯。',
       d2: '銳角三角形必須三條邊都一樣長，沒有寫出公分數就不能分類。',
     },
     {
       variantId: 'two-acute-2',
       type: 'two_acute_means_acute',
-      claim: '「星狐訓練營的隊旗已經量出兩個角都是銳角，第三個角不用量也一定是銳角三角形！」',
+      claim: `「${skin.worldLabel}量出兩個角都是銳角，第三角不用量一定是銳角三角形！」`,
       correctReason:
         '任何三角形都至少有兩個銳角！第三個角可能是 90° 直角或大於 90° 的鈍角，三個角都要看才準！',
-      d1: '隊旗只要畫在旗桿上，第三個角就會自動變成小於 90° 的銳角。',
+      d1: `${skin.shortItem}只要固定在架上，第三個角就會自動變成小於 90° 的銳角。`,
       d2: '只要有兩個角一樣大，就一定屬於銳角三角形，不必量第三個角。',
     },
     {
       variantId: 'two-iso-1',
       type: 'two_isosceles_congruent',
-      claim: '「只要兩個三角形都是等腰三角形，它們就一定是全等圖形，可以完全疊合！」',
+      claim: `「這兩片${skin.objectName}都是等腰三角形，所以它們一定全等能完全疊合！」`,
       correctReason:
-        '兩個等腰三角形的大小或張開寬度可能完全不同（像大披薩和小披薩切片），不一定能完全疊合！',
+        '兩個等腰三角形的大小或張開寬度可能完全不同，邊長不一樣就無法完全疊合！',
       d1: '等腰三角形只有一種固定形狀，只要翻轉過去就一定能完全疊合。',
       d2: '只有直角三角形才可能有全等圖形，等腰三角形不會有全等圖形。',
     },
     {
       variantId: 'two-iso-2',
       type: 'two_isosceles_congruent',
-      claim: '「烘焙坊切出大、小兩塊等腰三角形起司蛋糕，因為都是等腰，所以兩塊一定全等！」',
+      claim: `「${skin.worldLabel}做了大小兩片等腰${skin.shortItem}，都是等腰所以一定全等！」`,
       correctReason:
         '全等必須「形狀與大小都完全相同」；大塊和小塊邊長不同，疊起來會多出一截，不是全等圖形！',
-      d1: '只要兩塊蛋糕的兩條腰各自相等，就算大小差兩倍也叫做全等。',
+      d1: `只要兩片${skin.shortItem}的兩條腰各自相等，就算大小差兩倍也叫做全等。`,
       d2: '只有邊長全部都一樣長的正三角形才有可能變成全等圖形。',
     },
     {
       variantId: 'two-right-1',
       type: 'two_right_angles',
-      claim: '「只要從底邊兩端各畫一條 90° 直角往上，就能畫出一個有兩個直角的三角形！」',
+      claim: `「底邊兩端各畫一條 90° 直角往上，就能做出有兩個直角的${skin.shortItem}！」`,
       correctReason:
         '底邊兩端都畫 90° 往上會變成兩條平行線，上面永遠碰不到一起，根本圍不成三角形！',
       d1: '三角形最多可以有兩個直角，只是線要畫得非常長才會接在一起。',
@@ -1025,7 +1064,7 @@ function generateUnit06MythQuestion(
     {
       variantId: 'two-right-2',
       type: 'two_right_angles',
-      claim: '「F1 賽道設計師想做一面有兩個 90° 轉角的三角形警示牌，只要把兩邊拉長就能封口！」',
+      claim: `「${skin.worldLabel}想做雙 90° 直角三角${skin.shortItem}，把兩邊拉長就能封口！」`,
       correctReason:
         '從同一條底邊垂直往上畫出兩個 90° 直角，左右兩邊會筆直平行向上，永遠無法交會封成三角形！',
       d1: '把底邊畫得越短，兩個 90° 直角的邊就越容易在上方碰在一起。',
@@ -1034,7 +1073,7 @@ function generateUnit06MythQuestion(
     {
       variantId: 'upside-eq-1',
       type: 'upside_down_equilateral',
-      claim: '「正三角形必須尖尖朝上才算數，把尖尖朝下倒過來放就不再是正三角形了！」',
+      claim: `「正三角形${skin.shortItem}要尖尖朝上才算，倒過來尖尖朝下就不是正三角形！」`,
       correctReason:
         '旋轉或倒過來放不會改變三條邊的長度，只要三條邊一樣長，不管怎麼轉都還是正三角形！',
       d1: '倒過來放的時候底邊變到上面，所以就變成等腰三角形而不是正三角形了。',
@@ -1043,10 +1082,10 @@ function generateUnit06MythQuestion(
     {
       variantId: 'upside-eq-2',
       type: 'upside_down_equilateral',
-      claim: '「棒球場本壘旁的三角旗三邊都 8 公分，但因為斜掛在欄杆上，所以不算正三角形！」',
+      claim: `「這片${skin.objectName}三邊都 8 公分，因為斜放著就不算是正三角形！」`,
       correctReason:
-        '不管斜掛、旋轉或翻面，三角旗三條邊依然都是 8 公分，三邊等長就一定是正三角形！',
-      d1: '斜掛在欄杆上會讓兩條邊看起來比較短，所以要改叫不等邊三角形。',
+        `不管斜放、旋轉或翻面，這片${skin.shortItem}三條邊依然都是 8 公分，三邊等長就一定是正三角形！`,
+      d1: '斜放會讓兩條邊看起來比較短，所以要改叫不等邊三角形。',
       d2: '正三角形一定要有一條邊水平放著，斜著放就只能算是銳角三角形。',
     },
   ];
@@ -1065,6 +1104,8 @@ function generateUnit06MythQuestion(
     kind: 'myth_detective' as const,
     id: sig,
     signature: sig,
+    skinId: skin.id,
+    storyContext: `${skin.worldLabel}的${skin.craftRole}提出幾何說法，找出漏洞與理由！`,
     mythType: chosen.type,
     rookieClaim: chosen.claim,
     claimIsTrue: false,
@@ -1152,8 +1193,10 @@ const CLUE_PREDICATES: readonly CluePredicate[] = [
 
 function generateUnit06ClueQuestion(
   rng: Unit06RngFn,
-  used: Set<string>
+  used: Set<string>,
+  skinId: U6StorySkinId
 ): Unit06Stage5ClueQuestion {
+  const skin = U6_SKIN_MAP[skinId];
   const codes = ['甲', '乙', '丙', '丁'] as const;
 
   const [question] = generateFreshProcedural<Unit06Stage5ClueQuestion>({
@@ -1221,6 +1264,8 @@ function generateUnit06ClueQuestion(
             kind: 'clue_elimination' as const,
             id: sig,
             signature: sig,
+            skinId: skin.id,
+            storyContext: skin.s5ClueContext,
             cards,
             clues: chosenClues.map((c) => c.text),
             targetCardId: cards[targetIdx].id,
@@ -1249,6 +1294,8 @@ function generateUnit06ClueQuestion(
         kind: 'clue_elimination' as const,
         id: sig,
         signature: sig,
+        skinId: skin.id,
+        storyContext: skin.s5ClueContext,
         cards,
         clues: [
           '我有兩條邊一樣長（但三條邊沒有全部一樣長）。',
@@ -1263,16 +1310,20 @@ function generateUnit06ClueQuestion(
 
 function generateUnit06MasterPegboardQuestion(
   rng: Unit06RngFn,
-  used: Set<string>
+  used: Set<string>,
+  skinId: U6StorySkinId
 ): Unit06Stage5PegboardQuestion {
+  const skin = U6_SKIN_MAP[skinId];
   const templates: readonly Unit06Stage5PegboardQuestion[] = [
     {
       kind: 'pegboard_director',
       id: 'u6-s5-peg-cong-1',
       signature: 'u6-s5-peg-cong-1',
+      skinId: skin.id,
+      storyContext: skin.s5PegContext,
       constraintType: 'congruent_diff_orientation',
-      title: '全等變身鍛造（非唯一解）',
-      condition1Text: '與左側參考護盾完全全等（邊長與大小相同）',
+      title: `${skin.worldLabel}：全等變身設計（非唯一解）`,
+      condition1Text: `與左側參考${skin.shortItem}完全全等（邊長與大小相同）`,
       condition2Text: '方向必須與左側不同（旋轉或翻轉，不可單純平移）',
       referenceTriangle: [
         { x: 1, y: 1 },
@@ -1296,9 +1347,11 @@ function generateUnit06MasterPegboardQuestion(
       kind: 'pegboard_director',
       id: 'u6-s5-peg-cong-2',
       signature: 'u6-s5-peg-cong-2',
+      skinId: skin.id,
+      storyContext: skin.s5PegContext,
       constraintType: 'congruent_diff_orientation',
-      title: '鏡像全等鍛造（非唯一解）',
-      condition1Text: '與左側參考護盾完全全等（邊長與大小相同）',
+      title: `${skin.worldLabel}：鏡像全等拼搭（非唯一解）`,
+      condition1Text: `與左側參考${skin.shortItem}完全全等（邊長與大小相同）`,
       condition2Text: '方向必須與左側不同（旋轉或翻轉，不可單純平移）',
       referenceTriangle: [
         { x: 1, y: 1 },
@@ -1322,9 +1375,11 @@ function generateUnit06MasterPegboardQuestion(
       kind: 'pegboard_director',
       id: 'u6-s5-peg-cong-3',
       signature: 'u6-s5-peg-cong-3',
+      skinId: skin.id,
+      storyContext: skin.s5PegContext,
       constraintType: 'congruent_diff_orientation',
-      title: 'F1 賽車尾翼全等翻轉（非唯一解）',
-      condition1Text: '與左側參考尾翼完全全等（邊長與大小相同）',
+      title: `${skin.worldLabel}：對稱全等翻轉（非唯一解）`,
+      condition1Text: `與左側參考${skin.shortItem}完全全等（邊長與大小相同）`,
       condition2Text: '方向必須與左側不同（旋轉或翻轉，不可單純平移）',
       referenceTriangle: [
         { x: 1, y: 2 },
@@ -1348,8 +1403,10 @@ function generateUnit06MasterPegboardQuestion(
       kind: 'pegboard_director',
       id: 'u6-s5-peg-iso-obt-nobot',
       signature: 'u6-s5-peg-iso-obt-nobot',
+      skinId: skin.id,
+      storyContext: skin.s5PegContext,
       constraintType: 'isosceles_obtuse_no_bottom',
-      title: '懸浮等腰鈍角護盾（非唯一解）',
+      title: `${skin.worldLabel}：懸浮等腰鈍角${skin.shortItem}（非唯一解）`,
       condition1Text: '必須是「等腰鈍角三角形」',
       condition2Text: '三個頂點都不能碰到釘板最底下那一排',
       sampleSolutions: [
@@ -1369,8 +1426,10 @@ function generateUnit06MasterPegboardQuestion(
       kind: 'pegboard_director',
       id: 'u6-s5-peg-iso-obt-camp',
       signature: 'u6-s5-peg-iso-obt-camp',
+      skinId: skin.id,
+      storyContext: skin.s5PegContext,
       constraintType: 'isosceles_obtuse_no_bottom',
-      title: '星狐營地等腰鈍角帳棚（非唯一解）',
+      title: `${skin.worldLabel}：等腰鈍角零件（非唯一解）`,
       condition1Text: '必須是「等腰鈍角三角形」',
       condition2Text: '三個頂點都不能碰到釘板最底下那一排',
       sampleSolutions: [
@@ -1390,8 +1449,10 @@ function generateUnit06MasterPegboardQuestion(
       kind: 'pegboard_director',
       id: 'u6-s5-peg-iso-rt-nobot',
       signature: 'u6-s5-peg-iso-rt-nobot',
+      skinId: skin.id,
+      storyContext: skin.s5PegContext,
       constraintType: 'isosceles_right_no_bottom',
-      title: '懸浮等腰直角護盾（非唯一解）',
+      title: `${skin.worldLabel}：懸浮等腰直角${skin.shortItem}（非唯一解）`,
       condition1Text: '必須是「等腰直角三角形」',
       condition2Text: '三個頂點都不能碰到釘板最底下那一排',
       sampleSolutions: [
@@ -1411,8 +1472,10 @@ function generateUnit06MasterPegboardQuestion(
       kind: 'pegboard_director',
       id: 'u6-s5-peg-iso-rt-bakery',
       signature: 'u6-s5-peg-iso-rt-bakery',
+      skinId: skin.id,
+      storyContext: skin.s5PegContext,
       constraintType: 'isosceles_right_no_bottom',
-      title: '烘焙坊等腰直角三明治模（非唯一解）',
+      title: `${skin.worldLabel}：等腰直角支撐片（非唯一解）`,
       condition1Text: '必須是「等腰直角三角形」',
       condition2Text: '三個頂點都不能碰到釘板最底下那一排',
       sampleSolutions: [
@@ -1432,8 +1495,10 @@ function generateUnit06MasterPegboardQuestion(
       kind: 'pegboard_director',
       id: 'u6-s5-peg-sca-rt-tilt',
       signature: 'u6-s5-peg-sca-rt-tilt',
+      skinId: skin.id,
+      storyContext: skin.s5PegContext,
       constraintType: 'scalene_right_tilted',
-      title: '斜放不等邊直角護盾（非唯一解）',
+      title: `${skin.worldLabel}：斜放不等邊直角${skin.shortItem}（非唯一解）`,
       condition1Text: '必須是「不等邊直角三角形」',
       condition2Text: '三條邊都不能是水平或垂直（必須整個斜放！）',
       sampleSolutions: [
@@ -1463,35 +1528,53 @@ function generateUnit06MasterPegboardQuestion(
   return picked;
 }
 
+function buildUnit06Stage5ClassicSlots(
+  rng: Unit06RngFn,
+  prevSignatures: Set<string>,
+  skinIds: readonly [U6StorySkinId, U6StorySkinId, U6StorySkinId]
+): [Unit06Stage5MythQuestion, Unit06Stage5ClueQuestion, Unit06Stage5PegboardQuestion] {
+  const used = new Set(prevSignatures);
+
+  const q1 = generateUnit06MythQuestion(rng, used, skinIds[0]);
+  used.add(q1.signature);
+
+  const q2 = generateUnit06ClueQuestion(rng, used, skinIds[1]);
+  used.add(q2.signature);
+
+  const q3 = generateUnit06MasterPegboardQuestion(rng, used, skinIds[2]);
+  return [q1, q2, q3];
+}
+
 /**
  * 第 6 單元關卡 5【道館館主邏輯挑戰室】：每輪動態生成 3 種邏輯題各 1 題
  */
 export function generateUnit06Stage5Round(
   rng: Unit06RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U6StorySkinId
 ): [Unit06Stage5MythQuestion, Unit06Stage5ClueQuestion, Unit06Stage5PegboardQuestion] {
-  const used = new Set(prevSignatures);
-
-  const q1 = generateUnit06MythQuestion(rng, used);
-  used.add(q1.signature);
-
-  const q2 = generateUnit06ClueQuestion(rng, used);
-  used.add(q2.signature);
-
-  const q3 = generateUnit06MasterPegboardQuestion(rng, used);
-  return [q1, q2, q3];
+  const skinSchedule = buildStorySkinSchedule(U6_STORY_SKINS, 3, rng, excludeFirstSkinId);
+  return buildUnit06Stage5ClassicSlots(rng, prevSignatures, [
+    skinSchedule[0].id,
+    skinSchedule[1].id,
+    skinSchedule[2].id,
+  ]);
 }
 
 export type Unit06Stage5DynamicQuestion =
   | Unit06QuestionAskerQuestion
-  | ContradictionCourtQuestion
+  | Unit06ContradictionCourtQuestion
   | Unit06Stage5Question;
 
 export type Unit06Stage5DynamicRound = [
-  Unit06QuestionAskerQuestion | ContradictionCourtQuestion,
+  Unit06QuestionAskerQuestion | Unit06ContradictionCourtQuestion,
   Unit06Stage5MythQuestion | Unit06Stage5ClueQuestion,
   Unit06Stage5PegboardQuestion,
 ];
+
+export type Unit06Stage5PoolOptions = Stage5PoolOptions & {
+  excludeFirstSkinId?: U6StorySkinId;
+};
 
 /**
  * 第 6 單元關卡 5 升級版「動態 5 選 3 題型輪替池」：
@@ -1501,15 +1584,28 @@ export type Unit06Stage5DynamicRound = [
  */
 export function generateUnit06Stage5DynamicRound(
   rng: Unit06RngFn = Math.random,
-  options: Stage5PoolOptions = {}
+  options: Unit06Stage5PoolOptions = {}
 ): Unit06Stage5DynamicRound {
   const prev = new Set(options.prevSignatures ?? []);
+  const skinSchedule = buildStorySkinSchedule(
+    U6_STORY_SKINS,
+    3,
+    rng,
+    options.excludeFirstSkinId
+  );
   return composeStage5DynamicRound(
     rng,
     {
-      buildQuestionAsker: () => generateUnit06QuestionAsker(rng, prev),
-      buildContradictionCourt: () => generateUnit06ContradictionCourt(rng, prev),
-      buildClassicRound: () => generateUnit06Stage5Round(rng, prev),
+      buildQuestionAsker: () =>
+        generateUnit06QuestionAsker(rng, prev, { skinId: skinSchedule[0].id }),
+      buildContradictionCourt: () =>
+        generateUnit06ContradictionCourt(rng, prev, { skinId: skinSchedule[0].id }),
+      buildClassicRound: () =>
+        buildUnit06Stage5ClassicSlots(rng, prev, [
+          skinSchedule[1].id,
+          skinSchedule[1].id,
+          skinSchedule[2].id,
+        ]),
     },
     options
   );

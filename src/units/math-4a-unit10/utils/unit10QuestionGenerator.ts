@@ -1,14 +1,23 @@
 import {
   composeStage5DynamicRound,
-  type ContradictionCourtQuestion,
   type Stage5PoolOptions,
 } from '../../../components/thinking';
 import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
+import { buildStorySkinSchedule } from '../../../utils/g4s2MathStorySkins';
 import {
+  U10_SKIN_MAP,
+  U10_STORY_SKINS,
+  U10_STORY_SKIN_IDS,
   generateUnit10ContradictionCourt,
   generateUnit10QuestionAsker,
+  type U10StorySkinId,
+  type U10StorySkinSpec,
+  type Unit10ContradictionCourtQuestion,
   type Unit10QuestionAskerQuestion,
 } from './unit10ThinkingGenerators';
+
+export { U10_STORY_SKIN_IDS };
+export type { U10StorySkinId };
 
 export type Unit10RngFn = () => number;
 
@@ -34,6 +43,7 @@ function pickDistinct<T>(
   generator: () => T,
   signatureOf: (item: T) => string,
   avoidSignatures: Set<string>,
+  rng: Unit10RngFn,
   maxAttempts: number = 40
 ): T {
   const [picked] = generateFreshProcedural<T>({
@@ -44,18 +54,10 @@ function pickDistinct<T>(
     prevSignatures: avoidSignatures,
     maxAttemptsPerItem: maxAttempts,
     maxHistorySize: 12,
+    rng,
   });
   return picked;
 }
-
-const PLAYER_GROUPS: readonly [string, string, string, string][] = [
-  ['阿傑', '小豪', '大宇', '志明'],
-  ['小翔', '阿凱', '承恩', '子軒'],
-  ['威廷', '柏翰', '冠宇', '宥辰'],
-  ['品睿', '彥廷', '柏宇', '晨曦'],
-  ['宇軒', '家豪', '明哲', '奕辰'],
-  ['子謙', '峻熙', '哲瑋', '浩宇'],
-];
 
 /* ============================================================================
  * 關卡 1：球探看圖入門（每輪 3 題：1 格多單位直式、含縱軸省略符號直式、橫式長條圖）
@@ -69,6 +71,7 @@ export type Stage1ChartKind =
 export interface Stage1ChartQuestion {
   id: string;
   signature: string;
+  skinId: U10StorySkinId;
   kind: Stage1ChartKind;
   chartTitle: string;
   unitLabel: string;
@@ -86,114 +89,137 @@ export interface Stage1ChartQuestion {
 
 export function generateUnit10Stage1Round(
   rng: Unit10RngFn = Math.random,
-  avoidSignatures: Set<string> = new Set()
+  avoidSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U10StorySkinId
 ): Stage1ChartQuestion[] {
   const used = new Set(avoidSignatures);
-  const groups = drawFreshItems({
-    deckKey: 'math-u10:s1:player-groups',
-    pool: PLAYER_GROUPS,
-    count: 3,
-    getId: (g) => g.join('-'),
-    rng,
-  });
-
-  // 1. 1 格多單位直式長條圖（step = 2 或 5）
-  const qMulti = pickDistinct<Stage1ChartQuestion>(
-    'math-u10:s1:multi',
-    () => {
-      const step = pickOne([2, 5] as const, rng);
-      const mults = shuffle([1, 2, 3, 4, 5], rng).slice(0, 4);
-      const values = mults.map((m) => m * step) as [number, number, number, number];
-      const cats = groups[0];
-      const targetIndex = randInt(0, 3, rng);
-      const answer = values[targetIndex];
-      return {
-        id: 'u10-s1-multi',
-        signature: `s1-multi-${step}-${values.join('-')}-${targetIndex}`,
-        kind: 'multi_unit_vertical',
-        chartTitle: '熱身賽球員安打數統計圖',
-        unitLabel: '支',
-        categories: cats,
-        values,
-        step,
-        omitStart: null,
-        maxTick: step * 5,
-        targetIndex,
-        answer,
-        promptText: `請看右邊長條圖（注意縱軸 1 格代表幾支！），請問「${cats[targetIndex]}」一共打出幾支安打？`,
-      };
-    },
-    (q) => q.signature,
-    used
-  );
-  used.add(qMulti.signature);
-
-  // 2. 含縱軸波浪省略符號直式長條圖
-  const qOmit = pickDistinct<Stage1ChartQuestion>(
-    'math-u10:s1:omit',
-    () => {
-      const omitStart = pickOne([60, 80, 100] as const, rng);
-      const step = pickOne([5, 10] as const, rng);
-      const offsets = shuffle([1, 2, 3, 4], rng);
-      const values = offsets.map((k) => omitStart + k * step) as [number, number, number, number];
-      const cats = groups[1];
-      const targetIndex = randInt(0, 3, rng);
-      const answer = values[targetIndex];
-      return {
-        id: 'u10-s1-omit',
-        signature: `s1-omit-${omitStart}-${step}-${values.join('-')}-${targetIndex}`,
-        kind: 'omission_symbol_vertical',
-        chartTitle: '球員單月揮棒練習次數統計圖',
-        unitLabel: '次',
-        categories: cats,
-        values,
-        step,
-        omitStart,
-        maxTick: omitStart + step * 4,
-        targetIndex,
-        answer,
-        promptText: `請對齊縱軸刻度讀圖，請問「${cats[targetIndex]}」這個月一共練習揮棒幾次？`,
-      };
-    },
-    (q) => q.signature,
-    used
-  );
-  used.add(qOmit.signature);
-
-  // 3. 橫式長條圖（橫軸 1 格代表 2 或 5）
-  const qHoriz = pickDistinct<Stage1ChartQuestion>(
-    'math-u10:s1:horiz',
-    () => {
-      const step = pickOne([2, 5] as const, rng);
-      const mults = shuffle([1, 2, 3, 4, 5], rng).slice(0, 4);
-      const values = mults.map((m) => m * step) as [number, number, number, number];
-      const cats = groups[2];
-      const targetIndex = randInt(0, 3, rng);
-      const answer = values[targetIndex];
-      return {
-        id: 'u10-s1-horiz',
-        signature: `s1-horiz-${step}-${values.join('-')}-${targetIndex}`,
-        kind: 'horizontal_bar',
-        chartTitle: '球團例行賽接殺次數橫式長條圖',
-        unitLabel: '次',
-        categories: cats,
-        values,
-        step,
-        omitStart: null,
-        maxTick: step * 5,
-        targetIndex,
-        answer,
-        promptText: `這是一張橫式長條圖！請對齊下方橫軸刻度，請問「${cats[targetIndex]}」共有幾次成功接殺？`,
-      };
-    },
-    (q) => q.signature,
-    used
+  const schedule = buildStorySkinSchedule(U10_STORY_SKINS, 3, rng, excludeFirstSkinId);
+  const kindOrder = shuffle<Stage1ChartKind>(
+    ['multi_unit_vertical', 'omission_symbol_vertical', 'horizontal_bar'],
+    rng
   );
 
-  return shuffle([qMulti, qOmit, qHoriz], rng).map((q, idx) => ({
-    ...q,
-    id: `u10-s1-q${idx + 1}`,
-  }));
+  const buildByKind = (
+    kind: Stage1ChartKind,
+    skin: U10StorySkinSpec,
+    idx: number
+  ): Stage1ChartQuestion => {
+    const [cats] = drawFreshItems({
+      deckKey: `math-u10:s1:cats:${skin.id}`,
+      pool: skin.categoryGroups,
+      count: 1,
+      getId: (g) => g.join('-'),
+      rng,
+    });
+
+    if (kind === 'multi_unit_vertical') {
+      return pickDistinct<Stage1ChartQuestion>(
+        'math-u10:s1:multi',
+        () => {
+          const step = pickOne([2, 5] as const, rng);
+          const mults = shuffle([1, 2, 3, 4, 5], rng).slice(0, 4);
+          const values = mults.map((m) => m * step) as [number, number, number, number];
+          const targetIndex = randInt(0, 3, rng);
+          const answer = values[targetIndex];
+          return {
+            id: `u10-s1-q${idx + 1}`,
+            signature: `s1-multi-${step}-${values.join('-')}-${targetIndex}`,
+            skinId: skin.id,
+            kind: 'multi_unit_vertical',
+            chartTitle: skin.s1MultiTitle,
+            unitLabel: skin.s1MultiUnit,
+            categories: cats,
+            values,
+            step,
+            omitStart: null,
+            maxTick: step * 5,
+            targetIndex,
+            answer,
+            promptText: skin.s1MultiPrompt(cats[targetIndex]),
+          };
+        },
+        (q) => q.signature,
+        used,
+        rng
+      );
+    }
+
+    if (kind === 'omission_symbol_vertical') {
+      return pickDistinct<Stage1ChartQuestion>(
+        'math-u10:s1:omit',
+        () => {
+          const omitStart = pickOne([60, 80, 100] as const, rng);
+          const step = pickOne([5, 10] as const, rng);
+          const offsets = shuffle([1, 2, 3, 4], rng);
+          const values = offsets.map((k) => omitStart + k * step) as [
+            number,
+            number,
+            number,
+            number,
+          ];
+          const targetIndex = randInt(0, 3, rng);
+          const answer = values[targetIndex];
+          return {
+            id: `u10-s1-q${idx + 1}`,
+            signature: `s1-omit-${omitStart}-${step}-${values.join('-')}-${targetIndex}`,
+            skinId: skin.id,
+            kind: 'omission_symbol_vertical',
+            chartTitle: skin.s1OmitTitle,
+            unitLabel: skin.s1OmitUnit,
+            categories: cats,
+            values,
+            step,
+            omitStart,
+            maxTick: omitStart + step * 4,
+            targetIndex,
+            answer,
+            promptText: skin.s1OmitPrompt(cats[targetIndex]),
+          };
+        },
+        (q) => q.signature,
+        used,
+        rng
+      );
+    }
+
+    return pickDistinct<Stage1ChartQuestion>(
+      'math-u10:s1:horiz',
+      () => {
+        const step = pickOne([2, 5] as const, rng);
+        const mults = shuffle([1, 2, 3, 4, 5], rng).slice(0, 4);
+        const values = mults.map((m) => m * step) as [number, number, number, number];
+        const targetIndex = randInt(0, 3, rng);
+        const answer = values[targetIndex];
+        return {
+          id: `u10-s1-q${idx + 1}`,
+          signature: `s1-horiz-${step}-${values.join('-')}-${targetIndex}`,
+          skinId: skin.id,
+          kind: 'horizontal_bar',
+          chartTitle: skin.s1HorizTitle,
+          unitLabel: skin.s1HorizUnit,
+          categories: cats,
+          values,
+          step,
+          omitStart: null,
+          maxTick: step * 5,
+          targetIndex,
+          answer,
+          promptText: skin.s1HorizPrompt(cats[targetIndex]),
+        };
+      },
+      (q) => q.signature,
+      used,
+      rng
+    );
+  };
+
+  const results: Stage1ChartQuestion[] = [];
+  for (let idx = 0; idx < 3; idx++) {
+    const q = buildByKind(kindOrder[idx], schedule[idx], idx);
+    used.add(q.signature);
+    results.push(q);
+  }
+  return results;
 }
 
 /* ============================================================================
@@ -205,6 +231,8 @@ export type Stage2DrawKind = 'whole_grid' | 'half_grid';
 export interface Stage2DrawQuestion {
   id: string;
   signature: string;
+  skinId: U10StorySkinId;
+  storyContext: string;
   kind: Stage2DrawKind;
   chartTitle: string;
   unitLabel: string;
@@ -212,20 +240,30 @@ export interface Stage2DrawQuestion {
   targetValues: [number, number, number, number];
   /** 縱軸一大格代表的數值 */
   step: number;
-  /** 每次點擊調整的最小間距（整格題等於 step；半格題等於 step / 2） */
+  /** 每次點擊調整的最小間距（整格題等於 step；半格題等於 step ÷ 2） */
   increment: number;
   maxTick: number;
 }
 
 export function generateUnit10Stage2Round(
   rng: Unit10RngFn = Math.random,
-  avoidSignatures: Set<string> = new Set()
+  avoidSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U10StorySkinId
 ): Stage2DrawQuestion[] {
   const used = new Set(avoidSignatures);
-  const groups = drawFreshItems({
-    deckKey: 'math-u10:s2:player-groups',
-    pool: PLAYER_GROUPS,
-    count: 2,
+  const [skin1, skin2] = buildStorySkinSchedule(U10_STORY_SKINS, 2, rng, excludeFirstSkinId);
+
+  const [cats1] = drawFreshItems({
+    deckKey: `math-u10:s2:cats:${skin1.id}`,
+    pool: skin1.categoryGroups,
+    count: 1,
+    getId: (g) => g.join('-'),
+    rng,
+  });
+  const [cats2] = drawFreshItems({
+    deckKey: `math-u10:s2:cats:${skin2.id}`,
+    pool: skin2.categoryGroups,
+    count: 1,
     getId: (g) => g.join('-'),
     rng,
   });
@@ -240,10 +278,12 @@ export function generateUnit10Stage2Round(
       return {
         id: 'u10-s2-q1',
         signature: `s2-whole-${step}-${targetValues.join('-')}`,
+        skinId: skin1.id,
+        storyContext: `${skin1.worldLabel}：對照統計表畫出整格長條圖！`,
         kind: 'whole_grid',
-        chartTitle: '季前賽球員安打數長條圖（整格刻度）',
-        unitLabel: '支',
-        categories: groups[0],
+        chartTitle: skin1.s2WholeTitle,
+        unitLabel: skin1.s2WholeUnit,
+        categories: cats1,
         targetValues,
         step,
         increment: step,
@@ -251,11 +291,12 @@ export function generateUnit10Stage2Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(qWhole.signature);
 
-  // 題 2：含半格數據（1 格＝10，至少 2 位球員為 15 / 25 / 35 / 45 半格數值）
+  // 題 2：含半格數據（1 格＝10，至少 2 筆為 15、25、35、45 半格數值）
   const qHalf = pickDistinct<Stage2DrawQuestion>(
     'math-u10:s2:half',
     () => {
@@ -270,10 +311,12 @@ export function generateUnit10Stage2Round(
       return {
         id: 'u10-s2-q2',
         signature: `s2-half-${combined.join('-')}`,
+        skinId: skin2.id,
+        storyContext: `${skin2.worldLabel}：畫出含半格刻度的長條圖！`,
         kind: 'half_grid',
-        chartTitle: '春訓打擊練習安打數長條圖（含半格數據）',
-        unitLabel: '支',
-        categories: groups[1],
+        chartTitle: skin2.s2HalfTitle,
+        unitLabel: skin2.s2HalfUnit,
+        categories: cats2,
         targetValues: combined,
         step: 10,
         increment: 5,
@@ -281,7 +324,8 @@ export function generateUnit10Stage2Round(
       };
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
 
   return [qWhole, qHalf];
@@ -302,18 +346,19 @@ export function evaluateStage2Bars(
     return { passed: true, wrongIndices: [] };
   }
 
+  const hintLead = U10_SKIN_MAP[q.skinId]?.hintLead ?? '';
   const wrongNames = wrongIndices.map((idx) => q.categories[idx]).join('、');
   if (q.kind === 'half_grid') {
     return {
       passed: false,
       wrongIndices,
-      hint: `標亮出來的「${wrongNames}」高度還沒對準喔！記得縱軸 1 大格代表 10，尾數是 5 的數據要精準停在兩條實線的正中間！`,
+      hint: `${hintLead}標亮出來的「${wrongNames}」高度還沒對準喔！縱軸 1 大格代表 10，尾數 5 要停在兩條實線正中間！`,
     };
   }
   return {
     passed: false,
     wrongIndices,
-    hint: `標亮出來的「${wrongNames}」高度和左邊統計表還不一樣喔！再核對一下縱軸 1 格代表 ${q.step} 調整高度！`,
+    hint: `${hintLead}標亮出來的「${wrongNames}」高度和左邊統計表還不一樣喔！再核對縱軸 1 格代表 ${q.step} 調整高度！`,
   };
 }
 
@@ -331,6 +376,7 @@ export interface Stage3ChoiceOption {
 export interface Stage3LineQuestion {
   id: string;
   signature: string;
+  skinId: U10StorySkinId;
   kind: Stage3LineKind;
   chartTitle: string;
   innings: [string, string, string, string, string];
@@ -346,193 +392,220 @@ export interface Stage3LineQuestion {
   promptText: string;
 }
 
-const INNING_LABELS: [string, string, string, string, string] = [
-  '第 1 局',
-  '第 2 局',
-  '第 3 局',
-  '第 4 局',
-  '第 5 局',
-];
+function buildIntervalOptions(
+  labels: readonly [string, string, string, string, string]
+): Stage3ChoiceOption[] {
+  return [
+    { id: '0-1', label: `${labels[0]} → ${labels[1]}` },
+    { id: '1-2', label: `${labels[1]} → ${labels[2]}` },
+    { id: '2-3', label: `${labels[2]} → ${labels[3]}` },
+    { id: '3-4', label: `${labels[3]} → ${labels[4]}` },
+  ];
+}
 
-const INTERVAL_OPTIONS: Stage3ChoiceOption[] = [
-  { id: '0-1', label: '第 1 局 → 第 2 局' },
-  { id: '1-2', label: '第 2 局 → 第 3 局' },
-  { id: '2-3', label: '第 3 局 → 第 4 局' },
-  { id: '3-4', label: '第 4 局 → 第 5 局' },
-];
+function buildSpanOptions(
+  labels: readonly [string, string, string, string, string]
+): Stage3ChoiceOption[] {
+  return [
+    { id: 'span-1-3', label: `${labels[0]} → ${labels[2]}` },
+    { id: 'span-2-4', label: `${labels[1]} → ${labels[3]}` },
+    { id: 'span-3-5', label: `${labels[2]} → ${labels[4]}` },
+  ];
+}
 
 export function generateUnit10Stage3Round(
   rng: Unit10RngFn = Math.random,
-  avoidSignatures: Set<string> = new Set()
+  avoidSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U10StorySkinId
 ): Stage3LineQuestion[] {
   const used = new Set(avoidSignatures);
   const omitStart = 110;
   const step = 5;
   const maxTick = 145;
-
-  // 1. 讀點與最高最低球速差
-  const qRange = pickDistinct<Stage3LineQuestion>(
-    'math-u10:s3:range',
-    () => {
-      const pool = [115, 120, 125, 130, 135, 140, 145];
-      const chosen = shuffle(pool, rng).slice(0, 5) as [number, number, number, number, number];
-      const maxSp = Math.max(...chosen);
-      const minSp = Math.min(...chosen);
-      const askDiff = rng() < 0.65;
-      if (askDiff) {
-        return {
-          id: 'u10-s3-range',
-          signature: `s3-diff-${chosen.join('-')}`,
-          kind: 'range_diff',
-          chartTitle: '王牌投手五局平均球速折線圖（公里／時）',
-          innings: INNING_LABELS,
-          speeds: chosen,
-          omitStart,
-          step,
-          maxTick,
-          inputMode: 'number',
-          expectedNumber: maxSp - minSp,
-          promptText:
-            '請讀出折線圖中「最高球速」和「最低球速」，算一算兩者相差幾公里／時？',
-        };
-      }
-      const targetInning = randInt(0, 4, rng);
-      return {
-        id: 'u10-s3-read',
-        signature: `s3-read-${chosen.join('-')}-${targetInning}`,
-        kind: 'range_diff',
-        chartTitle: '王牌投手五局平均球速折線圖（公里／時）',
-        innings: INNING_LABELS,
-        speeds: chosen,
-        omitStart,
-        step,
-        maxTick,
-        inputMode: 'number',
-        expectedNumber: chosen[targetInning],
-        promptText: `請對齊左邊縱軸刻度，王牌投手在「${INNING_LABELS[targetInning]}」的平均球速是多少公里／時？`,
-      };
-    },
-    (q) => q.signature,
-    used
+  const schedule = buildStorySkinSchedule(U10_STORY_SKINS, 3, rng, excludeFirstSkinId);
+  const kindOrder = shuffle<Stage3LineKind>(
+    ['range_diff', 'steepest_change', 'flat_or_trend'],
+    rng
   );
-  used.add(qRange.signature);
 
-  // 2. 找哪兩局之間球速變化最大（折線最陡），演算法嚴格保證唯一最大值！
-  const qSteep = pickDistinct<Stage3LineQuestion>(
-    'math-u10:s3:steep',
-    () => {
-      const templates: { speeds: [number, number, number, number, number]; steepestIdx: number }[] =
-        [
-          { speeds: [140, 120, 125, 135, 145], steepestIdx: 0 }, // diffs: 20, 5, 10, 10 (最高點在 5 局，最陡在 1->2!)
-          { speeds: [120, 125, 145, 140, 135], steepestIdx: 1 }, // diffs: 5, 20, 5, 5
-          { speeds: [130, 135, 140, 120, 125], steepestIdx: 2 }, // diffs: 5, 5, 20, 5
-          { speeds: [125, 135, 140, 145, 125], steepestIdx: 3 }, // diffs: 10, 5, 5, 20
-          { speeds: [135, 120, 125, 130, 140], steepestIdx: 0 }, // diffs: 15, 5, 5, 10
-          { speeds: [120, 125, 140, 145, 135], steepestIdx: 1 }, // diffs: 5, 15, 5, 10 (最高點 145 在 4 局，最陡在 2->3!)
-        ];
-      const [picked] = drawFreshItems({
-        deckKey: 'math-u10:s3:steep-tpl',
-        pool: templates,
-        count: 1,
-        getId: (t) => t.speeds.join('-'),
-        rng,
-      });
-      return {
-        id: 'u10-s3-steep',
-        signature: `s3-steep-${picked.speeds.join('-')}`,
-        kind: 'steepest_change',
-        chartTitle: '王牌投手五局平均球速折線圖（公里／時）',
-        innings: INNING_LABELS,
-        speeds: picked.speeds,
-        omitStart,
-        step,
-        maxTick,
-        inputMode: 'choice',
-        options: INTERVAL_OPTIONS,
-        expectedChoiceId: INTERVAL_OPTIONS[picked.steepestIdx].id,
-        promptText: '觀察每一段折線的斜度與落差，請問「哪兩局之間」球速變化最大？',
-      };
-    },
-    (q) => q.signature,
-    used
-  );
-  used.add(qSteep.signature);
+  const buildByKind = (
+    kind: Stage3LineKind,
+    skin: U10StorySkinSpec,
+    idx: number
+  ): Stage3LineQuestion => {
+    if (kind === 'range_diff') {
+      return pickDistinct<Stage3LineQuestion>(
+        'math-u10:s3:range',
+        () => {
+          const pool = [115, 120, 125, 130, 135, 140, 145];
+          const chosen = shuffle(pool, rng).slice(0, 5) as [number, number, number, number, number];
+          const maxSp = Math.max(...chosen);
+          const minSp = Math.min(...chosen);
+          const askDiff = rng() < 0.65;
+          if (askDiff) {
+            return {
+              id: `u10-s3-q${idx + 1}`,
+              signature: `s3-diff-${chosen.join('-')}`,
+              skinId: skin.id,
+              kind: 'range_diff',
+              chartTitle: skin.s3SpeedTitle,
+              innings: skin.s3SpeedLabels,
+              speeds: chosen,
+              omitStart,
+              step,
+              maxTick,
+              inputMode: 'number',
+              expectedNumber: maxSp - minSp,
+              promptText: `${skin.worldLabel}：讀出最高與最低${skin.s3SpeedMetric}，兩者相差幾公里／時？`,
+            };
+          }
+          const targetInning = randInt(0, 4, rng);
+          return {
+            id: `u10-s3-q${idx + 1}`,
+            signature: `s3-read-${chosen.join('-')}-${targetInning}`,
+            skinId: skin.id,
+            kind: 'range_diff',
+            chartTitle: skin.s3SpeedTitle,
+            innings: skin.s3SpeedLabels,
+            speeds: chosen,
+            omitStart,
+            step,
+            maxTick,
+            inputMode: 'number',
+            expectedNumber: chosen[targetInning],
+            promptText: `${skin.worldLabel}：對齊縱軸，「${skin.s3SpeedLabels[targetInning]}」是幾公里／時？`,
+          };
+        },
+        (q) => q.signature,
+        used,
+        rng
+      );
+    }
 
-  // 3. 找持平區間（水平線）或連續上升／下降趨勢（嚴格唯一解）
-  const qFlatOrTrend = pickDistinct<Stage3LineQuestion>(
-    'math-u10:s3:flat-or-trend',
-    () => {
-      const useFlat = rng() < 0.6;
-      if (useFlat) {
-        const flatTemplates: {
+    if (kind === 'steepest_change') {
+      return pickDistinct<Stage3LineQuestion>(
+        'math-u10:s3:steep',
+        () => {
+          const templates: {
+            speeds: [number, number, number, number, number];
+            steepestIdx: number;
+          }[] = [
+            { speeds: [140, 120, 125, 135, 145], steepestIdx: 0 },
+            { speeds: [120, 125, 145, 140, 135], steepestIdx: 1 },
+            { speeds: [130, 135, 140, 120, 125], steepestIdx: 2 },
+            { speeds: [125, 135, 140, 145, 125], steepestIdx: 3 },
+            { speeds: [135, 120, 125, 130, 140], steepestIdx: 0 },
+            { speeds: [120, 125, 140, 145, 135], steepestIdx: 1 },
+          ];
+          const [picked] = drawFreshItems({
+            deckKey: 'math-u10:s3:steep-tpl',
+            pool: templates,
+            count: 1,
+            getId: (t) => t.speeds.join('-'),
+            rng,
+          });
+          const options = buildIntervalOptions(skin.s3TrendLabels);
+          return {
+            id: `u10-s3-q${idx + 1}`,
+            signature: `s3-steep-${picked.speeds.join('-')}`,
+            skinId: skin.id,
+            kind: 'steepest_change',
+            chartTitle: skin.s3TrendTitle,
+            innings: skin.s3TrendLabels,
+            speeds: picked.speeds,
+            omitStart,
+            step,
+            maxTick,
+            inputMode: 'choice',
+            options,
+            expectedChoiceId: options[picked.steepestIdx].id,
+            promptText: `${skin.worldLabel}：觀察折線斜度，哪兩段之間${skin.s3TrendMetric}變化最大？`,
+          };
+        },
+        (q) => q.signature,
+        used,
+        rng
+      );
+    }
+
+    return pickDistinct<Stage3LineQuestion>(
+      'math-u10:s3:flat-or-trend',
+      () => {
+        const useFlat = rng() < 0.6;
+        if (useFlat) {
+          const flatTemplates: {
+            speeds: [number, number, number, number, number];
+            flatIdx: number;
+          }[] = [
+            { speeds: [125, 125, 135, 140, 130], flatIdx: 0 },
+            { speeds: [120, 130, 130, 140, 135], flatIdx: 1 },
+            { speeds: [140, 135, 125, 125, 135], flatIdx: 2 },
+            { speeds: [120, 130, 140, 135, 135], flatIdx: 3 },
+          ];
+          const picked = pickOne(flatTemplates, rng);
+          const options = buildIntervalOptions(skin.s3TrendLabels);
+          return {
+            id: `u10-s3-q${idx + 1}`,
+            signature: `s3-flat-${picked.speeds.join('-')}`,
+            skinId: skin.id,
+            kind: 'flat_or_trend',
+            chartTitle: skin.s3TrendTitle,
+            innings: skin.s3TrendLabels,
+            speeds: picked.speeds,
+            omitStart,
+            step,
+            maxTick,
+            inputMode: 'choice',
+            options,
+            expectedChoiceId: options[picked.flatIdx].id,
+            promptText: `${skin.worldLabel}：哪兩段之間${skin.s3TrendMetric}完全持平（呈水平線）？`,
+          };
+        }
+
+        const spanOptions = buildSpanOptions(skin.s3TrendLabels);
+        const trendTemplates: {
           speeds: [number, number, number, number, number];
-          flatIdx: number;
+          expectedId: string;
+          direction: '連續上升' | '連續下降';
         }[] = [
-          { speeds: [125, 125, 135, 140, 130], flatIdx: 0 },
-          { speeds: [120, 130, 130, 140, 135], flatIdx: 1 },
-          { speeds: [140, 135, 125, 125, 135], flatIdx: 2 },
-          { speeds: [120, 130, 140, 135, 135], flatIdx: 3 },
+          { speeds: [120, 130, 140, 135, 135], expectedId: 'span-1-3', direction: '連續上升' },
+          { speeds: [135, 120, 130, 145, 140], expectedId: 'span-2-4', direction: '連續上升' },
+          { speeds: [135, 130, 120, 130, 145], expectedId: 'span-3-5', direction: '連續上升' },
+          { speeds: [145, 135, 125, 130, 135], expectedId: 'span-1-3', direction: '連續下降' },
+          { speeds: [125, 145, 135, 120, 130], expectedId: 'span-2-4', direction: '連續下降' },
+          { speeds: [125, 135, 145, 130, 120], expectedId: 'span-3-5', direction: '連續下降' },
         ];
-        const picked = pickOne(flatTemplates, rng);
+        const picked = pickOne(trendTemplates, rng);
         return {
-          id: 'u10-s3-flat',
-          signature: `s3-flat-${picked.speeds.join('-')}`,
+          id: `u10-s3-q${idx + 1}`,
+          signature: `s3-trend-${picked.speeds.join('-')}-${picked.expectedId}`,
+          skinId: skin.id,
           kind: 'flat_or_trend',
-          chartTitle: '王牌投手五局平均球速折線圖（公里／時）',
-          innings: INNING_LABELS,
+          chartTitle: skin.s3TrendTitle,
+          innings: skin.s3TrendLabels,
           speeds: picked.speeds,
           omitStart,
           step,
           maxTick,
           inputMode: 'choice',
-          options: INTERVAL_OPTIONS,
-          expectedChoiceId: INTERVAL_OPTIONS[picked.flatIdx].id,
-          promptText: '請問「哪兩局之間」投手的球速完全持平（折線呈水平沒變化）？',
+          options: spanOptions,
+          expectedChoiceId: picked.expectedId,
+          promptText: `${skin.worldLabel}：觀察折線走勢，${skin.s3TrendMetric}哪段「${picked.direction}」？`,
         };
-      }
+      },
+      (q) => q.signature,
+      used,
+      rng
+    );
+  };
 
-      const spanOptions: Stage3ChoiceOption[] = [
-        { id: 'span-1-3', label: '第 1 局 → 第 3 局' },
-        { id: 'span-2-4', label: '第 2 局 → 第 4 局' },
-        { id: 'span-3-5', label: '第 3 局 → 第 5 局' },
-      ];
-      const trendTemplates: {
-        speeds: [number, number, number, number, number];
-        expectedId: string;
-        direction: '連續上升' | '連續下降';
-      }[] = [
-        { speeds: [120, 130, 140, 135, 135], expectedId: 'span-1-3', direction: '連續上升' },
-        { speeds: [135, 120, 130, 145, 140], expectedId: 'span-2-4', direction: '連續上升' },
-        { speeds: [135, 130, 120, 130, 145], expectedId: 'span-3-5', direction: '連續上升' },
-        { speeds: [145, 135, 125, 130, 135], expectedId: 'span-1-3', direction: '連續下降' },
-        { speeds: [125, 145, 135, 120, 130], expectedId: 'span-2-4', direction: '連續下降' },
-        { speeds: [125, 135, 145, 130, 120], expectedId: 'span-3-5', direction: '連續下降' },
-      ];
-      const picked = pickOne(trendTemplates, rng);
-      return {
-        id: 'u10-s3-trend',
-        signature: `s3-trend-${picked.speeds.join('-')}-${picked.expectedId}`,
-        kind: 'flat_or_trend',
-        chartTitle: '王牌投手五局平均球速折線圖（公里／時）',
-        innings: INNING_LABELS,
-        speeds: picked.speeds,
-        omitStart,
-        step,
-        maxTick,
-        inputMode: 'choice',
-        options: spanOptions,
-        expectedChoiceId: picked.expectedId,
-        promptText: `請觀察折線走勢，球速在哪一段呈現「${picked.direction}」的趨勢？`,
-      };
-    },
-    (q) => q.signature,
-    used
-  );
-
-  return shuffle([qRange, qSteep, qFlatOrTrend], rng).map((q, idx) => ({
-    ...q,
-    id: `u10-s3-q${idx + 1}`,
-  }));
+  const results: Stage3LineQuestion[] = [];
+  for (let idx = 0; idx < 3; idx++) {
+    const q = buildByKind(kindOrder[idx], schedule[idx], idx);
+    used.add(q.signature);
+    results.push(q);
+  }
+  return results;
 }
 
 /* ============================================================================
@@ -544,6 +617,7 @@ export type Stage4GroupedKind = 'read_single_team' | 'max_gap_game' | 'game_tota
 export interface Stage4GroupedQuestion {
   id: string;
   signature: string;
+  skinId: U10StorySkinId;
   kind: Stage4GroupedKind;
   chartTitle: string;
   unitLabel: string;
@@ -559,8 +633,6 @@ export interface Stage4GroupedQuestion {
   expectedGameIndex?: number;
   promptText: string;
 }
-
-const GAME_LABELS: [string, string, string, string] = ['第 1 場', '第 2 場', '第 3 場', '第 4 場'];
 
 function buildUniqueGapPairData(rng: Unit10RngFn): {
   step: number;
@@ -612,105 +684,125 @@ function buildUniqueGapPairData(rng: Unit10RngFn): {
 
 export function generateUnit10Stage4Round(
   rng: Unit10RngFn = Math.random,
-  avoidSignatures: Set<string> = new Set()
+  avoidSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U10StorySkinId
 ): Stage4GroupedQuestion[] {
   const used = new Set(avoidSignatures);
-
-  // 1. 讀特定場次單隊數據
-  const qSingle = pickDistinct<Stage4GroupedQuestion>(
-    'math-u10:s4:single',
-    () => {
-      const data = buildUniqueGapPairData(rng);
-      const gIdx = randInt(0, 3, rng);
-      // 盡量挑紅藍不同分的那一場，更能測出有沒有看懂圖例顏色
-      const targetGame =
-        data.redValues[gIdx] !== data.blueValues[gIdx] ? gIdx : data.maxGapIdx;
-      const targetTeam: 'red' | 'blue' = rng() < 0.5 ? 'red' : 'blue';
-      const teamName = targetTeam === 'red' ? '紅隊' : '藍隊';
-      const expected =
-        targetTeam === 'red' ? data.redValues[targetGame] : data.blueValues[targetGame];
-
-      return {
-        id: 'u10-s4-single',
-        signature: `s4-single-${data.step}-${data.redValues.join(',')}-${data.blueValues.join(',')}-${targetGame}-${targetTeam}`,
-        kind: 'read_single_team',
-        chartTitle: '主客場系列賽：紅隊 vs 藍隊得分並列長條圖',
-        unitLabel: '分',
-        games: GAME_LABELS,
-        redValues: data.redValues,
-        blueValues: data.blueValues,
-        step: data.step,
-        maxTick: data.maxTick,
-        inputMode: 'number',
-        targetGameIndex: targetGame,
-        targetTeam,
-        expectedNumber: expected,
-        promptText: `請先看圖例顏色再讀刻度！請問「${GAME_LABELS[targetGame]}」的「${teamName}」得了幾分？`,
-      };
-    },
-    (q) => q.signature,
-    used
-  );
-  used.add(qSingle.signature);
-
-  // 2. 找兩隊差距最大場次（保證唯一最大差距）
-  const qMaxGap = pickDistinct<Stage4GroupedQuestion>(
-    'math-u10:s4:gap',
-    () => {
-      const data = buildUniqueGapPairData(rng);
-      return {
-        id: 'u10-s4-gap',
-        signature: `s4-gap-${data.step}-${data.redValues.join(',')}-${data.blueValues.join(',')}`,
-        kind: 'max_gap_game',
-        chartTitle: '主客場系列賽：紅隊 vs 藍隊得分並列長條圖',
-        unitLabel: '分',
-        games: GAME_LABELS,
-        redValues: data.redValues,
-        blueValues: data.blueValues,
-        step: data.step,
-        maxTick: data.maxTick,
-        inputMode: 'choice',
-        expectedGameIndex: data.maxGapIdx,
-        promptText: '觀察每一場紅隊和藍隊兩支長條的高低落差，請問「哪一場比賽」兩隊分數差距最大？',
-      };
-    },
-    (q) => q.signature,
-    used
-  );
-  used.add(qMaxGap.signature);
-
-  // 3. 算單場兩隊合計
-  const qTotal = pickDistinct<Stage4GroupedQuestion>(
-    'math-u10:s4:total',
-    () => {
-      const data = buildUniqueGapPairData(rng);
-      const targetGame = randInt(0, 3, rng);
-      const expected = data.redValues[targetGame] + data.blueValues[targetGame];
-      return {
-        id: 'u10-s4-total',
-        signature: `s4-total-${data.step}-${data.redValues.join(',')}-${data.blueValues.join(',')}-${targetGame}`,
-        kind: 'game_total',
-        chartTitle: '主客場系列賽：紅隊 vs 藍隊得分並列長條圖',
-        unitLabel: '分',
-        games: GAME_LABELS,
-        redValues: data.redValues,
-        blueValues: data.blueValues,
-        step: data.step,
-        maxTick: data.maxTick,
-        inputMode: 'number',
-        targetGameIndex: targetGame,
-        expectedNumber: expected,
-        promptText: `請讀出「${GAME_LABELS[targetGame]}」紅隊和藍隊各自的分數，算算看這場兩隊合計共得幾分？`,
-      };
-    },
-    (q) => q.signature,
-    used
+  const schedule = buildStorySkinSchedule(U10_STORY_SKINS, 3, rng, excludeFirstSkinId);
+  const kindOrder = shuffle<Stage4GroupedKind>(
+    ['read_single_team', 'max_gap_game', 'game_total'],
+    rng
   );
 
-  return shuffle([qSingle, qMaxGap, qTotal], rng).map((q, idx) => ({
-    ...q,
-    id: `u10-s4-q${idx + 1}`,
-  }));
+  const buildByKind = (
+    kind: Stage4GroupedKind,
+    skin: U10StorySkinSpec,
+    idx: number
+  ): Stage4GroupedQuestion => {
+    if (kind === 'read_single_team') {
+      return pickDistinct<Stage4GroupedQuestion>(
+        'math-u10:s4:single',
+        () => {
+          const data = buildUniqueGapPairData(rng);
+          const gIdx = randInt(0, 3, rng);
+          // 盡量挑紅藍不同分的那一組，更能測出有沒有看懂圖例顏色
+          const targetGame =
+            data.redValues[gIdx] !== data.blueValues[gIdx] ? gIdx : data.maxGapIdx;
+          const targetTeam: 'red' | 'blue' = rng() < 0.5 ? 'red' : 'blue';
+          const teamName = targetTeam === 'red' ? '紅隊' : '藍隊';
+          const expected =
+            targetTeam === 'red' ? data.redValues[targetGame] : data.blueValues[targetGame];
+
+          return {
+            id: `u10-s4-q${idx + 1}`,
+            signature: `s4-single-${data.step}-${data.redValues.join(',')}-${data.blueValues.join(',')}-${targetGame}-${targetTeam}`,
+            skinId: skin.id,
+            kind: 'read_single_team',
+            chartTitle: skin.s4Title,
+            unitLabel: skin.s4Unit,
+            games: skin.s4Games,
+            redValues: data.redValues,
+            blueValues: data.blueValues,
+            step: data.step,
+            maxTick: data.maxTick,
+            inputMode: 'number',
+            targetGameIndex: targetGame,
+            targetTeam,
+            expectedNumber: expected,
+            promptText: `${skin.worldLabel}：對照圖例，「${skin.s4Games[targetGame]}」的${teamName}是幾${skin.s4Unit}？`,
+          };
+        },
+        (q) => q.signature,
+        used,
+        rng
+      );
+    }
+
+    if (kind === 'max_gap_game') {
+      return pickDistinct<Stage4GroupedQuestion>(
+        'math-u10:s4:gap',
+        () => {
+          const data = buildUniqueGapPairData(rng);
+          return {
+            id: `u10-s4-q${idx + 1}`,
+            signature: `s4-gap-${data.step}-${data.redValues.join(',')}-${data.blueValues.join(',')}`,
+            skinId: skin.id,
+            kind: 'max_gap_game',
+            chartTitle: skin.s4Title,
+            unitLabel: skin.s4Unit,
+            games: skin.s4Games,
+            redValues: data.redValues,
+            blueValues: data.blueValues,
+            step: data.step,
+            maxTick: data.maxTick,
+            inputMode: 'choice',
+            expectedGameIndex: data.maxGapIdx,
+            promptText: `${skin.worldLabel}：比較紅藍兩柱高度，哪一組${skin.s4Metric}差距最大？`,
+          };
+        },
+        (q) => q.signature,
+        used,
+        rng
+      );
+    }
+
+    return pickDistinct<Stage4GroupedQuestion>(
+      'math-u10:s4:total',
+      () => {
+        const data = buildUniqueGapPairData(rng);
+        const targetGame = randInt(0, 3, rng);
+        const expected = data.redValues[targetGame] + data.blueValues[targetGame];
+        return {
+          id: `u10-s4-q${idx + 1}`,
+          signature: `s4-total-${data.step}-${data.redValues.join(',')}-${data.blueValues.join(',')}-${targetGame}`,
+          skinId: skin.id,
+          kind: 'game_total',
+          chartTitle: skin.s4Title,
+          unitLabel: skin.s4Unit,
+          games: skin.s4Games,
+          redValues: data.redValues,
+          blueValues: data.blueValues,
+          step: data.step,
+          maxTick: data.maxTick,
+          inputMode: 'number',
+          targetGameIndex: targetGame,
+          expectedNumber: expected,
+          promptText: `${skin.worldLabel}：算一算「${skin.s4Games[targetGame]}」紅藍兩隊合計共幾${skin.s4Unit}？`,
+        };
+      },
+      (q) => q.signature,
+      used,
+      rng
+    );
+  };
+
+  const results: Stage4GroupedQuestion[] = [];
+  for (let idx = 0; idx < 3; idx++) {
+    const q = buildByKind(kindOrder[idx], schedule[idx], idx);
+    used.add(q.signature);
+    results.push(q);
+  }
+  return results;
 }
 
 /* ============================================================================
@@ -764,6 +856,8 @@ export interface Stage5AnnouncerQuestion {
   kind: 'announcer_detective';
   id: string;
   signature: string;
+  skinId: U10StorySkinId;
+  storyContext: string;
   errorType: AnnouncerErrorType;
   claimQuote: string;
   chart: Stage5ChartPayload;
@@ -774,6 +868,8 @@ export interface Stage5InkBlotQuestion {
   kind: 'ink_blot_reverse';
   id: string;
   signature: string;
+  skinId: U10StorySkinId;
+  storyContext: string;
   chartTitle: string;
   unitLabel: string;
   categories: [string, string, string, string];
@@ -789,6 +885,8 @@ export interface Stage5TrainingPlanQuestion {
   kind: 'training_planner';
   id: string;
   signature: string;
+  skinId: U10StorySkinId;
+  storyContext: string;
   categories: [string, string, string, string];
   step: number;
   increment: number;
@@ -809,9 +907,10 @@ export type Unit10Stage5Round = [
 
 function buildAnnouncerQuestion(
   errorType: AnnouncerErrorType,
-  rng: Unit10RngFn
+  rng: Unit10RngFn,
+  skin: U10StorySkinSpec
 ): Stage5AnnouncerQuestion {
-  const players = pickOne(PLAYER_GROUPS, rng);
+  const players = pickOne(skin.categoryGroups, rng);
 
   if (errorType === 'ignore_omission_double') {
     const omitStart = pickOne([60, 80, 100] as const, rng);
@@ -825,12 +924,12 @@ function buildAnnouncerQuestion(
       [
         {
           id: 'r-ok',
-          text: `縱軸下方有「波浪省略符號」跳過了 0 到 ${omitStart}！實際數字是 ${big} 和 ${small}，並不是 2 倍關係，只是視覺上高兩倍！`,
+          text: `縱軸有「波浪省略符號」跳過了 0 到 ${omitStart}！實際數字是 ${big} 和 ${small}，並不是 2 倍關係，只是視覺上高兩倍！`,
           isCorrect: true,
         },
         {
           id: 'r-d1',
-          text: '只要長條圖沒有寫出橫軸名字，就不能比較任何兩位球員的大小。',
+          text: '只要長條圖沒有寫出橫軸名稱，就不能比較任何兩項數據的大小。',
           isCorrect: false,
         },
         {
@@ -846,12 +945,14 @@ function buildAnnouncerQuestion(
       kind: 'announcer_detective',
       id: 'u10-s5-q1',
       signature: `s5-ann-omit-${omitStart}-${players[0]}`,
+      skinId: skin.id,
+      storyContext: `${skin.worldLabel}：抓出省略符號雙倍高度的判讀漏洞！`,
       errorType,
-      claimQuote: `「各位觀眾快看！${players[0]} 的柱子看起來剛好是 ${players[1]} 的 2 倍高，所以 ${players[0]} 的練習次數一定是 ${players[1]} 的 2 倍！」`,
+      claimQuote: `「${players[0]}的柱子是${players[1]}的 2 倍高，所以${skin.s5AnnouncerOmitMetric}一定是 2 倍！」`,
       chart: {
         chartType: 'vertical_bar',
-        title: '球員揮棒練習次數統計圖',
-        unitLabel: '次',
+        title: skin.s5AnnouncerOmitTitle,
+        unitLabel: skin.s5AnnouncerOmitUnit,
         categories: players,
         values,
         step,
@@ -877,21 +978,22 @@ function buildAnnouncerQuestion(
       getId: (arr) => arr.join('-'),
       rng,
     })[0];
+    const [, l2, l3, l4, l5] = skin.s3TrendLabels;
     const reasons = shuffle<Stage5AnnouncerReason>(
       [
         {
           id: 'r-ok',
-          text: '找增加最多要看「線段最陡、相鄰落差最大」的那一段！第 2→3 局一口氣暴增 20，第 4→5 局只是最高點、其實只增加 5 而已。',
+          text: `找增加最多要看「線段最陡、相鄰落差最大」的那一段！${l2}→${l3}暴增 20，${l4}→${l5}只是最高點、其實只加 5。`,
           isCorrect: true,
         },
         {
           id: 'r-d1',
-          text: '折線圖只能看出哪一局球速最低，沒辦法用來比較哪一段增加最多。',
+          text: `折線圖只能看出哪裡最低，沒辦法用來比較哪一段${skin.s3TrendMetric}增加最多。`,
           isCorrect: false,
         },
         {
           id: 'r-d2',
-          text: '因為第 5 局在最右邊，所以第 5 局永遠不會是最高點。',
+          text: `因為${l5}在最右邊，所以${l5}永遠不會是最高點。`,
           isCorrect: false,
         },
       ],
@@ -902,13 +1004,14 @@ function buildAnnouncerQuestion(
       kind: 'announcer_detective',
       id: 'u10-s5-q1',
       signature: `s5-ann-peak-${speeds.join('-')}`,
+      skinId: skin.id,
+      storyContext: `${skin.worldLabel}：抓出最高點與變化最大段的混淆！`,
       errorType,
-      claimQuote:
-        '「因為第 5 局的球速點在整張圖最高的地方，所以一定是『第 4 局到第 5 局』之間球速增加最多！」',
+      claimQuote: `「${l5}在整張圖最高點，所以一定是『${l4}到${l5}』增加最多！」`,
       chart: {
         chartType: 'line',
-        title: '王牌投手五局球速折線圖（公里／時）',
-        innings: INNING_LABELS,
+        title: skin.s3TrendTitle,
+        innings: skin.s3TrendLabels,
         speeds,
         omitStart: 110,
         step: 5,
@@ -931,12 +1034,12 @@ function buildAnnouncerQuestion(
       [
         {
           id: 'r-ok',
-          text: `縱軸標示每 1 格代表 ${step} 支不是 1 支！${players[0]} 佔了 ${targetBoxes} 格，所以實際安打數是 ${targetBoxes * step} 支才對！`,
+          text: `縱軸標示每 1 格代表 ${step} ${skin.ccBarUnit}不是 1！${players[0]}佔了 ${targetBoxes} 格，實際應是 ${targetBoxes * step} ${skin.ccBarUnit}！`,
           isCorrect: true,
         },
         {
           id: 'r-d1',
-          text: '長條圖的格子數應該要再除以 2，所以實際只有一半的安打數。',
+          text: '長條圖的格子數應該要再除以 2，所以實際只有一半的數值。',
           isCorrect: false,
         },
         {
@@ -952,12 +1055,14 @@ function buildAnnouncerQuestion(
       kind: 'announcer_detective',
       id: 'u10-s5-q1',
       signature: `s5-ann-scale-${step}-${targetBoxes}-${players[0]}`,
+      skinId: skin.id,
+      storyContext: `${skin.worldLabel}：抓出忽略縱軸一格多單位的錯誤！`,
       errorType,
-      claimQuote: `「我剛數了一下，${players[0]} 的長條剛好高 ${targetBoxes} 格，所以他這個月總共只打出 ${targetBoxes} 支安打！」`,
+      claimQuote: `「${players[0]}的柱子高 ${targetBoxes} 格，所以總共只有 ${targetBoxes} ${skin.ccBarUnit}！」`,
       chart: {
         chartType: 'vertical_bar',
-        title: '本月球員安打數統計圖',
-        unitLabel: '支',
+        title: skin.s5AnnouncerBarTitle,
+        unitLabel: skin.ccBarUnit,
         categories: players,
         values,
         step,
@@ -972,11 +1077,12 @@ function buildAnnouncerQuestion(
   const step = pickOne([2, 5] as const, rng);
   const redValues: [number, number, number, number] = [2 * step, 3 * step, 1 * step, 4 * step];
   const blueValues: [number, number, number, number] = [3 * step, 2 * step, 5 * step, 3 * step];
+  const g3 = skin.s4Games[2];
   const reasons = shuffle<Stage5AnnouncerReason>(
     [
       {
         id: 'r-ok',
-        text: `菜鳥播報員把圖例顏色看反了！第 3 場高高衝到 ${5 * step} 分的是「藍色（藍隊）」，紅色（紅隊）其實只有 ${1 * step} 分！`,
+        text: `圖例顏色看反了！${g3}衝到 ${5 * step} ${skin.s4Unit}的是「藍色（藍隊）」，紅色（紅隊）其實只有 ${1 * step} ${skin.s4Unit}！`,
         isCorrect: true,
       },
       {
@@ -986,7 +1092,7 @@ function buildAnnouncerQuestion(
       },
       {
         id: 'r-d2',
-        text: '因為兩隊合計沒超過 100 分，所以第 3 場應該算平手。',
+        text: `因為兩隊合計沒超過 100，所以${g3}應該算平手。`,
         isCorrect: false,
       },
     ],
@@ -997,14 +1103,15 @@ function buildAnnouncerQuestion(
     kind: 'announcer_detective',
     id: 'u10-s5-q1',
     signature: `s5-ann-legend-${step}`,
+    skinId: skin.id,
+    storyContext: `${skin.worldLabel}：抓出看反紅藍圖例顏色的錯誤！`,
     errorType,
-    claimQuote:
-      '「快看第 3 場比賽，那支衝到最頂端的柱子太驚人了！紅隊在第 3 場大勝藍隊！」',
+    claimQuote: `「快看${g3}衝到最頂端的柱子！紅隊在${g3}大幅領先藍隊！」`,
     chart: {
       chartType: 'grouped_bar',
-      title: '系列賽紅隊 vs 藍隊得分並列長條圖',
-      unitLabel: '分',
-      games: GAME_LABELS,
+      title: skin.s4Title,
+      unitLabel: skin.s4Unit,
+      games: skin.s4Games,
       redValues,
       blueValues,
       step,
@@ -1014,11 +1121,14 @@ function buildAnnouncerQuestion(
   };
 }
 
-function buildInkBlotQuestion(rng: Unit10RngFn): Stage5InkBlotQuestion {
+function buildInkBlotQuestion(
+  rng: Unit10RngFn,
+  skin: U10StorySkinSpec
+): Stage5InkBlotQuestion {
   const step = pickOne([2, 5] as const, rng);
   const mults = shuffle([1, 2, 3, 4, 5], rng).slice(0, 4);
   const values = mults.map((m) => m * step) as [number, number, number, number];
-  const categories = pickOne(PLAYER_GROUPS, rng);
+  const categories = pickOne(skin.categoryGroups, rng);
   const inkBlotIndex = randInt(0, 3, rng) as 0 | 1 | 2 | 3;
   const teamTotal = values[0] + values[1] + values[2] + values[3];
   const answer = values[inkBlotIndex];
@@ -1027,8 +1137,10 @@ function buildInkBlotQuestion(rng: Unit10RngFn): Stage5InkBlotQuestion {
     kind: 'ink_blot_reverse',
     id: 'u10-s5-q2',
     signature: `s5-ink-${step}-${values.join('-')}-${inkBlotIndex}`,
-    chartTitle: '球團單週打點統計圖（遭墨水汙損！）',
-    unitLabel: '分',
+    skinId: skin.id,
+    storyContext: `${skin.worldLabel}：用總和反推被墨水蓋住的缺漏數據！`,
+    chartTitle: skin.s5InkTitle,
+    unitLabel: skin.s5InkUnit,
     categories,
     values,
     step,
@@ -1058,6 +1170,7 @@ export function evaluateStage5TrainingPlan(
   q: Stage5TrainingPlanQuestion,
   bars: number[]
 ): TrainingPlanEvaluation {
+  const hintLead = U10_SKIN_MAP[q.skinId]?.hintLead ?? '';
   const vals = [bars[0] ?? 0, bars[1] ?? 0, bars[2] ?? 0, bars[3] ?? 0];
   const sum = vals[0] + vals[1] + vals[2] + vals[3];
   const minVal = Math.min(...vals);
@@ -1072,7 +1185,7 @@ export function evaluateStage5TrainingPlan(
       maxVal,
       spread,
       reasonKey: 'wrong_sum',
-      hint: `目前 4 位球員加起來一共 ${sum} 顆，距離目標總和 ${q.totalTarget} 顆還${sum < q.totalTarget ? `少了 ${q.totalTarget - sum}` : `多了 ${sum - q.totalTarget}`} 顆喔！`,
+      hint: `${hintLead}目前 4 項加起來一共 ${sum} 顆，距離目標總和 ${q.totalTarget} 顆還${sum < q.totalTarget ? `少了 ${q.totalTarget - sum}` : `多了 ${sum - q.totalTarget}`} 顆喔！`,
     };
   }
 
@@ -1084,7 +1197,7 @@ export function evaluateStage5TrainingPlan(
       maxVal,
       spread,
       reasonKey: 'below_min',
-      hint: `總和剛好 ${q.totalTarget} 顆很棒！但最低的那位只有 ${minVal} 顆，條件要求「每人至少要達到 ${q.minPerPlayer} 顆」喔！`,
+      hint: `${hintLead}總和剛好 ${q.totalTarget} 顆很棒！但最低只有 ${minVal} 顆，條件要求「每項至少達到 ${q.minPerPlayer} 顆」！`,
     };
   }
 
@@ -1096,7 +1209,7 @@ export function evaluateStage5TrainingPlan(
       maxVal,
       spread,
       reasonKey: 'spread_too_wide',
-      hint: `最高（${maxVal}）和最低（${minVal}）相差了 ${spread} 顆，超過「最多相差 ${q.maxSpread} 顆」的規定，把高低差距拉近一點！`,
+      hint: `${hintLead}最高（${maxVal}）和最低（${minVal}）相差 ${spread} 顆，超過「最多相差 ${q.maxSpread} 顆」的規定，拉近差距試試！`,
     };
   }
 
@@ -1108,7 +1221,7 @@ export function evaluateStage5TrainingPlan(
       maxVal,
       spread,
       reasonKey: 'no_ace',
-      hint: `不能全部拉得太平均喔！條件規定「至少要有 1 位王牌達到 ${q.aceMin} 顆以上」（目前最高只有 ${maxVal} 顆），拉高一位王牌並調整其他人！`,
+      hint: `${hintLead}不能全拉得太平均喔！條件規定「至少有 1 項達到 ${q.aceMin} 顆以上」（目前最高 ${maxVal} 顆），拉高一項並微調其他項！`,
     };
   }
 
@@ -1166,7 +1279,10 @@ function enumerateValidTrainingPlans(
   return results;
 }
 
-function buildTrainingPlanQuestion(rng: Unit10RngFn): Stage5TrainingPlanQuestion {
+function buildTrainingPlanQuestion(
+  rng: Unit10RngFn,
+  skin: U10StorySkinSpec
+): Stage5TrainingPlanQuestion {
   const [preset] = drawFreshItems({
     deckKey: 'math-u10:s5:training-presets',
     pool: TRAINING_PRESETS,
@@ -1175,8 +1291,8 @@ function buildTrainingPlanQuestion(rng: Unit10RngFn): Stage5TrainingPlanQuestion
     rng,
   });
   const [categories] = drawFreshItems({
-    deckKey: 'math-u10:s5:training-players',
-    pool: PLAYER_GROUPS,
+    deckKey: `math-u10:s5:training-cats:${skin.id}`,
+    pool: skin.categoryGroups,
     count: 1,
     getId: (g) => g.join('-'),
     rng,
@@ -1191,6 +1307,8 @@ function buildTrainingPlanQuestion(rng: Unit10RngFn): Stage5TrainingPlanQuestion
     kind: 'training_planner',
     id: 'u10-s5-q3',
     signature: `s5-plan-${preset.id}-${categories[0]}`,
+    skinId: skin.id,
+    storyContext: `${skin.worldLabel}：調整 4 支柱子滿足全部 4 項統計條件！`,
     categories,
     step,
     increment,
@@ -1211,9 +1329,10 @@ const ALL_ANNOUNCER_ERRORS: readonly AnnouncerErrorType[] = [
   'swapped_legend',
 ];
 
-export function generateUnit10Stage5Round(
-  rng: Unit10RngFn = Math.random,
-  avoidSignatures: Set<string> = new Set()
+function generateUnit10Stage5RoundWithSkins(
+  rng: Unit10RngFn,
+  avoidSignatures: Set<string>,
+  skins: [U10StorySkinSpec, U10StorySkinSpec, U10StorySkinSpec]
 ): Unit10Stage5Round {
   const used = new Set(avoidSignatures);
 
@@ -1227,40 +1346,57 @@ export function generateUnit10Stage5Round(
         getId: (e) => e,
         rng,
       });
-      return buildAnnouncerQuestion(errType, rng);
+      return buildAnnouncerQuestion(errType, rng, skins[0]);
     },
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(q1.signature);
 
   const q2 = pickDistinct<Stage5InkBlotQuestion>(
     'math-u10:s5:ink-blot',
-    () => buildInkBlotQuestion(rng),
+    () => buildInkBlotQuestion(rng, skins[1]),
     (q) => q.signature,
-    used
+    used,
+    rng
   );
   used.add(q2.signature);
 
   const q3 = pickDistinct<Stage5TrainingPlanQuestion>(
     'math-u10:s5:training-plan',
-    () => buildTrainingPlanQuestion(rng),
+    () => buildTrainingPlanQuestion(rng, skins[2]),
     (q) => q.signature,
-    used
+    used,
+    rng
   );
 
   return [q1, q2, q3];
 }
 
+export function generateUnit10Stage5Round(
+  rng: Unit10RngFn = Math.random,
+  avoidSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U10StorySkinId
+): Unit10Stage5Round {
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U10_STORY_SKINS,
+    3,
+    rng,
+    excludeFirstSkinId
+  );
+  return generateUnit10Stage5RoundWithSkins(rng, avoidSignatures, [skin1, skin2, skin3]);
+}
+
 export type Unit10Stage5DynamicQuestion =
   | Unit10QuestionAskerQuestion
-  | ContradictionCourtQuestion
+  | Unit10ContradictionCourtQuestion
   | Stage5AnnouncerQuestion
   | Stage5InkBlotQuestion
   | Stage5TrainingPlanQuestion;
 
 export type Unit10Stage5DynamicRound = [
-  Unit10QuestionAskerQuestion | ContradictionCourtQuestion,
+  Unit10QuestionAskerQuestion | Unit10ContradictionCourtQuestion,
   Stage5AnnouncerQuestion | Stage5InkBlotQuestion,
   Stage5TrainingPlanQuestion,
 ];
@@ -1273,15 +1409,27 @@ export type Unit10Stage5DynamicRound = [
  */
 export function generateUnit10Stage5DynamicRound(
   rng: Unit10RngFn = Math.random,
-  options: Stage5PoolOptions = {}
+  options: Stage5PoolOptions & { excludeFirstSkinId?: U10StorySkinId } = {}
 ): Unit10Stage5DynamicRound {
   const prev = new Set(options.prevSignatures ?? []);
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U10_STORY_SKINS,
+    3,
+    rng,
+    options.excludeFirstSkinId
+  );
   return composeStage5DynamicRound(
     rng,
     {
-      buildQuestionAsker: () => generateUnit10QuestionAsker(rng, prev),
-      buildContradictionCourt: () => generateUnit10ContradictionCourt(rng, prev),
-      buildClassicRound: () => generateUnit10Stage5Round(rng, prev),
+      buildQuestionAsker: () => generateUnit10QuestionAsker(rng, prev, { skinId: skin1.id }),
+      buildContradictionCourt: () =>
+        generateUnit10ContradictionCourt(rng, prev, { skinId: skin1.id }),
+      buildClassicRound: () =>
+        generateUnit10Stage5RoundWithSkins(rng, prev, [
+          U10_SKIN_MAP[skin2.id],
+          U10_SKIN_MAP[skin2.id],
+          U10_SKIN_MAP[skin3.id],
+        ]),
     },
     options
   );

@@ -1,12 +1,18 @@
 import {
   composeStage5DynamicRound,
-  type ContradictionCourtQuestion,
   type Stage5PoolOptions,
 } from '../../../components/thinking';
 import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
+import { buildStorySkinSchedule } from '../../../utils/g4s2MathStorySkins';
 import {
+  U9_SKIN_MAP,
+  U9_STORY_SKINS,
+  U9_STORY_SKIN_IDS,
   generateUnit09ContradictionCourt,
   generateUnit09QuestionAsker,
+  type U9StorySkinId,
+  type U9StorySkinSpec,
+  type Unit09ContradictionCourtQuestion,
   type Unit09QuestionAskerQuestion,
 } from './unit09ThinkingGenerators';
 import type { ComparisonResult, FractionValue } from '../../../types/fraction';
@@ -19,6 +25,15 @@ import {
   toTotalCells,
 } from '../../../utils/fractionMath';
 
+export { U9_STORY_SKIN_IDS };
+export type { U9StorySkinId };
+
+/** 結構化直式分數段落（全單元統一以 <Fraction /> 呈現，嚴禁斜線分數） */
+export type RichMathSegment =
+  | { kind: 'text'; text: string }
+  | { kind: 'strong'; text: string }
+  | { kind: 'fraction'; value: FractionValue };
+
 /** 嚴格受控隨機分母白名單（108課綱四上同分母＋單屏視覺友善） */
 export const CONTROLLED_DENOMINATORS = [3, 4, 5, 6, 8] as const;
 export type ControlledDenominator = (typeof CONTROLLED_DENOMINATORS)[number];
@@ -26,15 +41,9 @@ export type ControlledDenominator = (typeof CONTROLLED_DENOMINATORS)[number];
 /** 全單元單一油箱與答案總桶數硬上限 */
 export const MAX_BARRELS_PER_BANK = 4;
 
-/** 單元 9 跨生活情境變體庫（F1 賽車、棒球場、星狐營地、烘焙坊、日常採買） */
-export const U9_LIFE_STORY_THEMES: readonly { id: string; label: string }[] = [
-  { id: 'f1-pit', label: 'F1 賽車維修站油箱' },
-  { id: 'baseball-hydration', label: '棒球場運動飲料桶' },
-  { id: 'starfox-camp', label: '星狐訓練營能量槽' },
-  { id: 'bakery-batter', label: '烘焙坊鮮奶量杯' },
-  { id: 'market-juice', label: '市集鮮榨果汁壺' },
-  { id: 'kitchen-honey', label: '廚房蜂蜜分裝罐' },
-];
+/** 單元 9 四大原創主題情境皮膚清單（與 U9_STORY_SKINS 同步） */
+export const U9_LIFE_STORY_THEMES: readonly { id: U9StorySkinId; label: string }[] =
+  U9_STORY_SKINS.map((skin) => ({ id: skin.id, label: skin.storyThemeLabel }));
 
 export type RngFn = () => number;
 
@@ -82,6 +91,10 @@ function pickDistinct<T>(
 export interface Stage1QuestionData {
   id: string;
   signature: string;
+  skinId: U9StorySkinId;
+  storyContext: string;
+  promptSegments: RichMathSegment[];
+  hintLead: string;
   kind: 'proper' | 'improper_one' | 'mixed';
   denominator: ControlledDenominator;
   targetCells: number;
@@ -94,35 +107,44 @@ export interface Stage1QuestionData {
 
 export function generateStage1Round(
   rng: RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U9StorySkinId
 ): Stage1QuestionData[] {
   const used = new Set(prevSignatures);
   const dens = shuffle(CONTROLLED_DENOMINATORS, rng);
-  const themes = drawFreshItems({
-    deckKey: 'math-4a-unit09:stage1:themes',
-    pool: U9_LIFE_STORY_THEMES,
-    getId: (t) => t.id,
-    count: 3,
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U9_STORY_SKINS,
+    3,
     rng,
-  });
+    excludeFirstSkinId
+  );
 
   // Q1：真分數（1 <= n < d，1 桶）
-  const q1 = pickDistinct(
+  const q1 = pickDistinct<Stage1QuestionData>(
     () => {
       const den = pickOne(dens, rng);
       const targetCells = randInt(1, den - 1, rng);
       const signature = `s1-proper-${targetCells}-${den}`;
+      const expected: FractionValue = { whole: 0, numerator: targetCells, denominator: den };
       return {
         id: `s1-q1-${signature}`,
         signature,
+        skinId: skin1.id,
+        storyContext: `${skin1.worldLabel}：觀察平分 ${den} 份的${skin1.s1ContainerNoun}，寫出真分數！`,
+        promptSegments: [
+          { kind: 'text', text: `${skin1.worldLabel}：將${skin1.s1ContainerNoun}裝出 ` },
+          { kind: 'fraction', value: expected },
+          { kind: 'text', text: ` ${skin1.ccContainer}！` },
+        ],
+        hintLead: skin1.hintLead,
         kind: 'proper' as const,
         denominator: den,
         targetCells,
         barrelCount: 1,
         requireMixedNotation: false,
         acceptWholeOne: false,
-        expected: { whole: 0, numerator: targetCells, denominator: den },
-        storyTheme: themes[0].label,
+        expected,
+        storyTheme: skin1.storyThemeLabel,
       };
     },
     (q) => q.signature,
@@ -132,23 +154,32 @@ export function generateStage1Round(
   );
   used.add(q1.signature);
 
-  // Q2：等於 1 的假分數（d/d = 1，1 桶，優先換不同分母）
+  // Q2：等於 1 的假分數（d 分之 d ＝ 1，1 桶，優先換不同分母）
   const q2Dens = dens.filter((d) => d !== q1.denominator);
-  const q2 = pickDistinct(
+  const q2 = pickDistinct<Stage1QuestionData>(
     () => {
       const den = pickOne(q2Dens.length > 0 ? q2Dens : dens, rng);
       const signature = `s1-one-${den}-${den}`;
+      const expected: FractionValue = { whole: 0, numerator: den, denominator: den };
       return {
         id: `s1-q2-${signature}`,
         signature,
+        skinId: skin2.id,
+        storyContext: `${skin2.worldLabel}：裝滿 1 整${skin2.ccContainer}（${den} 份）${skin2.s1ContainerNoun}，寫成假分數！`,
+        promptSegments: [
+          { kind: 'text', text: `${skin2.worldLabel}：裝滿 1 整${skin2.ccContainer}記作 ` },
+          { kind: 'fraction', value: expected },
+          { kind: 'text', text: ` ${skin2.ccContainer}！` },
+        ],
+        hintLead: skin2.hintLead,
         kind: 'improper_one' as const,
         denominator: den,
         targetCells: den,
         barrelCount: 1,
         requireMixedNotation: false,
         acceptWholeOne: true,
-        expected: { whole: 0, numerator: den, denominator: den },
-        storyTheme: themes[1].label,
+        expected,
+        storyTheme: skin2.storyThemeLabel,
       };
     },
     (q) => q.signature,
@@ -159,7 +190,7 @@ export function generateStage1Round(
   used.add(q2.signature);
 
   // Q3：大於 1 的假分數／帶分數（1~2 整桶 + 散格，總桶數 2~3 <= 4，控制點擊格數友善）
-  const q3 = pickDistinct(
+  const q3 = pickDistinct<Stage1QuestionData>(
     () => {
       const den = pickOne(dens, rng);
       const maxWhole = den <= 5 ? 2 : 1; // 維持總格數約 4~15 格，平板好點不疲累
@@ -168,17 +199,26 @@ export function generateStage1Round(
       const targetCells = whole * den + rem;
       const barrelCount = Math.ceil(targetCells / den);
       const signature = `s1-mixed-${whole}-${rem}-${den}`;
+      const expected: FractionValue = { whole, numerator: rem, denominator: den };
       return {
         id: `s1-q3-${signature}`,
         signature,
+        skinId: skin3.id,
+        storyContext: `${skin3.worldLabel}：超過 1 整${skin3.ccContainer}的${skin3.s1ContainerNoun}，讀出帶分數！`,
+        promptSegments: [
+          { kind: 'text', text: `${skin3.worldLabel}：點亮 ${targetCells} 份並記作 ` },
+          { kind: 'fraction', value: expected },
+          { kind: 'text', text: ` ${skin3.ccContainer}！` },
+        ],
+        hintLead: skin3.hintLead,
         kind: 'mixed' as const,
         denominator: den,
         targetCells,
         barrelCount,
         requireMixedNotation: true,
         acceptWholeOne: false,
-        expected: { whole, numerator: rem, denominator: den },
-        storyTheme: themes[2].label,
+        expected,
+        storyTheme: skin3.storyThemeLabel,
       };
     },
     (q) => q.signature,
@@ -198,6 +238,10 @@ export interface Stage2CompareQuestion {
   kind: 'compare';
   id: string;
   signature: string;
+  skinId: U9StorySkinId;
+  storyContext: string;
+  promptSegments: RichMathSegment[];
+  hintLead: string;
   denominator: ControlledDenominator;
   barrelCount: number;
   redInitial: FractionValue;
@@ -209,6 +253,10 @@ export interface Stage2ConvertQuestion {
   kind: 'convert';
   id: string;
   signature: string;
+  skinId: U9StorySkinId;
+  storyContext: string;
+  promptSegments: RichMathSegment[];
+  hintLead: string;
   direction: 'mixed_to_improper' | 'improper_to_mixed';
   denominator: ControlledDenominator;
   barrelCount: number;
@@ -221,7 +269,8 @@ export type Stage2QuestionData = Stage2CompareQuestion | Stage2ConvertQuestion;
 function buildCompareQuestion(
   targetComparison: ComparisonResult,
   den: ControlledDenominator,
-  rng: RngFn
+  rng: RngFn,
+  skin: U9StorySkinSpec
 ): Stage2CompareQuestion {
   const redGetsImproper = rng() < 0.5;
   let redTotal: number;
@@ -270,6 +319,16 @@ function buildCompareQuestion(
     kind: 'compare',
     id: signature,
     signature,
+    skinId: skin.id,
+    storyContext: `${skin.worldLabel}：比一比${skin.s2TeamLabel}的分數大小！`,
+    promptSegments: [
+      { kind: 'text', text: `${skin.worldLabel}：比較 ` },
+      { kind: 'fraction', value: redInitial },
+      { kind: 'text', text: ` ${skin.ccContainer}與 ` },
+      { kind: 'fraction', value: blueInitial },
+      { kind: 'text', text: ` ${skin.ccContainer}的大小！` },
+    ],
+    hintLead: skin.hintLead,
     denominator: den,
     barrelCount,
     redInitial,
@@ -280,18 +339,21 @@ function buildCompareQuestion(
 
 export function generateStage2Round(
   rng: RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U9StorySkinId
 ): Stage2QuestionData[] {
   const used = new Set(prevSignatures);
   // 隨機打亂「大於 / 小於 / 一樣多」出現順序，避免背題號
   const outcomes = shuffle<ComparisonResult>(['gt', 'lt', 'eq'], rng);
   const denOrder = shuffle(CONTROLLED_DENOMINATORS, rng);
+  const schedule = buildStorySkinSchedule(U9_STORY_SKINS, 4, rng, excludeFirstSkinId);
 
   const compareQuestions: Stage2CompareQuestion[] = outcomes.map((outcome, idx) => {
+    const skin = schedule[idx];
     const q = pickDistinct(
       () => {
         const den = idx < denOrder.length ? denOrder[idx] : pickOne(CONTROLLED_DENOMINATORS, rng);
-        return buildCompareQuestion(outcome, den, rng);
+        return buildCompareQuestion(outcome, den, rng, skin);
       },
       (item) => item.signature,
       used,
@@ -303,7 +365,8 @@ export function generateStage2Round(
   });
 
   // 第 4 題：帶分數換假分數 或 假分數換帶分數（隨機交替，總桶數 2~4 桶）
-  const convertQ = pickDistinct(
+  const convertSkin = schedule[3];
+  const convertQ = pickDistinct<Stage2ConvertQuestion>(
     () => {
       const den = pickOne(CONTROLLED_DENOMINATORS, rng);
       const direction: 'mixed_to_improper' | 'improper_to_mixed' =
@@ -313,18 +376,29 @@ export function generateStage2Round(
       const total = whole * den + rem;
       const mixed: FractionValue = { whole, numerator: rem, denominator: den };
       const improper: FractionValue = { whole: 0, numerator: total, denominator: den };
+      const source = direction === 'mixed_to_improper' ? mixed : improper;
+      const expected = direction === 'mixed_to_improper' ? improper : mixed;
       const barrelCount = Math.ceil(total / den);
       const signature = `s2-conv-${direction}-${den}-${whole}-${rem}`;
+      const dirLabel = direction === 'mixed_to_improper' ? '帶分數換假分數' : '假分數換帶分數';
 
       return {
         kind: 'convert' as const,
         id: signature,
         signature,
+        skinId: convertSkin.id,
+        storyContext: `${convertSkin.worldLabel}：把${convertSkin.s1ContainerNoun}${dirLabel}！`,
+        promptSegments: [
+          { kind: 'text', text: `${convertSkin.worldLabel}：將 ` },
+          { kind: 'fraction', value: source },
+          { kind: 'text', text: ` ${convertSkin.ccContainer}做${dirLabel}！` },
+        ],
+        hintLead: convertSkin.hintLead,
         direction,
         denominator: den,
         barrelCount,
-        source: direction === 'mixed_to_improper' ? mixed : improper,
-        expected: direction === 'mixed_to_improper' ? improper : mixed,
+        source,
+        expected,
       };
     },
     (item) => item.signature,
@@ -345,6 +419,10 @@ export interface Stage3AddQuestion {
   subType: 'carry_add';
   id: string;
   signature: string;
+  skinId: U9StorySkinId;
+  storyContext: string;
+  promptSegments: RichMathSegment[];
+  hintLead: string;
   denominator: ControlledDenominator;
   initial: FractionValue;
   addend: FractionValue;
@@ -357,6 +435,10 @@ export interface Stage3SubtractQuestion {
   subType: 'borrow_sub' | 'whole_minus_frac';
   id: string;
   signature: string;
+  skinId: U9StorySkinId;
+  storyContext: string;
+  promptSegments: RichMathSegment[];
+  hintLead: string;
   denominator: ControlledDenominator;
   initial: FractionValue;
   subtrahend: FractionValue;
@@ -368,13 +450,20 @@ export type Stage3QuestionData = Stage3AddQuestion | Stage3SubtractQuestion;
 
 export function generateStage3Round(
   rng: RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U9StorySkinId
 ): Stage3QuestionData[] {
   const used = new Set(prevSignatures);
   const denOrder = shuffle(CONTROLLED_DENOMINATORS, rng);
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U9_STORY_SKINS,
+    3,
+    rng,
+    excludeFirstSkinId
+  );
 
   // Q1：強制「滿 1 進位加法」（n1 + n2 > den，且結果總桶數 <= 4）
-  const q1 = pickDistinct(
+  const q1 = pickDistinct<Stage3AddQuestion>(
     () => {
       const den = denOrder[0];
       const w1 = randInt(1, 2, rng);
@@ -393,6 +482,16 @@ export function generateStage3Round(
         subType: 'carry_add' as const,
         id: signature,
         signature,
+        skinId: skin1.id,
+        storyContext: `${skin1.worldLabel}：計算${skin1.s3ItemNoun}同分母滿 1 進位加法！`,
+        promptSegments: [
+          { kind: 'text', text: `${skin1.worldLabel}：` },
+          { kind: 'fraction', value: initial },
+          { kind: 'strong', text: ' ＋ ' },
+          { kind: 'fraction', value: addend },
+          { kind: 'text', text: ` ＝ ？${skin1.ccContainer}` },
+        ],
+        hintLead: skin1.hintLead,
         denominator: den,
         initial,
         addend,
@@ -408,7 +507,7 @@ export function generateStage3Round(
   used.add(q1.signature);
 
   // Q2：強制「散格不夠減、須向整數借 1 的帶分數減法」（w1 >= 2, w2 >= 1, n1 < n2，且總桶數 <= 4）
-  const q2 = pickDistinct(
+  const q2 = pickDistinct<Stage3SubtractQuestion>(
     () => {
       const den = denOrder[1];
       const w1 = randInt(2, 3, rng);
@@ -426,6 +525,16 @@ export function generateStage3Round(
         subType: 'borrow_sub' as const,
         id: signature,
         signature,
+        skinId: skin2.id,
+        storyContext: `${skin2.worldLabel}：計算${skin2.s3ItemNoun}不夠減借 1 的減法！`,
+        promptSegments: [
+          { kind: 'text', text: `${skin2.worldLabel}：` },
+          { kind: 'fraction', value: initial },
+          { kind: 'strong', text: ' － ' },
+          { kind: 'fraction', value: subtrahend },
+          { kind: 'text', text: ` ＝ ？${skin2.ccContainer}` },
+        ],
+        hintLead: skin2.hintLead,
         denominator: den,
         initial,
         subtrahend,
@@ -441,7 +550,7 @@ export function generateStage3Round(
   used.add(q2.signature);
 
   // Q3：強制「整數減分數」（2~3 整桶減去真分數，總桶數 2~3 <= 4）
-  const q3 = pickDistinct(
+  const q3 = pickDistinct<Stage3SubtractQuestion>(
     () => {
       const den = denOrder[2];
       const w1 = randInt(2, 3, rng);
@@ -457,6 +566,16 @@ export function generateStage3Round(
         subType: 'whole_minus_frac' as const,
         id: signature,
         signature,
+        skinId: skin3.id,
+        storyContext: `${skin3.worldLabel}：計算整${skin3.ccContainer}${skin3.s3ItemNoun}減去真分數！`,
+        promptSegments: [
+          { kind: 'text', text: `${skin3.worldLabel}：` },
+          { kind: 'fraction', value: initial },
+          { kind: 'strong', text: ' － ' },
+          { kind: 'fraction', value: subtrahend },
+          { kind: 'text', text: ` ＝ ？${skin3.ccContainer}` },
+        ],
+        hintLead: skin3.hintLead,
         denominator: den,
         initial,
         subtrahend,
@@ -482,6 +601,10 @@ export interface Stage4AccumulateQuestion {
   subType: 'proper_mult' | 'mixed_mult';
   id: string;
   signature: string;
+  skinId: U9StorySkinId;
+  storyContext: string;
+  promptSegments: RichMathSegment[];
+  hintLead: string;
   denominator: ControlledDenominator;
   perLap: FractionValue;
   totalLaps: number;
@@ -502,6 +625,10 @@ export interface Stage4TrapQuestion {
   subType: 'trap_mult';
   id: string;
   signature: string;
+  skinId: U9StorySkinId;
+  storyContext: string;
+  promptSegments: RichMathSegment[];
+  hintLead: string;
   denominator: ControlledDenominator;
   perLap: FractionValue;
   totalLaps: number;
@@ -515,13 +642,20 @@ export type Stage4QuestionData = Stage4AccumulateQuestion | Stage4TrapQuestion;
 
 export function generateStage4Round(
   rng: RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U9StorySkinId
 ): Stage4QuestionData[] {
   const used = new Set(prevSignatures);
   const denOrder = shuffle(CONTROLLED_DENOMINATORS, rng);
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U9_STORY_SKINS,
+    3,
+    rng,
+    excludeFirstSkinId
+  );
 
   // Q1：真分數整數倍（乘積 > 1 整桶、總桶數 <= 4 且總格數 <= 18 便於逐格點油）
-  const q1 = pickDistinct(
+  const q1 = pickDistinct<Stage4AccumulateQuestion>(
     () => {
       const den = denOrder[0];
       const candidates: { num: number; laps: number }[] = [];
@@ -544,6 +678,15 @@ export function generateStage4Round(
         subType: 'proper_mult' as const,
         id: signature,
         signature,
+        skinId: skin1.id,
+        storyContext: `${skin1.worldLabel}：計算連續 ${chosen.laps} ${skin1.s4RoundUnit}真分數整數倍合計！`,
+        promptSegments: [
+          { kind: 'text', text: `${skin1.worldLabel}：每 ${skin1.s4RoundUnit} ` },
+          { kind: 'fraction', value: perLap },
+          { kind: 'strong', text: ` × ${chosen.laps} ${skin1.s4RoundUnit}` },
+          { kind: 'text', text: ` ＝ ？${skin1.ccContainer}` },
+        ],
+        hintLead: skin1.hintLead,
         denominator: den,
         perLap,
         totalLaps: chosen.laps,
@@ -559,8 +702,8 @@ export function generateStage4Round(
   );
   used.add(q1.signature);
 
-  // Q2：帶分數整數倍（1 又 n/d × k，總桶數 <= 4 且總格數 <= 20 便於逐格點油）
-  const q2 = pickDistinct(
+  // Q2：帶分數整數倍（1 又 n 分之 d × k，總桶數 <= 4 且總格數 <= 20 便於逐格點油）
+  const q2 = pickDistinct<Stage4AccumulateQuestion>(
     () => {
       const den = denOrder[1];
       const candidates: { num: number; laps: number }[] = [];
@@ -583,6 +726,15 @@ export function generateStage4Round(
         subType: 'mixed_mult' as const,
         id: signature,
         signature,
+        skinId: skin2.id,
+        storyContext: `${skin2.worldLabel}：計算連續 ${chosen.laps} ${skin2.s4RoundUnit}帶分數整數倍合計！`,
+        promptSegments: [
+          { kind: 'text', text: `${skin2.worldLabel}：每 ${skin2.s4RoundUnit} ` },
+          { kind: 'fraction', value: perLap },
+          { kind: 'strong', text: ` × ${chosen.laps} ${skin2.s4RoundUnit}` },
+          { kind: 'text', text: ` ＝ ？${skin2.ccContainer}` },
+        ],
+        hintLead: skin2.hintLead,
         denominator: den,
         perLap,
         totalLaps: chosen.laps,
@@ -599,7 +751,7 @@ export function generateStage4Round(
   used.add(q2.signature);
 
   // Q3：動態迷思陷阱對決（n * laps < den，動態生成分子分母皆乘上倍數的經典陷阱選項）
-  const q3 = pickDistinct(
+  const q3 = pickDistinct<Stage4TrapQuestion>(
     () => {
       const den = denOrder[2];
       const candidates: { num: number; laps: number }[] = [];
@@ -658,6 +810,15 @@ export function generateStage4Round(
         subType: 'trap_mult' as const,
         id: signature,
         signature,
+        skinId: skin3.id,
+        storyContext: `${skin3.worldLabel}：挑出連續 ${chosen.laps} ${skin3.s4RoundUnit}正確的分數倍數！`,
+        promptSegments: [
+          { kind: 'text', text: `${skin3.worldLabel}：計算 ` },
+          { kind: 'fraction', value: perLap },
+          { kind: 'strong', text: ` × ${chosen.laps}` },
+          { kind: 'text', text: ' 避開分母陷阱！' },
+        ],
+        hintLead: skin3.hintLead,
         denominator: den,
         perLap,
         totalLaps: chosen.laps,
@@ -683,11 +844,6 @@ export function generateStage4Round(
  * - 題型 3：進站策略總監（多條件決策，非唯一解，保證必有可行策略且全衝刺會爆油）
  * ========================================================================== */
 
-export type RichMathSegment =
-  | { kind: 'text'; text: string }
-  | { kind: 'strong'; text: string }
-  | { kind: 'fraction'; value: FractionValue };
-
 export type Stage5BugType =
   | 'borrow_as_10'
   | 'multiply_denom'
@@ -710,6 +866,9 @@ export interface Stage5DebugQuestion {
   kind: 'debug_detective';
   id: string;
   signature: string;
+  skinId: U9StorySkinId;
+  storyContext: string;
+  hintLead: string;
   bugType: Stage5BugType;
   denominator: ControlledDenominator;
   problemSegments: RichMathSegment[];
@@ -727,6 +886,10 @@ export interface Stage5ReverseQuestion {
   kind: 'reverse_deduction';
   id: string;
   signature: string;
+  skinId: U9StorySkinId;
+  storyContext: string;
+  promptSegments: RichMathSegment[];
+  hintLead: string;
   subType: Stage5ReverseSubType;
   denominator: ControlledDenominator;
   laps: number;
@@ -744,6 +907,10 @@ export interface Stage5StrategyQuestion {
   kind: 'pit_strategy';
   id: string;
   signature: string;
+  skinId: U9StorySkinId;
+  storyContext: string;
+  promptSegments: RichMathSegment[];
+  hintLead: string;
   denominator: ControlledDenominator;
   totalLaps: number;
   capacityWhole: number;
@@ -773,6 +940,7 @@ export interface Stage5StrategyEvaluation {
   remainingCells: number;
   sprintCount: number;
   stoppedAtLap: number;
+  hint?: string;
 }
 
 /** 檢驗孩子排出的每圈衝刺／省油策略是否同時滿足油箱上限與所有動態限制條件 */
@@ -780,6 +948,7 @@ export function evaluateStage5Strategy(
   question: Stage5StrategyQuestion,
   lapModes: readonly LapDriveMode[]
 ): Stage5StrategyEvaluation {
+  const hintLead = U9_SKIN_MAP[question.skinId]?.hintLead ?? '';
   let runningUsed = 0;
   let outOfFuelAtLap = question.totalLaps;
   let ranOut = false;
@@ -805,6 +974,7 @@ export function evaluateStage5Strategy(
       remainingCells,
       sprintCount,
       stoppedAtLap: outOfFuelAtLap,
+      hint: `${hintLead}第 ${outOfFuelAtLap} 圈就超過容量上限了，試著把幾圈改成省量模式！`,
     };
   }
 
@@ -816,6 +986,7 @@ export function evaluateStage5Strategy(
       remainingCells,
       sprintCount,
       stoppedAtLap: question.totalLaps,
+      hint: `${hintLead}最後剩餘量低於安全保留線，減少 1 圈衝刺就能達標！`,
     };
   }
 
@@ -827,6 +998,7 @@ export function evaluateStage5Strategy(
       remainingCells,
       sprintCount,
       stoppedAtLap: question.totalLaps,
+      hint: `${hintLead}衝刺次數還不夠，再增加幾圈高速模式同時別超過總容量！`,
     };
   }
 
@@ -843,7 +1015,8 @@ export function evaluateStage5Strategy(
 function generateStage5DebugQuestion(
   rng: RngFn,
   used: Set<string>,
-  preferredDen: ControlledDenominator
+  preferredDen: ControlledDenominator,
+  skin: U9StorySkinSpec
 ): Stage5DebugQuestion {
   const bugTypes: readonly Stage5BugType[] = [
     'borrow_as_10',
@@ -890,7 +1063,7 @@ function generateStage5DebugQuestion(
               id: 'reason-correct',
               isCorrect: true,
               segments: [
-                { kind: 'text', text: '這台車 1 整桶只有 ' },
+                { kind: 'text', text: `${skin.worldLabel} 1 整桶只有 ` },
                 { kind: 'strong', text: `${den} 格` },
                 { kind: 'text', text: '，向整數借 1 桶只能倒出 ' },
                 { kind: 'strong', text: `${den} 格` },
@@ -924,9 +1097,13 @@ function generateStage5DebugQuestion(
           kind: 'debug_detective' as const,
           id: signature,
           signature,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}：抓出${skin.s5DebugNoun}借位減法的計算漏洞！`,
+          hintLead: skin.hintLead,
           bugType,
           denominator: den,
           problemSegments: [
+            { kind: 'text', text: `${skin.worldLabel}：` },
             { kind: 'fraction', value: minuend },
             { kind: 'strong', text: ' － ' },
             { kind: 'fraction', value: subtrahend },
@@ -1033,30 +1210,34 @@ function generateStage5DebugQuestion(
           kind: 'debug_detective' as const,
           id: signature,
           signature,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}：抓出${skin.s5DebugNoun}分數倍數的計算漏洞！`,
+          hintLead: skin.hintLead,
           bugType,
           denominator: den,
           problemSegments: [
+            { kind: 'text', text: `${skin.worldLabel}：` },
             { kind: 'fraction', value: perLap },
-            { kind: 'strong', text: ` × ${k} 圈` },
+            { kind: 'strong', text: ` × ${k} ${skin.s4RoundUnit}` },
             { kind: 'text', text: ' ＝ ？' },
           ],
           steps: [
             {
               stepNumber: 1,
-              title: '讀取每圈耗油與總圈數',
+              title: `讀取每 ${skin.s4RoundUnit}用量與總次數`,
               segments: [
-                { kind: 'text', text: '每跑 1 圈需要 ' },
+                { kind: 'text', text: `每 ${skin.s4RoundUnit}需要 ` },
                 { kind: 'fraction', value: perLap },
                 { kind: 'text', text: ' 桶（每桶平分 ' },
                 { kind: 'strong', text: `${den} 格` },
-                { kind: 'text', text: '），總共跑 ' },
-                { kind: 'strong', text: `${k} 圈` },
+                { kind: 'text', text: '），總共 ' },
+                { kind: 'strong', text: `${k} ${skin.s4RoundUnit}` },
                 { kind: 'text', text: '。' },
               ],
             },
             {
               stepNumber: 2,
-              title: '乘上圈數算出新分數',
+              title: '乘上倍數算出新分數',
               segments: [
                 { kind: 'text', text: '把分子 ' },
                 { kind: 'strong', text: `${n} × ${k} ＝ ${n * k}` },
@@ -1069,11 +1250,11 @@ function generateStage5DebugQuestion(
             },
             {
               stepNumber: 3,
-              title: '填寫總加油單準備出發',
+              title: '填寫總補給單準備出發',
               segments: [
                 { kind: 'text', text: '依照上面算出的數字，寫下總共需要 ' },
                 { kind: 'fraction', value: wrongResult },
-                { kind: 'text', text: ' 桶油。' },
+                { kind: 'text', text: ' 桶。' },
               ],
             },
           ],
@@ -1155,23 +1336,26 @@ function generateStage5DebugQuestion(
           kind: 'debug_detective' as const,
           id: signature,
           signature,
+          skinId: skin.id,
+          storyContext: `${skin.worldLabel}：抓出${skin.s5DebugNoun}假分數換帶分數的錯誤！`,
+          hintLead: skin.hintLead,
           bugType,
           denominator: den,
           problemSegments: [
-            { kind: 'text', text: '將假分數 ' },
+            { kind: 'text', text: `${skin.worldLabel}：把 ` },
             { kind: 'fraction', value: sourceImproper },
-            { kind: 'text', text: ' 桶換成帶分數' },
+            { kind: 'text', text: ' 桶換帶分數' },
           ],
           steps: [
             {
               stepNumber: 1,
               title: '確認 1 整桶有幾格',
               segments: [
-                { kind: 'text', text: '這台車每 1 整桶平分成 ' },
+                { kind: 'text', text: `${skin.worldLabel}每 1 整桶平分成 ` },
                 { kind: 'strong', text: `${den} 格` },
                 { kind: 'text', text: '，現在一共有 ' },
                 { kind: 'strong', text: `${totalCells} 格` },
-                { kind: 'text', text: ' 散油要打包。' },
+                { kind: 'text', text: ' 要打包。' },
               ],
             },
             {
@@ -1284,9 +1468,13 @@ function generateStage5DebugQuestion(
         kind: 'debug_detective' as const,
         id: signature,
         signature,
+        skinId: skin.id,
+        storyContext: `${skin.worldLabel}：抓出${skin.s5DebugNoun}同分母進位加法的漏洞！`,
+        hintLead: skin.hintLead,
         bugType: 'forgot_carry' as const,
         denominator: den,
         problemSegments: [
+          { kind: 'text', text: `${skin.worldLabel}：` },
           { kind: 'fraction', value: leftVal },
           { kind: 'strong', text: ' ＋ ' },
           { kind: 'fraction', value: rightVal },
@@ -1313,7 +1501,7 @@ function generateStage5DebugQuestion(
           },
           {
             stepNumber: 3,
-            title: '寫下最後總油量',
+            title: '寫下最後總數量',
             segments: [
               { kind: 'text', text: '把多出的 ' },
               { kind: 'strong', text: `${rem} 格` },
@@ -1341,7 +1529,8 @@ function generateStage5DebugQuestion(
 function generateStage5ReverseQuestion(
   rng: RngFn,
   used: Set<string>,
-  preferredDen: ControlledDenominator
+  preferredDen: ControlledDenominator,
+  skin: U9StorySkinSpec
 ): Stage5ReverseQuestion {
   const subTypes: readonly Stage5ReverseSubType[] = ['find_per_lap', 'find_initial'];
 
@@ -1389,11 +1578,35 @@ function generateStage5ReverseQuestion(
         Math.max(2, Math.ceil(initialCells / den))
       );
       const signature = `s5-rev-${subType}-${den}-${chosen.laps}-${chosen.perLapCells}-${chosen.remainingCells}`;
+      const storyContext =
+        subType === 'find_per_lap'
+          ? `${skin.worldLabel}：連續 ${chosen.laps} ${skin.s4RoundUnit}後依剩餘量倒推每 ${skin.s4RoundUnit}用量！`
+          : `${skin.worldLabel}：依每 ${skin.s4RoundUnit}用量與剩餘量，倒推原本有幾${skin.ccContainer}！`;
+      const promptSegments: RichMathSegment[] =
+        subType === 'find_per_lap'
+          ? [
+              { kind: 'text', text: `${skin.worldLabel}：原有 ` },
+              { kind: 'fraction', value: initialFuel },
+              { kind: 'text', text: ` ${skin.ccContainer}，經 ${chosen.laps} ${skin.s4RoundUnit}剩 ` },
+              { kind: 'fraction', value: remainingFuel },
+              { kind: 'text', text: ` ${skin.ccContainer}，求每 ${skin.s4RoundUnit}用量？` },
+            ]
+          : [
+              { kind: 'text', text: `${skin.worldLabel}：每 ${skin.s4RoundUnit}用 ` },
+              { kind: 'fraction', value: perLapFuel },
+              { kind: 'text', text: ` ${skin.ccContainer}，經 ${chosen.laps} ${skin.s4RoundUnit}剩 ` },
+              { kind: 'fraction', value: remainingFuel },
+              { kind: 'text', text: ` ${skin.ccContainer}，原本幾${skin.ccContainer}？` },
+            ];
 
       return {
         kind: 'reverse_deduction' as const,
         id: signature,
         signature,
+        skinId: skin.id,
+        storyContext,
+        promptSegments,
+        hintLead: skin.hintLead,
         subType,
         denominator: den,
         laps: chosen.laps,
@@ -1414,7 +1627,8 @@ function generateStage5ReverseQuestion(
 function generateStage5StrategyQuestion(
   rng: RngFn,
   used: Set<string>,
-  preferredDen: ControlledDenominator
+  preferredDen: ControlledDenominator,
+  skin: U9StorySkinSpec
 ): Stage5StrategyQuestion {
   const constraintTypes: readonly Stage5StrategyConstraintType[] = ['min_sprint', 'min_reserve'];
 
@@ -1504,24 +1718,37 @@ function generateStage5StrategyQuestion(
 
       const chosen = pickOne(candidates, rng);
       const capacityCells = chosen.capacityWhole * den;
+      const sprintFuel: FractionValue = { whole: 0, numerator: chosen.sprintCells, denominator: den };
+      const ecoFuel: FractionValue = { whole: 0, numerator: chosen.ecoCells, denominator: den };
+      const minReserveFuel: FractionValue = { whole: 0, numerator: chosen.minReserveCells, denominator: den };
       const signature = `s5-strat-${constraintType}-${den}-${chosen.totalLaps}-${chosen.capacityWhole}-${chosen.sprintCells}-${chosen.ecoCells}-${chosen.minSprintLaps}-${chosen.minReserveCells}`;
 
       return {
         kind: 'pit_strategy' as const,
         id: signature,
         signature,
+        skinId: skin.id,
+        storyContext: `${skin.worldLabel}策略任務：在 ${chosen.capacityWhole} 整${skin.ccContainer}內安排 ${chosen.totalLaps} ${skin.s4RoundUnit}配額！`,
+        promptSegments: [
+          { kind: 'text', text: `${skin.worldLabel}：高速耗 ` },
+          { kind: 'fraction', value: sprintFuel },
+          { kind: 'text', text: '、省量耗 ' },
+          { kind: 'fraction', value: ecoFuel },
+          { kind: 'text', text: `（上限 ${chosen.capacityWhole} ${skin.ccContainer}）。` },
+        ],
+        hintLead: skin.hintLead,
         denominator: den,
         totalLaps: chosen.totalLaps,
         capacityWhole: chosen.capacityWhole,
         capacityCells,
-        sprintFuel: { whole: 0, numerator: chosen.sprintCells, denominator: den },
-        ecoFuel: { whole: 0, numerator: chosen.ecoCells, denominator: den },
+        sprintFuel,
+        ecoFuel,
         sprintCells: chosen.sprintCells,
         ecoCells: chosen.ecoCells,
         constraintType,
         minSprintLaps: chosen.minSprintLaps,
         minReserveCells: chosen.minReserveCells,
-        minReserveFuel: { whole: 0, numerator: chosen.minReserveCells, denominator: den },
+        minReserveFuel,
         feasibleSprintCounts: chosen.feasibleSprintCounts,
         barrelCount: chosen.capacityWhole,
       };
@@ -1533,6 +1760,24 @@ function generateStage5StrategyQuestion(
   );
 }
 
+function generateStage5RoundWithSkins(
+  rng: RngFn,
+  prevSignatures: Set<string>,
+  skins: [U9StorySkinSpec, U9StorySkinSpec, U9StorySkinSpec]
+): [Stage5DebugQuestion, Stage5ReverseQuestion, Stage5StrategyQuestion] {
+  const used = new Set(prevSignatures);
+  const denOrder = shuffle(CONTROLLED_DENOMINATORS, rng);
+
+  const q1 = generateStage5DebugQuestion(rng, used, denOrder[0], skins[0]);
+  used.add(q1.signature);
+
+  const q2 = generateStage5ReverseQuestion(rng, used, denOrder[1], skins[1]);
+  used.add(q2.signature);
+
+  const q3 = generateStage5StrategyQuestion(rng, used, denOrder[2], skins[2]);
+  return [q1, q2, q3];
+}
+
 /**
  * 關卡 5【總監邏輯挑戰室】：每輪動態生成 3 種邏輯推理題型
  * 1. 菜鳥工程師抓錯偵探（除錯思維）
@@ -1541,28 +1786,25 @@ function generateStage5StrategyQuestion(
  */
 export function generateStage5Round(
   rng: RngFn = Math.random,
-  prevSignatures: Set<string> = new Set()
+  prevSignatures: Set<string> = new Set(),
+  excludeFirstSkinId?: U9StorySkinId
 ): [Stage5DebugQuestion, Stage5ReverseQuestion, Stage5StrategyQuestion] {
-  const used = new Set(prevSignatures);
-  const denOrder = shuffle(CONTROLLED_DENOMINATORS, rng);
-
-  const q1 = generateStage5DebugQuestion(rng, used, denOrder[0]);
-  used.add(q1.signature);
-
-  const q2 = generateStage5ReverseQuestion(rng, used, denOrder[1]);
-  used.add(q2.signature);
-
-  const q3 = generateStage5StrategyQuestion(rng, used, denOrder[2]);
-  return [q1, q2, q3];
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U9_STORY_SKINS,
+    3,
+    rng,
+    excludeFirstSkinId
+  );
+  return generateStage5RoundWithSkins(rng, prevSignatures, [skin1, skin2, skin3]);
 }
 
 export type Unit09Stage5DynamicQuestion =
   | Unit09QuestionAskerQuestion
-  | ContradictionCourtQuestion
+  | Unit09ContradictionCourtQuestion
   | Stage5QuestionData;
 
 export type Unit09Stage5DynamicRound = [
-  Unit09QuestionAskerQuestion | ContradictionCourtQuestion,
+  Unit09QuestionAskerQuestion | Unit09ContradictionCourtQuestion,
   Stage5DebugQuestion | Stage5ReverseQuestion,
   Stage5StrategyQuestion,
 ];
@@ -1575,15 +1817,27 @@ export type Unit09Stage5DynamicRound = [
  */
 export function generateUnit09Stage5DynamicRound(
   rng: RngFn = Math.random,
-  options: Stage5PoolOptions = {}
+  options: Stage5PoolOptions & { excludeFirstSkinId?: U9StorySkinId } = {}
 ): Unit09Stage5DynamicRound {
   const prev = new Set(options.prevSignatures ?? []);
+  const [skin1, skin2, skin3] = buildStorySkinSchedule(
+    U9_STORY_SKINS,
+    3,
+    rng,
+    options.excludeFirstSkinId
+  );
   return composeStage5DynamicRound(
     rng,
     {
-      buildQuestionAsker: () => generateUnit09QuestionAsker(rng, prev),
-      buildContradictionCourt: () => generateUnit09ContradictionCourt(rng, prev),
-      buildClassicRound: () => generateStage5Round(rng, prev),
+      buildQuestionAsker: () => generateUnit09QuestionAsker(rng, prev, { skinId: skin1.id }),
+      buildContradictionCourt: () =>
+        generateUnit09ContradictionCourt(rng, prev, { skinId: skin1.id }),
+      buildClassicRound: () =>
+        generateStage5RoundWithSkins(rng, prev, [
+          U9_SKIN_MAP[skin2.id],
+          U9_SKIN_MAP[skin2.id],
+          U9_SKIN_MAP[skin3.id],
+        ]),
     },
     options
   );
