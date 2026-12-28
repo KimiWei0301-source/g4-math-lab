@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { HomePage } from '../../src/pages/HomePage';
 import { ProgressProvider } from '../../src/storage/ProgressContext';
+import type { SemesterId } from '../../src/core/semesterPacks';
 import type { SubjectId } from '../../src/types/unit';
 import { mandarinL07Manifest } from '../../src/units/mandarin-4a-l07';
 import { MandarinL07Hub } from '../../src/units/mandarin-4a-l07/MandarinL07Hub';
@@ -17,6 +18,18 @@ import { mandarinL11Manifest } from '../../src/units/mandarin-4a-l11';
 import { MandarinL11Hub } from '../../src/units/mandarin-4a-l11/MandarinL11Hub';
 import { mandarinL12Manifest } from '../../src/units/mandarin-4a-l12';
 import { MandarinL12Hub } from '../../src/units/mandarin-4a-l12/MandarinL12Hub';
+import { mandarin4bL01Manifest } from '../../src/units/mandarin-4b-l01';
+import { Mandarin4bL01Hub } from '../../src/units/mandarin-4b-l01/Mandarin4bL01Hub';
+import { mandarin4bL02Manifest } from '../../src/units/mandarin-4b-l02';
+import { Mandarin4bL02Hub } from '../../src/units/mandarin-4b-l02/Mandarin4bL02Hub';
+import { mandarin4bL03Manifest } from '../../src/units/mandarin-4b-l03';
+import { Mandarin4bL03Hub } from '../../src/units/mandarin-4b-l03/Mandarin4bL03Hub';
+import { mandarin4bL04Manifest } from '../../src/units/mandarin-4b-l04';
+import { Mandarin4bL04Hub } from '../../src/units/mandarin-4b-l04/Mandarin4bL04Hub';
+import { mandarin4bL05Manifest } from '../../src/units/mandarin-4b-l05';
+import { Mandarin4bL05Hub } from '../../src/units/mandarin-4b-l05/Mandarin4bL05Hub';
+import { mandarin4bL06Manifest } from '../../src/units/mandarin-4b-l06';
+import { Mandarin4bL06Hub } from '../../src/units/mandarin-4b-l06/Mandarin4bL06Hub';
 import {
   MANDARIN_STORYBOOK_ASSETS,
   MANDARIN_STORYBOOK_META,
@@ -30,12 +43,17 @@ import { getRegisteredUnitsBySemester, UNIT_REGISTRY } from '../../src/units/reg
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 
-function renderHome(subject: SubjectId, activeUnitId: string | null = null) {
+function renderHome(
+  subject: SubjectId,
+  activeUnitId: string | null = null,
+  activeSemesterId: SemesterId = 'g4s1'
+) {
   return render(
-    <ProgressProvider>
+    <ProgressProvider semesterId={activeSemesterId}>
       <HomePage
         activeUnitId={activeUnitId}
         activeSubject={subject}
+        activeSemesterId={activeSemesterId}
         onSelectSubject={() => {}}
         onBackToLobby={() => {}}
         onSelectUnit={() => {}}
@@ -46,28 +64,28 @@ function renderHome(subject: SubjectId, activeUnitId: string | null = null) {
 }
 
 describe('國語第 5 科 3×2 全滿編繪本大廳（L7–L12）繪本資產與合規驗證', () => {
-  it('public/mandarin/ 扁平包含 L7～L12 六張繪本 JPG（零子目錄、零 __MACOSX）', () => {
+  it('public/mandarin/ 扁平包含四下 L1～L6 與四上 L7～L12 共 12 張繪本 JPG（零子目錄、零 __MACOSX）', () => {
     const mandarinDir = path.join(REPO_ROOT, 'public/mandarin');
     expect(fs.existsSync(mandarinDir)).toBe(true);
     const entries = fs.readdirSync(mandarinDir, { withFileTypes: true });
     expect(entries.every((e) => e.isFile())).toBe(true);
-    expect(entries.map((e) => e.name).sort()).toEqual([
+    const expectedFiles = [
+      'mandarin-4b-l01-rice-ducks.jpg',
+      'mandarin-4b-l02-green-magic-school.jpg',
+      'mandarin-4b-l03-leopard-cats.jpg',
+      'mandarin-4b-l04-flying-fish.jpg',
+      'mandarin-4b-l05-childrens-day.jpg',
+      'mandarin-4b-l06-grandpa-secret.jpg',
       'mandarin-l07-squirrel-bakery.jpg',
       'mandarin-l08-ordinary-hero.jpg',
       'mandarin-l09-prince-arrows.jpg',
       'mandarin-l10-coral-reef.jpg',
       'mandarin-l11-food-island.jpg',
       'mandarin-l12-quiet-concert.jpg',
-    ]);
+    ];
+    expect(entries.map((e) => e.name).sort()).toEqual(expectedFiles);
 
-    for (const filename of [
-      'mandarin-l07-squirrel-bakery.jpg',
-      'mandarin-l08-ordinary-hero.jpg',
-      'mandarin-l09-prince-arrows.jpg',
-      'mandarin-l10-coral-reef.jpg',
-      'mandarin-l11-food-island.jpg',
-      'mandarin-l12-quiet-concert.jpg',
-    ]) {
+    for (const filename of expectedFiles) {
       const jpgPath = path.join(mandarinDir, filename);
       const stat = fs.statSync(jpgPath);
       expect(stat.size).toBeGreaterThan(100_000);
@@ -78,8 +96,26 @@ describe('國語第 5 科 3×2 全滿編繪本大廳（L7–L12）繪本資產�
     }
   });
 
-  it('mandarinStorybookAssets 經由 Vite BASE_URL 載入 L7–L12，且全站升級為大滿貫 5 科 18 館 90 枚徽章', () => {
+  it('mandarinStorybookAssets 經由 Vite BASE_URL 載入四下 L1–L6 與四上 L7–L12 共 12 張繪本，且維持四上 18 館 90 枚徽章', () => {
     const baseUrl = import.meta.env.BASE_URL;
+    expect(MANDARIN_STORYBOOK_ASSETS.l01RiceDucks).toBe(
+      `${baseUrl}mandarin/mandarin-4b-l01-rice-ducks.jpg`
+    );
+    expect(MANDARIN_STORYBOOK_ASSETS.l02GreenMagicSchool).toBe(
+      `${baseUrl}mandarin/mandarin-4b-l02-green-magic-school.jpg`
+    );
+    expect(MANDARIN_STORYBOOK_ASSETS.l03LeopardCats).toBe(
+      `${baseUrl}mandarin/mandarin-4b-l03-leopard-cats.jpg`
+    );
+    expect(MANDARIN_STORYBOOK_ASSETS.l04FlyingFish).toBe(
+      `${baseUrl}mandarin/mandarin-4b-l04-flying-fish.jpg`
+    );
+    expect(MANDARIN_STORYBOOK_ASSETS.l05ChildrensDay).toBe(
+      `${baseUrl}mandarin/mandarin-4b-l05-childrens-day.jpg`
+    );
+    expect(MANDARIN_STORYBOOK_ASSETS.l06GrandpaSecret).toBe(
+      `${baseUrl}mandarin/mandarin-4b-l06-grandpa-secret.jpg`
+    );
     expect(MANDARIN_STORYBOOK_ASSETS.l07SquirrelBakery).toBe(
       `${baseUrl}mandarin/mandarin-l07-squirrel-bakery.jpg`
     );
@@ -98,12 +134,11 @@ describe('國語第 5 科 3×2 全滿編繪本大廳（L7–L12）繪本資產�
     expect(MANDARIN_STORYBOOK_ASSETS.l12QuietConcert).toBe(
       `${baseUrl}mandarin/mandarin-l12-quiet-concert.jpg`
     );
-    expect(MANDARIN_STORYBOOK_META.l07SquirrelBakery.alt.length).toBeGreaterThan(12);
-    expect(MANDARIN_STORYBOOK_META.l08OrdinaryHero.alt.length).toBeGreaterThan(12);
-    expect(MANDARIN_STORYBOOK_META.l09PrinceArrows.alt.length).toBeGreaterThan(12);
-    expect(MANDARIN_STORYBOOK_META.l10CoralReef.alt.length).toBeGreaterThan(12);
-    expect(MANDARIN_STORYBOOK_META.l11FoodIsland.alt.length).toBeGreaterThan(12);
-    expect(MANDARIN_STORYBOOK_META.l12QuietConcert.alt.length).toBeGreaterThan(12);
+    for (const key of Object.keys(MANDARIN_STORYBOOK_META) as Array<
+      keyof typeof MANDARIN_STORYBOOK_META
+    >) {
+      expect(MANDARIN_STORYBOOK_META[key].alt.length).toBeGreaterThan(12);
+    }
 
     expect(SUBJECT_CATALOG.map((s) => s.id)).toEqual([
       'math',
@@ -211,7 +246,87 @@ describe('國語第 5 科 3×2 全滿編繪本大廳（L7–L12）繪本資產�
     }
   });
 
-  it('所有國語模組（shared + L7～L12 全 6 課）嚴格零中文 TTS 語音依賴與零負面紅叉字元', () => {
+  it('g4s2 國語分頁正式滿編為 3×2 全 6 課繪本大卡（L1–L6、0 ∕ 55）且 L1–L6 六大廳皆以 BaseStorybookFrame 嵌入繪本主視覺', () => {
+    const { container, unmount } = renderHome('mandarin', null, 'g4s2');
+
+    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 55');
+    expect(screen.getByTestId('lobby-unit-card-mandarin-4b-l01')).toHaveTextContent('稻間鴨');
+    expect(screen.getByTestId('lobby-unit-card-mandarin-4b-l02')).toHaveTextContent('綠色魔法學校');
+    expect(screen.getByTestId('lobby-unit-card-mandarin-4b-l03')).toHaveTextContent('石虎兄妹');
+    expect(screen.getByTestId('lobby-unit-card-mandarin-4b-l04')).toHaveTextContent('阿里棒棒');
+    expect(screen.getByTestId('lobby-unit-card-mandarin-4b-l05')).toHaveTextContent('快樂兒童日');
+    expect(screen.getByTestId('lobby-unit-card-mandarin-4b-l06')).toHaveTextContent('阿公的祕密');
+
+    const expectedLobbyCovers = [
+      { id: 'mandarin-4b-l01', src: MANDARIN_STORYBOOK_ASSETS.l01RiceDucks },
+      { id: 'mandarin-4b-l02', src: MANDARIN_STORYBOOK_ASSETS.l02GreenMagicSchool },
+      { id: 'mandarin-4b-l03', src: MANDARIN_STORYBOOK_ASSETS.l03LeopardCats },
+      { id: 'mandarin-4b-l04', src: MANDARIN_STORYBOOK_ASSETS.l04FlyingFish },
+      { id: 'mandarin-4b-l05', src: MANDARIN_STORYBOOK_ASSETS.l05ChildrensDay },
+      { id: 'mandarin-4b-l06', src: MANDARIN_STORYBOOK_ASSETS.l06GrandpaSecret },
+    ] as const;
+
+    for (const cover of expectedLobbyCovers) {
+      const img = screen.getByTestId(`lobby-cover-img-${cover.id}`).querySelector('img');
+      expect(img?.getAttribute('src')).toBe(cover.src);
+      expect(img?.getAttribute('draggable')).toBe('false');
+    }
+    expect(container.querySelectorAll('button button').length).toBe(0);
+    expect(container.querySelectorAll('svg title, [title], [data-tooltip]').length).toBe(0);
+    unmount();
+
+    const g4s2Hubs = [
+      {
+        comp: <Mandarin4bL01Hub unit={mandarin4bL01Manifest} onSelectStage={() => {}} />,
+        prefix: 'md-4b-l01',
+        src: MANDARIN_STORYBOOK_ASSETS.l01RiceDucks,
+      },
+      {
+        comp: <Mandarin4bL02Hub unit={mandarin4bL02Manifest} onSelectStage={() => {}} />,
+        prefix: 'md-4b-l02',
+        src: MANDARIN_STORYBOOK_ASSETS.l02GreenMagicSchool,
+      },
+      {
+        comp: <Mandarin4bL03Hub unit={mandarin4bL03Manifest} onSelectStage={() => {}} />,
+        prefix: 'md-4b-l03',
+        src: MANDARIN_STORYBOOK_ASSETS.l03LeopardCats,
+      },
+      {
+        comp: <Mandarin4bL04Hub unit={mandarin4bL04Manifest} onSelectStage={() => {}} />,
+        prefix: 'md-4b-l04',
+        src: MANDARIN_STORYBOOK_ASSETS.l04FlyingFish,
+      },
+      {
+        comp: <Mandarin4bL05Hub unit={mandarin4bL05Manifest} onSelectStage={() => {}} />,
+        prefix: 'md-4b-l05',
+        src: MANDARIN_STORYBOOK_ASSETS.l05ChildrensDay,
+      },
+      {
+        comp: <Mandarin4bL06Hub unit={mandarin4bL06Manifest} onSelectStage={() => {}} />,
+        prefix: 'md-4b-l06',
+        src: MANDARIN_STORYBOOK_ASSETS.l06GrandpaSecret,
+      },
+    ];
+
+    for (const h of g4s2Hubs) {
+      const rendered = render(<ProgressProvider semesterId="g4s2">{h.comp}</ProgressProvider>);
+      const heroImg = screen.getByTestId(`${h.prefix}-hub-hero-art`).querySelector('img');
+      expect(heroImg?.getAttribute('src')).toBe(h.src);
+      expect(heroImg?.getAttribute('draggable')).toBe('false');
+
+      for (let i = 1; i <= 5; i++) {
+        expect(screen.getByTestId(`${h.prefix}-enter-stage-${i}`)).toBeInTheDocument();
+        expect(screen.getByTestId(`${h.prefix}-badge-slot-stage-${i}`)).toBeInTheDocument();
+      }
+      expect(rendered.container.querySelectorAll('button button').length).toBe(0);
+      expect(rendered.container.querySelectorAll('svg title, [title], [data-tooltip]').length).toBe(
+        0
+      );
+      rendered.unmount();
+    }
+  });
+
+  it('所有國語模組（shared + 四上 L7～L12 ＋ 四下 L1～L6 共 12 課）嚴格零中文 TTS 語音依賴與零負面紅叉字元', () => {
     const dirs = [
       path.join(REPO_ROOT, 'src/units/mandarin-shared'),
       path.join(REPO_ROOT, 'src/units/mandarin-4a-l07'),
@@ -220,6 +335,12 @@ describe('國語第 5 科 3×2 全滿編繪本大廳（L7–L12）繪本資產�
       path.join(REPO_ROOT, 'src/units/mandarin-4a-l10'),
       path.join(REPO_ROOT, 'src/units/mandarin-4a-l11'),
       path.join(REPO_ROOT, 'src/units/mandarin-4a-l12'),
+      path.join(REPO_ROOT, 'src/units/mandarin-4b-l01'),
+      path.join(REPO_ROOT, 'src/units/mandarin-4b-l02'),
+      path.join(REPO_ROOT, 'src/units/mandarin-4b-l03'),
+      path.join(REPO_ROOT, 'src/units/mandarin-4b-l04'),
+      path.join(REPO_ROOT, 'src/units/mandarin-4b-l05'),
+      path.join(REPO_ROOT, 'src/units/mandarin-4b-l06'),
     ];
     const collect = (dir: string): string[] =>
       fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -228,7 +349,7 @@ describe('國語第 5 科 3×2 全滿編繪本大廳（L7–L12）繪本資產�
       });
 
     const files = dirs.flatMap(collect);
-    expect(files.length).toBeGreaterThanOrEqual(60);
+    expect(files.length).toBeGreaterThanOrEqual(140);
 
     for (const file of files) {
       const code = fs.readFileSync(file, 'utf8');

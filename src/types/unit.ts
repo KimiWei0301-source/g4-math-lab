@@ -89,7 +89,13 @@ export interface UnitManifest {
     | 'palace'
     | 'coral'
     | 'island'
-    | 'concert';
+    | 'concert'
+    | 'paddy'
+    | 'greenschool'
+    | 'leopardcat'
+    | 'flyingfish'
+    | 'childrensday'
+    | 'tungblossom';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }

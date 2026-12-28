@@ -39,6 +39,12 @@ import { PalaceArrowsEmblemGraphic } from '../units/mandarin-4a-l09/components/M
 import { CoralReefEmblemGraphic } from '../units/mandarin-4a-l10/components/MandarinL10Badges';
 import { FoodIslandEmblemGraphic } from '../units/mandarin-4a-l11/components/MandarinL11Badges';
 import { QuietConcertEmblemGraphic } from '../units/mandarin-4a-l12/components/MandarinL12Badges';
+import { RiceDucksEmblemGraphic } from '../units/mandarin-4b-l01/components/Mandarin4bL01Badges';
+import { GreenMagicSchoolEmblemGraphic } from '../units/mandarin-4b-l02/components/Mandarin4bL02Badges';
+import { LeopardCatsEmblemGraphic } from '../units/mandarin-4b-l03/components/Mandarin4bL03Badges';
+import { FlyingFishEmblemGraphic } from '../units/mandarin-4b-l04/components/Mandarin4bL04Badges';
+import { ChildrensDayEmblemGraphic } from '../units/mandarin-4b-l05/components/Mandarin4bL05Badges';
+import { GrandpaSecretEmblemGraphic } from '../units/mandarin-4b-l06/components/Mandarin4bL06Badges';
 import {
   MANDARIN_STORYBOOK_META,
   MANDARIN_UNIT_STORYBOOK_KEY,
@@ -220,6 +226,12 @@ const COMPACT_CARD_SHORT_DESCRIPTIONS: Record<string, string> = {
   g4s2_math_u3: '無條件進入捨去、四捨五入與先估再算',
   g4s2_math_u4: '週期彩旗、遞增階梯、二維表與奇偶規律',
   g4s2_math_u5: '一位二位小數整數倍、小數點雷達與數線',
+  'mandarin-4b-l01': '甲申辨字、甲甲甲雙關、圖像詩與自然農法',
+  'mandarin-4b-l02': '綠建築成語、對流通風剖面、移步換景順序',
+  'mandarin-4b-l03': '嘆詞語氣、第一人稱石虎辨識與野放守護線',
+  'mandarin-4b-l04': '舟戈量詞、呼告頂真接龍與飛魚季永續倫理',
+  'mandarin-4b-l05': '世界兒童節對照、魚躍龍門成語與轉折總分總',
+  'mandarin-4b-l06': '油桐花疊詞、譬喻擬人魔法與客家擂茶解碼',
 };
 
 const SHORT_UNIT_LABELS: Record<string, string> = {
@@ -246,6 +258,12 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   g4s2_math_u3: '3. 概數',
   g4s2_math_u4: '4. 數量規律',
   g4s2_math_u5: '5. 小數乘法',
+  'mandarin-4b-l01': 'L1. 稻間鴨',
+  'mandarin-4b-l02': 'L2. 綠色魔法',
+  'mandarin-4b-l03': 'L3. 石虎兄妹',
+  'mandarin-4b-l04': 'L4. 阿里棒棒',
+  'mandarin-4b-l05': 'L5. 兒童日',
+  'mandarin-4b-l06': 'L6. 阿公祕密',
 };
 
 const G4S2_UPCOMING_SLOTS = [
@@ -253,7 +271,7 @@ const G4S2_UPCOMING_SLOTS = [
   { id: 'g4s2-science', subjectLabel: '自然', title: '南一四下單元' },
   { id: 'g4s2-social', subjectLabel: '社會', title: '康軒四下單元' },
   { id: 'g4s2-english', subjectLabel: '英語', title: '康軒四下單元' },
-  { id: 'g4s2-mandarin', subjectLabel: '國語', title: '翰林四下單元' },
+  { id: 'g4s2-mandarin-final', subjectLabel: '國語', title: '期末 L7–L12' },
 ] as const;
 
 function renderG4s2MathEmblem(unitId: string): React.ReactNode | null {
@@ -763,7 +781,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {activeSemesterId === 'g4s2'
                       ? activeSubject === 'math'
                         ? '康軒四下數學・期中範圍 U1–U5 五大互動基地'
-                        : `${activeSemesterPack.editions[activeSubject]}・四下新單元插槽已對齊`
+                        : activeSubject === 'mandarin'
+                          ? '翰林四下國語・「一課一館」L1–L6 全滿編'
+                          : `${activeSemesterPack.editions[activeSubject]}・四下新單元插槽已對齊`
                       : activeSubjectMeta.bannerTagline}
                   </span>
                 </div>
@@ -771,7 +791,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                   {activeSemesterId === 'g4s2'
                     ? activeSubject === 'math'
                       ? '四下數學期中特訓・今天想挑戰哪一座基地？'
-                      : `${activeSemesterPack.editions[activeSubject]}・籌備啟航中`
+                      : activeSubject === 'mandarin'
+                        ? '歡迎來到四下國語互動閱讀館！'
+                        : `${activeSemesterPack.editions[activeSubject]}・籌備啟航中`
                     : activeSubject === 'mandarin'
                       ? '歡迎來到國語互動閱讀館！'
                       : activeSubject === 'english'
@@ -786,7 +808,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                   {activeSemesterId === 'g4s2'
                     ? activeSubject === 'math'
                       ? '涵蓋多位數乘除、四邊形、概數、數量規律與小數乘法，動手玩懂原理，25 枚徽章等你收集！'
-                      : '本學期首波已上線康軒四下數學 U1–U5，其餘四科卡匣插槽與獨立儲存皆已備妥！'
+                      : activeSubject === 'mandarin'
+                        ? '重理解不死背、零罰寫零中文朗讀！L1《稻間鴨》至 L6《阿公的祕密》六課 30 枚徽章全數上線！'
+                        : '本學期已上線康軒四下數學 U1–U5 與翰林四下國語 L1–L6，其餘三科卡匣插槽與獨立儲存皆已備妥！'
                     : activeSubjectMeta.bannerDescription}
                 </p>
               </div>
@@ -912,18 +936,30 @@ export const HomePage: React.FC<HomePageProps> = ({
                   🌱 {activeSemesterPack.editions[activeSubject]} 互動單元即將上線！
                 </h3>
                 <p className="text-sm xl:text-base font-bold text-slate-600 max-w-2xl leading-relaxed">
-                  目前四下首波已正式開放《康軒四下數學》期中範圍 U1–U5（共 5 單元／25 枚徽章），其餘四科與考前三大複習引擎插槽皆已對齊 108 課綱就緒。
+                  目前四下已正式開放《康軒四下數學》期中 U1–U5（25 枚徽章）與《翰林四下國語》期中 L1–L6（30 枚徽章），其餘三科與考前三大複習引擎插槽皆已對齊 108 課綱就緒。
                 </p>
-                <button
-                  id="btn-goto-g4s2-math"
-                  data-testid="btn-goto-g4s2-math"
-                  type="button"
-                  onClick={() => onSelectSubject('math')}
-                  className="pit-btn touch-target px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 border-2 border-amber-700 shadow-[0_4px_0_#92400e] font-black text-base flex items-center gap-2 cursor-pointer"
-                >
-                  <span>前往四下數學 U1–U5 挑戰</span>
-                  <ChevronRight className="w-5 h-5" />
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    id="btn-goto-g4s2-math"
+                    data-testid="btn-goto-g4s2-math"
+                    type="button"
+                    onClick={() => onSelectSubject('math')}
+                    className="pit-btn touch-target px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 border-2 border-amber-700 shadow-[0_4px_0_#92400e] font-black text-base flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>前往四下數學 U1–U5 挑戰</span>
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                  <button
+                    id="btn-goto-g4s2-mandarin"
+                    data-testid="btn-goto-g4s2-mandarin"
+                    type="button"
+                    onClick={() => onSelectSubject('mandarin')}
+                    className="pit-btn touch-target px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-2 border-emerald-800 shadow-[0_4px_0_#065f46] font-black text-base flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>前往四下國語 L1–L6 閱讀館</span>
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </div>
               </section>
             ) : (
             <section
@@ -954,7 +990,43 @@ export const HomePage: React.FC<HomePageProps> = ({
                   manifest.id === 'science-4a-unit03' || manifest.id === 'science-4a-unit04';
 
                 const themeStyle =
-                  manifest.themeKey === 'concert'
+                  manifest.themeKey === 'paddy'
+                    ? {
+                        card: 'bg-gradient-to-br from-white via-emerald-50/75 to-lime-50/65 border-emerald-600 hover:border-emerald-950 shadow-[0_4px_0_#15803d]',
+                        coverBorder: 'border-emerald-300/95',
+                        cta: 'bg-emerald-700 group-hover:bg-emerald-600',
+                      }
+                    : manifest.themeKey === 'greenschool'
+                      ? {
+                          card: 'bg-gradient-to-br from-white via-teal-50/75 to-emerald-50/65 border-teal-600 hover:border-teal-950 shadow-[0_4px_0_#0f766e]',
+                          coverBorder: 'border-teal-300/95',
+                          cta: 'bg-teal-700 group-hover:bg-teal-600',
+                        }
+                    : manifest.themeKey === 'leopardcat'
+                      ? {
+                          card: 'bg-gradient-to-br from-white via-amber-50/75 to-orange-50/65 border-amber-600 hover:border-amber-950 shadow-[0_4px_0_#b45309]',
+                          coverBorder: 'border-amber-300/95',
+                          cta: 'bg-amber-700 group-hover:bg-amber-600',
+                        }
+                    : manifest.themeKey === 'flyingfish'
+                      ? {
+                          card: 'bg-gradient-to-br from-white via-sky-50/75 to-blue-50/65 border-sky-600 hover:border-sky-950 shadow-[0_4px_0_#0369a1]',
+                          coverBorder: 'border-sky-300/95',
+                          cta: 'bg-sky-700 group-hover:bg-sky-600',
+                        }
+                    : manifest.themeKey === 'childrensday'
+                      ? {
+                          card: 'bg-gradient-to-br from-white via-rose-50/75 to-amber-50/60 border-rose-600 hover:border-rose-950 shadow-[0_4px_0_#be123c]',
+                          coverBorder: 'border-rose-300/95',
+                          cta: 'bg-rose-600 group-hover:bg-rose-500',
+                        }
+                    : manifest.themeKey === 'tungblossom'
+                      ? {
+                          card: 'bg-gradient-to-br from-white via-violet-50/75 to-fuchsia-50/60 border-violet-600 hover:border-violet-950 shadow-[0_4px_0_#6d28d9]',
+                          coverBorder: 'border-violet-300/95',
+                          cta: 'bg-violet-700 group-hover:bg-violet-600',
+                        }
+                    : manifest.themeKey === 'concert'
                     ? {
                         card: 'bg-gradient-to-br from-white via-violet-50/75 to-indigo-50/70 border-violet-600 hover:border-violet-950 shadow-[0_4px_0_#6d28d9]',
                         coverBorder: 'border-violet-300/95',
@@ -1112,6 +1184,18 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <div className="shrink-0">
                           {g4s2EmblemSvg ? (
                             g4s2EmblemSvg
+                          ) : manifest.themeKey === 'paddy' ? (
+                            <RiceDucksEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
+                          ) : manifest.themeKey === 'greenschool' ? (
+                            <GreenMagicSchoolEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
+                          ) : manifest.themeKey === 'leopardcat' ? (
+                            <LeopardCatsEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
+                          ) : manifest.themeKey === 'flyingfish' ? (
+                            <FlyingFishEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
+                          ) : manifest.themeKey === 'childrensday' ? (
+                            <ChildrensDayEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
+                          ) : manifest.themeKey === 'tungblossom' ? (
+                            <GrandpaSecretEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
                           ) : manifest.themeKey === 'concert' ? (
                             <QuietConcertEmblemGraphic className="w-7 h-7 xl:w-9 xl:h-9" />
                           ) : manifest.themeKey === 'island' ? (

@@ -13,6 +13,12 @@ import { mandarinL09Manifest } from './mandarin-4a-l09';
 import { mandarinL10Manifest } from './mandarin-4a-l10';
 import { mandarinL11Manifest } from './mandarin-4a-l11';
 import { mandarinL12Manifest } from './mandarin-4a-l12';
+import { mandarin4bL01Manifest } from './mandarin-4b-l01';
+import { mandarin4bL02Manifest } from './mandarin-4b-l02';
+import { mandarin4bL03Manifest } from './mandarin-4b-l03';
+import { mandarin4bL04Manifest } from './mandarin-4b-l04';
+import { mandarin4bL05Manifest } from './mandarin-4b-l05';
+import { mandarin4bL06Manifest } from './mandarin-4b-l06';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { unit06Manifest } from './math-4a-unit06';
 import { unit07Manifest } from './math-4a-unit07';
@@ -78,7 +84,7 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
 /**
  * 全站已開放之跨科單元清單（純資料清單避免循環相依）：
  * - g4s1（四上期末，18 大館／90 枚徽章）：數 6 館、自 2 館、社 2 館、英 2 館、國 6 館
- * - g4s2（四下期中，5 單元／25 枚徽章）：康軒四下數學 U1–U5（多位數的乘與除、四邊形、概數、數量規律、小數乘法）
+ * - g4s2（四下期中，11 大館／55 枚徽章）：康軒四下數學 U1–U5（25 枚徽章）＋ 翰林四下國語 L1–L6（30 枚徽章）
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -104,6 +110,12 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   g4s2MathU3Manifest,
   g4s2MathU4Manifest,
   g4s2MathU5Manifest,
+  mandarin4bL01Manifest,
+  mandarin4bL02Manifest,
+  mandarin4bL03Manifest,
+  mandarin4bL04Manifest,
+  mandarin4bL05Manifest,
+  mandarin4bL06Manifest,
 ];
 
 /** 取得單元 Manifest 所屬學期 ID（未標記預設為 'g4s1' 四上期末） */

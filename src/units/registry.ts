@@ -117,6 +117,24 @@ import { Stage2ToneAndIdioms } from './mandarin-4a-l09/stages/Stage2ToneAndIdiom
 import { Stage3ScriptDirector } from './mandarin-4a-l09/stages/Stage3ScriptDirector';
 import { Stage4CharacterAndActs } from './mandarin-4a-l09/stages/Stage4CharacterAndActs';
 import { Stage5PalaceLogicLab } from './mandarin-4a-l09/stages/Stage5PalaceLogicLab';
+import { mandarin4bL01Manifest } from './mandarin-4b-l01';
+import { Mandarin4bL01Hub } from './mandarin-4b-l01/Mandarin4bL01Hub';
+import { MANDARIN_4B_L01_STAGE_COMPONENTS } from './mandarin-4b-l01/stages';
+import { mandarin4bL02Manifest } from './mandarin-4b-l02';
+import { Mandarin4bL02Hub } from './mandarin-4b-l02/Mandarin4bL02Hub';
+import { MANDARIN_4B_L02_STAGE_COMPONENTS } from './mandarin-4b-l02/stages';
+import { mandarin4bL03Manifest } from './mandarin-4b-l03';
+import { Mandarin4bL03Hub } from './mandarin-4b-l03/Mandarin4bL03Hub';
+import { MANDARIN_4B_L03_STAGE_COMPONENTS } from './mandarin-4b-l03/stages';
+import { mandarin4bL04Manifest } from './mandarin-4b-l04';
+import { Mandarin4bL04Hub } from './mandarin-4b-l04/Mandarin4bL04Hub';
+import { MANDARIN_4B_L04_STAGE_COMPONENTS } from './mandarin-4b-l04/stages';
+import { mandarin4bL05Manifest } from './mandarin-4b-l05';
+import { Mandarin4bL05Hub } from './mandarin-4b-l05/Mandarin4bL05Hub';
+import { MANDARIN_4B_L05_STAGE_COMPONENTS } from './mandarin-4b-l05/stages';
+import { mandarin4bL06Manifest } from './mandarin-4b-l06';
+import { Mandarin4bL06Hub } from './mandarin-4b-l06/Mandarin4bL06Hub';
+import { MANDARIN_4B_L06_STAGE_COMPONENTS } from './mandarin-4b-l06/stages';
 import { mandarinL10Manifest } from './mandarin-4a-l10';
 import { MandarinL10Hub } from './mandarin-4a-l10/MandarinL10Hub';
 import { Stage1WordDetective as MandarinL10Stage1WordDetective } from './mandarin-4a-l10/stages/Stage1WordDetective';
@@ -381,6 +399,36 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
     manifest: g4s2MathU5Manifest,
     HubComponent: MathU5Hub,
     stageComponents: MATH_U5_STAGE_COMPONENTS,
+  },
+  {
+    manifest: mandarin4bL01Manifest,
+    HubComponent: Mandarin4bL01Hub,
+    stageComponents: MANDARIN_4B_L01_STAGE_COMPONENTS,
+  },
+  {
+    manifest: mandarin4bL02Manifest,
+    HubComponent: Mandarin4bL02Hub,
+    stageComponents: MANDARIN_4B_L02_STAGE_COMPONENTS,
+  },
+  {
+    manifest: mandarin4bL03Manifest,
+    HubComponent: Mandarin4bL03Hub,
+    stageComponents: MANDARIN_4B_L03_STAGE_COMPONENTS,
+  },
+  {
+    manifest: mandarin4bL04Manifest,
+    HubComponent: Mandarin4bL04Hub,
+    stageComponents: MANDARIN_4B_L04_STAGE_COMPONENTS,
+  },
+  {
+    manifest: mandarin4bL05Manifest,
+    HubComponent: Mandarin4bL05Hub,
+    stageComponents: MANDARIN_4B_L05_STAGE_COMPONENTS,
+  },
+  {
+    manifest: mandarin4bL06Manifest,
+    HubComponent: Mandarin4bL06Hub,
+    stageComponents: MANDARIN_4B_L06_STAGE_COMPONENTS,
   },
 ];
 

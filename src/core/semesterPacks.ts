@@ -72,7 +72,7 @@ const GLOBAL_SHARED_KEY_SET: ReadonlySet<string> = new Set(GLOBAL_SHARED_STORAGE
 /**
  * 全站學期包註冊表：
  * - g4s1（四上期末）：status: 'active'，完整掛載既有 18 大館 90 徽章、11 圖鑑、22 費曼、98 題五科模擬考
- * - g4s2（四下新學期）：status: 'active'，首波上線康軒四下數學期中範圍 U1–U5（5 單元／25 徽章），進度獨立隔離於 g4s2_*
+ * - g4s2（四下新學期）：status: 'active'，已上線康軒四下數學期中範圍 U1–U5（25 徽章）與翰林四下國語期中範圍 L1–L6（30 徽章），共 11 大館／55 徽章，進度獨立隔離於 g4s2_*
  */
 export const SEMESTER_PACKS: readonly SemesterPack[] = [
   {
@@ -105,7 +105,7 @@ export const SEMESTER_PACKS: readonly SemesterPack[] = [
       mandarin: '翰林四下國語',
     },
     description:
-      '首波上線康軒四下數學期中範圍 U1–U5（5 單元／25 枚榮譽徽章），獨立存於 g4s2_* 空間，與四上紀錄完全隔離！',
+      '已上線康軒四下數學期中 U1–U5（25 枚徽章）與翰林四下國語期中 L1–L6（30 枚徽章），共 11 館／55 枚徽章，獨立存於 g4s2_* 空間與四上紀錄完全隔離！',
   },
 ];
 

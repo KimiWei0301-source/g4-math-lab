@@ -2424,11 +2424,11 @@ for (const vp of VIEWPORTS) {
       path: path.join(SCREENSHOT_DIR, `${vp.name}-semester-g4s1-home.png`),
     });
 
-    // 2. 切換至「4下」：呈現單屏零捲動「康軒四下數學期中範圍 U1–U5（5 單元／25 徽章）」大廳
+    // 2. 切換至「4下」：呈現單屏零捲動「康軒四下數學 U1–U5 ＋ 翰林四下國語 L1–L6（共 55 徽章）」大廳
     await page.getByTestId('semester-tab-g4s2').click();
     await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
     await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 25');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 55');
     await expect(page.getByTestId('lobby-unit-card-g4s2_math_u1')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-g4s2_math_u2')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-g4s2_math_u3')).toBeVisible();
@@ -2555,6 +2555,197 @@ for (const vp of VIEWPORTS) {
 
     expect(consoleErrors, `${vp.name} g4s2 巡檢過程不可出現 console error`).toEqual([]);
     expect(pageErrors, `${vp.name} g4s2 巡檢過程不可出現未捕獲 pageerror`).toEqual([]);
+  });
+
+  test(`📚 翰林四下國語期中範圍 g4s2（L1–L6 滿編 3×2 繪本大廳、6 課頂部單行切換、6 大廳與代表關卡）雙視口驗收：${vp.name} (${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(240000);
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(err.message);
+    });
+
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+
+    // 1. 切換至 4下 ➔ 國語分頁：驗證 3×2 六張繪本大卡 naturalWidth > 0、零裁切、零紅叉、單屏零捲動
+    await page.goto('/?r=g4s2md#/');
+    await page.getByTestId('semester-tab-g4s2').click();
+    await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
+    await page.getByTestId('subject-tab-mandarin').click();
+    await expect(page.getByTestId('multi-unit-lobby')).toHaveAttribute(
+      'data-active-subject',
+      'mandarin'
+    );
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 55');
+
+    const g4s2MandarinLessons = [
+      {
+        id: 'mandarin-4b-l01',
+        hubTestId: 'md-4b-l01-hub-root',
+        heroTestId: 'md-4b-l01-hub-hero-art',
+        label: 'L1 稻間鴨',
+        captureStages: [1, 3, 5],
+      },
+      {
+        id: 'mandarin-4b-l02',
+        hubTestId: 'md-4b-l02-hub-root',
+        heroTestId: 'md-4b-l02-hub-hero-art',
+        label: 'L2 綠色魔法學校',
+        captureStages: [3, 4, 5],
+      },
+      {
+        id: 'mandarin-4b-l03',
+        hubTestId: 'md-4b-l03-hub-root',
+        heroTestId: 'md-4b-l03-hub-hero-art',
+        label: 'L3 石虎兄妹',
+        captureStages: [3, 4, 5],
+      },
+      {
+        id: 'mandarin-4b-l04',
+        hubTestId: 'md-4b-l04-hub-root',
+        heroTestId: 'md-4b-l04-hub-hero-art',
+        label: 'L4 阿里棒棒',
+        captureStages: [3, 4, 5],
+      },
+      {
+        id: 'mandarin-4b-l05',
+        hubTestId: 'md-4b-l05-hub-root',
+        heroTestId: 'md-4b-l05-hub-hero-art',
+        label: 'L5 快樂兒童日',
+        captureStages: [3, 4, 5],
+      },
+      {
+        id: 'mandarin-4b-l06',
+        hubTestId: 'md-4b-l06-hub-root',
+        heroTestId: 'md-4b-l06-hub-hero-art',
+        label: 'L6 阿公的祕密',
+        captureStages: [3, 4, 5],
+      },
+    ] as const;
+
+    for (const lesson of g4s2MandarinLessons) {
+      await expect(page.getByTestId(`lobby-unit-card-${lesson.id}`)).toBeVisible();
+    }
+    await page.waitForTimeout(120);
+
+    const lobbyImagesOk = await page.evaluate((ids) => {
+      return ids.map((id) => {
+        const host = document.querySelector<HTMLElement>(`[data-testid="lobby-cover-img-${id}"]`);
+        const img =
+          host instanceof HTMLImageElement ? host : host?.querySelector<HTMLImageElement>('img') ?? null;
+        return {
+          id,
+          exists: Boolean(img),
+          complete: Boolean(img?.complete),
+          naturalWidth: img?.naturalWidth ?? 0,
+        };
+      });
+    }, g4s2MandarinLessons.map((l) => l.id));
+
+    for (const imgInfo of lobbyImagesOk) {
+      expect(
+        imgInfo.exists && imgInfo.complete && imgInfo.naturalWidth > 0,
+        `${vp.name} 4下國語大廳繪本封面載入異常: ${JSON.stringify(imgInfo)}`
+      ).toBe(true);
+    }
+
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} g4s2 國語 3×2 大廳`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-g4s2-mandarin-lobby.png`),
+    });
+
+    // 2. 逐一巡檢 L1–L6 大廳（含頂部 6 課單行快速切換無溢出、無重疊家長按鈕、繪本 hero naturalWidth > 0）與全 30 關單屏零捲動
+    for (const lesson of g4s2MandarinLessons) {
+      await page.goto(`/#/unit/${lesson.id}`);
+      await expect(page.getByTestId(lesson.hubTestId)).toBeVisible();
+      await page.waitForTimeout(100);
+
+      // 驗證頂部 6 課快速切換列單行零換行、不與家長小筆記重疊
+      const quickNavCheck = await page.evaluate(() => {
+        const header = document.querySelector<HTMLElement>('header');
+        const nav = document.querySelector<HTMLElement>('[data-testid="unit-quick-switch-nav"]');
+        const parentBtn = document.querySelector<HTMLElement>('#btn-parent-notes');
+        if (!header || !nav || !parentBtn) return { ok: false, detail: 'missing header/nav' };
+        const hr = header.getBoundingClientRect();
+        const nr = nav.getBoundingClientRect();
+        const pr = parentBtn.getBoundingClientRect();
+        const btns = Array.from(nav.querySelectorAll('button'));
+        const firstTop = btns[0]?.getBoundingClientRect().top ?? 0;
+        const singleRow = btns.every((b) => Math.abs(b.getBoundingClientRect().top - firstTop) <= 2);
+        return {
+          ok:
+            btns.length === 6 &&
+            singleRow &&
+            header.scrollWidth <= header.clientWidth + 1 &&
+            nr.right <= pr.left + 1 &&
+            pr.right <= hr.right + 1,
+          detail: `btns=${btns.length}, singleRow=${singleRow}, header=${header.scrollWidth}/${header.clientWidth}, navRight=${Math.round(nr.right)}, parentLeft=${Math.round(pr.left)}`,
+        };
+      });
+      expect(
+        quickNavCheck.ok,
+        `${vp.name} ${lesson.label} 頂部 6 課單行切換列檢查失敗: ${quickNavCheck.detail}`
+      ).toBe(true);
+
+      const heroNaturalWidth = await page.evaluate((heroId) => {
+        const host = document.querySelector<HTMLElement>(`[data-testid="${heroId}"]`);
+        const img =
+          host instanceof HTMLImageElement ? host : host?.querySelector<HTMLImageElement>('img') ?? null;
+        return img && img.complete ? img.naturalWidth : 0;
+      }, lesson.heroTestId);
+      expect(
+        heroNaturalWidth,
+        `${vp.name} ${lesson.label} 大廳繪本主視覺 naturalWidth 須 > 0`
+      ).toBeGreaterThan(0);
+
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} ${lesson.label} 大廳`, true);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-${lesson.id}-hub.png`),
+      });
+
+      // 巡檢該課全部 5 關
+      for (let s = 1; s <= 5; s++) {
+        await page.goto(`/?r=${lesson.id}s${s}#/unit/${lesson.id}/stage/stage-${s}`);
+        await expect(page.locator('#btn-mission-start')).toBeVisible();
+        await page.locator('#btn-mission-start').click();
+        await page.waitForTimeout(80);
+        await assertNoVerticalScrollTouchAndZeroTooltips(
+          page,
+          `${vp.name} ${lesson.label} 關卡 ${s}`,
+          true
+        );
+
+        const redCrossOrTts = await page.evaluate(() => {
+          const text = document.body.textContent ?? '';
+          const hasRedCross = /[❌✖✗]/.test(text);
+          const hasAudioBtn = document.querySelectorAll('[data-testid*="-audio-"]').length > 0;
+          return { hasRedCross, hasAudioBtn };
+        });
+        expect(redCrossOrTts.hasRedCross, `${vp.name} ${lesson.label} 關卡 ${s} 不可有紅叉`).toBe(
+          false
+        );
+        expect(
+          redCrossOrTts.hasAudioBtn,
+          `${vp.name} ${lesson.label} 關卡 ${s} 嚴格零中文 TTS 按鈕`
+        ).toBe(false);
+
+        if ((lesson.captureStages as readonly number[]).includes(s)) {
+          await page.screenshot({
+            path: path.join(SCREENSHOT_DIR, `${vp.name}-${lesson.id}-stage-${s}.png`),
+          });
+        }
+      }
+    }
+
+    expect(consoleErrors, `${vp.name} g4s2 國語巡檢不可出現 console error`).toEqual([]);
+    expect(pageErrors, `${vp.name} g4s2 國語巡檢不可出現未捕獲 pageerror`).toEqual([]);
   });
 }
 
