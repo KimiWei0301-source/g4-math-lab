@@ -2503,13 +2503,72 @@ for (const vp of VIEWPORTS) {
 
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
-    // 1. 切換至 4下 並檢查數學大廳 ＋ 非數學籌備中分頁單屏零捲動
+    // 1. 切換至 4下 並檢查數學大廳（5 張繪本封面 naturalWidth > 0）＋ 非數學籌備中分頁單屏零捲動
     await page.goto('/?r=g4s2#/');
     await page.getByTestId('semester-tab-g4s2').click();
     await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
     await expect(page.getByTestId('lobby-unit-card-g4s2_math_u1')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-g4s2_math_u5')).toBeVisible();
+    await page.waitForTimeout(120);
+
+    const g4s2Units = [
+      {
+        id: 'g4s2_math_u1',
+        hubTestId: 'g4s2-u1-hub-root',
+        heroTestId: 'g4s2-u1-hub-hero-art',
+        label: 'U1 多位數乘除',
+      },
+      {
+        id: 'g4s2_math_u2',
+        hubTestId: 'g4s2-u2-hub-root',
+        heroTestId: 'g4s2-u2-hub-hero-art',
+        label: 'U2 四邊形',
+      },
+      {
+        id: 'g4s2_math_u3',
+        hubTestId: 'g4s2-u3-hub-root',
+        heroTestId: 'g4s2-u3-hub-hero-art',
+        label: 'U3 概數',
+      },
+      {
+        id: 'g4s2_math_u4',
+        hubTestId: 'g4s2-u4-hub-root',
+        heroTestId: 'g4s2-u4-hub-hero-art',
+        label: 'U4 數量規律',
+      },
+      {
+        id: 'g4s2_math_u5',
+        hubTestId: 'g4s2-u5-hub-root',
+        heroTestId: 'g4s2-u5-hub-hero-art',
+        label: 'U5 小數乘法',
+      },
+    ] as const;
+
+    const lobbyMathImagesOk = await page.evaluate((ids) => {
+      return ids.map((id) => {
+        const host = document.querySelector<HTMLElement>(`[data-testid="lobby-cover-img-${id}"]`);
+        const img =
+          host instanceof HTMLImageElement ? host : host?.querySelector<HTMLImageElement>('img') ?? null;
+        return {
+          id,
+          exists: Boolean(img),
+          complete: Boolean(img?.complete),
+          naturalWidth: img?.naturalWidth ?? 0,
+        };
+      });
+    }, g4s2Units.map((u) => u.id));
+
+    for (const imgInfo of lobbyMathImagesOk) {
+      expect(
+        imgInfo.exists && imgInfo.complete && imgInfo.naturalWidth > 0,
+        `${vp.name} 4下數學大廳繪本封面載入異常: ${JSON.stringify(imgInfo)}`
+      ).toBe(true);
+    }
+
     await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} g4s2 數學大廳`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-g4s2-math-storybook-lobby.png`),
+    });
 
     await page.getByTestId('subject-tab-science').click();
     await expect(page.getByTestId('subject-coming-soon-panel')).toBeVisible();
@@ -2517,19 +2576,23 @@ for (const vp of VIEWPORTS) {
     await page.getByTestId('btn-goto-g4s2-math').click();
     await expect(page.getByTestId('lobby-unit-card-g4s2_math_u1')).toBeVisible();
 
-    // 2. 逐一巡檢 U1–U5 全 5 座單元大廳與全 25 關卡（5 單元 × 5 關）
-    const g4s2Units = [
-      { id: 'g4s2_math_u1', hubTestId: 'g4s2-u1-hub-root', label: 'U1 多位數乘除' },
-      { id: 'g4s2_math_u2', hubTestId: 'g4s2-u2-hub-root', label: 'U2 四邊形' },
-      { id: 'g4s2_math_u3', hubTestId: 'g4s2-u3-hub-root', label: 'U3 概數' },
-      { id: 'g4s2_math_u4', hubTestId: 'g4s2-u4-hub-root', label: 'U4 數量規律' },
-      { id: 'g4s2_math_u5', hubTestId: 'g4s2-u5-hub-root', label: 'U5 小數乘法' },
-    ] as const;
-
+    // 2. 逐一巡檢 U1–U5 全 5 座單元大廳（繪本主視覺 naturalWidth > 0）與全 25 關卡（5 單元 × 5 關）
     for (const u of g4s2Units) {
       await page.goto(`/#/unit/${u.id}`);
       await expect(page.getByTestId(u.hubTestId)).toBeVisible();
-      await page.waitForTimeout(60);
+      await page.waitForTimeout(100);
+
+      const hubHeroWidth = await page.evaluate((heroId) => {
+        const host = document.querySelector<HTMLElement>(`[data-testid="${heroId}"]`);
+        const img =
+          host instanceof HTMLImageElement ? host : host?.querySelector<HTMLImageElement>('img') ?? null;
+        return img && img.complete ? img.naturalWidth : 0;
+      }, u.heroTestId);
+      expect(
+        hubHeroWidth,
+        `${vp.name} ${u.label} 大廳繪本主視覺 naturalWidth 須 > 0`
+      ).toBeGreaterThan(0);
+
       await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} ${u.label} 大廳`, true);
       await page.screenshot({
         path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.id}-hub.png`),

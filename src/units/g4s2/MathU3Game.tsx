@@ -16,6 +16,7 @@ import {
 import { MissionCard } from '../../components/MissionCard';
 import { RuleBanner } from '../../components/RuleBanner';
 import { StageLayout } from '../../components/StageLayout';
+import { BaseStorybookFrame } from '../../components/StorybookFrame';
 import { useProgress } from '../../storage/ProgressContext';
 import type { StageMeta, UnitManifest } from '../../types/unit';
 import {
@@ -25,6 +26,7 @@ import {
   type RoundingPlace,
 } from '../../utils/g4s2MathHelpers';
 import type { StageProps } from '../math-4a-unit09/stages/Stage1TankFiller';
+import { MATH_STORYBOOK_META } from '../math-shared/mathStorybookAssets';
 import {
   G4S2_MATH_U3_STAGES,
   evaluateU3Choice,
@@ -188,6 +190,7 @@ export interface MathU3HubProps {
 
 export const MathU3Hub: React.FC<MathU3HubProps> = ({ unit, onSelectStage }) => {
   const { getStage } = useProgress();
+  const heroArt = MATH_STORYBOOK_META.g4s2U3Rounding;
   const unlockedMap: Record<string, boolean> = {};
   for (const stage of unit.stages) {
     unlockedMap[stage.id] = getStage(unit.id, stage.id).badgeUnlocked;
@@ -218,9 +221,14 @@ export const MathU3Hub: React.FC<MathU3HubProps> = ({ unit, onSelectStage }) => 
         </div>
 
         <div className="hidden md:flex items-center shrink-0">
-          <div className="w-[152px] xl:w-[178px] aspect-video rounded-2xl overflow-hidden border-2 border-amber-300/85 shadow-[0_0_20px_rgba(245,158,11,0.35)]">
-            <MathU3CoverSvg className="w-full h-full" />
-          </div>
+          <BaseStorybookFrame
+            testId="g4s2-u3-hub-hero-art"
+            dataAssetKey={heroArt.key}
+            src={heroArt.src}
+            alt={heroArt.alt}
+            objectPositionClass={heroArt.objectPositionClass}
+            className="w-[152px] xl:w-[178px] aspect-video rounded-2xl border-2 border-amber-300/85 shadow-[0_0_20px_rgba(245,158,11,0.35)]"
+          />
         </div>
       </section>
 
