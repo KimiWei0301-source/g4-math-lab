@@ -28,11 +28,11 @@ import type { SubjectId } from '../types/unit';
 import { DetectiveClubEmblemGraphic } from '../units/english-4a-unit03/components/EnglishUnit03Badges';
 import { EarthquakeDrillEmblemGraphic } from '../units/english-4a-unit04/components/EnglishUnit04Badges';
 import { ENGLISH_STORYBOOK_ASSETS } from '../units/english-shared/englishStorybookAssets';
-import { MathU1CoverSvg, MathU1EmblemSvg } from '../units/g4s2/MathU1Game';
-import { MathU2CoverSvg, MathU2EmblemSvg } from '../units/g4s2/MathU2Game';
-import { MathU3CoverSvg, MathU3EmblemSvg } from '../units/g4s2/MathU3Game';
-import { MathU4CoverSvg, MathU4EmblemSvg } from '../units/g4s2/MathU4Game';
-import { MathU5CoverSvg, MathU5EmblemSvg } from '../units/g4s2/MathU5Game';
+import { MathU1EmblemSvg } from '../units/g4s2/MathU1Game';
+import { MathU2EmblemSvg } from '../units/g4s2/MathU2Game';
+import { MathU3EmblemSvg } from '../units/g4s2/MathU3Game';
+import { MathU4EmblemSvg } from '../units/g4s2/MathU4Game';
+import { MathU5EmblemSvg } from '../units/g4s2/MathU5Game';
 import { BakeryEmblemGraphic } from '../units/mandarin-4a-l07/components/MandarinL07Badges';
 import { HeroUmbrellaEmblemGraphic } from '../units/mandarin-4a-l08/components/MandarinL08Badges';
 import { PalaceArrowsEmblemGraphic } from '../units/mandarin-4a-l09/components/MandarinL09Badges';
@@ -56,10 +56,7 @@ import { TimingTowerEmblemGraphic } from '../units/math-4a-unit07/components/Tim
 import { BaseballEmblemGraphic } from '../units/math-4a-unit08/components/BaseballBadges';
 import { F1CarGraphic } from '../units/math-4a-unit09/components/F1CarTrack';
 import { DataRoomEmblemGraphic } from '../units/math-4a-unit10/components/ChartBadges';
-import {
-  MATH_STORYBOOK_META,
-  MATH_UNIT_STORYBOOK_KEY,
-} from '../units/math-shared/mathStorybookAssets';
+import { getMathStorybookAssetByUnitId } from '../units/math-shared/mathStorybookAssets';
 import {
   getRegisteredUnitsBySemester,
   getUnitsBySubject,
@@ -286,24 +283,6 @@ function renderG4s2MathEmblem(unitId: string): React.ReactNode | null {
       return <MathU4EmblemSvg className="w-7 h-7 xl:w-9 xl:h-9" />;
     case 'g4s2_math_u5':
       return <MathU5EmblemSvg className="w-7 h-7 xl:w-9 xl:h-9" />;
-    default:
-      return null;
-  }
-}
-
-function renderG4s2MathCover(unitId: string): React.ReactNode | null {
-  const cls = 'w-full h-full block pointer-events-none';
-  switch (unitId) {
-    case 'g4s2_math_u1':
-      return <MathU1CoverSvg className={cls} />;
-    case 'g4s2_math_u2':
-      return <MathU2CoverSvg className={cls} />;
-    case 'g4s2_math_u3':
-      return <MathU3CoverSvg className={cls} />;
-    case 'g4s2_math_u4':
-      return <MathU4CoverSvg className={cls} />;
-    case 'g4s2_math_u5':
-      return <MathU5CoverSvg className={cls} />;
     default:
       return null;
   }
@@ -976,14 +955,12 @@ export const HomePage: React.FC<HomePageProps> = ({
 
                 const spanClass = isCompactGrid ? 'md:col-span-2' : 'md:col-span-3';
                 const isSpecialHall = manifest.themeKey === 'deepthink';
-                const mathCoverKey = MATH_UNIT_STORYBOOK_KEY[manifest.id];
-                const mathCover = mathCoverKey ? MATH_STORYBOOK_META[mathCoverKey] : undefined;
+                const mathCover = getMathStorybookAssetByUnitId(manifest.id);
                 const mandarinCoverKey = MANDARIN_UNIT_STORYBOOK_KEY[manifest.id];
                 const mandarinCover = mandarinCoverKey
                   ? MANDARIN_STORYBOOK_META[mandarinCoverKey]
                   : undefined;
                 const compactCover = mathCover ?? mandarinCover;
-                const g4s2CoverSvg = renderG4s2MathCover(manifest.id);
                 const g4s2EmblemSvg = renderG4s2MathEmblem(manifest.id);
                 const dualCover = DUAL_STORYBOOK_COVERS[manifest.id];
                 const isScienceCover =
@@ -1254,7 +1231,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </p>
                     </div>
 
-                    {/* 中段精裝封面預覽：自然 2 館（動態亮燈 SVG）、社會／英語 4 館（16∶9 繪本）、數學／國語 3×2 館（寬幅繪本或 g4s2 動態矢量封面） */}
+                    {/* 中段精裝封面預覽：自然 2 館（動態亮燈 SVG）、社會／英語 4 館（16∶9 繪本）、數學／國語 3×2 館（全學期寬幅繪本封面） */}
                     {isSpaciousCard ? (
                       <div className="flex-1 min-h-0 w-full flex items-center justify-center">
                         <div
@@ -1284,13 +1261,6 @@ export const HomePage: React.FC<HomePageProps> = ({
                             />
                           ) : null}
                         </div>
-                      </div>
-                    ) : g4s2CoverSvg ? (
-                      <div
-                        data-testid={`lobby-cover-svg-${manifest.id}`}
-                        className={`w-full flex-1 min-h-0 max-h-[84px] xl:max-h-[118px] rounded-xl xl:rounded-2xl border bg-white overflow-hidden shadow-xs pointer-events-none ${themeStyle.coverBorder}`}
-                      >
-                        {g4s2CoverSvg}
                       </div>
                     ) : compactCover ? (
                       <BaseStorybookFrame
