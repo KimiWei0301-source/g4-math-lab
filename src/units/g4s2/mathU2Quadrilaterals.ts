@@ -18,8 +18,108 @@ import {
   shuffleWithRng,
   type RngFn,
 } from '../../utils/g4s2MathHelpers';
+import { buildStorySkinSchedule } from '../../utils/g4s2MathStorySkins';
 
 export const G4S2_MATH_U2_ID = 'g4s2_math_u2' as const;
+
+export type U2StorySkinId =
+  | 'block_craft'
+  | 'court_tactics'
+  | 'dino_museum'
+  | 'detective_case';
+
+export const U2_STORY_SKIN_IDS: readonly U2StorySkinId[] = [
+  'block_craft',
+  'court_tactics',
+  'dino_museum',
+  'detective_case',
+] as const;
+
+interface U2StorySkinSpec {
+  readonly id: U2StorySkinId;
+  readonly worldLabel: string;
+  readonly hintLead: string;
+  readonly s1PerpScenario: string;
+  readonly s1CommonPerpScenario: string;
+  readonly s1DistPickScenario: string;
+  readonly s1DistValScenario: string;
+  readonly s2Scenario: string;
+  readonly s2Prompt: string;
+  readonly s3Scenario: (condLabel: string) => string;
+  readonly s4Scenario: (quadLabel: string) => string;
+  readonly s5Scenario: (targetLabel: string) => string;
+  readonly s5Prompt: (targetLabel: string) => string;
+}
+
+const U2_STORY_SKINS: readonly U2StorySkinSpec[] = [
+  {
+    id: 'block_craft',
+    worldLabel: '方塊建築工坊',
+    hintLead: '檢查方塊地磚時，',
+    s1PerpScenario: '方塊建築工坊鋪設基地地磚，找出相交成 90° 直角的標線。',
+    s1CommonPerpScenario: '紅石基準線穿過四條方塊地磚線，找出同時垂直紅線而平行的兩條！',
+    s1DistPickScenario: '基地兩條平行地磚邊之間畫了四條測距線，哪條是真實距離？',
+    s1DistValScenario: '平行方塊通道左端量好垂直與斜線長，右端垂直距離是幾公尺？',
+    s2Scenario: '方塊建築工坊搬來一塊轉斜的地磚建材，觀察角與邊的記號吧！',
+    s2Prompt: '觀察方塊建材上的直角方框、等長短線與平行箭頭，它是哪種四邊形？',
+    s3Scenario: (cond) => `方塊工坊要挑選「${cond}」的基地地磚建材！`,
+    s4Scenario: (quad) => `工坊將這塊「${quad}」方塊板沿紅線剪開，準備鋪在基地兩側。`,
+    s5Scenario: (target) => `方塊工坊要蓋「${target}」基地地基，A、B、C 三角已定位！`,
+    s5Prompt: (target) => `在 8×6 工坊格點中點出第 4 頂點 D，連成一個「${target}」！`,
+  },
+  {
+    id: 'court_tactics',
+    worldLabel: '球類戰術板',
+    hintLead: '對照球場戰術線時，',
+    s1PerpScenario: '排球與籃球戰術板正在畫邊線，找出相交成 90° 直角的兩條線。',
+    s1CommonPerpScenario: '羽球場中線垂直穿過四條線，找出同時垂直紅線而平行的兩條！',
+    s1DistPickScenario: '球場兩條平行底線間拉了四條測量繩，哪條才是最短真實距離？',
+    s1DistValScenario: '平行邊線左邊量得垂直與斜線長，移到右邊量垂直距離是幾公尺？',
+    s2Scenario: '排球與羽球戰術板標出一塊斜放戰術區，快辨認它的形狀吧！',
+    s2Prompt: '觀察戰術區塊上的直角方框、等長短線與平行箭頭，它是哪種四邊形？',
+    s3Scenario: (cond) => `球類戰術板要圈出「${cond}」的發球區與禁區圖形！`,
+    s4Scenario: (quad) => `教練將「${quad}」戰術區沿紅色對角線切開，分成兩組站位區。`,
+    s5Scenario: (target) => `籃球與排球戰術板要畫「${target}」禁區，A、B、C 三點已標好！`,
+    s5Prompt: (target) => `在 8×6 戰術格點中點出第 4 頂點 D，連成一個「${target}」！`,
+  },
+  {
+    id: 'dino_museum',
+    worldLabel: '恐龍化石展館',
+    hintLead: '觀察化石展台時，',
+    s1PerpScenario: '恐龍化石展館設計玻璃護欄，請找出相交成 90° 直角的兩條線。',
+    s1CommonPerpScenario: '展館基準紅線穿過四條展台線，找出同時垂直紅線而平行的兩條！',
+    s1DistPickScenario: '化石步道兩條平行護欄間有四條量尺線，哪條代表真實距離？',
+    s1DistValScenario: '恐龍展廳兩條平行線左端量好長度，右端垂直距離會是幾公尺？',
+    s2Scenario: '恐龍化石展館新運來一座斜放展示台，幫它貼上正確形狀牌！',
+    s2Prompt: '觀察化石展台上的直角方框、等長短線與平行箭頭，它是哪種四邊形？',
+    s3Scenario: (cond) => `恐龍化石展館要挑選「${cond}」的玻璃展示櫃底座！`,
+    s4Scenario: (quad) => `展館將這片「${quad}」化石展板沿紅線一刀剪開，擺放兩件標本。`,
+    s5Scenario: (target) => `恐龍展館要圍出「${target}」化石展台，A、B、C 三角已打釘！`,
+    s5Prompt: (target) => `在 8×6 展館格點中點出第 4 頂點 D，連成一個「${target}」！`,
+  },
+  {
+    id: 'detective_case',
+    worldLabel: '小小偵探事務所',
+    hintLead: '核對偵探線索時，',
+    s1PerpScenario: '小小偵探事務所比對地圖線索，找出相交成 90° 直角的兩條線。',
+    s1CommonPerpScenario: '紅色基準線穿過四條線索線，找出同時垂直紅線而平行的兩條！',
+    s1DistPickScenario: '兩條平行封鎖線間畫了四條測距線，偵探該量哪條才是真距離？',
+    s1DistValScenario: '平行線索道左邊量好垂直與斜線長，右邊垂直距離會是幾公尺？',
+    s2Scenario: '小小偵探收到一張轉斜的幾何證物卡，快依記號查清它的身分！',
+    s2Prompt: '依證物圖上的直角方框、等長短線與平行箭頭，指認它是哪種四邊形？',
+    s3Scenario: (cond) => `小小偵探依「${cond}」線索，指認所有符合的四邊形！`,
+    s4Scenario: (quad) => `偵探把「${quad}」藏寶紙沿紅色對角線剪開，比對兩塊三角形！`,
+    s5Scenario: (target) => `小小偵探要在地圖圍出「${target}」封鎖線，A、B、C 三點已鎖定！`,
+    s5Prompt: (target) => `在 8×6 偵探格點中點出第 4 頂點 D，連成一個「${target}」！`,
+  },
+] as const;
+
+const U2_SKIN_MAP: Readonly<Record<U2StorySkinId, U2StorySkinSpec>> = {
+  block_craft: U2_STORY_SKINS[0],
+  court_tactics: U2_STORY_SKINS[1],
+  dino_museum: U2_STORY_SKINS[2],
+  detective_case: U2_STORY_SKINS[3],
+};
 
 export const U2_ROTATION_ANGLES = [0, 15, 30, 45] as const;
 export type U2RotationDeg = (typeof U2_ROTATION_ANGLES)[number];
@@ -348,6 +448,7 @@ export interface U2Stage1LineSpec {
 export interface U2Stage1Question {
   id: string;
   signature: string;
+  skinId: U2StorySkinId;
   kind: U2Stage1Kind;
   rotationDeg: U2RotationDeg;
   scenario: string;
@@ -372,30 +473,24 @@ export interface U2EvalResult {
 
 const LINE_LABELS_4 = ['甲', '乙', '丙', '丁'] as const;
 
-const S1_SCENARIOS: Record<U2Stage1Kind, readonly string[]> = {
-  perpendicular_pair: [
-    '設計師正在棒球場內野草皮畫界線，想找出相交成 90° 直角的兩條白線。',
-    '本壘區要重畫打擊區標線，教練請你確認哪一組白線互相垂直。',
-    '外野全壘打牆前要補畫輔助標線，請檢查哪一組交會白線呈現 90°。',
-  ],
-  parallel_common_perp: [
-    '紅色的中央參考線橫越四條球場白線，找出同時垂直於紅線而互相平行的兩條線！',
-    '球場測繪線垂直穿過跑道區，請觀察直角記號，找出互相平行的兩條白線。',
-    '設計圖把整座內野旋轉檢視，哪兩條白線同時垂直於紅色基準線而彼此平行？',
-  ],
-  parallel_distance_pick: [
-    '這兩條白線互相平行，設計師畫了四條測距線，哪一條量的才是它們之間的真實距離？',
-    '外野兩條平行警戒線之間拉了四條測量繩，應該量哪一條才是最短的真實距離？',
-    '練習區兩條平行白線中間有四條紅線，挑出真正代表兩平行線間距離的那一條！',
-  ],
-  parallel_distance_value: [
-    '兩條平行白線在左邊量得垂直距離與一條斜線長，移到右邊量垂直距離會是多少公尺？',
-    '平行跑道白線之間處處等距，左端量好垂直距離與斜線長，右端的垂直距離是多少？',
-    '球場邊線與觀眾區警戒線互相平行，換到另一處量垂直距離，長度會是多少公尺？',
-  ],
-};
+function getS1SkinScenario(skin: U2StorySkinSpec, kind: U2Stage1Kind): string {
+  switch (kind) {
+    case 'perpendicular_pair':
+      return skin.s1PerpScenario;
+    case 'parallel_common_perp':
+      return skin.s1CommonPerpScenario;
+    case 'parallel_distance_pick':
+      return skin.s1DistPickScenario;
+    case 'parallel_distance_value':
+      return skin.s1DistValScenario;
+  }
+}
 
-function buildU2Stage1Question(rng: RngFn, slotIndex: number): U2Stage1Question {
+function buildU2Stage1Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U2StorySkinSpec
+): U2Stage1Question {
   const rotationDeg = pickOne(U2_ROTATION_ANGLES, rng);
   const slotKinds: U2Stage1Kind[] = [
     'perpendicular_pair',
@@ -405,7 +500,7 @@ function buildU2Stage1Question(rng: RngFn, slotIndex: number): U2Stage1Question 
     pickOne(['parallel_distance_pick', 'parallel_common_perp', 'perpendicular_pair'], rng),
   ];
   const kind = slotKinds[slotIndex % slotKinds.length];
-  const scenario = pickOne(S1_SCENARIOS[kind], rng);
+  const scenario = getS1SkinScenario(skin, kind);
 
   if (kind === 'perpendicular_pair') {
     const correctIdx = randInt(0, 3, rng);
@@ -423,11 +518,11 @@ function buildU2Stage1Question(rng: RngFn, slotIndex: number): U2Stage1Question 
     });
     const correctOption: U2ChoiceOption = {
       id: lines[correctIdx].id,
-      label: `第 ${lines[correctIdx].label} 組白線`,
+      label: `第 ${lines[correctIdx].label} 組標線`,
     };
     const distractorOptions: U2ChoiceOption[] = lines
       .filter((_, idx) => idx !== correctIdx)
-      .map((l) => ({ id: l.id, label: `第 ${l.label} 組白線` }));
+      .map((l) => ({ id: l.id, label: `第 ${l.label} 組標線` }));
     const options = makeFourChoiceOptions(
       correctOption,
       distractorOptions,
@@ -438,15 +533,16 @@ function buildU2Stage1Question(rng: RngFn, slotIndex: number): U2Stage1Question 
     return {
       id: `u2-s1-perp-${rotationDeg}-${correctIdx}-${nonPerpAngles[0]}`,
       signature: `s1:perp:${rotationDeg}:${correctIdx}:${nonPerpAngles.slice(0, 3).join(',')}`,
+      skinId: skin.id,
       kind,
       rotationDeg,
       scenario,
-      prompt: '觀察各組交會白線的角度，哪一組白線互相「垂直」（成 90° 直角）？',
+      prompt: '觀察各組交會標線的角度，哪一組互相「垂直」（成 90° 直角）？',
       lines,
       options,
       correctOptionId: correctOption.id,
       slantedTrapOptionIds: [],
-      successDetail: `第 ${lines[correctIdx].label} 組白線相交剛好是 90° 直角，不管旋轉幾度都互相垂直！`,
+      successDetail: `${skin.worldLabel}校準成功！第 ${lines[correctIdx].label} 組標線相交成 90° 直角，不管旋轉幾度都互相垂直！`,
     };
   }
 
@@ -476,7 +572,7 @@ function buildU2Stage1Question(rng: RngFn, slotIndex: number): U2Stage1Question 
       const hi = Math.max(a, b);
       return {
         id: `pair-${lo}-${hi}`,
-        label: `白線 ${LINE_LABELS_4[lo]} 和白線 ${LINE_LABELS_4[hi]}`,
+        label: `標線 ${LINE_LABELS_4[lo]} 和標線 ${LINE_LABELS_4[hi]}`,
       };
     };
     const correctOption = makePairOption(p1, p2);
@@ -495,15 +591,16 @@ function buildU2Stage1Question(rng: RngFn, slotIndex: number): U2Stage1Question 
     return {
       id: `u2-s1-comm-${rotationDeg}-${p1}-${p2}`,
       signature: `s1:comm:${rotationDeg}:${p1}-${p2}`,
+      skinId: skin.id,
       kind,
       rotationDeg,
       scenario,
-      prompt: '哪兩條白線同時垂直於紅色參考線，因此「互相平行」？',
+      prompt: '哪兩條標線同時垂直於紅色參考線，因此「互相平行」？',
       lines,
       options,
       correctOptionId: correctOption.id,
       slantedTrapOptionIds: [],
-      successDetail: `白線 ${LINE_LABELS_4[p1]} 和白線 ${LINE_LABELS_4[p2]} 都垂直於同一條紅線，所以它們互相平行！`,
+      successDetail: `${skin.worldLabel}確認完成！標線 ${LINE_LABELS_4[p1]} 和標線 ${LINE_LABELS_4[p2]} 都垂直於紅線，彼此互相平行！`,
     };
   }
 
@@ -542,15 +639,16 @@ function buildU2Stage1Question(rng: RngFn, slotIndex: number): U2Stage1Question 
     return {
       id: `u2-s1-distpick-${rotationDeg}-${correctIdx}`,
       signature: `s1:distpick:${rotationDeg}:${correctIdx}`,
+      skinId: skin.id,
       kind,
       rotationDeg,
       scenario,
-      prompt: '要量出這兩條平行白線之間的「距離」，應該選哪一條測距線才正確？',
+      prompt: '要量這兩條平行線之間的「距離」，該選哪一條測距線？',
       lines,
       options,
       correctOptionId: correctOption.id,
       slantedTrapOptionIds: distractors.map((d) => d.id),
-      successDetail: `測距線 ${lines[correctIdx].label} 與兩條平行白線都成 90° 垂直，是最短也最準確的平行線距離！`,
+      successDetail: `${skin.worldLabel}量測正確！測距線 ${lines[correctIdx].label} 與平行線成 90° 垂直，是最短真實距離！`,
     };
   }
 
@@ -583,10 +681,11 @@ function buildU2Stage1Question(rng: RngFn, slotIndex: number): U2Stage1Question 
   return {
     id: `u2-s1-distval-${rotationDeg}-${knownPerpMeters}-${knownSlantMeters}`,
     signature: `s1:distval:${rotationDeg}:${knownPerpMeters}:${knownSlantMeters}`,
+    skinId: skin.id,
     kind,
     rotationDeg,
     scenario,
-    prompt: `左邊量到垂直線段長 ${knownPerpMeters} 公尺、斜線段長 ${knownSlantMeters} 公尺，右邊的「？」垂直線段長幾公尺？`,
+    prompt: `左邊垂直線長 ${knownPerpMeters} 公尺、斜線長 ${knownSlantMeters} 公尺，右邊「？」垂直線長幾公尺？`,
     lines: [
       { id: 'perp-left', label: `${knownPerpMeters} 公尺`, angleDeg: 90, isPerpendicular: true, xTop: 95, xBottom: 95, lengthMeters: knownPerpMeters },
       { id: 'slant-mid', label: `${knownSlantMeters} 公尺`, angleDeg: 62, isPerpendicular: false, xTop: 185, xBottom: 235, lengthMeters: knownSlantMeters },
@@ -597,7 +696,7 @@ function buildU2Stage1Question(rng: RngFn, slotIndex: number): U2Stage1Question 
     options,
     correctOptionId: correctOpt.id,
     slantedTrapOptionIds: [`m-${knownSlantMeters}`],
-    successDetail: `兩條平行線之間的垂直距離處處相等，所以右邊垂直線段一樣是 ${knownPerpMeters} 公尺！`,
+    successDetail: `${skin.worldLabel}平行線之間的垂直距離處處相等，所以右邊一樣是 ${knownPerpMeters} 公尺！`,
   };
 }
 
@@ -606,17 +705,18 @@ export function generateU2Stage1Round(
   prevSignatures?: ReadonlySet<string>,
   storage?: DeckStorageAdapter
 ): U2Stage1Question[] {
-  const items = generateFreshProcedural<U2Stage1Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U2_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U2Stage1Question>({
     deckKey: 'g4s2_math_u2_stage1',
     semesterId: 'g4s2',
     count: 5,
-    generator: (r, idx) => buildU2Stage1Question(r, idx),
+    generator: (r, idx) => buildU2Stage1Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures,
     storage,
   });
-  return shuffleWithRng(items, rng);
 }
 
 export function evaluateU2Stage1Answer(
@@ -626,6 +726,7 @@ export function evaluateU2Stage1Answer(
   if (chosenOptionId === question.correctOptionId) {
     return { passed: true, visualCue: 'none' };
   }
+  const skin = U2_SKIN_MAP[question.skinId];
   if (
     question.kind === 'parallel_distance_pick' ||
     (question.kind === 'parallel_distance_value' &&
@@ -634,7 +735,7 @@ export function evaluateU2Stage1Answer(
     return {
       passed: false,
       misconceptionTag: 'slanted_parallel_distance',
-      hint: U2_MISCONCEPTION_GUIDANCE.slanted_parallel_distance.hint,
+      hint: `${skin.hintLead}量平行線距離時尺要保持「垂直」擺放，斜線會變長不是真實距離喔！`,
       visualCue: U2_MISCONCEPTION_GUIDANCE.slanted_parallel_distance.visualCue,
     };
   }
@@ -642,7 +743,7 @@ export function evaluateU2Stage1Answer(
     return {
       passed: false,
       misconceptionTag: 'slanted_parallel_distance',
-      hint: '平行線就像筆直的鐵軌，不管在哪一段量「垂直距離」，長度都會處處相等喔！再看一次左邊的垂直線段長。',
+      hint: `${skin.hintLead}平行線間的「垂直距離」處處相等，再看一次左邊垂直線段的長度喔！`,
       visualCue: 'parallel_pair_flash',
     };
   }
@@ -650,14 +751,14 @@ export function evaluateU2Stage1Answer(
     return {
       passed: false,
       misconceptionTag: 'parallel_common_perp_check',
-      hint: '找找看哪兩條白線和紅線交會處都有「直角小方框」，同時垂直於同一條線的兩條線才會互相平行喔！',
+      hint: `${skin.hintLead}找找哪兩條線和紅線交會都有「直角小方框」，同時垂直紅線就會互相平行！`,
       visualCue: 'parallel_pair_flash',
     };
   }
   return {
     passed: false,
     misconceptionTag: 'perpendicular_angle_check',
-    hint: '把頭跟著圖形歪一點看！互相垂直的兩條線一定要剛剛好張開成 90° 的方正直角喔。',
+    hint: `${skin.hintLead}把頭跟著圖形轉一下，互相垂直的兩條線一定要剛剛好成 90° 直角喔！`,
     visualCue: 'turf_calibration_glow',
   };
 }
@@ -669,6 +770,7 @@ export function evaluateU2Stage1Answer(
 export interface U2Stage2Question {
   id: string;
   signature: string;
+  skinId: U2StorySkinId;
   quadKind: U2QuadKind;
   rotationDeg: U2RotationDeg;
   isRightTrapezoid: boolean;
@@ -686,13 +788,6 @@ export interface U2Stage2Question {
   correctOptionId: U2QuadKind;
   successDetail: string;
 }
-
-const S2_SCENARIOS = [
-  '球場草皮拼圖送進內野分類站，請觀察直角方框、等長短線與平行箭頭來辨識形狀！',
-  '球場看板把設計好的區塊旋轉了角度，請仔細檢查邊與角的記號，選出最準確的名稱。',
-  '內野基地草皮即將鋪設，設計師要將這塊草皮歸檔到正確的四邊形家族。',
-  '牛棚與內野區新裁好的防滑墊轉了方向，幫它貼上最精準的四邊形名稱標籤吧！',
-] as const;
 
 function buildQuadGeometry(
   quadKind: U2QuadKind,
@@ -805,7 +900,11 @@ function buildQuadGeometry(
   };
 }
 
-function buildU2Stage2Question(rng: RngFn, slotIndex: number): U2Stage2Question {
+function buildU2Stage2Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U2StorySkinSpec
+): U2Stage2Question {
   // 5 關必涵蓋全部 5 種四邊形，且 slot 0 鎖定旋轉 45° 正方形、slot 1 鎖定直角梯形
   const slotDefs: { kind: U2QuadKind; forceRot?: U2RotationDeg; forceRightTrap?: boolean }[] = [
     { kind: 'square', forceRot: 45 },
@@ -847,24 +946,25 @@ function buildU2Stage2Question(rng: RngFn, slotIndex: number): U2Stage2Question 
   );
 
   const detailMap: Record<U2QuadKind, string> = {
-    square: '四條邊都一樣長，而且四個角都是 90° 直角，不管旋轉幾度它都是「正方形」！',
-    rectangle: '四個角都是 90° 直角且兩雙對邊分別平行等長，這是最標準的「長方形」！',
-    parallelogram: '兩雙對邊分別互相平行且等長（沒有四個直角、四邊也沒有全部等長），是「平行四邊形」！',
-    rhombus: '四條邊都一樣長且兩雙對邊互相平行，但四個角不是直角，這是「菱形」！',
+    square: `${skin.worldLabel}分類正確！四邊等長且有四個 90° 直角，不管旋轉幾度都是「正方形」！`,
+    rectangle: `${skin.worldLabel}分類正確！四個角都是 90° 直角且對邊平行等長，是「長方形」！`,
+    parallelogram: `${skin.worldLabel}分類正確！兩雙對邊平行等長、非直角且非四邊等長，是「平行四邊形」！`,
+    rhombus: `${skin.worldLabel}分類正確！四邊一樣長且兩雙對邊平行，但沒有直角，是「菱形」！`,
     trapezoid: isRightTrapezoid
-      ? '雖然左邊有兩個直角，但只有一雙對邊互相平行，所以它是「梯形」（直角梯形）喔！'
-      : '只有一雙對邊互相平行，另一雙對邊不平行，所以它是「梯形」！',
+      ? `${skin.worldLabel}分類正確！雖有兩個直角，但只有一雙對邊互相平行，是「梯形」！`
+      : `${skin.worldLabel}分類正確！只有一雙對邊互相平行，另一雙不平行，是「梯形」！`,
   };
 
   return {
     id: `u2-s2-${def.kind}-${isRightTrapezoid ? 'rt-' : ''}${rotationDeg}-${variant}`,
     signature: `s2:${def.kind}:${isRightTrapezoid ? 'rt' : 'std'}:${rotationDeg}:${variant}`,
+    skinId: skin.id,
     quadKind: def.kind,
     rotationDeg,
     isRightTrapezoid,
     ...geom,
-    scenario: pickOne(S2_SCENARIOS, rng),
-    prompt: '請觀察草皮上的直角方框、等長短線與平行箭頭，這塊場地最準確的名稱是哪一種四邊形？',
+    scenario: skin.s2Scenario,
+    prompt: skin.s2Prompt,
     options,
     correctOptionId: def.kind,
     successDetail: detailMap[def.kind],
@@ -876,17 +976,18 @@ export function generateU2Stage2Round(
   prevSignatures?: ReadonlySet<string>,
   storage?: DeckStorageAdapter
 ): U2Stage2Question[] {
-  const items = generateFreshProcedural<U2Stage2Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U2_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U2Stage2Question>({
     deckKey: 'g4s2_math_u2_stage2',
     semesterId: 'g4s2',
     count: 5,
-    generator: (r, idx) => buildU2Stage2Question(r, idx),
+    generator: (r, idx) => buildU2Stage2Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures,
     storage,
   });
-  return shuffleWithRng(items, rng);
 }
 
 export function evaluateU2Stage2Answer(
@@ -896,11 +997,12 @@ export function evaluateU2Stage2Answer(
   if (chosenKind === question.correctOptionId) {
     return { passed: true, visualCue: 'none' };
   }
+  const skin = U2_SKIN_MAP[question.skinId];
   if (question.quadKind === 'square' && chosenKind === 'rhombus') {
     return {
       passed: false,
       misconceptionTag: 'rotated_square_as_rhombus',
-      hint: U2_MISCONCEPTION_GUIDANCE.rotated_square_as_rhombus.hint,
+      hint: `${skin.hintLead}歪頭看看四個角落的直角方框！四邊等長又有四個直角，轉斜了仍是正方形喔。`,
       visualCue: U2_MISCONCEPTION_GUIDANCE.rotated_square_as_rhombus.visualCue,
     };
   }
@@ -911,7 +1013,7 @@ export function evaluateU2Stage2Answer(
     return {
       passed: false,
       misconceptionTag: 'parallelogram_vs_trapezoid',
-      hint: U2_MISCONCEPTION_GUIDANCE.parallelogram_vs_trapezoid.hint,
+      hint: `${skin.hintLead}數數有「幾雙」對邊平行：只有一雙是梯形，兩雙都是平行四邊形家族喔！`,
       visualCue: U2_MISCONCEPTION_GUIDANCE.parallelogram_vs_trapezoid.visualCue,
     };
   }
@@ -919,14 +1021,14 @@ export function evaluateU2Stage2Answer(
     return {
       passed: false,
       misconceptionTag: 'quad_property_check',
-      hint: '雖然它的四條邊一樣長，但仔細看看四個角落喔——沒有直角方框記號，表示不是 90° 直角！',
+      hint: `${skin.hintLead}雖然四條邊一樣長，但四個角落沒有直角方框記號，表示不是 90° 直角喔！`,
       visualCue: 'turf_calibration_glow',
     };
   }
   return {
     passed: false,
     misconceptionTag: 'quad_property_check',
-    hint: '先數數看有幾雙平行的箭頭，再檢查四個角有沒有直角方框、四條邊上的短線是不是都一樣多喔！',
+    hint: `${skin.hintLead}先數有幾雙平行箭頭，再看四個角有沒有直角方框、四條邊短線是否都一樣多喔！`,
     visualCue: 'parallel_pair_flash',
   };
 }
@@ -938,6 +1040,7 @@ export function evaluateU2Stage2Answer(
 export interface U2Stage3Question {
   id: string;
   signature: string;
+  skinId: U2StorySkinId;
   propertyId: string;
   scenario: string;
   prompt: string;
@@ -949,7 +1052,7 @@ export interface U2Stage3Question {
 interface U2PropertyTemplate {
   propertyId: string;
   slotGroup: 'rect_inclusion' | 'equal_sides' | 'trapezoid_only' | 'parallel_family' | 'extra';
-  scenario: string;
+  condLabel: string;
   prompt: string;
   expectedKinds: readonly U2QuadKind[];
   successDetail: string;
@@ -959,15 +1062,15 @@ const U2_PROPERTY_TEMPLATES: readonly U2PropertyTemplate[] = [
   {
     propertyId: 'two_parallel_four_right',
     slotGroup: 'rect_inclusion',
-    scenario: '球場內野圍欄需要「兩雙對邊平行，且四個角都是直角」的場地設計。',
-    prompt: '請點選「所有」符合「兩雙對邊互相平行且四個角都是直角」的四邊形！',
+    condLabel: '兩雙對邊平行且四個角都是直角',
+    prompt: '請點選「所有」符合「兩雙對邊平行且四個角都是直角」的四邊形！',
     expectedKinds: ['square', 'rectangle'],
     successDetail: '正方形和長方形都滿足兩雙對邊平行且四個角都是直角，正方形也是特別的長方形！',
   },
   {
     propertyId: 'four_right_angles_only',
     slotGroup: 'rect_inclusion',
-    scenario: '計分板支架只能安裝在「四個角落全都是 90° 直角」的框框上。',
+    condLabel: '四個角落全都是 90° 直角',
     prompt: '請點選「所有」一定擁有「四個角都是直角」的四邊形！',
     expectedKinds: ['square', 'rectangle'],
     successDetail: '只有正方形與長方形一定有四個直角，千萬別漏掉條件最嚴格的正方形喔！',
@@ -975,7 +1078,7 @@ const U2_PROPERTY_TEMPLATES: readonly U2PropertyTemplate[] = [
   {
     propertyId: 'all_four_sides_equal',
     slotGroup: 'equal_sides',
-    scenario: '球場要鋪設四條邊框長度完全相同的防撞護墊。',
+    condLabel: '四條邊都一樣長',
     prompt: '請點選「所有」滿足「四條邊都一樣長」的四邊形！',
     expectedKinds: ['square', 'rhombus'],
     successDetail: '正方形和菱形的四條邊都一樣長，差別在於正方形多了四個直角！',
@@ -983,7 +1086,7 @@ const U2_PROPERTY_TEMPLATES: readonly U2PropertyTemplate[] = [
   {
     propertyId: 'two_parallel_and_equal_sides',
     slotGroup: 'equal_sides',
-    scenario: '工程師要挑選「兩雙對邊互相平行，而且四條邊一樣長」的內野地磚。',
+    condLabel: '兩雙對邊平行且四條邊等長',
     prompt: '請點選「所有」符合「兩雙對邊平行且四條邊等長」的四邊形！',
     expectedKinds: ['square', 'rhombus'],
     successDetail: '正方形和菱形都同時擁有兩雙平行對邊與四條等長邊！',
@@ -991,7 +1094,7 @@ const U2_PROPERTY_TEMPLATES: readonly U2PropertyTemplate[] = [
   {
     propertyId: 'only_one_pair_parallel',
     slotGroup: 'trapezoid_only',
-    scenario: '觀眾席斜坡通道設計成「只有一雙對邊互相平行」的形狀。',
+    condLabel: '只有一雙對邊互相平行',
     prompt: '請點選符合「只有一雙對邊互相平行」的四邊形！',
     expectedKinds: ['trapezoid'],
     successDetail: '只有一雙對邊互相平行的是梯形，其餘四種都有兩雙對邊平行！',
@@ -999,7 +1102,7 @@ const U2_PROPERTY_TEMPLATES: readonly U2PropertyTemplate[] = [
   {
     propertyId: 'two_pairs_parallel',
     slotGroup: 'parallel_family',
-    scenario: '草皮修剪車要沿著「兩雙對邊分別互相平行」的平行四邊形家族路線行走。',
+    condLabel: '兩雙對邊分別互相平行',
     prompt: '請點選「所有」擁有「兩雙對邊分別互相平行」的四邊形！',
     expectedKinds: ['square', 'rectangle', 'parallelogram', 'rhombus'],
     successDetail: '正方形、長方形、平行四邊形和菱形都有兩雙對邊互相平行，只有梯形不是！',
@@ -1007,7 +1110,7 @@ const U2_PROPERTY_TEMPLATES: readonly U2PropertyTemplate[] = [
   {
     propertyId: 'opposite_sides_equal_and_parallel',
     slotGroup: 'parallel_family',
-    scenario: '場地測量員發現某些四邊形的「兩雙對邊都分別平行而且等長」。',
+    condLabel: '兩雙對邊分別平行且一樣長',
     prompt: '請點選「所有」符合「兩雙對邊分別平行且一樣長」的四邊形！',
     expectedKinds: ['square', 'rectangle', 'parallelogram', 'rhombus'],
     successDetail: '兩雙對邊分別平行且一樣長，正是平行四邊形大家族（含正方形、長方形、菱形）的共同特徵！',
@@ -1015,7 +1118,7 @@ const U2_PROPERTY_TEMPLATES: readonly U2PropertyTemplate[] = [
   {
     propertyId: 'both_rect_and_rhombus',
     slotGroup: 'extra',
-    scenario: '球場中央王牌徽章要求最嚴格：同時要有四個直角，又要四條邊都一樣長！',
+    condLabel: '同時有四個直角又四邊等長',
     prompt: '請點選唯一「同時是長方形也是菱形」（四直角＋四邊等長）的四邊形！',
     expectedKinds: ['square'],
     successDetail: '正方形條件最嚴格，它同時符合長方形的四直角與菱形的四邊等長！',
@@ -1023,14 +1126,18 @@ const U2_PROPERTY_TEMPLATES: readonly U2PropertyTemplate[] = [
   {
     propertyId: 'rotated_still_four_right',
     slotGroup: 'extra',
-    scenario: '把設計圖旋轉 45° 之後，四個角落依然全部維持 90° 直角！',
+    condLabel: '旋轉 45° 後依然有四個直角',
     prompt: '請點選「所有」旋轉 45° 後依然有「四個直角」的四邊形！',
     expectedKinds: ['square', 'rectangle'],
     successDetail: '旋轉不會改變角的大小，正方形和長方形轉斜後依然有四個 90° 直角！',
   },
 ];
 
-function buildU2Stage3Question(rng: RngFn, slotIndex: number): U2Stage3Question {
+function buildU2Stage3Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U2StorySkinSpec
+): U2Stage3Question {
   const groups: U2PropertyTemplate['slotGroup'][] = [
     'rect_inclusion',
     'equal_sides',
@@ -1046,12 +1153,13 @@ function buildU2Stage3Question(rng: RngFn, slotIndex: number): U2Stage3Question 
   return {
     id: `u2-s3-${chosen.propertyId}-${rotationDeg}`,
     signature: `s3:${chosen.propertyId}:${rotationDeg}`,
+    skinId: skin.id,
     propertyId: chosen.propertyId,
-    scenario: chosen.scenario,
+    scenario: skin.s3Scenario(chosen.condLabel),
     prompt: chosen.prompt,
     expectedKinds: [...chosen.expectedKinds],
     rotationDeg,
-    successDetail: chosen.successDetail,
+    successDetail: `${skin.worldLabel}檢驗通過！${chosen.successDetail}`,
   };
 }
 
@@ -1060,17 +1168,18 @@ export function generateU2Stage3Round(
   prevSignatures?: ReadonlySet<string>,
   storage?: DeckStorageAdapter
 ): U2Stage3Question[] {
-  const items = generateFreshProcedural<U2Stage3Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U2_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U2Stage3Question>({
     deckKey: 'g4s2_math_u2_stage3',
     semesterId: 'g4s2',
     count: 5,
-    generator: (r, idx) => buildU2Stage3Question(r, idx),
+    generator: (r, idx) => buildU2Stage3Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures,
     storage,
   });
-  return shuffleWithRng(items, rng);
 }
 
 export function evaluateU2Stage3Selection(
@@ -1079,12 +1188,13 @@ export function evaluateU2Stage3Selection(
 ): U2EvalResult {
   const selectedSet = new Set(selectedKinds);
   const expectedSet = new Set(question.expectedKinds);
+  const skin = U2_SKIN_MAP[question.skinId];
 
   if (selectedSet.size === 0) {
     return {
       passed: false,
       misconceptionTag: 'quad_property_check',
-      hint: '請先點選符合條件的四邊形卡片（可能不只一種喔），再按下「送出檢驗」！',
+      hint: `${skin.hintLead}請先點選符合條件的四邊形卡片（可能不只一種），再送出檢驗喔！`,
       visualCue: 'fence_corner_flash',
     };
   }
@@ -1101,7 +1211,7 @@ export function evaluateU2Stage3Selection(
     return {
       passed: false,
       misconceptionTag: 'square_missing_in_rectangle',
-      hint: U2_MISCONCEPTION_GUIDANCE.square_missing_in_rectangle.hint,
+      hint: `${skin.hintLead}條件最嚴格的正方形同時符合長方形、菱形與平行四邊形喔，別漏選它！`,
       visualCue: U2_MISCONCEPTION_GUIDANCE.square_missing_in_rectangle.visualCue,
     };
   }
@@ -1115,7 +1225,7 @@ export function evaluateU2Stage3Selection(
     return {
       passed: false,
       misconceptionTag: 'parallelogram_vs_trapezoid',
-      hint: U2_MISCONCEPTION_GUIDANCE.parallelogram_vs_trapezoid.hint,
+      hint: `${skin.hintLead}數數有「幾雙」對邊平行：只有一雙是梯形，兩雙才是平行四邊形家族喔！`,
       visualCue: U2_MISCONCEPTION_GUIDANCE.parallelogram_vs_trapezoid.visualCue,
     };
   }
@@ -1126,7 +1236,7 @@ export function evaluateU2Stage3Selection(
     return {
       passed: false,
       misconceptionTag: 'quad_property_check',
-      hint: '有幾個選到的形狀並沒有完全符合條件喔！再逐一檢查每個形狀的直角方框和等長短線。',
+      hint: `${skin.hintLead}有幾個選到的形狀不完全符合條件喔！逐一核對直角方框與等長短線。`,
       visualCue: 'fence_corner_flash',
     };
   }
@@ -1134,7 +1244,7 @@ export function evaluateU2Stage3Selection(
   return {
     passed: false,
     misconceptionTag: 'quad_property_check',
-    hint: '你選到的都符合條件，但好像還漏掉其他也符合的四邊形家族成員喔！再找找看。',
+    hint: `${skin.hintLead}你選的都符合條件，但還漏掉其他也符合的四邊形家族成員喔！再找找看。`,
     visualCue: 'parallel_pair_flash',
   };
 }
@@ -1206,6 +1316,7 @@ export function analyzeDiagonalCut(
 export interface U2Stage4Question {
   id: string;
   signature: string;
+  skinId: U2StorySkinId;
   quadKind: U2QuadKind;
   quadLabel: string;
   rotationDeg: U2RotationDeg;
@@ -1422,7 +1533,11 @@ function mapExactToSvgVertices(
   })) as [Point2D, Point2D, Point2D, Point2D];
 }
 
-function buildU2Stage4Question(rng: RngFn, slotIndex: number): U2Stage4Question {
+function buildU2Stage4Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U2StorySkinSpec
+): U2Stage4Question {
   const slotPools: U2CutSpec[][] = [
     [U2_CUT_SPECS[0]], // square
     [U2_CUT_SPECS[1]], // rectangle
@@ -1452,6 +1567,7 @@ function buildU2Stage4Question(rng: RngFn, slotIndex: number): U2Stage4Question 
   return {
     id: `u2-s4-${spec.expectedOutcome}-${rotationDeg}`,
     signature: `s4:${spec.expectedOutcome}:${spec.quadLabel}:${rotationDeg}`,
+    skinId: skin.id,
     quadKind: spec.quadKind,
     quadLabel: spec.quadLabel,
     rotationDeg,
@@ -1462,11 +1578,11 @@ function buildU2Stage4Question(rng: RngFn, slotIndex: number): U2Stage4Question 
     rightAngleVertexIndices: [...spec.rightAngleVertexIndices],
     edgeTickCounts: [...spec.edgeTickCounts] as [number, number, number, number],
     edgeParallelArrows: [...spec.edgeParallelArrows] as [number, number, number, number],
-    scenario: `草皮技師沿著這塊「${spec.quadLabel}」草皮的紅色虛線（對角線）一刀剪開，準備鋪到兩個對稱角落。`,
+    scenario: skin.s4Scenario(spec.quadLabel),
     prompt: '沿著這條紅色對角線剪開後，會剪出哪兩種三角形？',
     options,
     correctOptionId: correctOption.id,
-    successDetail: spec.successDetail,
+    successDetail: `${skin.worldLabel}剪裁命中！${spec.successDetail}`,
   };
 }
 
@@ -1475,17 +1591,18 @@ export function generateU2Stage4Round(
   prevSignatures?: ReadonlySet<string>,
   storage?: DeckStorageAdapter
 ): U2Stage4Question[] {
-  const items = generateFreshProcedural<U2Stage4Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U2_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U2Stage4Question>({
     deckKey: 'g4s2_math_u2_stage4',
     semesterId: 'g4s2',
     count: 5,
-    generator: (r, idx) => buildU2Stage4Question(r, idx),
+    generator: (r, idx) => buildU2Stage4Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures,
     storage,
   });
-  return shuffleWithRng(items, rng);
 }
 
 export function evaluateU2Stage4Answer(
@@ -1495,11 +1612,12 @@ export function evaluateU2Stage4Answer(
   if (chosenOptionId === question.correctOptionId) {
     return { passed: true, visualCue: 'diagonal_split_pulse' };
   }
+  const skin = U2_SKIN_MAP[question.skinId];
   if (question.quadKind === 'trapezoid') {
     return {
       passed: false,
       misconceptionTag: 'diagonal_congruence_check',
-      hint: '比比看上下兩條平行的邊一樣長嗎？一長一短沿對角線剪開後，兩塊三角形沒辦法完全疊合喔！',
+      hint: `${skin.hintLead}比比上下兩條平行邊一樣長嗎？一長一短沿對角線剪開，兩塊三角形無法完全疊合喔！`,
       visualCue: 'diagonal_split_pulse',
     };
   }
@@ -1507,7 +1625,7 @@ export function evaluateU2Stage4Answer(
     return {
       passed: false,
       misconceptionTag: 'diagonal_congruence_check',
-      hint: '這塊長方形有直角，但「長」和「寬」不一樣長喔！想想剪出來的兩個直角三角形三條邊會一樣長嗎？',
+      hint: `${skin.hintLead}長方形雖有直角，但「長」和「寬」不一樣長喔！想想剪出的直角三角形三邊會相等嗎？`,
       visualCue: 'diagonal_split_pulse',
     };
   }
@@ -1515,14 +1633,14 @@ export function evaluateU2Stage4Answer(
     return {
       passed: false,
       misconceptionTag: 'rotated_square_as_rhombus',
-      hint: '正方形原本就有四個 90° 直角和四條一樣長的邊，剪開後每個三角形都有一個直角和兩條等長邊喔！',
+      hint: `${skin.hintLead}正方形原本就有四個 90° 直角與四條等長邊，剪開後每個三角形都有直角和兩條等長邊喔！`,
       visualCue: 'turf_calibration_glow',
     };
   }
   return {
     passed: false,
     misconceptionTag: 'diagonal_congruence_check',
-    hint: '先檢查對邊有沒有一樣長、原本的四邊形有沒有 90° 直角，再想像把其中一塊轉個方向能不能和另一塊完全疊合！',
+    hint: `${skin.hintLead}先看對邊是否等長、原圖有沒有直角，再想想轉個方向兩塊三角形能不能完全疊合！`,
     visualCue: 'diagonal_split_pulse',
   };
 }
@@ -1536,6 +1654,7 @@ export type U2GridTargetKind = 'parallelogram' | 'rectangle' | 'trapezoid';
 export interface U2Stage5Question {
   id: string;
   signature: string;
+  skinId: U2StorySkinId;
   targetKind: U2GridTargetKind;
   targetLabel: string;
   /** 球場已定好的 3 個依序頂點 A — B — C */
@@ -1874,7 +1993,11 @@ const TARGET_KIND_LABELS: Readonly<Record<U2GridTargetKind, string>> = {
   trapezoid: '梯形',
 };
 
-function buildU2Stage5Question(rng: RngFn, slotIndex: number): U2Stage5Question {
+function buildU2Stage5Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U2StorySkinSpec
+): U2Stage5Question {
   const slotTargets: U2GridTargetKind[] = [
     'rectangle',
     'parallelogram',
@@ -1913,12 +2036,13 @@ function buildU2Stage5Question(rng: RngFn, slotIndex: number): U2Stage5Question 
   return {
     id: `u2-s5-${preset.id}-s${shift.dx}_${shift.dy}`,
     signature: `s5:${preset.id}:${shift.dx},${shift.dy}`,
+    skinId: skin.id,
     targetKind,
     targetLabel,
     fixedPoints: shiftedFixed,
-    scenario: preset.scenario,
-    prompt: `在 8×6 球場格點中，點選第 4 個頂點 D，與 A—B—C 連成一個「${targetLabel}」！`,
-    successDetail: preset.successDetail,
+    scenario: skin.s5Scenario(targetLabel),
+    prompt: skin.s5Prompt(targetLabel),
+    successDetail: `${skin.worldLabel}畫線成功！${preset.successDetail}`,
   };
 }
 
@@ -1927,15 +2051,16 @@ export function generateU2Stage5Round(
   prevSignatures?: ReadonlySet<string>,
   storage?: DeckStorageAdapter
 ): U2Stage5Question[] {
-  const items = generateFreshProcedural<U2Stage5Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U2_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U2Stage5Question>({
     deckKey: 'g4s2_math_u2_stage5',
     semesterId: 'g4s2',
     count: 5,
-    generator: (r, idx) => buildU2Stage5Question(r, idx),
+    generator: (r, idx) => buildU2Stage5Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures,
     storage,
   });
-  return shuffleWithRng(items, rng);
 }

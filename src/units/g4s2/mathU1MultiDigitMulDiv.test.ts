@@ -19,6 +19,7 @@ import {
   G4S2_MATH_U1_ID,
   G4S2_MATH_U1_MISCONCEPTIONS,
   G4S2_MATH_U1_STAGES,
+  U1_STORY_SKIN_IDS,
   evaluateU1Choice,
   g4s2MathU1Manifest,
   generateU1Stage1Round,
@@ -286,6 +287,66 @@ describe('g4s2_math_u1《多位數的乘與除》純 TS 引擎與 60 輪確定�
     const overlap = r2.filter((q) => prevSigs.has(q.signature));
     expect(overlap).toHaveLength(0);
     expect(store.keys()).toEqual(['g4s2_g4_math_lab_recent_decks_v1']);
+  });
+
+  it('故事皮膚池壓力測試：U1 全 5 關完整產出 4 主題皮膚、相鄰不重複、題幹 <= 55 字且零模板外洩／斜線／商標', () => {
+    expect([...U1_STORY_SKIN_IDS]).toEqual([
+      'rail_dispatch',
+      'alloy_car_city',
+      'space_station',
+      'gem_arena',
+    ]);
+    const templateLeakRe = /undefined|NaN|\{|\}/;
+    const trademarkRe =
+      /minecraft|tomica|多美|brawl\s*stars|clash\s*royale|clash\s*of\s*clans|皇室戰爭|部落衝突|haikyu|排球少年/i;
+
+    const stageGenerators = [
+      { name: 'U1-S1', gen: generateU1Stage1Round },
+      { name: 'U1-S2', gen: generateU1Stage2Round },
+      { name: 'U1-S3', gen: generateU1Stage3Round },
+      { name: 'U1-S4', gen: generateU1Stage4Round },
+      { name: 'U1-S5', gen: generateU1Stage5Round },
+    ] as const;
+
+    const rng = createSeededRng(20260601);
+    const store = createMemoryDeckStorage();
+
+    for (const { name, gen } of stageGenerators) {
+      const seenSkins = new Set<string>();
+      for (let roundIdx = 0; roundIdx < 30; roundIdx++) {
+        const qs = gen({ rng, storage: store.adapter });
+        expect(qs).toHaveLength(5);
+        expect(new Set(qs.map((q) => q.skinId)).size, `${name} 單輪須覆蓋 4 主題`).toBe(4);
+        for (let i = 0; i < qs.length; i++) {
+          const q = qs[i];
+          seenSkins.add(q.skinId);
+          if (i > 0) {
+            expect(q.skinId, `${name} 相鄰兩題不可重複同一 skinId`).not.toBe(qs[i - 1].skinId);
+          }
+          expect(q.prompt.length, `${name} 題幹超長 (${q.prompt.length}): ${q.prompt}`).toBeGreaterThan(8);
+          expect(q.prompt.length, `${name} 題幹超過 55 字 (${q.prompt.length}): ${q.prompt}`).toBeLessThanOrEqual(55);
+          expect(q.prompt).not.toMatch(templateLeakRe);
+          expect(q.prompt).not.toContain('/');
+          expect(q.prompt).not.toMatch(trademarkRe);
+
+          for (const opt of q.options) {
+            expect(opt.label).not.toMatch(templateLeakRe);
+            expect(opt.label).not.toContain('/');
+            expect(opt.label).not.toMatch(trademarkRe);
+            if (!opt.isCorrect) {
+              expect(opt.feedbackHint.length).toBeGreaterThan(6);
+              expect(opt.feedbackHint).not.toMatch(templateLeakRe);
+              expect(opt.feedbackHint).not.toContain('/');
+              expect(opt.feedbackHint).not.toMatch(trademarkRe);
+            }
+          }
+        }
+      }
+      expect(seenSkins.size, `${name} 須 100% 覆蓋 4 組主題皮膚`).toBe(4);
+      for (const expectedId of U1_STORY_SKIN_IDS) {
+        expect(seenSkins.has(expectedId)).toBe(true);
+      }
+    }
   });
 
   it('React UI 驗收：Hub、5 關卡元件、標章與封面零 <title>、零巢狀按鈕且首錯不公布正解', () => {

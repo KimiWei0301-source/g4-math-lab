@@ -19,8 +19,22 @@ import {
   shuffleWithRng,
   type RngFn,
 } from '../../utils/g4s2MathHelpers';
+import { buildStorySkinSchedule } from '../../utils/g4s2MathStorySkins';
 
 export const G4S2_MATH_U1_ID = 'g4s2_math_u1' as const;
+
+export type U1StorySkinId =
+  | 'rail_dispatch'
+  | 'alloy_car_city'
+  | 'space_station'
+  | 'gem_arena';
+
+export const U1_STORY_SKIN_IDS: readonly U1StorySkinId[] = [
+  'rail_dispatch',
+  'alloy_car_city',
+  'space_station',
+  'gem_arena',
+] as const;
 
 export const G4S2_MATH_U1_STAGES: StageMeta[] = [
   {
@@ -239,6 +253,7 @@ export interface DivChoiceValue {
 export interface U1Stage1Question {
   id: string;
   signature: string;
+  skinId: U1StorySkinId;
   partName: string;
   prompt: string;
   multiplicand: number;
@@ -256,6 +271,7 @@ export interface U1Stage1Question {
 export interface U1Stage2Question {
   id: string;
   signature: string;
+  skinId: U1StorySkinId;
   partName: string;
   prompt: string;
   multiplicand: number;
@@ -276,6 +292,7 @@ export interface U1Stage2Question {
 export interface U1Stage3Question {
   id: string;
   signature: string;
+  skinId: U1StorySkinId;
   itemName: string;
   prompt: string;
   dividend: number;
@@ -289,6 +306,7 @@ export interface U1Stage3Question {
 export interface U1Stage4Question {
   id: string;
   signature: string;
+  skinId: U1StorySkinId;
   itemName: string;
   prompt: string;
   dividend: number;
@@ -307,6 +325,7 @@ export interface U1Stage4Question {
 export interface U1Stage5Question {
   id: string;
   signature: string;
+  skinId: U1StorySkinId;
   mode: 'inverse_check' | 'two_step';
   badgeLabel: string;
   prompt: string;
@@ -321,44 +340,211 @@ export interface U1Stage5Question {
   options: U1ChoiceOption<number>[];
 }
 
-const S1_PARTS = [
-  '碳纖煞車片',
-  '渦輪葉片組',
-  '高壓燃油嘴',
-  '鈦合金活塞',
-  '前翼感測器',
-  '散熱導流板',
-  '進氣冷卻閥',
-  '電控點火模組',
-] as const;
+interface U1StorySkinSpec {
+  readonly id: U1StorySkinId;
+  readonly worldLabel: string;
+  readonly s1PartName: string;
+  readonly s1Unit: string;
+  readonly s1HintSubject: string;
+  readonly s1Prompt: (a: number, b: number) => string;
+  readonly s2PartName: string;
+  readonly s2Unit: string;
+  readonly s2HintSubject: string;
+  readonly s2Prompt: (aStr: string, bStr: string) => string;
+  readonly s3ItemName: string;
+  readonly s3ItemUnit: string;
+  readonly s3GroupUnit: string;
+  readonly s3PackVerb: string;
+  readonly s3Prompt: (dividendStr: string, divisor: number) => string;
+  readonly s4ItemName: string;
+  readonly s4ItemUnit: string;
+  readonly s4GroupUnit: string;
+  readonly s4PackVerb: string;
+  readonly s4Prompt: (dividendStr: string, divisorStr: string) => string;
+  readonly s5InvUnit: string;
+  readonly s5InvGroup: string;
+  readonly s5InvSubject: string;
+  readonly s5InvPrompt: (
+    divisor: number,
+    quotient: number,
+    remainder: number,
+    useLogStyle: boolean
+  ) => string;
+  readonly s5MulAddItem: string;
+  readonly s5MulAddFeeName: string;
+  readonly s5MulAddPrompt: (qty: number, unitPrice: number, extraFeeStr: string) => string;
+  readonly s5SubDivItem: string;
+  readonly s5SubDivItemUnit: string;
+  readonly s5SubDivGroupUnit: string;
+  readonly s5SubDivUsedAction: string;
+  readonly s5SubDivPrompt: (totalStr: string, usedStr: string, perBox: number) => string;
+}
 
-const S2_PARTS = [
-  '高速軸承組',
-  '輕量螺絲包',
-  '氣壓偵測晶片',
-  '賽道反光標記',
-  '碳纖維鉚釘',
-  '防滑輪轂蓋',
-  '液壓密封圈',
-  '遙測電纜套',
-] as const;
-
-const S3_ITEMS = [
-  '光頭賽道胎',
-  '雨天排水胎',
-  '煞車冷卻管',
-  '碳纖尾翼扣',
-  '快速換胎套筒',
-  '油壓緩衝墊',
-] as const;
-
-const S4_ITEMS = [
-  '賽道安全護欄扣',
-  '機油濾芯組',
-  '高溫隔熱貼片',
-  '車體輕量螺栓',
-  '遙測天線配件',
-  '進站換胎氣閥',
+const U1_STORY_SKINS: readonly U1StorySkinSpec[] = [
+  {
+    id: 'rail_dispatch',
+    worldLabel: '環島鐵道調度',
+    s1PartName: '山海線車廂',
+    s1Unit: '人',
+    s1HintSubject: '列車載客總數',
+    s1Prompt: (a, b) => `山海線列車開出 ${b} 節車廂，每節載客 ${a} 人，一共載了多少人？`,
+    s2PartName: '環島列車班次',
+    s2Unit: '人',
+    s2HintSubject: '環島鐵道運量',
+    s2Prompt: (aStr, bStr) => `環島鐵道開出 ${bStr} 班列車，每班載客 ${aStr} 人，共載運多少人？`,
+    s3ItemName: '山海線旅客',
+    s3ItemUnit: '人',
+    s3GroupUnit: '節',
+    s3PackVerb: '坐滿',
+    s3Prompt: (dStr, div) =>
+      `山海線有 ${dStr} 位旅客，每 ${div} 人坐滿 1 節車廂，最多坐幾節？剩幾人？`,
+    s4ItemName: '環島紀念車票',
+    s4ItemUnit: '張',
+    s4GroupUnit: '束',
+    s4PackVerb: '綁滿',
+    s4Prompt: (dStr, divStr) =>
+      `環島鐵道有 ${dStr} 張車票，每 ${divStr} 張綁成 1 束，最多綁幾束？剩幾張？`,
+    s5InvUnit: '人',
+    s5InvGroup: '節',
+    s5InvSubject: '山海線候車旅客',
+    s5InvPrompt: (div, q, r, useLog) =>
+      useLog
+        ? `鐵道調度單記著「總人數 ÷ ${div} ＝ ${q} ⋯ ${r}」，原本共有幾人？`
+        : `山海線每節車廂載 ${div} 人，坐滿 ${q} 節還剩 ${r} 人候車，共有幾人？`,
+    s5MulAddItem: '紀念車票組',
+    s5MulAddFeeName: '鐵道宅急便運費',
+    s5MulAddPrompt: (qty, price, fee) =>
+      `鐵道館訂購 ${qty} 套紀念車票，每套 ${price} 元，另加運費 ${fee} 元，共付幾元？`,
+    s5SubDivItem: '紀念車票',
+    s5SubDivItemUnit: '張',
+    s5SubDivGroupUnit: '束',
+    s5SubDivUsedAction: '先賣出',
+    s5SubDivPrompt: (total, used, per) =>
+      `車站有 ${total} 張車票，先賣出 ${used} 張，剩下每 ${per} 張綁 1 束，可綁幾束？`,
+  },
+  {
+    id: 'alloy_car_city',
+    worldLabel: '迷你合金車城',
+    s1PartName: '合金小汽車禮盒',
+    s1Unit: '台',
+    s1HintSubject: '合金小汽車出貨量',
+    s1Prompt: (a, b) => `迷你合金車城出貨 ${b} 盒小汽車，每盒裝 ${a} 台，共出貨多少台？`,
+    s2PartName: '合金模型車箱',
+    s2Unit: '台',
+    s2HintSubject: '模型車總台數',
+    s2Prompt: (aStr, bStr) => `迷你合金車城出貨 ${bStr} 盒，每盒裝 ${aStr} 台小車，共出貨幾台？`,
+    s3ItemName: '合金小汽車',
+    s3ItemUnit: '台',
+    s3GroupUnit: '櫃',
+    s3PackVerb: '放滿',
+    s3Prompt: (dStr, div) =>
+      `合金車城有 ${dStr} 台小汽車，每 ${div} 台放滿 1 展櫃，最多放幾櫃？剩幾台？`,
+    s4ItemName: '迷你合金小車',
+    s4ItemUnit: '台',
+    s4GroupUnit: '批',
+    s4PackVerb: '裝滿',
+    s4Prompt: (dStr, divStr) =>
+      `合金車城有 ${dStr} 台小車，每 ${divStr} 台裝成 1 批，最多裝幾批？剩幾台？`,
+    s5InvUnit: '台',
+    s5InvGroup: '櫃',
+    s5InvSubject: '展櫃小汽車',
+    s5InvPrompt: (div, q, r, useLog) =>
+      useLog
+        ? `車城盤點單記著「總台數 ÷ ${div} ＝ ${q} ⋯ ${r}」，原本共有幾台？`
+        : `合金車城每展櫃放 ${div} 台車，放滿 ${q} 櫃還剩 ${r} 台，共有幾台？`,
+    s5MulAddItem: '合金車組',
+    s5MulAddFeeName: '貨車配送運費',
+    s5MulAddPrompt: (qty, price, fee) =>
+      `車城採購 ${qty} 盒合金車，每盒 ${price} 元，另加配送運費 ${fee} 元，共付幾元？`,
+    s5SubDivItem: '合金小車',
+    s5SubDivItemUnit: '台',
+    s5SubDivGroupUnit: '箱',
+    s5SubDivUsedAction: '先展出',
+    s5SubDivPrompt: (total, used, per) =>
+      `車城有 ${total} 台小車，先展出 ${used} 台，剩下每 ${per} 台裝 1 箱，可裝幾箱？`,
+  },
+  {
+    id: 'space_station',
+    worldLabel: '火星太空補給站',
+    s1PartName: '火星能量電池箱',
+    s1Unit: '顆',
+    s1HintSubject: '火星電池補給量',
+    s1Prompt: (a, b) => `火星補給站運送 ${b} 箱能量電池，每箱裝 ${a} 顆，共運送多少顆？`,
+    s2PartName: '太空站能量電池',
+    s2Unit: '顆',
+    s2HintSubject: '補給艙電池總數',
+    s2Prompt: (aStr, bStr) => `火星補給艙運來 ${bStr} 箱，每箱 ${aStr} 顆能量電池，共運來幾顆？`,
+    s3ItemName: '能量電池',
+    s3ItemUnit: '顆',
+    s3GroupUnit: '隊',
+    s3PackVerb: '分滿',
+    s3Prompt: (dStr, div) =>
+      `火星補給站有 ${dStr} 顆電池，每 ${div} 顆分給 1 小隊，最多分幾隊？剩幾顆？`,
+    s4ItemName: '太空能量電池',
+    s4ItemUnit: '顆',
+    s4GroupUnit: '箱',
+    s4PackVerb: '裝滿',
+    s4Prompt: (dStr, divStr) =>
+      `火星補給站有 ${dStr} 顆電池，每 ${divStr} 顆裝成 1 箱，最多裝幾箱？剩幾顆？`,
+    s5InvUnit: '顆',
+    s5InvGroup: '箱',
+    s5InvSubject: '太空站能量電池',
+    s5InvPrompt: (div, q, r, useLog) =>
+      useLog
+        ? `太空站紀錄寫著「總電池 ÷ ${div} ＝ ${q} ⋯ ${r}」，原本共有幾顆？`
+        : `火星補給箱每箱裝 ${div} 顆電池，裝滿 ${q} 箱剩 ${r} 顆，共有幾顆？`,
+    s5MulAddItem: '太空能量芯',
+    s5MulAddFeeName: '火箭發射運費',
+    s5MulAddPrompt: (qty, price, fee) =>
+      `太空站買 ${qty} 組能量芯，每組 ${price} 元，另加火箭運費 ${fee} 元，共付幾元？`,
+    s5SubDivItem: '能量電池',
+    s5SubDivItemUnit: '顆',
+    s5SubDivGroupUnit: '箱',
+    s5SubDivUsedAction: '先用掉',
+    s5SubDivPrompt: (total, used, per) =>
+      `太空站有 ${total} 顆電池，先用掉 ${used} 顆，剩下每 ${per} 顆裝 1 箱，可裝幾箱？`,
+  },
+  {
+    id: 'gem_arena',
+    worldLabel: '星際寶石競技場',
+    s1PartName: '賽季寶石獎勵',
+    s1Unit: '顆',
+    s1HintSubject: '賽季寶石總數',
+    s1Prompt: (a, b) => `星際寶石競技場共賽 ${b} 場，每場得 ${a} 顆寶石，一共得幾顆？`,
+    s2PartName: '競技場寶石箱',
+    s2Unit: '顆',
+    s2HintSubject: '競技場寶石總數',
+    s2Prompt: (aStr, bStr) => `星際寶石競技場賽了 ${bStr} 場，每場贏 ${aStr} 顆寶石，共得幾顆？`,
+    s3ItemName: '星際寶石',
+    s3ItemUnit: '顆',
+    s3GroupUnit: '隊',
+    s3PackVerb: '發滿',
+    s3Prompt: (dStr, div) =>
+      `星際競技場有 ${dStr} 顆寶石，每 ${div} 顆分給 1 小隊，最多分幾隊？剩幾顆？`,
+    s4ItemName: '能量寶石',
+    s4ItemUnit: '顆',
+    s4GroupUnit: '袋',
+    s4PackVerb: '裝滿',
+    s4Prompt: (dStr, divStr) =>
+      `星際競技場有 ${dStr} 顆寶石，每 ${divStr} 顆裝成 1 袋，最多裝幾袋？剩幾顆？`,
+    s5InvUnit: '顆',
+    s5InvGroup: '隊',
+    s5InvSubject: '競技場寶石庫存',
+    s5InvPrompt: (div, q, r, useLog) =>
+      useLog
+        ? `競技場戰報記著「總寶石 ÷ ${div} ＝ ${q} ⋯ ${r}」，原本共有幾顆？`
+        : `星際競技場每隊分 ${div} 顆寶石，分滿 ${q} 隊剩 ${r} 顆，共有幾顆？`,
+    s5MulAddItem: '寶石徽章袋',
+    s5MulAddFeeName: '星際傳送手續費',
+    s5MulAddPrompt: (qty, price, fee) =>
+      `競技場買 ${qty} 袋寶石章，每袋 ${price} 元，另加傳送費 ${fee} 元，共付幾元？`,
+    s5SubDivItem: '星際寶石',
+    s5SubDivItemUnit: '顆',
+    s5SubDivGroupUnit: '袋',
+    s5SubDivUsedAction: '先發掉',
+    s5SubDivPrompt: (total, used, per) =>
+      `競技場有 ${total} 顆寶石，先發掉 ${used} 顆，剩下每 ${per} 顆裝 1 袋，可裝幾袋？`,
+  },
 ] as const;
 
 function countTrailingZeros(n: number): number {
@@ -380,8 +566,13 @@ function formatDivLabel(v: DivChoiceValue): string {
   return `商 ${v.quotient}，餘 ${v.remainder}`;
 }
 
-function formatDivSublabel(v: DivChoiceValue): string {
-  return `裝滿 ${v.quotient} 箱、剩 ${v.remainder} 個`;
+function formatDivSublabel(
+  v: DivChoiceValue,
+  packVerb: string = '裝滿',
+  groupUnit: string = '箱',
+  itemUnit: string = '個'
+): string {
+  return `${packVerb} ${v.quotient} ${groupUnit}、剩 ${formatIntWithCommas(v.remainder)} ${itemUnit}`;
 }
 
 /** 通用答案檢核純函式（五關共用，確保迷思標籤、溫和引導與視覺後果一致） */
@@ -418,7 +609,11 @@ export function evaluateU1Choice<TValue>(
 // S1 引擎零件大採購：三位數 × 三位數（含一般進位與十位為 0 變體，積 10,000 ~ 999,999）
 // ============================================================================
 
-function buildStage1Question(rng: RngFn, slotIndex: number): U1Stage1Question {
+function buildStage1Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U1StorySkinSpec
+): U1Stage1Question {
   // 確保每輪 5 題中至少 2 題含十位為 0（乘數十位為 0 或被乘數十位為 0），其餘 3 題為一般進位三位數乘法
   let a = 204;
   let b = 315;
@@ -473,8 +668,9 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U1Stage1Question {
   const hundredsPart = a * hundredsDigit * 100;
   const hasTensZero = Math.floor((a % 100) / 10) === 0 || tensDigit === 0;
 
-  const partName = pickOne(S1_PARTS, rng);
-  const prompt = `車隊向工廠採購 ${b} 套${partName}，每套單價 ${a} 元，這筆採購總共需要多少元？`;
+  const partName = skin.s1PartName;
+  const unit = skin.s1Unit;
+  const prompt = skin.s1Prompt(a, b);
 
   // 核心誘答 1：百位部分積只乘 10 倍而非 100 倍（未左移兩格）
   const hundredsNotShiftedVal = onesPart + tensPart + a * hundredsDigit * 10;
@@ -487,11 +683,11 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U1Stage1Question {
   const correctOpt: U1ChoiceOption<number> = {
     id: `s1-ans-${a}-${b}`,
     key: String(product),
-    label: `${formatIntWithCommas(product)} 元`,
+    label: `${formatIntWithCommas(product)} ${unit}`,
     value: product,
     isCorrect: true,
     misconceptionTag: 'correct',
-    feedbackHint: `太準了！${a} × ${b} 分層對齊相加剛好是 ${formatIntWithCommas(product)} 元，貨櫃穩穩入庫！`,
+    feedbackHint: `${skin.worldLabel}任務完成！${a} × ${b} 分層對齊相加剛好是 ${formatIntWithCommas(product)} ${unit}！`,
     visualConsequence: 'none',
   };
 
@@ -499,35 +695,34 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U1Stage1Question {
     {
       id: `s1-d1-${a}-${b}`,
       key: String(hundredsNotShiftedVal),
-      label: `${formatIntWithCommas(hundredsNotShiftedVal)} 元`,
+      label: `${formatIntWithCommas(hundredsNotShiftedVal)} ${unit}`,
       value: hundredsNotShiftedVal,
       isCorrect: false,
       misconceptionTag: 'hundreds_not_shifted',
-      feedbackHint:
-        '百位數字代表「幾個百」喔！算完百位時，記得分層往左對齊百位（補兩個 0 的位置）再相加。',
+      feedbackHint: `算${skin.s1HintSubject}時，百位代表「幾個百」，百位層要往左移兩格對齊百位再相加喔！`,
       visualConsequence: 'crane_misalign',
     },
     {
       id: `s1-d2-${a}-${b}`,
       key: String(tensMisalignedVal),
-      label: `${formatIntWithCommas(tensMisalignedVal)} 元`,
+      label: `${formatIntWithCommas(tensMisalignedVal)} ${unit}`,
       value: tensMisalignedVal,
       isCorrect: false,
       misconceptionTag: 'place_value_carry_error',
       feedbackHint:
         tensDigit === 0
-          ? '乘數的十位是 0，代表有 0 個十，直接跳到百位層時要往左移兩格對齊百位喔！'
-          : '十位數字代表「幾個十」，算完十位層時別忘了往左移一格對齊十位再相加喔！',
+          ? `算${skin.s1HintSubject}時乘數十位是 0，直接跳到百位層要往左移兩格對齊百位喔！`
+          : `算${skin.s1HintSubject}時十位代表「幾個十」，算完十位層別忘了往左移一格對齊喔！`,
       visualConsequence: 'crane_misalign',
     },
     {
       id: `s1-d3-${a}-${b}`,
       key: String(carryOffVal),
-      label: `${formatIntWithCommas(carryOffVal)} 元`,
+      label: `${formatIntWithCommas(carryOffVal)} ${unit}`,
       value: carryOffVal,
       isCorrect: false,
       misconceptionTag: 'place_value_carry_error',
-      feedbackHint: '很接近了！再檢查一下直式各層相加時的進位數字有沒有漏加或多加喔。',
+      feedbackHint: `很接近了！再檢查一次${skin.s1HintSubject}直式各層相加的進位有沒有漏算喔。`,
       visualConsequence: 'crane_misalign',
     },
   ];
@@ -543,11 +738,11 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U1Stage1Question {
   const fallbackDistractors: U1ChoiceOption<number>[] = fallbackNums.map((val, idx) => ({
     id: `s1-fb-${idx}-${val}`,
     key: String(val),
-    label: `${formatIntWithCommas(val)} 元`,
+    label: `${formatIntWithCommas(val)} ${unit}`,
     value: val,
     isCorrect: false,
     misconceptionTag: 'place_value_carry_error',
-    feedbackHint: '再重新檢查看看個位、十位、百位三層部分積的對齊和進位喔！',
+    feedbackHint: `再核對一次${skin.s1HintSubject}個位、十位、百位三層部分積的對齊和進位喔！`,
     visualConsequence: 'crane_misalign',
   }));
 
@@ -563,6 +758,7 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U1Stage1Question {
   return {
     id: `u1-s1-${a}x${b}`,
     signature: `u1-s1:${a}x${b}`,
+    skinId: skin.id,
     partName,
     prompt,
     multiplicand: a,
@@ -580,17 +776,18 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U1Stage1Question {
 
 export function generateU1Stage1Round(options: U1RoundOptions = {}): U1Stage1Question[] {
   const rng = options.rng ?? Math.random;
-  const items = generateFreshProcedural<U1Stage1Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U1_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U1Stage1Question>({
     deckKey: 'g4s2_math_u1_s1',
     count: 5,
-    generator: (r, idx) => buildStage1Question(r, idx),
+    generator: (r, idx) => buildStage1Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures: options.prevSignatures,
     storage: options.storage,
     semesterId: 'g4s2',
   });
-  return shuffleWithRng(items, rng);
 }
 
 // ============================================================================
@@ -660,7 +857,11 @@ const S2_NORMAL_ZERO_TEMPLATES: readonly S2Template[] = [
   { aBase: 13, aZeros: 1, bBase: 8, bZeros: 2 }, // 130 × 800 = 104,000
 ];
 
-function buildStage2Question(rng: RngFn, slotIndex: number): U1Stage2Question {
+function buildStage2Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U1StorySkinSpec
+): U1Stage2Question {
   // 5 題中強制 3 題（60% >= 40%）為「前段相乘多生出 0」，其餘 2 題為一般尾零乘法
   const wantsExtraZero = slotIndex < 3;
   const tpl = wantsExtraZero
@@ -676,8 +877,9 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U1Stage2Question {
   const totalZeros = initialZeros + extraZeros;
   const generatesExtraZero = extraZeros > 0;
 
-  const partName = pickOne(S2_PARTS, rng);
-  const prompt = `F1 補給站備妥 ${formatIntWithCommas(b)} 盒${partName}，每盒裝有 ${formatIntWithCommas(a)} 顆，一共準備了幾顆？`;
+  const partName = skin.s2PartName;
+  const unit = skin.s2Unit;
+  const prompt = skin.s2Prompt(formatIntWithCommas(a), formatIntWithCommas(b));
 
   const missedOneZero = Math.floor(product / 10);
   const extraOneZero = product * 10;
@@ -691,13 +893,13 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U1Stage2Question {
   const correctOpt: U1ChoiceOption<number> = {
     id: `s2-ans-${a}-${b}`,
     key: String(product),
-    label: `${formatIntWithCommas(product)} 顆`,
+    label: `${formatIntWithCommas(product)} ${unit}`,
     value: product,
     isCorrect: true,
     misconceptionTag: 'correct',
     feedbackHint: generatesExtraZero
-      ? `渦輪全開！${tpl.aBase} × ${tpl.bBase} ＝ ${baseProduct} 本身生出 ${extraZeros} 個新 0，加上原本的 ${initialZeros} 個 0，一共 ${totalZeros} 個 0，答案就是 ${formatIntWithCommas(product)}！`
-      : `精準加速！${tpl.aBase} × ${tpl.bBase} ＝ ${baseProduct}，再補回末尾全部 ${initialZeros} 個 0，剛好是 ${formatIntWithCommas(product)} 顆！`,
+      ? `${skin.worldLabel}加速過關！${tpl.aBase} × ${tpl.bBase} ＝ ${baseProduct} 多生出 ${extraZeros} 個新 0，合起來共 ${totalZeros} 個 0，答案是 ${formatIntWithCommas(product)} ${unit}！`
+      : `${skin.worldLabel}精準完成！${tpl.aBase} × ${tpl.bBase} ＝ ${baseProduct}，再補回末尾 ${initialZeros} 個 0，剛好是 ${formatIntWithCommas(product)} ${unit}！`,
     visualConsequence: 'none',
   };
 
@@ -705,35 +907,35 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U1Stage2Question {
     {
       id: `s2-d1-${a}-${b}`,
       key: String(missedOneZero),
-      label: `${formatIntWithCommas(missedOneZero)} 顆`,
+      label: `${formatIntWithCommas(missedOneZero)} ${unit}`,
       value: missedOneZero,
       isCorrect: false,
       misconceptionTag: 'trailing_zero_missed_new_zero',
       feedbackHint: generatesExtraZero
-        ? `先算前面的數字時，像 ${tpl.aBase} × ${tpl.bBase} 本身也會生出新的 0！把新 0 和原來的 ${initialZeros} 個 0 一起數清楚喔。`
-        : `少算了一個 0 喔！先算 ${tpl.aBase} × ${tpl.bBase}，再把兩個數末尾一共 ${initialZeros} 個 0 全部補上去。`,
+        ? `算${skin.s2HintSubject}時，${tpl.aBase} × ${tpl.bBase} 本身會多生出新 0！別忘了和原來的 ${initialZeros} 個 0 一起數清楚。`
+        : `算${skin.s2HintSubject}少補了一個 0 喔！先算 ${tpl.aBase} × ${tpl.bBase}，再把原本的 ${initialZeros} 個 0 全部補上。`,
       visualConsequence: 'turbo_underlight',
     },
     {
       id: `s2-d2-${a}-${b}`,
       key: String(extraOneZero),
-      label: `${formatIntWithCommas(extraOneZero)} 顆`,
+      label: `${formatIntWithCommas(extraOneZero)} ${unit}`,
       value: extraOneZero,
       isCorrect: false,
       misconceptionTag: 'trailing_zero_extra_zero',
-      feedbackHint: `多補了一個 0 喔！數清楚前段相乘的結果加上原本末尾的 ${initialZeros} 個 0，總共是幾個 0？`,
+      feedbackHint: `算${skin.s2HintSubject}多補了一個 0 喔！數清楚前段相乘加上原本的 ${initialZeros} 個 0，一共是幾個 0？`,
       visualConsequence: 'turbo_underlight',
     },
     {
       id: `s2-d3-${a}-${b}`,
       key: String(onlyInitialZerosVal),
-      label: `${formatIntWithCommas(onlyInitialZerosVal)} 顆`,
+      label: `${formatIntWithCommas(onlyInitialZerosVal)} ${unit}`,
       value: onlyInitialZerosVal,
       isCorrect: false,
       misconceptionTag: 'trailing_zero_missed_new_zero',
       feedbackHint: generatesExtraZero
-        ? `別忘了 ${tpl.aBase} × ${tpl.bBase} 自己就會生出新 0，不能只留原本的 ${initialZeros} 個 0 喔！`
-        : '末尾 0 的個數差太多了！先算前面非 0 的乘積，再數清楚原本一共幾個 0。',
+        ? `算${skin.s2HintSubject}別忘了 ${tpl.aBase} × ${tpl.bBase} 自己就會生出新 0，不能只留原本的 ${initialZeros} 個 0 喔！`
+        : `算${skin.s2HintSubject}時末尾 0 差太多了！先算前段非 0 乘積，再數清楚原本一共幾個 0。`,
       visualConsequence: 'turbo_underlight',
     },
   ];
@@ -747,11 +949,11 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U1Stage2Question {
   const fallbackDistractors: U1ChoiceOption<number>[] = fallbackVals.map((val, idx) => ({
     id: `s2-fb-${idx}-${val}`,
     key: String(val),
-    label: `${formatIntWithCommas(val)} 顆`,
+    label: `${formatIntWithCommas(val)} ${unit}`,
     value: val,
     isCorrect: false,
     misconceptionTag: 'place_value_carry_error',
-    feedbackHint: `再算一次前面 ${tpl.aBase} × ${tpl.bBase}，然後把所有末尾的 0 一個不漏補上去喔！`,
+    feedbackHint: `再算一次${skin.s2HintSubject}的前段 ${tpl.aBase} × ${tpl.bBase}，再把末尾所有 0 補齊喔！`,
     visualConsequence: 'turbo_underlight',
   }));
 
@@ -767,6 +969,7 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U1Stage2Question {
   return {
     id: `u1-s2-${a}x${b}`,
     signature: `u1-s2:${a}x${b}`,
+    skinId: skin.id,
     partName,
     prompt,
     multiplicand: a,
@@ -787,24 +990,29 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U1Stage2Question {
 
 export function generateU1Stage2Round(options: U1RoundOptions = {}): U1Stage2Question[] {
   const rng = options.rng ?? Math.random;
-  const items = generateFreshProcedural<U1Stage2Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U1_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U1Stage2Question>({
     deckKey: 'g4s2_math_u1_s2',
     count: 5,
-    generator: (r, idx) => buildStage2Question(r, idx),
+    generator: (r, idx) => buildStage2Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures: options.prevSignatures,
     storage: options.storage,
     semesterId: 'g4s2',
   });
-  return shuffleWithRng(items, rng);
 }
 
 // ============================================================================
 // S3 輪胎貨櫃分裝場：三、四位數 ÷ 三位數（divisor 110~490, q 2~19, 嚴格 0 <= r < divisor）
 // ============================================================================
 
-function buildStage3Question(rng: RngFn, slotIndex: number): U1Stage3Question {
+function buildStage3Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U1StorySkinSpec
+): U1Stage3Question {
   // 5 題配置：slot 0,1 整除（含三位數與四位數被除數）；slot 2,3,4 有餘數（含三位數與四位數被除數）
   const isExact = slotIndex < 2;
   const wantsThreeDigitDividend = slotIndex === 0 || slotIndex === 2;
@@ -845,22 +1053,24 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U1Stage3Question {
     dividend = divisor * quotient + remainder;
   }
 
-  const itemName = pickOne(S3_ITEMS, rng);
-  const prompt = `倉庫有 ${formatIntWithCommas(dividend)} 個${itemName}，每 ${divisor} 個裝滿 1 個貨櫃，最多可裝滿幾個貨櫃？還剩幾個？`;
+  const itemName = skin.s3ItemName;
+  const prompt = skin.s3Prompt(formatIntWithCommas(dividend), divisor);
+  const sub = (v: DivChoiceValue) =>
+    formatDivSublabel(v, skin.s3PackVerb, skin.s3GroupUnit, skin.s3ItemUnit);
 
   const correctVal: DivChoiceValue = { quotient, remainder };
   const correctOpt: U1ChoiceOption<DivChoiceValue> = {
     id: `s3-ans-${dividend}-${divisor}`,
     key: makeDivOptionKey(correctVal),
     label: formatDivLabel(correctVal),
-    sublabel: formatDivSublabel(correctVal),
+    sublabel: sub(correctVal),
     value: correctVal,
     isCorrect: true,
     misconceptionTag: 'correct',
     feedbackHint:
       remainder === 0
-        ? `分裝完成！${divisor} × ${quotient} 剛好等於 ${formatIntWithCommas(dividend)}，完美裝滿 ${quotient} 箱沒有剩下！`
-        : `分裝完成！${divisor} × ${quotient} ＋ ${remainder} ＝ ${formatIntWithCommas(dividend)}，而且餘數 ${remainder} 比除數 ${divisor} 小！`,
+        ? `${skin.worldLabel}分配完成！${divisor} × ${quotient} 剛好等於 ${formatIntWithCommas(dividend)}，完美${skin.s3PackVerb} ${quotient} ${skin.s3GroupUnit}沒有剩下！`
+        : `${skin.worldLabel}分配完成！${divisor} × ${quotient} ＋ ${remainder} ＝ ${formatIntWithCommas(dividend)}，餘數 ${remainder} 比除數 ${divisor} 小！`,
     visualConsequence: 'none',
   };
 
@@ -885,33 +1095,33 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U1Stage3Question {
       id: `s3-d1-${dividend}-${divisor}`,
       key: makeDivOptionKey(overflowVal),
       label: formatDivLabel(overflowVal),
-      sublabel: formatDivSublabel(overflowVal),
+      sublabel: sub(overflowVal),
       value: overflowVal,
       isCorrect: false,
       misconceptionTag: 'remainder_gte_divisor',
-      feedbackHint: `剩下的 ${overflowVal.remainder} 個零件還夠再裝滿一箱（每箱 ${divisor} 個）喔！檢查一下餘數有沒有比除數小。`,
+      feedbackHint: `剩下的 ${overflowVal.remainder} ${skin.s3ItemUnit}${itemName}還夠再${skin.s3PackVerb} 1 ${skin.s3GroupUnit}（每${skin.s3GroupUnit} ${divisor} ${skin.s3ItemUnit}）喔！餘數一定要比除數小。`,
       visualConsequence: 'crate_overflow',
     },
     {
       id: `s3-d2-${dividend}-${divisor}`,
       key: makeDivOptionKey(tooHighQVal),
       label: formatDivLabel(tooHighQVal),
-      sublabel: formatDivSublabel(tooHighQVal),
+      sublabel: sub(tooHighQVal),
       value: tooHighQVal,
       isCorrect: false,
       misconceptionTag: 'quotient_off_by_one',
-      feedbackHint: `商估得太大囉！${divisor} × ${tooHighQVal.quotient} 已經超過總數 ${formatIntWithCommas(dividend)}，把商調小 1 試試看。`,
+      feedbackHint: `${skin.worldLabel}的商估太大囉！${divisor} × ${tooHighQVal.quotient} 超過總數 ${formatIntWithCommas(dividend)}，把商調小 1 試試看。`,
       visualConsequence: 'crate_overflow',
     },
     {
       id: `s3-d3-${dividend}-${divisor}`,
       key: makeDivOptionKey(offRemVal),
       label: formatDivLabel(offRemVal),
-      sublabel: formatDivSublabel(offRemVal),
+      sublabel: sub(offRemVal),
       value: offRemVal,
       isCorrect: false,
       misconceptionTag: 'quotient_off_by_one',
-      feedbackHint: '再仔細用直式相減檢查一次餘數，確認「除數 × 商 ＋ 餘數」有沒有等於被除數喔！',
+      feedbackHint: `再檢查一次${itemName}直式相減的餘數，確認「除數 × 商 ＋ 餘數」有沒有等於被除數喔！`,
       visualConsequence: 'crate_overflow',
     },
   ];
@@ -927,11 +1137,11 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U1Stage3Question {
     id: `s3-fb-${idx}-${val.quotient}-${val.remainder}`,
     key: makeDivOptionKey(val),
     label: formatDivLabel(val),
-    sublabel: formatDivSublabel(val),
+    sublabel: sub(val),
     value: val,
     isCorrect: false,
     misconceptionTag: 'quotient_off_by_one',
-    feedbackHint: '用「除數 × 商 ＋ 餘數 ＝ 被除數」驗算一下，馬上就能找出正確的箱數與餘數！',
+    feedbackHint: `用「除數 × 商 ＋ 餘數 ＝ 被除數」驗算${itemName}，就能找出正確的${skin.s3GroupUnit}數與餘數！`,
     visualConsequence: 'crate_overflow',
   }));
 
@@ -947,6 +1157,7 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U1Stage3Question {
   return {
     id: `u1-s3-${dividend}div${divisor}`,
     signature: `u1-s3:${dividend}div${divisor}`,
+    skinId: skin.id,
     itemName,
     prompt,
     dividend,
@@ -960,24 +1171,29 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U1Stage3Question {
 
 export function generateU1Stage3Round(options: U1RoundOptions = {}): U1Stage3Question[] {
   const rng = options.rng ?? Math.random;
-  const items = generateFreshProcedural<U1Stage3Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U1_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U1Stage3Question>({
     deckKey: 'g4s2_math_u1_s3',
     count: 5,
-    generator: (r, idx) => buildStage3Question(r, idx),
+    generator: (r, idx) => buildStage3Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures: options.prevSignatures,
     storage: options.storage,
     semesterId: 'g4s2',
   });
-  return shuffleWithRng(items, rng);
 }
 
 // ============================================================================
 // S4 尾零消除大考驗：末幾位為 0 的除法（同消 1~2 個 0，每輪保證 >= 3 題非零餘數）
 // ============================================================================
 
-function buildStage4Question(rng: RngFn, slotIndex: number): U1Stage4Question {
+function buildStage4Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U1StorySkinSpec
+): U1Stage4Question {
   // 5 題中強制 4 題非零餘數（slots 0,1 同消兩個 0；slots 2,3 同消一個 0），1 題整除（slot 4）
   const wantsRemainder = slotIndex < 4;
   const cancelZeros: 1 | 2 = slotIndex === 0 || slotIndex === 1 || (slotIndex === 4 && rng() < 0.5) ? 2 : 1;
@@ -999,22 +1215,24 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U1Stage4Question {
   const divisor = baseDivisor * scale;
   const remainder = baseRemainder * scale;
 
-  const itemName = pickOne(S4_ITEMS, rng);
-  const prompt = `補給倉庫清點 ${formatIntWithCommas(dividend)} 個${itemName}，每 ${formatIntWithCommas(divisor)} 個裝成一組，最多可裝幾組？還剩幾個？`;
+  const itemName = skin.s4ItemName;
+  const prompt = skin.s4Prompt(formatIntWithCommas(dividend), formatIntWithCommas(divisor));
+  const sub = (v: DivChoiceValue) =>
+    formatDivSublabel(v, skin.s4PackVerb, skin.s4GroupUnit, skin.s4ItemUnit);
 
   const correctVal: DivChoiceValue = { quotient, remainder };
   const correctOpt: U1ChoiceOption<DivChoiceValue> = {
     id: `s4-ans-${dividend}-${divisor}`,
     key: makeDivOptionKey(correctVal),
     label: formatDivLabel(correctVal),
-    sublabel: `裝滿 ${quotient} 組、剩 ${formatIntWithCommas(remainder)} 個`,
+    sublabel: sub(correctVal),
     value: correctVal,
     isCorrect: true,
     misconceptionTag: 'correct',
     feedbackHint:
       remainder > 0
-        ? `大魔王被你破解了！同消 ${cancelZeros} 個 0 算出商 ${quotient}，再把餘數 ${baseRemainder} 補回 ${cancelZeros} 個 0 變成 ${formatIntWithCommas(remainder)}！`
-        : `俐落過關！同消 ${cancelZeros} 個 0 後剛好整除，商是 ${quotient}，沒有剩下任何零件！`,
+        ? `${skin.worldLabel}解鎖！同消 ${cancelZeros} 個 0 算出商 ${quotient}，再把餘數 ${baseRemainder} 補回 ${cancelZeros} 個 0 變成 ${formatIntWithCommas(remainder)} ${skin.s4ItemUnit}！`
+        : `${skin.worldLabel}俐落過關！同消 ${cancelZeros} 個 0 後剛好整除，商是 ${quotient}，沒有剩下任何${itemName}！`,
     visualConsequence: 'none',
   };
 
@@ -1027,14 +1245,14 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U1Stage4Question {
       id: `s4-d-unrestored-${dividend}-${divisor}`,
       key: makeDivOptionKey(unRestoredVal),
       label: formatDivLabel(unRestoredVal),
-      sublabel: `裝滿 ${quotient} 組、剩 ${baseRemainder} 個`,
+      sublabel: sub(unRestoredVal),
       value: unRestoredVal,
       isCorrect: false,
       misconceptionTag: 'zero_div_remainder_unrestored',
       feedbackHint:
         cancelZeros === 2
-          ? `同消掉兩個 0 時，商不會變，但剩下的 ${baseRemainder} 代表「${baseRemainder} 個百」，餘數要把消掉的兩個 0 補回來喔！`
-          : `同消掉一個 0 時，商不會變，但剩下的 ${baseRemainder} 代表「${baseRemainder} 個十」，餘數要把消掉的 0 補回來喔！`,
+          ? `分裝${itemName}同消兩個 0 時，商不變，但剩下的 ${baseRemainder} 代表「${baseRemainder} 個百」，餘數要補回兩個 0 喔！`
+          : `分裝${itemName}同消一個 0 時，商不變，但剩下的 ${baseRemainder} 代表「${baseRemainder} 個十」，餘數要補回一個 0 喔！`,
       visualConsequence: 'unpacked_crates_glow',
     });
 
@@ -1045,11 +1263,11 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U1Stage4Question {
         id: `s4-d-half-${dividend}-${divisor}`,
         key: makeDivOptionKey(halfRestoredVal),
         label: formatDivLabel(halfRestoredVal),
-        sublabel: `裝滿 ${quotient} 組、剩 ${formatIntWithCommas(baseRemainder * 10)} 個`,
+        sublabel: sub(halfRestoredVal),
         value: halfRestoredVal,
         isCorrect: false,
         misconceptionTag: 'zero_div_remainder_unrestored',
-        feedbackHint: `剛才同時消掉了「兩個 0」，所以剩下的 ${baseRemainder} 是 ${baseRemainder} 個百，要補回兩個 0 才完整喔！`,
+        feedbackHint: `分裝${itemName}剛才同時消掉「兩個 0」，剩下的 ${baseRemainder} 是 ${baseRemainder} 個百，要補回兩個 0 才完整喔！`,
         visualConsequence: 'unpacked_crates_glow',
       });
     }
@@ -1064,11 +1282,11 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U1Stage4Question {
     id: `s4-d-scaledq-${dividend}-${divisor}`,
     key: makeDivOptionKey(scaledQuotientVal),
     label: formatDivLabel(scaledQuotientVal),
-    sublabel: `裝滿 ${quotient * 10} 組、剩 ${formatIntWithCommas(remainder)} 個`,
+    sublabel: sub(scaledQuotientVal),
     value: scaledQuotientVal,
     isCorrect: false,
     misconceptionTag: 'trailing_zero_extra_zero',
-    feedbackHint: `被除數和除數同時消掉 ${cancelZeros} 個 0，算出來的「商」是不會變的喔，不需要幫商補 0！`,
+    feedbackHint: `清點${itemName}同消 ${cancelZeros} 個 0 後，「商」是不會變的，不需要幫商多補 0 喔！`,
     visualConsequence: 'unpacked_crates_glow',
   });
 
@@ -1081,11 +1299,11 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U1Stage4Question {
     id: `s4-d-overflow-${dividend}-${divisor}`,
     key: makeDivOptionKey(overflowVal),
     label: formatDivLabel(overflowVal),
-    sublabel: `裝滿 ${quotient - 1} 組、剩 ${formatIntWithCommas(remainder + divisor)} 個`,
+    sublabel: sub(overflowVal),
     value: overflowVal,
     isCorrect: false,
     misconceptionTag: 'remainder_gte_divisor',
-    feedbackHint: `剩下的 ${formatIntWithCommas(overflowVal.remainder)} 個還夠再裝滿一組（每組 ${formatIntWithCommas(divisor)} 個）喔！餘數一定要比除數小。`,
+    feedbackHint: `剩下的 ${formatIntWithCommas(overflowVal.remainder)} ${skin.s4ItemUnit}${itemName}還夠再${skin.s4PackVerb} 1 ${skin.s4GroupUnit}（每${skin.s4GroupUnit} ${formatIntWithCommas(divisor)} ${skin.s4ItemUnit}）喔！餘數一定要比除數小。`,
     visualConsequence: 'crate_overflow',
   });
 
@@ -1100,11 +1318,11 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U1Stage4Question {
     id: `s4-fb-${idx}-${val.quotient}-${val.remainder}`,
     key: makeDivOptionKey(val),
     label: formatDivLabel(val),
-    sublabel: `裝滿 ${val.quotient} 組、剩 ${formatIntWithCommas(val.remainder)} 個`,
+    sublabel: sub(val),
     value: val,
     isCorrect: false,
     misconceptionTag: 'quotient_off_by_one',
-    feedbackHint: `先將被除數和除數同消 ${cancelZeros} 個 0 算出商，再記得幫餘數補回 ${cancelZeros} 個 0 喔！`,
+    feedbackHint: `先將${itemName}的被除數和除數同消 ${cancelZeros} 個 0 算出商，再記得幫餘數補回 ${cancelZeros} 個 0 喔！`,
     visualConsequence: 'unpacked_crates_glow',
   }));
 
@@ -1120,6 +1338,7 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U1Stage4Question {
   return {
     id: `u1-s4-${dividend}div${divisor}`,
     signature: `u1-s4:${dividend}div${divisor}`,
+    skinId: skin.id,
     itemName,
     prompt,
     dividend,
@@ -1138,36 +1357,39 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U1Stage4Question {
 
 export function generateU1Stage4Round(options: U1RoundOptions = {}): U1Stage4Question[] {
   const rng = options.rng ?? Math.random;
-  const items = generateFreshProcedural<U1Stage4Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U1_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U1Stage4Question>({
     deckKey: 'g4s2_math_u1_s4',
     count: 5,
-    generator: (r, idx) => buildStage4Question(r, idx),
+    generator: (r, idx) => buildStage4Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures: options.prevSignatures,
     storage: options.storage,
     semesterId: 'g4s2',
   });
-  return shuffleWithRng(items, rng);
 }
 
 // ============================================================================
 // S5 車隊補給總調度：乘除互逆驗算（商 × 除數 + 餘數 = 被除數）與兩步驟生活補給題
 // ============================================================================
 
-function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
+function buildStage5Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U1StorySkinSpec
+): U1Stage5Question {
   // slots 0, 1, 2: 乘除互逆驗算；slots 3, 4: 兩步驟生活補給應用題（嚴格限兩步驟、整數商）
   if (slotIndex < 3) {
     const divisor = pickOne([120, 140, 150, 160, 180, 220, 240, 250, 280, 320, 350, 360], rng);
     const quotient = randInt(6, 18, rng);
     const remainder = randInt(15, divisor - 15, rng);
     const dividend = divisor * quotient + remainder;
-    const item = pickOne(S1_PARTS, rng);
+    const unit = skin.s5InvUnit;
+    const grp = skin.s5InvGroup;
 
-    const prompt =
-      slotIndex === 0
-        ? `技師清點一批${item}，每 ${divisor} 個裝一箱，裝滿 ${quotient} 箱後還剩 ${remainder} 個，原本一共有幾個？`
-        : `維修紀錄顯示「總數 ÷ ${divisor} ＝ ${quotient} ⋯ ${remainder}」，請用乘除互逆算出原本的${item}總數是多少個？`;
+    const prompt = skin.s5InvPrompt(divisor, quotient, remainder, slotIndex !== 0);
 
     const forgotRem = divisor * quotient;
     const subRem = Math.max(10, divisor * quotient - remainder);
@@ -1176,11 +1398,11 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
     const correctOpt: U1ChoiceOption<number> = {
       id: `s5-inv-ans-${dividend}`,
       key: String(dividend),
-      label: `${formatIntWithCommas(dividend)} 個`,
+      label: `${formatIntWithCommas(dividend)} ${unit}`,
       value: dividend,
       isCorrect: true,
       misconceptionTag: 'correct',
-      feedbackHint: `驗算滿分！${quotient} × ${divisor} ＋ ${remainder} ＝ ${formatIntWithCommas(dividend)} 個，帳冊完全吻合！`,
+      feedbackHint: `${skin.worldLabel}驗算滿分！${quotient} × ${divisor} ＋ ${remainder} ＝ ${formatIntWithCommas(dividend)} ${unit}，紀錄完全吻合！`,
       visualConsequence: 'none',
     };
 
@@ -1188,31 +1410,31 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
       {
         id: `s5-inv-d1-${forgotRem}`,
         key: String(forgotRem),
-        label: `${formatIntWithCommas(forgotRem)} 個`,
+        label: `${formatIntWithCommas(forgotRem)} ${unit}`,
         value: forgotRem,
         isCorrect: false,
         misconceptionTag: 'inverse_relation_error',
-        feedbackHint: `只算到裝滿箱的 ${quotient} × ${divisor} 喔！別忘了把剩下的餘數 ${remainder} 個也加回來！`,
+        feedbackHint: `算${skin.s5InvSubject}時只算到 ${quotient} × ${divisor} 喔！別忘了把剩下的餘數 ${remainder} ${unit}加回來！`,
         visualConsequence: 'dispatch_link_warn',
       },
       {
         id: `s5-inv-d2-${subRem}`,
         key: String(subRem),
-        label: `${formatIntWithCommas(subRem)} 個`,
+        label: `${formatIntWithCommas(subRem)} ${unit}`,
         value: subRem,
         isCorrect: false,
         misconceptionTag: 'inverse_relation_error',
-        feedbackHint: `餘數是還沒裝箱但「原本就存在」的零件，驗算被除數時要用「商 × 除數 ＋ 餘數」，不是減掉餘數喔！`,
+        feedbackHint: `${skin.s5InvSubject}剩下的餘數原本就在總數裡，驗算要用「商 × 除數 ＋ 餘數」，不是減掉餘數喔！`,
         visualConsequence: 'dispatch_link_warn',
       },
       {
         id: `s5-inv-d3-${wrongQ}`,
         key: String(wrongQ),
-        label: `${formatIntWithCommas(wrongQ)} 個`,
+        label: `${formatIntWithCommas(wrongQ)} ${unit}`,
         value: wrongQ,
         isCorrect: false,
         misconceptionTag: 'inverse_relation_error',
-        feedbackHint: `箱數多算了 1 箱喔！確認一下裝滿的是 ${quotient} 箱，再乘以每箱 ${divisor} 個並加上餘數 ${remainder}。`,
+        feedbackHint: `${grp}數多算了 1 ${grp}喔！確認是 ${quotient} ${grp}乘以每${grp} ${divisor} ${unit}，再加上餘數 ${remainder}。`,
         visualConsequence: 'dispatch_link_warn',
       },
     ];
@@ -1226,11 +1448,11 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
     const fallbackDistractors: U1ChoiceOption<number>[] = fallbackVals.map((val, idx) => ({
       id: `s5-inv-fb-${idx}-${val}`,
       key: String(val),
-      label: `${formatIntWithCommas(val)} 個`,
+      label: `${formatIntWithCommas(val)} ${unit}`,
       value: val,
       isCorrect: false,
       misconceptionTag: 'inverse_relation_error',
-      feedbackHint: '再驗算一次「商 × 除數 ＋ 餘數」的進位喔！',
+      feedbackHint: `再驗算一次${skin.s5InvSubject}「商 × 除數 ＋ 餘數」的進位喔！`,
       visualConsequence: 'dispatch_link_warn',
     }));
 
@@ -1246,14 +1468,15 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
     return {
       id: `u1-s5-inv-${divisor}x${quotient}+${remainder}`,
       signature: `u1-s5-inv:${divisor}x${quotient}+${remainder}`,
+      skinId: skin.id,
       mode: 'inverse_check',
-      badgeLabel: '乘除互逆驗算',
+      badgeLabel: `${skin.worldLabel}・乘除驗算`,
       prompt,
-      step1Label: `步驟 1：裝滿的 ${quotient} 箱共有幾個（${quotient} × ${divisor}）`,
-      step2Label: `步驟 2：加上剩下的 ${remainder} 個餘數`,
+      step1Label: `先算 ${quotient} ${grp}總數`,
+      step2Label: `再加餘數 ${remainder} ${unit}`,
       formulaHint: '商 × 除數 ＋ 餘數 ＝ 被除數',
       answer: dividend,
-      unitLabel: '個',
+      unitLabel: unit,
       quotient,
       divisor,
       remainder,
@@ -1269,9 +1492,8 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
     const validFees = [1200, 1500, 1800, 2400, 2500, 3600, 4500].filter((f) => f < subtotal - 200);
     const extraFee = pickOne(validFees.length > 0 ? validFees : [1200], rng);
     const answer = subtotal + extraFee;
-    const part = pickOne(S1_PARTS, rng);
 
-    const prompt = `車隊訂購 ${qty} 組${part}，每組 ${unitPrice} 元，另加空運保險費 ${formatIntWithCommas(extraFee)} 元，一共要付多少元？`;
+    const prompt = skin.s5MulAddPrompt(qty, unitPrice, formatIntWithCommas(extraFee));
 
     const forgotExtra = unitPrice * qty;
     const subExtra = Math.max(100, unitPrice * qty - extraFee);
@@ -1284,7 +1506,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
       value: answer,
       isCorrect: true,
       misconceptionTag: 'correct',
-      feedbackHint: `調度精準！先算零件費用 ${formatIntWithCommas(unitPrice * qty)} 元，再加上保險費 ${formatIntWithCommas(extraFee)} 元，共 ${formatIntWithCommas(answer)} 元！`,
+      feedbackHint: `${skin.worldLabel}調度精準！先算${skin.s5MulAddItem} ${formatIntWithCommas(subtotal)} 元，再加運費 ${formatIntWithCommas(extraFee)} 元，共 ${formatIntWithCommas(answer)} 元！`,
       visualConsequence: 'none',
     };
 
@@ -1296,7 +1518,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
         value: forgotExtra,
         isCorrect: false,
         misconceptionTag: 'two_step_operation_error',
-        feedbackHint: `別忘了還有第二步！算完 ${qty} 組零件的金額後，還要加上空運保險費 ${formatIntWithCommas(extraFee)} 元喔。`,
+        feedbackHint: `算完 ${qty} 份${skin.s5MulAddItem}的金額後，別忘了第二步要加上${skin.s5MulAddFeeName} ${formatIntWithCommas(extraFee)} 元喔！`,
         visualConsequence: 'dispatch_link_warn',
       },
       {
@@ -1306,7 +1528,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
         value: subExtra,
         isCorrect: false,
         misconceptionTag: 'two_step_operation_error',
-        feedbackHint: '空運保險費是「另加」的費用，應該要加上去，不是減掉喔！',
+        feedbackHint: `${skin.s5MulAddFeeName}是「另加」的費用，應該要加上去，不是減掉喔！`,
         visualConsequence: 'dispatch_link_warn',
       },
       {
@@ -1316,7 +1538,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
         value: missedZero,
         isCorrect: false,
         misconceptionTag: 'trailing_zero_missed_new_zero',
-        feedbackHint: `第一步 ${unitPrice} × ${qty} 的末尾 0 少算了一個喔！重新數數看尾零再加保險費。`,
+        feedbackHint: `第一步算${skin.s5MulAddItem} ${unitPrice} × ${qty} 少數了一個尾零喔！數清楚 0 再加運費。`,
         visualConsequence: 'turbo_underlight',
       },
     ];
@@ -1329,7 +1551,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
       value: val,
       isCorrect: false,
       misconceptionTag: 'two_step_operation_error',
-      feedbackHint: '先算清楚零件總價，再加上保險費確認一次喔！',
+      feedbackHint: `先算清楚${skin.s5MulAddItem}總價，再加上${skin.s5MulAddFeeName}確認一次喔！`,
       visualConsequence: 'dispatch_link_warn',
     }));
 
@@ -1345,12 +1567,13 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
     return {
       id: `u1-s5-muladd-${unitPrice}x${qty}+${extraFee}`,
       signature: `u1-s5-muladd:${unitPrice}x${qty}+${extraFee}`,
+      skinId: skin.id,
       mode: 'two_step',
-      badgeLabel: '兩步驟補給計算',
+      badgeLabel: `${skin.worldLabel}・兩步驟計算`,
       prompt,
-      step1Label: `步驟 1：先算 ${qty} 組零件總價（${unitPrice} × ${qty}）`,
-      step2Label: `步驟 2：再加上空運保險費 ${formatIntWithCommas(extraFee)} 元`,
-      formulaHint: '先乘出零件總價，再加運費',
+      step1Label: `先算 ${qty} 份總價`,
+      step2Label: `再加運費 ${formatIntWithCommas(extraFee)} 元`,
+      formulaHint: '先乘出總價，再加運費',
       answer,
       unitLabel: '元',
       options,
@@ -1362,9 +1585,10 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
   const boxes = randInt(8, 24, rng);
   const used = pickOne([400, 600, 800, 900, 1000, 1200, 1500], rng);
   const total = perBox * boxes + used;
-  const item = pickOne(S2_PARTS, rng);
+  const u = skin.s5SubDivItemUnit;
+  const g = skin.s5SubDivGroupUnit;
 
-  const prompt = `倉庫原有 ${formatIntWithCommas(total)} 顆${item}，先撥出 ${formatIntWithCommas(used)} 顆給 1 號車，剩下的每 ${perBox} 顆裝一箱，剛好裝滿幾箱？`;
+  const prompt = skin.s5SubDivPrompt(formatIntWithCommas(total), formatIntWithCommas(used), perBox);
 
   const forgotSub = Math.floor(total / perBox);
   const addedInstead = Math.floor((total + used) / perBox);
@@ -1373,11 +1597,11 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
   const correctOpt: U1ChoiceOption<number> = {
     id: `s5-subdiv-ans-${boxes}`,
     key: String(boxes),
-    label: `${boxes} 箱`,
+    label: `${boxes} ${g}`,
     value: boxes,
     isCorrect: true,
     misconceptionTag: 'correct',
-    feedbackHint: `調度完美！先減掉撥出的 ${formatIntWithCommas(used)} 顆剩 ${formatIntWithCommas(total - used)} 顆，再除以 ${perBox} 剛好裝滿 ${boxes} 箱！`,
+    feedbackHint: `${skin.worldLabel}調度完美！先減掉 ${formatIntWithCommas(used)} ${u}剩 ${formatIntWithCommas(total - used)} ${u}，再除以 ${perBox} 剛好滿 ${boxes} ${g}！`,
     visualConsequence: 'none',
   };
 
@@ -1385,31 +1609,31 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
     {
       id: `s5-subdiv-d1-${forgotSub}`,
       key: String(forgotSub),
-      label: `${forgotSub} 箱`,
+      label: `${forgotSub} ${g}`,
       value: forgotSub,
       isCorrect: false,
       misconceptionTag: 'two_step_operation_error',
-      feedbackHint: `要先減掉撥給 1 號車的 ${formatIntWithCommas(used)} 顆，再用「剩下的」零件去分裝喔！`,
+      feedbackHint: `要先減掉${skin.s5SubDivUsedAction}的 ${formatIntWithCommas(used)} ${u}${skin.s5SubDivItem}，再用剩下的數量去分裝喔！`,
       visualConsequence: 'dispatch_link_warn',
     },
     {
       id: `s5-subdiv-d2-${addedInstead}`,
       key: String(addedInstead),
-      label: `${addedInstead} 箱`,
+      label: `${addedInstead} ${g}`,
       value: addedInstead,
       isCorrect: false,
       misconceptionTag: 'two_step_operation_error',
-      feedbackHint: `撥出 ${formatIntWithCommas(used)} 顆代表倉庫零件變少了，第一步要用減法，不是加法喔！`,
+      feedbackHint: `${skin.s5SubDivUsedAction} ${formatIntWithCommas(used)} ${u}代表${skin.s5SubDivItem}變少了，第一步要用減法，不是加法喔！`,
       visualConsequence: 'dispatch_link_warn',
     },
     {
       id: `s5-subdiv-d3-${offByOne}`,
       key: String(offByOne),
-      label: `${offByOne} 箱`,
+      label: `${offByOne} ${g}`,
       value: offByOne,
       isCorrect: false,
       misconceptionTag: 'quotient_off_by_one',
-      feedbackHint: `再檢查一下剩下的 ${formatIntWithCommas(total - used)} 顆除以 ${perBox} 等於幾箱喔！`,
+      feedbackHint: `先確認減完後剩下的${skin.s5SubDivItem}數量，再用同消 0 除以 ${perBox} 檢查看看是幾${g}喔！`,
       visualConsequence: 'crate_overflow',
     },
   ];
@@ -1418,11 +1642,11 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
   const fallbackDistractors: U1ChoiceOption<number>[] = fallbackVals.map((val, idx) => ({
     id: `s5-subdiv-fb-${idx}-${val}`,
     key: String(val),
-    label: `${val} 箱`,
+    label: `${val} ${g}`,
     value: val,
     isCorrect: false,
     misconceptionTag: 'two_step_operation_error',
-    feedbackHint: '先算出剩下的數量，再用同消 0 除法算算看剛好能裝幾箱！',
+    feedbackHint: `先算出剩下的${skin.s5SubDivItem}數量，再用同消 0 除法算算看剛好能分幾${g}！`,
     visualConsequence: 'dispatch_link_warn',
   }));
 
@@ -1438,29 +1662,31 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U1Stage5Question {
   return {
     id: `u1-s5-subdiv-${total}-${used}-${perBox}`,
     signature: `u1-s5-subdiv:${total}-${used}-${perBox}`,
+    skinId: skin.id,
     mode: 'two_step',
-    badgeLabel: '兩步驟分裝調度',
+    badgeLabel: `${skin.worldLabel}・兩步驟分裝`,
     prompt,
-    step1Label: `步驟 1：先算撥出後剩下幾顆（${formatIntWithCommas(total)} － ${formatIntWithCommas(used)}）`,
-    step2Label: `步驟 2：每 ${perBox} 顆裝一箱（剩餘量 ÷ ${perBox}）`,
-    formulaHint: '先減去撥出數量，再除以每箱顆數',
+    step1Label: `先減 ${formatIntWithCommas(used)} ${u}剩餘`,
+    step2Label: `再除以每${g} ${perBox} ${u}`,
+    formulaHint: `先減去數量，再除以每${g}容量`,
     answer: boxes,
-    unitLabel: '箱',
+    unitLabel: g,
     options,
   };
 }
 
 export function generateU1Stage5Round(options: U1RoundOptions = {}): U1Stage5Question[] {
   const rng = options.rng ?? Math.random;
-  const items = generateFreshProcedural<U1Stage5Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U1_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U1Stage5Question>({
     deckKey: 'g4s2_math_u1_s5',
     count: 5,
-    generator: (r, idx) => buildStage5Question(r, idx),
+    generator: (r, idx) => buildStage5Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures: options.prevSignatures,
     storage: options.storage,
     semesterId: 'g4s2',
   });
-  return shuffleWithRng(items, rng);
 }

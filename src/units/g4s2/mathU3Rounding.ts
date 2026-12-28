@@ -25,8 +25,22 @@ import {
   type RngFn,
   type RoundingPlace,
 } from '../../utils/g4s2MathHelpers';
+import { buildStorySkinSchedule } from '../../utils/g4s2MathStorySkins';
 
 export const G4S2_MATH_U3_ID = 'g4s2_math_u3' as const;
+
+export type U3StorySkinId =
+  | 'elixir_defense'
+  | 'alloy_car_shop'
+  | 'space_fuel'
+  | 'rail_crowds';
+
+export const U3_STORY_SKIN_IDS: readonly U3StorySkinId[] = [
+  'elixir_defense',
+  'alloy_car_shop',
+  'space_fuel',
+  'rail_crowds',
+] as const;
 
 export const G4S2_MATH_U3_STAGES: StageMeta[] = [
   {
@@ -251,6 +265,7 @@ export interface U3RoundOptions {
 export interface U3Stage1Question {
   id: string;
   signature: string;
+  skinId: U3StorySkinId;
   targetCategory: 'approx' | 'exact';
   prompt: string;
   radarBadge: string;
@@ -260,6 +275,7 @@ export interface U3Stage1Question {
 export interface U3Stage2Question {
   id: string;
   signature: string;
+  skinId: U3StorySkinId;
   scenarioTag: string;
   prompt: string;
   originalNumber: number;
@@ -274,6 +290,7 @@ export interface U3Stage2Question {
 export interface U3Stage3Question {
   id: string;
   signature: string;
+  skinId: U3StorySkinId;
   scenarioTag: string;
   prompt: string;
   originalNumber: number;
@@ -288,6 +305,7 @@ export interface U3Stage3Question {
 export interface U3Stage4Question {
   id: string;
   signature: string;
+  skinId: U3StorySkinId;
   kind: 'chain_carry' | 'boundary_4' | 'boundary_5' | 'standard';
   prompt: string;
   originalNumber: number;
@@ -301,6 +319,7 @@ export interface U3Stage4Question {
 export interface U3Stage5Question {
   id: string;
   signature: string;
+  skinId: U3StorySkinId;
   method: RoundingMethod;
   methodLabel: string;
   operation: '+' | '-';
@@ -316,6 +335,168 @@ export interface U3Stage5Question {
   prompt: string;
   options: U3ChoiceOption<number>[];
 }
+
+interface U3StorySkinSpec {
+  readonly id: U3StorySkinId;
+  readonly worldLabel: string;
+  readonly s1ApproxPrompt: string;
+  readonly s1ExactPrompt: string;
+  readonly s2ScenarioTag: string;
+  readonly s2UnitLabel: string;
+  readonly s2HintSubject: string;
+  readonly s2Prompt: (nStr: string, placeLabel: string, billName: string) => string;
+  readonly s2AltTag: string;
+  readonly s2AltUnit: string;
+  readonly s2AltPrompt: (nStr: string, placeLabel: string) => string;
+  readonly s3ScenarioTag: string;
+  readonly s3UnitLabel: string;
+  readonly s3HintSubject: string;
+  readonly s3Prompt: (nStr: string, placeStr: string, placeLabel: string) => string;
+  readonly s3AltTag: string;
+  readonly s3AltUnit: string;
+  readonly s3AltPrompt: (nStr: string, placeLabel: string) => string;
+  readonly s4HintSubject: string;
+  readonly s4Prompt: (nStr: string, placeLabel: string) => string;
+  readonly s5AddUnit: string;
+  readonly s5AddPrompt: (aStr: string, bStr: string, methodLabel: string, placeLabel: string) => string;
+  readonly s5SubUnit: string;
+  readonly s5SubPrompt: (aStr: string, bStr: string, methodLabel: string, placeLabel: string) => string;
+}
+
+const U3_STORY_SKINS: readonly U3StorySkinSpec[] = [
+  {
+    id: 'elixir_defense',
+    worldLabel: '聖水卡牌塔防',
+    s1ApproxPrompt: '聖水塔防戰報要快速播報，哪一項資訊「最適合」用概數（≈）表示？',
+    s1ExactPrompt: '聖水公會檔案規定編號不能錯，哪一項「絕對不可以」取概數？',
+    s2ScenarioTag: '聖水塔升級備金',
+    s2UnitLabel: '元',
+    s2HintSubject: '升級防禦塔的備金',
+    s2Prompt: (nStr, placeLabel, billName) =>
+      `升級防禦塔需 ${nStr} 元，只帶${billName}，無條件進入到${placeLabel}最少帶幾元？`,
+    s2AltTag: '聖水飛船出兵席',
+    s2AltUnit: '人',
+    s2AltPrompt: (nStr, placeLabel) =>
+      `防線有 ${nStr} 位守衛搭飛船，用無條件進入法取到${placeLabel}至少備幾席？`,
+    s3ScenarioTag: '聖水湊批出兵',
+    s3UnitLabel: '滴',
+    s3HintSubject: '湊批出兵的聖水',
+    s3Prompt: (nStr, placeStr, placeLabel) =>
+      `兵營有 ${nStr} 滴聖水，每 ${placeStr} 滴派 1 隊，無條件捨去到${placeLabel}最多用幾滴？`,
+    s3AltTag: '塔防滿千換寶箱',
+    s3AltUnit: '元',
+    s3AltPrompt: (nStr, placeLabel) =>
+      `塔防商店存了 ${nStr} 元，滿 1,000 元換寶箱，無條件捨去到${placeLabel}算幾元？`,
+    s4HintSubject: '聖水塔防戰績',
+    s4Prompt: (nStr, placeLabel) =>
+      `聖水塔防戰績累計 ${nStr} 分，用四捨五入法取概數到「${placeLabel}」約幾分？`,
+    s5AddUnit: '元',
+    s5AddPrompt: (aStr, bStr, methodLabel, placeLabel) =>
+      `主塔 ${aStr} 元、副塔 ${bStr} 元，先用${methodLabel}取到${placeLabel}再計算，共約幾元？`,
+    s5SubUnit: '元',
+    s5SubPrompt: (aStr, bStr, methodLabel, placeLabel) =>
+      `金庫 ${aStr} 元、升級花 ${bStr} 元，先用${methodLabel}取到${placeLabel}再計算，約剩幾元？`,
+  },
+  {
+    id: 'alloy_car_shop',
+    worldLabel: '迷你合金車城採購',
+    s1ApproxPrompt: '合金車城正在做展場海報，哪一項資訊「最適合」用概數（≈）表示？',
+    s1ExactPrompt: '合金車城登錄重要編號不可模糊，哪一項「絕對不可以」取概數？',
+    s2ScenarioTag: '合金車採購帶鈔',
+    s2UnitLabel: '元',
+    s2HintSubject: '買合金車帶的鈔票',
+    s2Prompt: (nStr, placeLabel, billName) =>
+      `買合金車組要 ${nStr} 元，只帶${billName}，無條件進入到${placeLabel}最少帶幾元？`,
+    s2AltTag: '車展接駁座位',
+    s2AltUnit: '人',
+    s2AltPrompt: (nStr, placeLabel) =>
+      `合金車展有 ${nStr} 位車迷搭接駁車，無條件進入到${placeLabel}至少要幾席？`,
+    s3ScenarioTag: '合金車成組採購',
+    s3UnitLabel: '元',
+    s3HintSubject: '買整組合金車的預算',
+    s3Prompt: (nStr, placeStr, placeLabel) =>
+      `帶 ${nStr} 元買合金車，滿 ${placeStr} 元買 1 組，無條件捨去到${placeLabel}最多花幾元？`,
+    s3AltTag: '車城滿千換貼紙',
+    s3AltUnit: '元',
+    s3AltPrompt: (nStr, placeLabel) =>
+      `在合金車城花 ${nStr} 元，滿 1,000 元送貼紙，無條件捨去到${placeLabel}算幾元？`,
+    s4HintSubject: '合金車城展出數量',
+    s4Prompt: (nStr, placeLabel) =>
+      `合金車城年度展出 ${nStr} 台車，用四捨五入法取概數到「${placeLabel}」約幾台？`,
+    s5AddUnit: '元',
+    s5AddPrompt: (aStr, bStr, methodLabel, placeLabel) =>
+      `甲車組 ${aStr} 元、乙車組 ${bStr} 元，先用${methodLabel}取到${placeLabel}再計算，共約幾元？`,
+    s5SubUnit: '元',
+    s5SubPrompt: (aStr, bStr, methodLabel, placeLabel) =>
+      `預算 ${aStr} 元、買車花 ${bStr} 元，先用${methodLabel}取到${placeLabel}再計算，約剩幾元？`,
+  },
+  {
+    id: 'space_fuel',
+    worldLabel: '火星太空站燃料估算',
+    s1ApproxPrompt: '火星太空站要廣播任務摘要，哪一項資訊「最適合」用概數（≈）表示？',
+    s1ExactPrompt: '火星太空站安全指令不得差一位，哪一項「絕對不可以」取概數？',
+    s2ScenarioTag: '火箭燃料安全儲備',
+    s2UnitLabel: '桶',
+    s2HintSubject: '火箭安全燃料儲備',
+    s2Prompt: (nStr, placeLabel) =>
+      `火星火箭需 ${nStr} 桶燃料，用無條件進入法取到${placeLabel}，最少儲備幾桶？`,
+    s2AltTag: '登陸艇乘員席次',
+    s2AltUnit: '人',
+    s2AltPrompt: (nStr, placeLabel) =>
+      `太空站有 ${nStr} 位探險員搭艙，用無條件進入法取到${placeLabel}至少備幾席？`,
+    s3ScenarioTag: '燃料晶整艙裝箱',
+    s3UnitLabel: '顆',
+    s3HintSubject: '裝滿整艙的燃料晶',
+    s3Prompt: (nStr, placeStr, placeLabel) =>
+      `站內有 ${nStr} 顆燃料晶，每 ${placeStr} 顆裝 1 艙，無條件捨去到${placeLabel}最多裝幾顆？`,
+    s3AltTag: '太空補給滿千贈品',
+    s3AltUnit: '元',
+    s3AltPrompt: (nStr, placeLabel) =>
+      `太空商店買了 ${nStr} 元，滿 1,000 元換徽章，無條件捨去到${placeLabel}算幾元？`,
+    s4HintSubject: '火星太空站燃料',
+    s4Prompt: (nStr, placeLabel) =>
+      `火星太空站備妥 ${nStr} 桶燃料，用四捨五入法取概數到「${placeLabel}」約幾桶？`,
+    s5AddUnit: '桶',
+    s5AddPrompt: (aStr, bStr, methodLabel, placeLabel) =>
+      `主艙 ${aStr} 桶、副艙 ${bStr} 桶，先用${methodLabel}取到${placeLabel}再計算，共約幾桶？`,
+    s5SubUnit: '桶',
+    s5SubPrompt: (aStr, bStr, methodLabel, placeLabel) =>
+      `站存 ${aStr} 桶、點火用 ${bStr} 桶，先用${methodLabel}取到${placeLabel}再計算，約剩幾桶？`,
+  },
+  {
+    id: 'rail_crowds',
+    worldLabel: '環島鐵道運量統計',
+    s1ApproxPrompt: '環島鐵道發布假日新聞快報，哪一項資訊「最適合」用概數（≈）表示？',
+    s1ExactPrompt: '環島鐵道票務系統規定編號必精確，哪一項「絕對不可以」取概數？',
+    s2ScenarioTag: '鐵道採購備鈔',
+    s2UnitLabel: '元',
+    s2HintSubject: '鐵道採購的鈔票',
+    s2Prompt: (nStr, placeLabel, billName) =>
+      `車站買設備需 ${nStr} 元，只帶${billName}，無條件進入到${placeLabel}最少帶幾元？`,
+    s2AltTag: '環島列車座位預留',
+    s2AltUnit: '人',
+    s2AltPrompt: (nStr, placeLabel) =>
+      `假日列車有 ${nStr} 位旅客搭車，用無條件進入法取到${placeLabel}至少備幾席？`,
+    s3ScenarioTag: '紀念車票整箱裝封',
+    s3UnitLabel: '張',
+    s3HintSubject: '裝滿整箱的紀念票',
+    s3Prompt: (nStr, placeStr, placeLabel) =>
+      `印好 ${nStr} 張紀念票，每 ${placeStr} 張裝 1 箱，無條件捨去到${placeLabel}最多裝幾張？`,
+    s3AltTag: '鐵道賣場滿千贈券',
+    s3AltUnit: '元',
+    s3AltPrompt: (nStr, placeLabel) =>
+      `鐵道館消費 ${nStr} 元，滿 1,000 元送折價券，無條件捨去到${placeLabel}算幾元？`,
+    s4HintSubject: '環島車站運量',
+    s4Prompt: (nStr, placeLabel) =>
+      `環島車站單日運量 ${nStr} 人次，用四捨五入法取概數到「${placeLabel}」約幾人？`,
+    s5AddUnit: '人',
+    s5AddPrompt: (aStr, bStr, methodLabel, placeLabel) =>
+      `北站 ${aStr} 人、南站 ${bStr} 人，先用${methodLabel}取到${placeLabel}再計算，共約幾人？`,
+    s5SubUnit: '人',
+    s5SubPrompt: (aStr, bStr, methodLabel, placeLabel) =>
+      `進站 ${aStr} 人、出站 ${bStr} 人，先用${methodLabel}取到${placeLabel}再計算，約差幾人？`,
+  },
+] as const;
 
 const MIN_U3_INT = 100;
 const MAX_U3_INT = 950000;
@@ -411,7 +592,11 @@ const APPROX_STAT_EXAMPLES: readonly RadarExample[] = [
   { id: 'ap-fruit', text: '果園本季收成能量果 85,000 顆', tag: '產量統計', reason: '農產收成總量屬於龐大統計量，很適合用概數向市集回報！' },
 ];
 
-function buildStage1Question(rng: RngFn, slotIndex: number): U3Stage1Question {
+function buildStage1Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U3StorySkinSpec
+): U3Stage1Question {
   // 5 題交替測驗「找出適合概數」與「找出必須精確數」（3 題找概數、2 題找精確數）
   const targetCategory: 'approx' | 'exact' = slotIndex < 3 ? 'approx' : 'exact';
 
@@ -426,7 +611,7 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U3Stage1Question {
       value: correctItem.id,
       isCorrect: true,
       misconceptionTag: 'correct',
-      feedbackHint: `雷達鎖定正確！${correctItem.reason}`,
+      feedbackHint: `${skin.worldLabel}雷達鎖定正確！${correctItem.reason}`,
       visualConsequence: 'none',
     };
     const distractors: U3ChoiceOption<string>[] = shuffledExact.slice(0, 5).map((ex) => ({
@@ -437,7 +622,7 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U3Stage1Question {
       value: ex.id,
       isCorrect: false,
       misconceptionTag: 'exact_vs_approx_confused',
-      feedbackHint: `這個不能取概數喔！${ex.reason}`,
+      feedbackHint: `${skin.worldLabel}提醒你：這個編號不能取概數喔！${ex.reason}`,
       visualConsequence: 'radar_mismatch',
     }));
 
@@ -453,9 +638,10 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U3Stage1Question {
     return {
       id: `u3-s1-approx-${correctItem.id}`,
       signature: `u3-s1:approx:${correctItem.id}`,
+      skinId: skin.id,
       targetCategory,
       radarBadge: '尋找「適合取概數」的數量',
-      prompt: '星狐總管正在製作市集公告，下列哪一項生活資訊「最適合」用概數（≈）來表示？',
+      prompt: skin.s1ApproxPrompt,
       options,
     };
   }
@@ -470,7 +656,7 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U3Stage1Question {
     value: correctItem.id,
     isCorrect: true,
     misconceptionTag: 'correct',
-    feedbackHint: `雷達辨識超精準！${correctItem.reason}`,
+    feedbackHint: `${skin.worldLabel}辨識精準！${correctItem.reason}`,
     visualConsequence: 'none',
   };
   const distractors: U3ChoiceOption<string>[] = shuffledApprox.slice(0, 5).map((ap) => ({
@@ -481,7 +667,7 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U3Stage1Question {
     value: ap.id,
     isCorrect: false,
     misconceptionTag: 'exact_vs_approx_confused',
-    feedbackHint: `這項其實適合用概數喔！${ap.reason} 請找出「改一位就出錯的編號」。`,
+    feedbackHint: `${skin.worldLabel}提示：這項適合用概數喔！${ap.reason} 找「改一位就出錯的編號」。`,
     visualConsequence: 'radar_mismatch',
   }));
 
@@ -497,26 +683,28 @@ function buildStage1Question(rng: RngFn, slotIndex: number): U3Stage1Question {
   return {
     id: `u3-s1-exact-${correctItem.id}`,
     signature: `u3-s1:exact:${correctItem.id}`,
+    skinId: skin.id,
     targetCategory,
     radarBadge: '尋找「必須保持精確數」的編號',
-    prompt: '星狐市集檔案庫規定重要編號絕不可模糊，下列哪一項「絕對不可以」取概數？',
+    prompt: skin.s1ExactPrompt,
     options,
   };
 }
 
 export function generateU3Stage1Round(options: U3RoundOptions = {}): U3Stage1Question[] {
   const rng = options.rng ?? Math.random;
-  const items = generateFreshProcedural<U3Stage1Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U3_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U3Stage1Question>({
     deckKey: 'g4s2_math_u3_s1',
     count: 5,
-    generator: (r, idx) => buildStage1Question(r, idx),
+    generator: (r, idx) => buildStage1Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures: options.prevSignatures,
     storage: options.storage,
     semesterId: 'g4s2',
   });
-  return shuffleWithRng(items, rng);
 }
 
 // ============================================================================
@@ -526,64 +714,55 @@ export function generateU3Stage1Round(options: U3RoundOptions = {}): U3Stage1Que
 interface S2ZeroTailCase {
   n: number;
   place: RoundingPlace;
-  item: string;
 }
 
 const S2_ZERO_TAIL_POOL: readonly S2ZeroTailCase[] = [
-  { n: 3000, place: 1000, item: '星光能量石組' },
-  { n: 5000, place: 1000, item: '魔法平衡秤' },
-  { n: 8000, place: 1000, item: '市集帳篷設備' },
-  { n: 12000, place: 1000, item: '發光琉璃燈串' },
-  { n: 24000, place: 1000, item: '精靈貨運推車' },
-  { n: 4500, place: 100, item: '特製魔法帳本' },
-  { n: 1800, place: 100, item: '香草能量餅乾盒' },
-  { n: 6200, place: 100, item: '金色算盤禮盒' },
-  { n: 20000, place: 10000, item: '整批能量原礦' },
-  { n: 40000, place: 10000, item: '市集太陽能燈塔' },
-  { n: 70000, place: 10000, item: '飛空船貨櫃租金' },
-  { n: 9000, place: 1000, item: '星辰水晶吊飾' },
+  { n: 3000, place: 1000 },
+  { n: 5000, place: 1000 },
+  { n: 8000, place: 1000 },
+  { n: 12000, place: 1000 },
+  { n: 24000, place: 1000 },
+  { n: 4500, place: 100 },
+  { n: 1800, place: 100 },
+  { n: 6200, place: 100 },
+  { n: 20000, place: 10000 },
+  { n: 40000, place: 10000 },
+  { n: 70000, place: 10000 },
+  { n: 9000, place: 1000 },
 ];
 
-const S2_ITEMS = [
-  '能量水晶原石',
-  '星光發電機',
-  '魔法秤重盤',
-  '市集遮陽帆布',
-  '精靈保冷箱',
-  '金色標價牌組',
-] as const;
-
-function buildStage2Question(rng: RngFn, slotIndex: number): U3Stage2Question {
+function buildStage2Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U3StorySkinSpec
+): U3Stage2Question {
   const isZeroTailTrap = slotIndex === 0;
   let n: number;
   let place: RoundingPlace;
-  let item: string;
-  let unitLabel = '元';
-  let scenarioTag = '採購帶鈔票';
+  let unitLabel = skin.s2UnitLabel;
+  let scenarioTag = skin.s2ScenarioTag;
   let prompt: string;
 
   if (isZeroTailTrap) {
     const picked = pickOne(S2_ZERO_TAIL_POOL, rng);
     n = picked.n;
     place = picked.place;
-    item = picked.item;
     const placeLabel = PLACE_LABELS[place];
     const billName =
-      place === 10000 ? '萬元券' : place === 1000 ? '千元鈔' : place === 100 ? '百元鈔' : '十元硬幣';
-    prompt = `星狐要買 ${formatIntWithCommas(n)} 元的${item}，若只帶${billName}付款，用「無條件進入法」取概數到${placeLabel}，最少要帶多少元？`;
+      place === 10000 ? '萬元券' : place === 1000 ? '千元鈔' : place === 100 ? '百元鈔' : '十元幣';
+    prompt = skin.s2Prompt(formatIntWithCommas(n), placeLabel, billName);
   } else if (slotIndex === 4) {
-    // 巴士載客情境（每輛 10 人或每艘船 100 人，或千位大數採購）
+    // 席次／載客無條件進入情境
     place = pickOne([10, 100, 1000] as const, rng);
     const minBase = place === 10 ? 12 : place === 100 ? 12 : 3;
     const maxBase = place === 10 ? 95 : place === 100 ? 88 : 65;
     const base = randInt(minBase, maxBase, rng);
     const rem = randInt(1, place - 1, rng);
     n = base * place + rem;
-    unitLabel = '人';
-    scenarioTag = '巴士載客安排';
+    unitLabel = skin.s2AltUnit;
+    scenarioTag = skin.s2AltTag;
     const placeLabel = PLACE_LABELS[place];
-    prompt = `星狐市集嘉年華共有 ${formatIntWithCommas(n)} 位遊客要搭接駁車，用「無條件進入法」取概數到${placeLabel}，至少要預備多少個座位？`;
-    item = '接駁座位';
+    prompt = skin.s2AltPrompt(formatIntWithCommas(n), placeLabel);
   } else {
     place = pickOne([100, 1000, 10000] as const, rng);
     if (place === 100) {
@@ -600,11 +779,9 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U3Stage2Question {
       n = base * 10000 + rem;
     }
     n = Math.min(MAX_U3_INT - place, Math.max(MIN_U3_INT, n));
-    item = pickOne(S2_ITEMS, rng);
     const placeLabel = PLACE_LABELS[place];
-    const billName =
-      place === 10000 ? '萬元採購券' : place === 1000 ? '千元鈔' : '百元鈔';
-    prompt = `星狐採購${item}共需 ${formatIntWithCommas(n)} 元，若只用${billName}付款，用「無條件進入法」取概數到${placeLabel}，最少要帶多少元？`;
+    const billName = place === 10000 ? '萬元券' : place === 1000 ? '千元鈔' : '百元鈔';
+    prompt = skin.s2Prompt(formatIntWithCommas(n), placeLabel, billName);
   }
 
   const placeLabel = PLACE_LABELS[place];
@@ -620,8 +797,8 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U3Stage2Question {
     isCorrect: true,
     misconceptionTag: 'correct',
     feedbackHint: isZeroTailTrap
-      ? `太敏銳了！${formatIntWithCommas(n)} 在${placeLabel}後面全部是 0，剛好湊滿不用硬進位，答案就是 ${formatIntWithCommas(answer)} ${unitLabel}！`
-      : `算得超準！${formatIntWithCommas(n)} 用無條件進入法取到${placeLabel} ≈ ${formatIntWithCommas(answer)} ${unitLabel}，錢包準備得剛剛好！`,
+      ? `${skin.worldLabel}過關！${formatIntWithCommas(n)} 在${placeLabel}後面全是 0，剛好湊滿不用硬進位，就是 ${formatIntWithCommas(answer)} ${unitLabel}！`
+      : `${skin.worldLabel}準備妥當！${formatIntWithCommas(n)} 無條件進入到${placeLabel} ≈ ${formatIntWithCommas(answer)} ${unitLabel}！`,
     visualConsequence: 'none',
   };
 
@@ -637,7 +814,7 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U3Stage2Question {
       value: forcedUp,
       isCorrect: false,
       misconceptionTag: 'ceil_zero_tail_forced_up',
-      feedbackHint: `${placeLabel}後面都是 0，已經剛剛好湊滿，不用再多進 1 喔！`,
+      feedbackHint: `${skin.s2HintSubject}在${placeLabel}後面都是 0，已經剛剛好湊滿，不用再多進 1 喔！`,
       visualConsequence: 'extra_bill_return',
     });
   } else {
@@ -650,7 +827,7 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U3Stage2Question {
       value: floored,
       isCorrect: false,
       misconceptionTag: 'ceil_underpaid',
-      feedbackHint: `只準備 ${formatIntWithCommas(floored)} ${unitLabel}會差 ${formatIntWithCommas(n - floored)} ${unitLabel}不夠喔！無條件進入法只要有非 0 尾數就要進 1。`,
+      feedbackHint: `準備 ${skin.s2HintSubject} 要夠用喔！只算 ${formatIntWithCommas(floored)} ${unitLabel}會不夠，無條件進入法有零頭就要進 1。`,
       visualConsequence: 'wallet_short_wiggle',
     });
   }
@@ -664,7 +841,7 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U3Stage2Question {
       value: wrongLower,
       isCorrect: false,
       misconceptionTag: 'wrong_target_place',
-      feedbackHint: `取到「${placeLabel}」時，要看右邊緊鄰的「${RIGHT_NEIGHBOR_PLACE_LABELS[place]}」與後面有沒有尾數，不要看錯取到${PLACE_LABELS[lowerPlace]}喔！`,
+      feedbackHint: `算${skin.s2HintSubject}取到「${placeLabel}」時，要看「${RIGHT_NEIGHBOR_PLACE_LABELS[place]}」與後面尾數，別只取到${PLACE_LABELS[lowerPlace]}喔！`,
       visualConsequence: 'place_board_underline',
     });
   }
@@ -678,7 +855,7 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U3Stage2Question {
       value: wrongHigher,
       isCorrect: false,
       misconceptionTag: 'wrong_target_place',
-      feedbackHint: `題目只要取到「${placeLabel}」，這個答案不小心進到「${PLACE_LABELS[higherPlace]}」囉！`,
+      feedbackHint: `${skin.worldLabel}這題只要取到「${placeLabel}」，不小心進到「${PLACE_LABELS[higherPlace]}」囉！`,
       visualConsequence: 'place_board_underline',
     });
   }
@@ -698,7 +875,7 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U3Stage2Question {
     value: val,
     isCorrect: false,
     misconceptionTag: 'wrong_target_place',
-    feedbackHint: `對準數位看板的「${placeLabel}」，看看後面有沒有非 0 的尾數再決定要不要進 1 喔！`,
+    feedbackHint: `對準${skin.s2HintSubject}的「${placeLabel}」，看看後面有沒有非 0 尾數再決定要不要進 1 喔！`,
     visualConsequence: 'place_board_underline',
   }));
 
@@ -714,6 +891,7 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U3Stage2Question {
   return {
     id: `u3-s2-${n}-${place}`,
     signature: `u3-s2:${n}:${place}`,
+    skinId: skin.id,
     scenarioTag,
     prompt,
     originalNumber: n,
@@ -728,37 +906,34 @@ function buildStage2Question(rng: RngFn, slotIndex: number): U3Stage2Question {
 
 export function generateU3Stage2Round(options: U3RoundOptions = {}): U3Stage2Question[] {
   const rng = options.rng ?? Math.random;
-  const items = generateFreshProcedural<U3Stage2Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U3_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U3Stage2Question>({
     deckKey: 'g4s2_math_u3_s2',
     count: 5,
-    generator: (r, idx) => buildStage2Question(r, idx),
+    generator: (r, idx) => buildStage2Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures: options.prevSignatures,
     storage: options.storage,
     semesterId: 'g4s2',
   });
-  return shuffleWithRng(items, rng);
 }
 
 // ============================================================================
 // S3 能量果裝箱站：無條件捨去法（每輪必含 >= 1 題 ...999 仍須捨去邊界題）
 // ============================================================================
 
-const S3_ITEMS = [
-  '黃金能量果',
-  '星辰漿果',
-  '蜜糖能源豆',
-  '月光晶橘',
-  '彩虹能量球',
-] as const;
-
-function buildStage3Question(rng: RngFn, slotIndex: number): U3Stage3Question {
+function buildStage3Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U3StorySkinSpec
+): U3Stage3Question {
   const isNineTailBoundary = slotIndex === 0;
   let n: number;
   let place: RoundingPlace;
-  let scenarioTag = '能量果裝箱';
-  let unitLabel = '顆';
+  let scenarioTag = skin.s3ScenarioTag;
+  let unitLabel = skin.s3UnitLabel;
   let prompt: string;
 
   if (isNineTailBoundary) {
@@ -766,17 +941,16 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U3Stage3Question {
     place = 1000;
     const thousands = randInt(2, 88, rng);
     n = thousands * 1000 + 999;
-    const fruit = pickOne(S3_ITEMS, rng);
-    prompt = `果園採收 ${formatIntWithCommas(n)} 顆${fruit}，每 1,000 顆裝滿一大箱出貨，用「無條件捨去法」取概數到千位，最多可裝箱出貨幾顆？`;
+    prompt = skin.s3Prompt(formatIntWithCommas(n), '1,000', '千位');
   } else if (slotIndex === 4) {
-    // 百貨滿千贈品情境
+    // 滿千換贈品情境
     place = 1000;
     const thousands = randInt(3, 45, rng);
     const rem = randInt(500, 989, rng);
     n = thousands * 1000 + rem;
-    scenarioTag = '市集滿千贈品';
-    unitLabel = '元';
-    prompt = `星狐在市集消費 ${formatIntWithCommas(n)} 元，活動「消費滿 1,000 元才送 1 張抽獎券」，用「無條件捨去法」取概數到千位，能算進抽獎資格的是多少元？`;
+    scenarioTag = skin.s3AltTag;
+    unitLabel = skin.s3AltUnit;
+    prompt = skin.s3AltPrompt(formatIntWithCommas(n), '千位');
   } else {
     place = pickOne([100, 1000, 10000] as const, rng);
     if (place === 100) {
@@ -793,9 +967,8 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U3Stage3Question {
       n = base * 10000 + rem;
     }
     n = Math.min(MAX_U3_INT, Math.max(MIN_U3_INT, n));
-    const fruit = pickOne(S3_ITEMS, rng);
     const placeLabel = PLACE_LABELS[place];
-    prompt = `倉庫清點 ${formatIntWithCommas(n)} 顆${fruit}，每 ${formatIntWithCommas(place)} 顆裝滿一箱才能上架，用「無條件捨去法」取概數到${placeLabel}，最多可上架幾顆？`;
+    prompt = skin.s3Prompt(formatIntWithCommas(n), formatIntWithCommas(place), placeLabel);
   }
 
   const placeLabel = PLACE_LABELS[place];
@@ -811,8 +984,8 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U3Stage3Question {
     isCorrect: true,
     misconceptionTag: 'correct',
     feedbackHint: isNineTailBoundary
-      ? `破除 999 誘惑成功！就算尾數高達 999 還是差 1 顆沒滿箱，無條件捨去後就是 ${formatIntWithCommas(answer)} ${unitLabel}！`
-      : `裝箱完成！把${placeLabel}右邊沒湊滿的零頭全部無條件捨去，剛好可計入 ${formatIntWithCommas(answer)} ${unitLabel}！`,
+      ? `${skin.worldLabel}破解 999 陷阱！差 1 沒湊滿整份，無條件捨去後就是 ${formatIntWithCommas(answer)} ${unitLabel}！`
+      : `${skin.worldLabel}完成！把${placeLabel}右邊沒湊滿的零頭全部捨去，可計入 ${formatIntWithCommas(answer)} ${unitLabel}！`,
     visualConsequence: 'none',
   };
 
@@ -828,8 +1001,8 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U3Stage3Question {
     isCorrect: false,
     misconceptionTag: 'floor_999_rounded_up',
     feedbackHint: isNineTailBoundary
-      ? '就算尾數是 999 只差 1 就湊滿，沒裝滿一整箱還是不能進位喔！無條件捨去法要把尾數全部捨去。'
-      : `無條件捨去法不能進位喔！沒湊滿一整份（${formatIntWithCommas(place)}）的零頭都要直接捨去變成 0。`,
+      ? `${skin.s3HintSubject}就算尾數是 999 只差 1，沒湊滿整份還是不能進位喔！無條件捨去法要歸 0。`
+      : `算${skin.s3HintSubject}要用無條件捨去法喔！沒湊滿一整份（${formatIntWithCommas(place)}）的零頭一律捨去。`,
     visualConsequence: 'crate_incomplete_wiggle',
   });
 
@@ -842,7 +1015,7 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U3Stage3Question {
       value: wrongLower,
       isCorrect: false,
       misconceptionTag: 'wrong_target_place',
-      feedbackHint: `取到「${placeLabel}」要把「${RIGHT_NEIGHBOR_PLACE_LABELS[place]}」和更右邊的全部數字都變成 0，不要只捨去到${PLACE_LABELS[lowerPlace]}喔！`,
+      feedbackHint: `${skin.s3HintSubject}取到「${placeLabel}」要把「${RIGHT_NEIGHBOR_PLACE_LABELS[place]}」與更右邊都變 0，別只捨去到${PLACE_LABELS[lowerPlace]}喔！`,
       visualConsequence: 'place_board_underline',
     });
   }
@@ -856,7 +1029,7 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U3Stage3Question {
       value: wrongHigher,
       isCorrect: false,
       misconceptionTag: 'wrong_target_place',
-      feedbackHint: `捨去得太多位了！題目只要取概數到「${placeLabel}」，不是「${PLACE_LABELS[higherPlace]}」喔！`,
+      feedbackHint: `${skin.worldLabel}這題只要取到「${placeLabel}」，不小心捨去到「${PLACE_LABELS[higherPlace]}」囉！`,
       visualConsequence: 'place_board_underline',
     });
   }
@@ -875,7 +1048,7 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U3Stage3Question {
     value: val,
     isCorrect: false,
     misconceptionTag: 'wrong_target_place',
-    feedbackHint: `鎖定數位看板的「${placeLabel}」，把右邊所有尾數直接變成 0 就對囉！`,
+    feedbackHint: `鎖定${skin.s3HintSubject}的「${placeLabel}」，把右邊所有零頭直接變成 0 就對囉！`,
     visualConsequence: 'place_board_underline',
   }));
 
@@ -891,6 +1064,7 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U3Stage3Question {
   return {
     id: `u3-s3-${n}-${place}`,
     signature: `u3-s3:${n}:${place}`,
+    skinId: skin.id,
     scenarioTag,
     prompt,
     originalNumber: n,
@@ -905,17 +1079,18 @@ function buildStage3Question(rng: RngFn, slotIndex: number): U3Stage3Question {
 
 export function generateU3Stage3Round(options: U3RoundOptions = {}): U3Stage3Question[] {
   const rng = options.rng ?? Math.random;
-  const items = generateFreshProcedural<U3Stage3Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U3_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U3Stage3Question>({
     deckKey: 'g4s2_math_u3_s3',
     count: 5,
-    generator: (r, idx) => buildStage3Question(r, idx),
+    generator: (r, idx) => buildStage3Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures: options.prevSignatures,
     storage: options.storage,
     semesterId: 'g4s2',
   });
-  return shuffleWithRng(items, rng);
 }
 
 // ============================================================================
@@ -945,7 +1120,11 @@ const S4_CHAIN_CARRY_POOL: readonly ChainCarrySeed[] = [
   { n: 99520, place: 1000 }, // 99520 -> 100000
 ];
 
-function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
+function buildStage4Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U3StorySkinSpec
+): U3Stage4Question {
   let n: number;
   let place: RoundingPlace;
   let kind: U3Stage4Question['kind'];
@@ -1004,7 +1183,7 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
   const lowerPlace = getLowerPlace(place);
   const higherPlace = getHigherPlace(place);
 
-  const prompt = `星狐魔法秤量出市集總積分是 ${formatIntWithCommas(n)} 分，請用「四捨五入法」取概數到「${placeLabel}」，大約是多少分？`;
+  const prompt = skin.s4Prompt(formatIntWithCommas(n), placeLabel);
 
   const correctOpt: U3ChoiceOption<number> = {
     id: `u3-s4-ok-${n}-${place}`,
@@ -1015,8 +1194,8 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
     misconceptionTag: 'correct',
     feedbackHint:
       kind === 'chain_carry'
-        ? `骨牌連續進位大成功！${formatIntWithCommas(n)} 取到${placeLabel}，9 滿 10 連續往前進 1，完美變成 ${formatIntWithCommas(answer)}！`
-        : `魔法秤平衡成功！看右邊緊鄰的${rightNeighborPlace}數字「${rightNeighborDigit}」，${rightNeighborDigit >= 5 ? '5 以上進 1' : '4 以下捨去'}，結果就是 ≈ ${formatIntWithCommas(answer)}！`,
+        ? `${skin.worldLabel}連續進位成功！${formatIntWithCommas(n)} 取到${placeLabel}，9 滿 10 連續往前推，變成 ${formatIntWithCommas(answer)}！`
+        : `${skin.worldLabel}估算命中！看右鄰${rightNeighborPlace}數字「${rightNeighborDigit}」，${rightNeighborDigit >= 5 ? '5 以上進 1' : '4 以下捨去'}，結果 ≈ ${formatIntWithCommas(answer)}！`,
     visualConsequence: 'none',
   };
 
@@ -1034,7 +1213,7 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
       value: droppedZero,
       isCorrect: false,
       misconceptionTag: 'chain_carry_dropped',
-      feedbackHint: `${placeLabel}的 9 進位變成 10，要繼續向${PLACE_LABELS[(place * 10) as RoundingPlace] ?? '前一位'}進 1，就像骨牌一樣推過去喔！`,
+      feedbackHint: `估算${skin.s4HintSubject}時，${placeLabel}的 9 進位變 10 要繼續向${PLACE_LABELS[(place * 10) as RoundingPlace] ?? '前一位'}進 1，像骨牌一樣推過去喔！`,
       visualConsequence: 'domino_carry_flip',
     });
     primaryDistractors.push({
@@ -1044,7 +1223,7 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
       value: droppedOne,
       isCorrect: false,
       misconceptionTag: 'chain_carry_dropped',
-      feedbackHint: `9 加 1 滿 10 後該位要寫 0 並向前進 1，不能把 1 留在${placeLabel}忘記往前推喔！`,
+      feedbackHint: `估算${skin.s4HintSubject}時，9 加 1 滿 10 該位寫 0 並向前進 1，不能把 1 留在${placeLabel}喔！`,
       visualConsequence: 'domino_carry_flip',
     });
   }
@@ -1061,10 +1240,10 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
     misconceptionTag: 'boundary_4_5_reversed',
     feedbackHint:
       rightNeighborDigit === 4
-        ? `看右邊緊鄰的「${rightNeighborPlace}」數字是 4，只要看到 0 到 4 就直接捨去，不用管更右邊的數字喔！`
+        ? `算${skin.s4HintSubject}看右鄰「${rightNeighborPlace}」是 4，只要 0 到 4 就捨去，不用管更右邊的數字喔！`
         : rightNeighborDigit === 5
-          ? `看右邊緊鄰的「${rightNeighborPlace}」數字是 5，四捨五入遇到 5 到 9 就要進 1 喔！`
-          : `四捨五入看右邊緊鄰的「${rightNeighborPlace}」數字「${rightNeighborDigit}」：0 到 4 要捨去、5 到 9 才進 1！`,
+          ? `算${skin.s4HintSubject}看右鄰「${rightNeighborPlace}」是 5，四捨五入看到 5 到 9 就要進 1 喔！`
+          : `估算${skin.s4HintSubject}要看右鄰「${rightNeighborPlace}」數字「${rightNeighborDigit}」：0 到 4 捨去、5 到 9 進 1！`,
     visualConsequence: 'scale_tip_wiggle',
   });
 
@@ -1078,7 +1257,7 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
       value: wrongLower,
       isCorrect: false,
       misconceptionTag: 'wrong_target_place',
-      feedbackHint: `取到「${placeLabel}」時，要看右邊緊鄰的「${rightNeighborPlace}」數字來決定進位或捨去喔。`,
+      feedbackHint: `估算${skin.s4HintSubject}取到「${placeLabel}」時，要看右鄰「${rightNeighborPlace}」決定進位或捨去喔。`,
       visualConsequence: 'place_board_underline',
     });
   }
@@ -1092,7 +1271,7 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
       value: wrongHigher,
       isCorrect: false,
       misconceptionTag: 'wrong_target_place',
-      feedbackHint: `取到「${placeLabel}」只要看「${rightNeighborPlace}」就好，這個答案不小心取到「${PLACE_LABELS[higherPlace]}」囉！`,
+      feedbackHint: `${skin.worldLabel}只要取到「${placeLabel}」，這個答案不小心取到「${PLACE_LABELS[higherPlace]}」囉！`,
       visualConsequence: 'place_board_underline',
     });
   }
@@ -1112,7 +1291,7 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
     value: val,
     isCorrect: false,
     misconceptionTag: 'wrong_target_place',
-    feedbackHint: `先在數位看板鎖定「${placeLabel}」，再觀察右邊的「${rightNeighborPlace}」決定捨去或進位！`,
+    feedbackHint: `先鎖定${skin.s4HintSubject}的「${placeLabel}」，再看右鄰「${rightNeighborPlace}」決定捨去或進位！`,
     visualConsequence: 'place_board_underline',
   }));
 
@@ -1128,6 +1307,7 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
   return {
     id: `u3-s4-${n}-${place}`,
     signature: `u3-s4:${n}:${place}`,
+    skinId: skin.id,
     kind,
     prompt,
     originalNumber: n,
@@ -1141,34 +1321,23 @@ function buildStage4Question(rng: RngFn, slotIndex: number): U3Stage4Question {
 
 export function generateU3Stage4Round(options: U3RoundOptions = {}): U3Stage4Question[] {
   const rng = options.rng ?? Math.random;
-  const items = generateFreshProcedural<U3Stage4Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U3_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U3Stage4Question>({
     deckKey: 'g4s2_math_u3_s4',
     count: 5,
-    generator: (r, idx) => buildStage4Question(r, idx),
+    generator: (r, idx) => buildStage4Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures: options.prevSignatures,
     storage: options.storage,
     semesterId: 'g4s2',
   });
-  return shuffleWithRng(items, rng);
 }
 
 // ============================================================================
 // S5 市集帳本先估再算（每題保證「先取概數再算」≠「先精算再取概數」）
 // ============================================================================
-
-const S5_ADD_CONTEXTS = [
-  { aName: '上午星光攤位收入', bName: '下午能量果攤位收入', ask: '今天兩個攤位合計大約收入多少元', unit: '元' },
-  { aName: '東區市集參觀人數', bName: '西區市集參觀人數', ask: '兩區合計大約有多少人參觀', unit: '人' },
-  { aName: '第一批採購能源石', bName: '第二批採購能源石', ask: '兩批合計大約花了多少元', unit: '元' },
-] as const;
-
-const S5_SUB_CONTEXTS = [
-  { aName: '市集本月總收入', bName: '攤位材料總支出', ask: '收入比支出大約多出多少元', unit: '元' },
-  { aName: '倉庫原有能量果', bName: '週末售出能量果', ask: '倉庫大約還剩下幾顆能量果', unit: '顆' },
-  { aName: '今年嘉年華遊客', bName: '去年嘉年華遊客', ask: '今年比去年大約多出多少人', unit: '人' },
-] as const;
 
 function buildGuaranteedDivergentPair(
   rng: RngFn,
@@ -1231,7 +1400,11 @@ function buildGuaranteedDivergentPair(
   return { a: baseA * place + remA, b: baseB * place + remB };
 }
 
-function buildStage5Question(rng: RngFn, slotIndex: number): U3Stage5Question {
+function buildStage5Question(
+  rng: RngFn,
+  slotIndex: number,
+  skin: U3StorySkinSpec
+): U3Stage5Question {
   // 5 題涵蓋三種概數法與加減法：
   // 0: 四捨五入 (+), 1: 四捨五入 (-), 2: 無條件進入 (+), 3: 無條件捨去 (+), 4: 無條件捨去 (-)
   const specs: readonly { method: RoundingMethod; op: '+' | '-' }[] = [
@@ -1273,10 +1446,14 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U3Stage5Question {
   const { a, b } = pair;
   const methodLabel = ROUNDING_METHOD_LABELS[method];
   const placeLabel = PLACE_LABELS[place];
-  const ctx = op === '+' ? pickOne(S5_ADD_CONTEXTS, rng) : pickOne(S5_SUB_CONTEXTS, rng);
-  const unitLabel = ctx.unit;
+  const unitLabel = op === '+' ? skin.s5AddUnit : skin.s5SubUnit;
+  const aStr = formatIntWithCommas(a);
+  const bStr = formatIntWithCommas(b);
 
-  const prompt = `${ctx.aName} ${formatIntWithCommas(a)} ${unitLabel}，${ctx.bName} ${formatIntWithCommas(b)} ${unitLabel}。請「先用${methodLabel}取概數到${placeLabel}，再計算」，${ctx.ask}？`;
+  const prompt =
+    op === '+'
+      ? skin.s5AddPrompt(aStr, bStr, methodLabel, placeLabel)
+      : skin.s5SubPrompt(aStr, bStr, methodLabel, placeLabel);
 
   const correctOpt: U3ChoiceOption<number> = {
     id: `u3-s5-ok-${a}-${b}-${method}-${place}`,
@@ -1285,7 +1462,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U3Stage5Question {
     value: roundFirstAnswer,
     isCorrect: true,
     misconceptionTag: 'correct',
-    feedbackHint: `財務總管認證！先分別取概數成 ${formatIntWithCommas(roundedA)} 和 ${formatIntWithCommas(roundedB)}，再${op === '+' ? '相加' : '相減'}就是 ≈ ${formatIntWithCommas(roundFirstAnswer)} ${unitLabel}！`,
+    feedbackHint: `${skin.worldLabel}估算過關！先各自取概數成 ${formatIntWithCommas(roundedA)} 和 ${formatIntWithCommas(roundedB)}，再${op === '+' ? '相加' : '相減'}就是 ≈ ${formatIntWithCommas(roundFirstAnswer)} ${unitLabel}！`,
     visualConsequence: 'none',
   };
 
@@ -1297,7 +1474,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U3Stage5Question {
       value: computeFirstAnswer,
       isCorrect: false,
       misconceptionTag: 'compute_before_round',
-      feedbackHint: `題目要請你「先取概數，再${op === '+' ? '加' : '減'}」喔！先把 ${formatIntWithCommas(a)} 和 ${formatIntWithCommas(b)} 分別變成概數再算會更快速。`,
+      feedbackHint: `${skin.worldLabel}要請你「先取概數，再${op === '+' ? '加' : '減'}」喔！先把 ${aStr} 和 ${bStr} 分別變概數再算。`,
       visualConsequence: 'ledger_split_cards',
     },
   ];
@@ -1322,7 +1499,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U3Stage5Question {
         value: altAns,
         isCorrect: false,
         misconceptionTag: 'wrong_rounding_method',
-        feedbackHint: `看清楚題目指定的是「${methodLabel}」喔！再重新把兩個數各自用${methodLabel}取到${placeLabel}。`,
+        feedbackHint: `${skin.worldLabel}指定要用「${methodLabel}」喔！先把兩個數各自用${methodLabel}取到${placeLabel}。`,
         visualConsequence: 'ledger_split_cards',
       });
     }
@@ -1342,7 +1519,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U3Stage5Question {
         value: lowAns,
         isCorrect: false,
         misconceptionTag: 'wrong_target_place',
-        feedbackHint: `兩個數都要先取概數到「${placeLabel}」，不是「${PLACE_LABELS[lowerPlace]}」喔！`,
+        feedbackHint: `${skin.worldLabel}兩個數都要先取到「${placeLabel}」，不是「${PLACE_LABELS[lowerPlace]}」喔！`,
         visualConsequence: 'place_board_underline',
       });
     }
@@ -1362,7 +1539,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U3Stage5Question {
     value: val,
     isCorrect: false,
     misconceptionTag: 'compute_before_round',
-    feedbackHint: `先把 ${formatIntWithCommas(a)} 和 ${formatIntWithCommas(b)} 拆成兩張概數卡片，再做${op === '+' ? '加法' : '減法'}喔！`,
+    feedbackHint: `先把 ${aStr} 和 ${bStr} 拆成兩張${skin.worldLabel}概數卡，再做${op === '+' ? '加法' : '減法'}喔！`,
     visualConsequence: 'ledger_split_cards',
   }));
 
@@ -1378,6 +1555,7 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U3Stage5Question {
   return {
     id: `u3-s5-${method}-${op}-${a}-${b}-${place}`,
     signature: `u3-s5:${method}:${op}:${a}:${b}:${place}`,
+    skinId: skin.id,
     method,
     methodLabel,
     operation: op,
@@ -1397,15 +1575,16 @@ function buildStage5Question(rng: RngFn, slotIndex: number): U3Stage5Question {
 
 export function generateU3Stage5Round(options: U3RoundOptions = {}): U3Stage5Question[] {
   const rng = options.rng ?? Math.random;
-  const items = generateFreshProcedural<U3Stage5Question>({
+  const slotOrder = shuffleWithRng([0, 1, 2, 3, 4], rng);
+  const skinSchedule = buildStorySkinSchedule(U3_STORY_SKINS, 5, rng);
+  return generateFreshProcedural<U3Stage5Question>({
     deckKey: 'g4s2_math_u3_s5',
     count: 5,
-    generator: (r, idx) => buildStage5Question(r, idx),
+    generator: (r, idx) => buildStage5Question(r, slotOrder[idx], skinSchedule[idx]),
     getSignature: (q) => q.signature,
     rng,
     prevSignatures: options.prevSignatures,
     storage: options.storage,
     semesterId: 'g4s2',
   });
-  return shuffleWithRng(items, rng);
 }
