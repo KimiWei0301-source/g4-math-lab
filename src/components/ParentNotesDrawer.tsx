@@ -13,6 +13,12 @@ import {
   getUnitsBySemester,
   SUBJECT_CATALOG,
 } from '../units/manifests';
+import { MANDARIN_4B_L01_MISCONCEPTION_TAGS } from '../units/mandarin-4b-l01';
+import { MANDARIN_4B_L02_MISCONCEPTION_TAGS } from '../units/mandarin-4b-l02';
+import { MANDARIN_4B_L03_MISCONCEPTION_TAGS } from '../units/mandarin-4b-l03';
+import { MANDARIN_4B_L04_MISCONCEPTION_TAGS } from '../units/mandarin-4b-l04';
+import { MANDARIN_4B_L05_MISCONCEPTION_TAGS } from '../units/mandarin-4b-l05';
+import { MANDARIN_4B_L06_MISCONCEPTION_TAGS } from '../units/mandarin-4b-l06';
 import {
   createEmptyFeynmanStore,
   getFeynmanLessonsBySemester,
@@ -59,7 +65,7 @@ const STATUS_BADGE: Record<StageStatus, { label: string; className: string }> = 
   },
 };
 
-/** 康軒四下數學期中範圍 U1–U5 迷思標籤對照與親子提醒建議 */
+/** 四下（g4s2）期中範圍（康軒數學 U1–U5 ＋ 翰林國語 L1–L6）迷思標籤對照與親子提醒建議 */
 const G4S2_MISCONCEPTION_TAG_CATALOG: Readonly<Record<string, { label: string; tip: string }>> = {
   // U1 多位數的乘與除
   hundreds_not_shifted: {
@@ -250,6 +256,13 @@ const G4S2_MISCONCEPTION_TAG_CATALOG: Readonly<Record<string, { label: string; t
     label: '整數乘法進位或小數加減微幅筆誤',
     tip: '鼓勵孩子寫完後估算個位數大約多少，快速檢查答案合理性。',
   },
+  // 翰林四下國語期中 L1–L6
+  ...MANDARIN_4B_L01_MISCONCEPTION_TAGS,
+  ...MANDARIN_4B_L02_MISCONCEPTION_TAGS,
+  ...MANDARIN_4B_L03_MISCONCEPTION_TAGS,
+  ...MANDARIN_4B_L04_MISCONCEPTION_TAGS,
+  ...MANDARIN_4B_L05_MISCONCEPTION_TAGS,
+  ...MANDARIN_4B_L06_MISCONCEPTION_TAGS,
 };
 
 /**
@@ -694,16 +707,18 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                     </div>
                   </section>
 
-                  {/* 1b. 四下數學（康軒）最近 10 筆錯題迷思弱點統計與親子提醒 */}
+                  {/* 1b. 四下期中（數學／國語）最近 10 筆錯題迷思弱點統計與親子提醒 */}
                   {isG4s2Semester && (
                     <section
-                      aria-label="四下數學錯題迷思標籤統計"
+                      aria-label={`${activeUnit.gradeLabel}${activeUnit.subjectLabel}錯題迷思標籤統計`}
                       data-testid="parent-g4s2-misconception-stats"
                       className="space-y-3 rounded-2xl border-2 border-amber-300 bg-amber-50/65 p-4"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="text-base font-black text-slate-900">
-                          🎯 四下數學（康軒）・錯題迷思弱點追蹤
+                          {activeUnit.subject === 'mandarin'
+                            ? '🎯 四下國語（翰林）・錯題迷思弱點追蹤'
+                            : '🎯 四下數學（康軒）・錯題迷思弱點追蹤'}
                         </h3>
                         <span className="text-xs font-extrabold text-amber-900 bg-amber-200/80 px-2.5 py-0.5 rounded-full tabular-nums-mono">
                           最近 {recentMisconceptionTags.length} ∕ 10 筆
