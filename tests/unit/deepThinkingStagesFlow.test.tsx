@@ -82,6 +82,7 @@ function shieldPointsFor(cond: FinaleShieldCondition): { x: number; y: number }[
 describe('數學深度思考館全 5 關整合流程測試', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
     resetProgressStore();
   });
 
@@ -357,10 +358,12 @@ describe('數學深度思考館全 5 關整合流程測試', () => {
     fireEvent.click(screen.getByTestId('btn-submit-dt-stage5'));
     fireEvent.click(screen.getByTestId('btn-next-dt-stage5'));
 
-    // Phase 1：油量帶分數加總（進位） ＋ 兩步驟採購併式與剩餘金額
+    // Phase 1：直式分數加總（進位） ＋ 兩步驟採購併式與剩餘金額
     assertNoUnitLabels();
     const board1 = screen.getByTestId('dt-stage5-board');
     expect(board1).toHaveAttribute('data-phase', '1');
+    expect(screen.getAllByTestId('vertical-fraction').length).toBeGreaterThanOrEqual(2);
+    expect(board1.textContent ?? '').not.toMatch(/\d+\s*\/\s*\d+/);
     const expectedFuel = JSON.parse(board1.getAttribute('data-fuel-total')!) as {
       whole: number;
       numerator: number;
@@ -374,10 +377,12 @@ describe('數學深度思考館全 5 關整合流程測試', () => {
     fireEvent.click(screen.getByTestId('btn-submit-dt-stage5'));
     fireEvent.click(screen.getByTestId('btn-next-dt-stage5'));
 
-    // Phase 2：冠軍三角護盾鍛造
+    // Phase 2：冠軍三角徽章鍛造
     assertNoUnitLabels();
     const board2 = screen.getByTestId('dt-stage5-board');
     expect(board2).toHaveAttribute('data-phase', '2');
+    const firstSkinId = board2.getAttribute('data-skin-id')!;
+    expect(firstSkinId).toBeTruthy();
     const cond = JSON.parse(board2.getAttribute('data-condition')!) as FinaleShieldCondition;
     for (const pt of shieldPointsFor(cond)) {
       fireEvent.click(screen.getByTestId(`dt-s5-p3-peg-peg-${pt.x}-${pt.y}`));
@@ -389,5 +394,34 @@ describe('數學深度思考館全 5 關整合流程測試', () => {
     const saved = getStageProgress(loadProgressStore(), 'math-4a-deep-thinking', 'stage-5');
     expect(saved.status).toBe('completed');
     expect(saved.badgeUnlocked).toBe(true);
+
+    // 點「再挑戰一輪新題目」應切換至不同劇本 skinId
+    fireEvent.click(document.getElementById('btn-rule-replay-new')!);
+    const replaySkinId = screen.getByTestId('dt-stage5-board').getAttribute('data-skin-id')!;
+    expect(replaySkinId).not.toBe(firstSkinId);
+  });
+
+  it('關卡 5【跨單元總決賽】：離關重進（重新掛載）相鄰兩次絕不重複同一 skinId', () => {
+    const rng = createSeededRng(20260505);
+    const onBack = vi.fn();
+    let prevSkinId: string | null = null;
+    for (let i = 0; i < 12; i++) {
+      const { unmount } = render(
+        <ProgressProvider>
+          <Stage5CrossUnitFinale
+            unit={mathDeepThinkingManifest}
+            onBackToHub={onBack}
+            rng={rng}
+          />
+        </ProgressProvider>
+      );
+      const skinId = screen.getByTestId('dt-stage5-board').getAttribute('data-skin-id')!;
+      expect(skinId).toBeTruthy();
+      if (prevSkinId !== null) {
+        expect(skinId, `第 ${i + 1} 次重進 S5 不可重複 ${skinId}`).not.toBe(prevSkinId);
+      }
+      prevSkinId = skinId;
+      unmount();
+    }
   });
 });

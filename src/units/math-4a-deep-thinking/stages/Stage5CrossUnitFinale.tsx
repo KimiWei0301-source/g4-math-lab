@@ -8,7 +8,7 @@ import { RuleBanner } from '../../../components/RuleBanner';
 import { StageLayout } from '../../../components/StageLayout';
 import { useProgress } from '../../../storage/ProgressContext';
 import type { FractionValue } from '../../../types/fraction';
-import { formatCentis, parseDecimalInputToCentis } from '../../../utils/decimalMath';
+import { parseDecimalInputToCentis } from '../../../utils/decimalMath';
 import { evaluateFinaleShield } from '../../../utils/deepThinkingEngine';
 import { toTotalCells } from '../../../utils/fractionMath';
 import { samePoint, type GridPoint } from '../../../utils/triangleGeometry';
@@ -17,22 +17,40 @@ import type { StageProps } from '../../math-4a-unit09/stages/Stage1TankFiller';
 import { FinaleBarChartSvg } from '../components/DeepThinkingVisuals';
 import { DEEP_THINKING_STAGES } from '../data/stages';
 import {
+  DEEP_STAGE5_SKIN_IDS,
   generateDeepStage5Round,
   type DeepStage5Round,
+  type DeepStage5SkinId,
 } from '../utils/deepThinkingGenerator';
 
-const PHASE_NAMES = [
-  '表現圖與秒差判讀',
-  '油料與裝備整備',
-  '冠軍隊徽鍛造',
-] as const;
+const DEEP_STAGE5_LAST_SKIN_SESSION_KEY = 'g4_math_lab_dt_s5_last_skin_v1';
+
+function readLastStage5SkinId(): DeepStage5SkinId | undefined {
+  try {
+    const raw = window.sessionStorage.getItem(DEEP_STAGE5_LAST_SKIN_SESSION_KEY);
+    if (raw && (DEEP_STAGE5_SKIN_IDS as readonly string[]).includes(raw)) {
+      return raw as DeepStage5SkinId;
+    }
+  } catch {
+    // 忽略無痕或受限環境 sessionStorage 例外
+  }
+  return undefined;
+}
+
+function saveLastStage5SkinId(skinId: DeepStage5SkinId): void {
+  try {
+    window.sessionStorage.setItem(DEEP_STAGE5_LAST_SKIN_SESSION_KEY, skinId);
+  } catch {
+    // 忽略無痕或受限環境 sessionStorage 例外
+  }
+}
 
 /**
- * 數學深度思考館・關卡 5【F1 × 棒球 × 精靈：跨單元總決賽】
+ * 數學深度思考館・關卡 5【跨單元總決賽（4 套三階段連貫主題劇本）】
  * 故意「不貼單元編號標籤」！讓孩子連續整合：
  * 1. 長條表現圖 → 最小秒數冠軍 ＋ 二位小數秒差
- * 2. 同分母帶分數油量加總（進位） ＋ 兩步驟預算併式與心算剩餘金額
- * 3. 7×7 格點釘板冠軍護盾幾何鍛造
+ * 2. 同分母帶分數加總（進位） ＋ 兩步驟預算併式與心算剩餘金額
+ * 3. 7×7 格點釘板冠軍徽章幾何鍛造
  * 全破解鎖【深度思考大滿貫金盃】！
  */
 export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
@@ -44,7 +62,9 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
   const stageMeta = DEEP_THINKING_STAGES[4];
   const { markStageEnter, markMistake, markComplete } = useProgress();
 
-  const [round, setRound] = useState<DeepStage5Round>(() => generateDeepStage5Round(rng));
+  const [round, setRound] = useState<DeepStage5Round>(() =>
+    generateDeepStage5Round(rng, undefined, readLastStage5SkinId())
+  );
   const [phaseIdx, setPhaseIdx] = useState<0 | 1 | 2>(0);
   const [showMission, setShowMission] = useState(true);
   const [showRule, setShowRule] = useState(false);
@@ -53,7 +73,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
   const [selectedChampionId, setSelectedChampionId] = useState<string | null>(null);
   const [gapInput, setGapInput] = useState('');
 
-  // Phase 1: fraction fuel total + two-step budget expr & remaining
+  // Phase 1: fraction total + two-step budget expr & remaining
   const [fuelInput, setFuelInput] = useState<FractionValue>(() => ({
     whole: 0,
     numerator: 0,
@@ -62,7 +82,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
   const [selectedExprId, setSelectedExprId] = useState<string | null>(null);
   const [remainingInput, setRemainingInput] = useState('');
 
-  // Phase 2: triangle shield on 7x7 pegboard
+  // Phase 2: triangle emblem on 7x7 pegboard
   const [shieldPoints, setShieldPoints] = useState<GridPoint[]>([]);
 
   const [phaseSolved, setPhaseSolved] = useState(false);
@@ -71,12 +91,13 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
     tone: 'info' | 'hint' | 'success';
   } | null>(null);
 
-  const championPlayer =
-    round.phase1.players.find((p) => p.id === round.phase1.championId) ?? round.phase1.players[0];
-
   useEffect(() => {
     markStageEnter(unit.id, stageMeta.id);
   }, [markStageEnter, stageMeta.id, unit.id]);
+
+  useEffect(() => {
+    saveLastStage5SkinId(round.skinId);
+  }, [round.skinId]);
 
   const resetCurrentPhase = (targetRound: DeepStage5Round = round, targetPhase: 0 | 1 | 2 = phaseIdx) => {
     if (targetPhase === 0) {
@@ -121,7 +142,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
       const p1 = round.phase1;
       if (!selectedChampionId || gapInput.trim() === '') {
         setFeedback({
-          message: '請先點選「最快的王牌選手」，並用鍵盤輸入「最慢 − 最快」相差幾秒喔！',
+          message: p1.emptyHint,
           tone: 'hint',
         });
         return;
@@ -133,29 +154,21 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
       if (champOk && gapOk) {
         setPhaseSolved(true);
         setFeedback({
-          message: `判讀精準！${championPlayer.name} 以 ${formatCentis(championPlayer.timeCentis, { fixedTwo: true })} 秒奪冠，比最慢選手快了 ${formatCentis(p1.expectedGapCentis, { fixedTwo: true })} 秒！準備進入整備站！`,
+          message: p1.successMessage,
           tone: 'success',
         });
       } else {
         markMistake(unit.id, stageMeta.id, `stage5_p1_${champOk ? 'gap' : 'champ'}`);
-        if (!champOk) {
-          setFeedback({
-            message: '注意賽車計時規則：進站換胎「秒數越小（長條越矮）」代表動作越快喔！再找找最矮的那一根！',
-            tone: 'hint',
-          });
-        } else {
-          setFeedback({
-            message: '冠軍找對了！再把圖上「最高（最慢）」減去「最矮（最快）」的秒數，注意小數點與百分位借位喔！',
-            tone: 'hint',
-          });
-        }
+        setFeedback({
+          message: !champOk ? p1.wrongChampHint : p1.wrongGapHint,
+          tone: 'hint',
+        });
       }
       return;
     }
 
     if (phaseIdx === 1) {
       const p2 = round.phase2;
-      const d = p2.expectedFuelTotal.denominator;
       const targetCells = toTotalCells(p2.expectedFuelTotal);
       const gotCells = toTotalCells(fuelInput);
       const fuelExact =
@@ -169,7 +182,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
 
       if (!selectedExprId || remainingInput.trim() === '') {
         setFeedback({
-          message: '請同時完成左側「總油量」與右側「選算式 ＋ 輸入剩餘元數」再送出整備喔！',
+          message: p2.emptyHint,
           tone: 'hint',
         });
         return;
@@ -178,7 +191,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
       if (fuelExact && exprOk && remOk) {
         setPhaseSolved(true);
         setFeedback({
-          message: `整備完美過關！總油量打包正確，採購後剩下 ${p2.expectedRemaining} 元。最後一步：為 ${championPlayer.name} 鍛造冠軍隊徽！`,
+          message: p2.successMessage,
           tone: 'success',
         });
         return;
@@ -187,48 +200,42 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
       markMistake(unit.id, stageMeta.id, 'stage5_p2');
       if (gotCells === targetCells && !fuelExact) {
         setFeedback({
-          message: `左側總散格算對囉！但分子超過 ${d} 格，記得把每滿 ${d} 格打包進位成「1 整桶」喔！`,
+          message: p2.unpackedFuelHint,
           tone: 'hint',
         });
       } else if (!fuelExact) {
         setFeedback({
-          message: `先檢查左側總油量：把整桶和整桶相加、分子散格和散格相加，滿 ${d} 格記得進位成 1 整桶！`,
+          message: p2.wrongFuelHint,
           tone: 'hint',
         });
       } else if (!exprOk) {
         setFeedback({
-          message: '左側總油量答對了！再看右側：買東西是從預算「扣掉」總花費，記得先算「單價 × 數量」再減喔！',
+          message: p2.wrongExprHint,
           tone: 'hint',
         });
       } else {
         setFeedback({
-          message: `油量與併式都選對了！再仔細算一次 ${p2.unitPrice} × ${p2.itemCount}，再用 ${p2.budget} 減掉它吧！`,
+          message: p2.wrongRemainingHint,
           tone: 'hint',
         });
       }
       return;
     }
 
-    // Phase 2: triangle shield
-    const cond = round.phase3.condition;
-    const res = evaluateFinaleShield(shieldPoints, cond, 6);
+    // Phase 2: triangle emblem
+    const p3 = round.phase3;
+    const res = evaluateFinaleShield(shieldPoints, p3.condition, 6);
     if (res.valid) {
       setPhaseSolved(true);
       setFeedback({
-        message: `大滿貫達成！${championPlayer.name} 的冠軍護盾鍛造成功，你已準備好領取【深度思考大滿貫金盃】！`,
+        message: p3.successMessage,
         tone: 'success',
       });
     } else {
       markMistake(unit.id, stageMeta.id, `stage5_p3_${res.reason ?? 'wrong'}`);
-      const hintMap: Record<string, string> = {
-        not_enough_points: '請在右側釘板上點滿 3 個頂點，圍成冠軍護盾再送出喔！',
-        duplicate_point: '有頂點重複了，請點選 3 個不同位置的格點。',
-        collinear: '這 3 個點排成一條直線，圍不成三角形護盾喔！把其中一點拉開試試。',
-        touched_bottom: '哎呀！有頂點踩到最底排金色虛線區了，把頂點往上移一排吧！',
-        wrong_shape: `還差一點點！請確認護盾同時符合「${cond.label}」，可以數一數格點長度與對照 90° 直角喔！`,
-      };
+      const reasonKey = (res.reason ?? 'wrong_shape') as keyof typeof p3.hints;
       setFeedback({
-        message: hintMap[res.reason ?? 'wrong_shape'],
+        message: p3.hints[reasonKey] ?? p3.hints.wrong_shape,
         tone: 'hint',
       });
     }
@@ -248,7 +255,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
   };
 
   const handleReplayNewRound = () => {
-    const nextRound = generateDeepStage5Round(rng, round.signature);
+    const nextRound = generateDeepStage5Round(rng, round.signature, round.skinId);
     setRound(nextRound);
     setPhaseIdx(0);
     setSelectedChampionId(null);
@@ -272,27 +279,25 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
     phaseIdx === 0
       ? round.phase1.prompt
       : phaseIdx === 1
-        ? `為 ${championPlayer.name} 準備決賽：算出兩圈總油量（滿桶進位），並挑對裝備採購併式與剩餘金額！`
-        : `最後一步！在 7×7 釘板為 ${championPlayer.name} 鍛造符合條件的冠軍三角護盾！`;
+        ? round.phase2.prompt
+        : round.phase3.prompt;
 
   const overlay = showMission ? (
     <MissionCard
-      stageLabel={`總決賽｜${stageMeta.title}`}
+      stageLabel={`總決賽｜${round.skinTitle}`}
       stepCurrent={phaseIdx + 1}
       stepTotal={3}
-      title="拆掉標籤！三合一跨界聯賽總決賽"
+      title={round.missionTitle}
       onStart={() => setShowMission(false)}
     >
       <p>
         真實世界的問題不會貼上提醒標籤！你將以全能領隊的身分，連續完成 <strong>3 個串聯任務</strong>：
       </p>
-      <p>
-        先看圖找出最快的王牌選手與秒差 ➔ 幫他加總油料並計算裝備預算 ➔ 最後親手鍛造冠軍三角護盾，搶下<strong>深度思考大滿貫金盃</strong>！
-      </p>
+      <p>{round.missionFlowSummary}</p>
     </MissionCard>
   ) : showRule ? (
     <RuleBanner
-      stageTitle={stageMeta.title}
+      stageTitle={round.skinTitle}
       ruleSummary={stageMeta.ruleSummary}
       badge={stageMeta.badge}
       hubLabel={unit.hubLabel ?? '思考館'}
@@ -308,7 +313,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
     <StageLayout
       unit={unit}
       stageNumber={5}
-      stageTitle={stageMeta.title}
+      stageTitle={round.skinTitle}
       stepIndex={phaseIdx}
       totalSteps={3}
       compactPrompt={compactPrompt}
@@ -331,7 +336,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
               <span>重設本階段</span>
             </button>
             <div className="hidden sm:flex items-center gap-1.5">
-              {PHASE_NAMES.map((label, i) => (
+              {round.phaseLabels.map((label, i) => (
                 <span
                   key={label}
                   className={`text-xs font-black px-2.5 py-1 rounded-full border ${
@@ -363,7 +368,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
                     ? '送出判讀結果'
                     : phaseIdx === 1
                       ? '確認整備完成'
-                      : '送出隊徽檢驗'}
+                      : round.phase3.submitBtnLabel}
                 </span>
               </button>
             ) : (
@@ -376,9 +381,9 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
               >
                 <span>
                   {phaseIdx === 0
-                    ? '前進整備站'
+                    ? round.phase1.nextBtnLabel
                     : phaseIdx === 1
-                      ? '前進隊徽鍛造台'
+                      ? round.phase2.nextBtnLabel
                       : '領取大滿貫金盃'}
                 </span>
                 {phaseIdx === 2 ? <Trophy className="w-5 h-5" /> : <ArrowRight className="w-5 h-5" />}
@@ -390,6 +395,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
     >
       <div
         data-testid="dt-stage5-board"
+        data-skin-id={round.skinId}
         data-phase={phaseIdx}
         data-champion={round.phase1.championId}
         data-gap-centis={round.phase1.expectedGapCentis}
@@ -403,18 +409,19 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
           <div className="w-full grid grid-cols-1 md:grid-cols-[auto_1fr] gap-4 items-center bg-white rounded-3xl border-2 border-amber-300 p-4 shadow-xs">
             <div className="flex flex-col items-center gap-1.5">
               <span className="text-xs font-black bg-amber-100 text-amber-950 px-3 py-0.5 rounded-full">
-                跨界聯賽計時板（F1 進站換胎）
+                {round.phase1.boardBadge}
               </span>
               <FinaleBarChartSvg
                 players={round.phase1.players}
                 selectedId={selectedChampionId}
+                chartTitle={round.phase1.chartTitle}
               />
             </div>
 
             <div className="flex flex-col items-center gap-2.5">
               <div className="w-full space-y-1.5">
                 <div className="text-xs font-black text-slate-700">
-                  1. 誰是進站最快（秒數最小）的王牌選手？
+                  {round.phase1.question1Label}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {round.phase1.players.map((p) => {
@@ -468,19 +475,19 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
           </div>
         )}
 
-        {/* 階段 1：油料帶分數加總 ＋ 兩步驟預算併式與心算 */}
+        {/* 階段 1：直式分數加總 ＋ 兩步驟預算併式與心算 */}
         {phaseIdx === 1 && (
           <div className="w-full flex flex-col gap-2">
             <div className="w-full bg-slate-900 text-amber-200 rounded-2xl px-4 py-1.5 text-xs lg:text-sm font-black flex items-center justify-between">
-              <span>王牌選手「{championPlayer.name}」晉級整備站！同時完成油料與裝備採購：</span>
+              <span>{round.phase2.bannerText}</span>
               <span className="text-amber-400">雙任務零代算</span>
             </div>
 
             <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
-              {/* 左：油料加總 */}
+              {/* 左：同分母分數加總 */}
               <section className="bg-white rounded-3xl border-2 border-amber-300 p-3.5 flex flex-col items-center justify-center gap-3 shadow-xs">
                 <span className="text-xs font-black bg-amber-600 text-white px-3 py-0.5 rounded-full">
-                  整備 A・賽車兩圈油料總和
+                  {round.phase2.fractionBadge}
                 </span>
                 <div className="flex items-center justify-center gap-2.5 bg-amber-50 border-2 border-amber-200 rounded-2xl px-5 py-2.5 w-full">
                   <Fraction
@@ -499,7 +506,8 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
                   <span className="text-2xl font-black text-slate-500">＝ ？</span>
                 </div>
                 <p className="text-xs font-bold text-slate-600 text-center">
-                  請算出總油量（桶），<strong>滿 {round.phase2.fuelLap1.denominator} 格記得打包進位成整桶</strong>！
+                  {round.phase2.fractionLeadText}
+                  <strong>{round.phase2.fractionCarryText}</strong>！
                 </p>
                 <FractionStepper
                   idPrefix="dt-s5-p2-fuel"
@@ -516,10 +524,10 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
               <section className="bg-white rounded-3xl border-2 border-emerald-300 p-3 flex flex-col items-center justify-between gap-2 shadow-xs">
                 <div className="w-full text-center space-y-0.5">
                   <span className="text-xs font-black bg-emerald-700 text-white px-3 py-0.5 rounded-full">
-                    整備 B・棒球聯名裝備採購
+                    {round.phase2.budgetBadge}
                   </span>
                   <p className="text-xs lg:text-sm font-black text-slate-900">
-                    預算 {round.phase2.budget} 元，買 {round.phase2.itemCount} 個「{round.phase2.itemName}」（每個 {round.phase2.unitPrice} 元），剩幾元？
+                    {round.phase2.budgetPrompt}
                   </p>
                 </div>
 
@@ -568,19 +576,19 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
           </div>
         )}
 
-        {/* 階段 2：冠軍護盾幾何釘板 */}
+        {/* 階段 2：冠軍徽章幾何釘板 */}
         {phaseIdx === 2 && (
           <div className="w-full grid grid-cols-1 md:grid-cols-[1fr_auto] gap-5 items-center bg-white rounded-3xl border-2 border-amber-400 p-4 lg:p-5 shadow-xs">
             <div className="space-y-3">
               <div className="inline-flex items-center gap-1.5 text-xs font-black bg-amber-500 text-white px-3 py-1 rounded-full">
                 <Shield className="w-4 h-4" />
-                <span>精靈隊徽鍛造台・最終決戰</span>
+                <span>{round.phase3.forgeBadge}</span>
               </div>
               <h2 className="text-2xl font-black text-slate-900">
-                為「{championPlayer.name}」鍛造冠軍護盾！
+                {round.phase3.heading}
               </h2>
               <div className="bg-slate-900 text-amber-100 rounded-2xl p-4 border-2 border-amber-400 space-y-1.5">
-                <div className="text-xs font-black text-amber-400">指定隊徽條件：</div>
+                <div className="text-xs font-black text-amber-400">{round.phase3.conditionTitle}</div>
                 <p className="text-base xl:text-xl font-black leading-snug">
                   {round.phase3.condition.label}
                 </p>
@@ -591,7 +599,7 @@ export const Stage5CrossUnitFinale: React.FC<StageProps> = ({
                 </div>
               )}
               <p className="text-sm font-bold text-slate-600 leading-relaxed">
-                在右側 7×7 發光釘板點出 <strong>3 個頂點</strong> 圍成護盾（送出前不會提前顯示形狀名稱），完成後按下方「<strong>送出隊徽檢驗</strong>」就能奪下金盃！
+                在右側 7×7 發光釘板點出 <strong>3 個頂點</strong> 圍成{round.phase3.emblemName}（送出前不會提前顯示形狀名稱），完成後按下方「<strong>{round.phase3.submitBtnLabel}</strong>」就能奪下金盃！
               </p>
             </div>
 

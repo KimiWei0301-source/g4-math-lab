@@ -22,6 +22,7 @@ import {
 } from '../../../utils/operationsMath';
 import type { GridTriangle } from '../../../utils/triangleGeometry';
 import { drawFreshItems, generateFreshProcedural } from '../../../utils/antiRepeatDeck';
+import { pickNextStorySkin } from '../../../utils/g4s2MathStorySkins';
 
 export type RngFn = () => number;
 
@@ -1465,7 +1466,20 @@ export function generateDeepStage4Round(
   return picked;
 }
 
-// ==================== 關卡 5：F1 × 棒球 × 精靈：跨單元總決賽 ====================
+// ==================== 關卡 5：跨單元總決賽（4 套三階段連貫主題劇本） ====================
+
+export type DeepStage5SkinId =
+  | 'classic_f1_baseball_elf'
+  | 'mecha_space_expedition'
+  | 'brick_city_kart_gp'
+  | 'volleyball_dino_museum';
+
+export const DEEP_STAGE5_SKIN_IDS: readonly DeepStage5SkinId[] = [
+  'classic_f1_baseball_elf',
+  'mecha_space_expedition',
+  'brick_city_kart_gp',
+  'volleyball_dino_museum',
+] as const;
 
 export interface FinalePlayerTime {
   id: string;
@@ -1481,6 +1495,14 @@ export interface FinalePhase1Data {
   /** 冠軍與最慢選手的秒差（百分位整數） */
   expectedGapCentis: number;
   prompt: string;
+  boardBadge: string;
+  chartTitle: string;
+  question1Label: string;
+  emptyHint: string;
+  wrongChampHint: string;
+  wrongGapHint: string;
+  successMessage: string;
+  nextBtnLabel: string;
 }
 
 export interface FinalePhase2Data {
@@ -1493,57 +1515,325 @@ export interface FinalePhase2Data {
   itemName: string;
   expectedRemaining: number;
   exprChoices: { id: string; text: string; isCorrect: boolean }[];
+  prompt: string;
+  bannerText: string;
+  fractionBadge: string;
+  fractionLeadText: string;
+  fractionCarryText: string;
+  budgetBadge: string;
+  budgetPrompt: string;
+  emptyHint: string;
+  unpackedFuelHint: string;
+  wrongFuelHint: string;
+  wrongExprHint: string;
+  wrongRemainingHint: string;
+  successMessage: string;
+  nextBtnLabel: string;
 }
 
 export interface FinalePhase3Data {
   condition: FinaleShieldCondition;
+  prompt: string;
+  forgeBadge: string;
+  heading: string;
+  conditionTitle: string;
+  emblemName: string;
+  submitBtnLabel: string;
+  hints: Record<
+    'not_enough_points' | 'duplicate_point' | 'collinear' | 'touched_bottom' | 'wrong_shape',
+    string
+  >;
+  successMessage: string;
 }
 
 export interface DeepStage5Round {
   signature: string;
+  skinId: DeepStage5SkinId;
+  skinTitle: string;
+  missionTitle: string;
+  missionFlowSummary: string;
+  phaseLabels: [string, string, string];
   phase1: FinalePhase1Data;
   phase2: FinalePhase2Data;
   phase3: FinalePhase3Data;
 }
 
-const FINALE_ROSTERS = [
-  [
-    { id: 'p1', name: '疾風小翔', teamColor: '#dc2626' },
-    { id: 'p2', name: '閃電阿凱', teamColor: '#2563eb' },
-    { id: 'p3', name: '飛燕小晴', teamColor: '#059669' },
-    { id: 'p4', name: '烈焰阿豪', teamColor: '#d97706' },
-  ],
-  [
-    { id: 'p1', name: '星塵小宇', teamColor: '#7c3aed' },
-    { id: 'p2', name: '海豚小恩', teamColor: '#0284c7' },
-    { id: 'p3', name: '紅隼小安', teamColor: '#be123c' },
-    { id: 'p4', name: '雷霆阿傑', teamColor: '#0f766e' },
-  ],
-  [
-    { id: 'p1', name: '極光子軒', teamColor: '#e11d48' },
-    { id: 'p2', name: '彗星承恩', teamColor: '#1d4ed8' },
-    { id: 'p3', name: '翠風語彤', teamColor: '#047857' },
-    { id: 'p4', name: '赤龍冠宇', teamColor: '#b45309' },
-  ],
-  [
-    { id: 'p1', name: '流雲品睿', teamColor: '#9333ea' },
-    { id: 'p2', name: '浪花宥辰', teamColor: '#0369a1' },
-    { id: 'p3', name: '白羽心妤', teamColor: '#dc2626' },
-    { id: 'p4', name: '金鷹柏翰', teamColor: '#0d9488' },
-  ],
-  [
-    { id: 'p1', name: '銀狐彥廷', teamColor: '#c2410c' },
-    { id: 'p2', name: '蒼藍威廷', teamColor: '#2563eb' },
-    { id: 'p3', name: '星願采潔', teamColor: '#059669' },
-    { id: 'p4', name: '巨象志明', teamColor: '#7c3aed' },
-  ],
-  [
-    { id: 'p1', name: '破風明哲', teamColor: '#be123c' },
-    { id: 'p2', name: '奔雷奕辰', teamColor: '#0284c7' },
-    { id: 'p3', name: '青鳥若熙', teamColor: '#15803d' },
-    { id: 'p4', name: '猛虎子謙', teamColor: '#d97706' },
-  ],
-] as const;
+interface FinaleRosterEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly teamColor: string;
+}
+
+interface DeepStage5StorySkin {
+  readonly id: DeepStage5SkinId;
+  readonly skinTitle: string;
+  readonly shortWorld: string;
+  readonly missionTitle: string;
+  readonly missionFlowSummary: string;
+  readonly phaseLabels: readonly [string, string, string];
+  readonly rosters: readonly (readonly [
+    FinaleRosterEntry,
+    FinaleRosterEntry,
+    FinaleRosterEntry,
+    FinaleRosterEntry,
+  ])[];
+  readonly gearNames: readonly string[];
+  readonly itemUnit: string;
+  readonly budgetLabel: string;
+  readonly roleTitle: string;
+  readonly slowestRole: string;
+  readonly p1Prompt: string;
+  readonly p1BoardBadge: string;
+  readonly p1ChartTitle: string;
+  readonly p1Question1Label: string;
+  readonly p1EmptyHint: string;
+  readonly p1WrongChampHint: string;
+  readonly p1WrongGapHint: string;
+  readonly p1NextBtnLabel: string;
+  readonly p1SuccessAction: string;
+  readonly p1SuccessNext: string;
+  readonly p2PromptVerb: string;
+  readonly p2FractionThing: string;
+  readonly p2BudgetThing: string;
+  readonly p2BannerAction: string;
+  readonly p2FractionBadge: string;
+  readonly p2FractionLead: string;
+  readonly p2BudgetBadge: string;
+  readonly p2EmptyHint: string;
+  readonly p2WrongExprHint: string;
+  readonly p2NextBtnLabel: string;
+  readonly p3PromptVerb: string;
+  readonly p3ForgeBadge: string;
+  readonly p3HeadingVerb: string;
+  readonly p3ConditionTitle: string;
+  readonly p3EmblemName: string;
+  readonly p3SubmitBtnLabel: string;
+}
+
+const DEEP_STAGE5_SKINS: readonly DeepStage5StorySkin[] = [
+  {
+    id: 'classic_f1_baseball_elf',
+    skinTitle: '經典總決賽：賽車 × 棒球 × 精靈',
+    shortWorld: '賽道精靈聯賽',
+    missionTitle: '拆掉標籤！三合一跨界聯賽總決賽',
+    missionFlowSummary:
+      '先看圖找出最快的王牌選手與秒差 ➔ 幫他加總油料並計算裝備預算 ➔ 最後親手鍛造精靈護盾隊徽，搶下深度思考大滿貫金盃！',
+    phaseLabels: ['表現圖與秒差判讀', '油料與裝備整備', '精靈隊徽鍛造'],
+    rosters: [
+      [
+        { id: 'p1', name: '疾風小翔', teamColor: '#dc2626' },
+        { id: 'p2', name: '閃電阿凱', teamColor: '#2563eb' },
+        { id: 'p3', name: '飛燕小晴', teamColor: '#059669' },
+        { id: 'p4', name: '烈焰阿豪', teamColor: '#d97706' },
+      ],
+      [
+        { id: 'p1', name: '星塵小宇', teamColor: '#7c3aed' },
+        { id: 'p2', name: '海豚小恩', teamColor: '#0284c7' },
+        { id: 'p3', name: '紅隼小安', teamColor: '#be123c' },
+        { id: 'p4', name: '雷霆阿傑', teamColor: '#0f766e' },
+      ],
+      [
+        { id: 'p1', name: '極光子軒', teamColor: '#e11d48' },
+        { id: 'p2', name: '彗星承恩', teamColor: '#1d4ed8' },
+        { id: 'p3', name: '翠風語彤', teamColor: '#047857' },
+        { id: 'p4', name: '赤龍冠宇', teamColor: '#b45309' },
+      ],
+    ],
+    gearNames: ['聯名安全帽', '王者球棒', '精靈護腕', '賽車手套', '星狐水壺', '冠軍球帽'],
+    itemUnit: '個',
+    budgetLabel: '預算',
+    roleTitle: '王牌選手',
+    slowestRole: '最慢選手',
+    p1Prompt: '先從進站表現圖選出「最快（秒數最小）」的王牌選手，再算出他和最慢選手相差幾秒！',
+    p1BoardBadge: '跨界聯賽計時板（F1 進站換胎）',
+    p1ChartTitle: 'F1 進站換胎表現圖（單位：秒・秒數越小越快！）',
+    p1Question1Label: '1. 誰是進站最快（秒數最小）的王牌選手？',
+    p1EmptyHint: '請先點選「最快的王牌選手」，並用鍵盤輸入「最慢 − 最快」相差幾秒喔！',
+    p1WrongChampHint: '注意賽車計時規則：進站換胎「秒數越小（長條越矮）」代表動作越快喔！再找找最矮的那一根！',
+    p1WrongGapHint: '王牌選手找對了！再把圖上「最高（最慢）」減去「最矮（最快）」的秒數，注意小數點與百分位借位喔！',
+    p1NextBtnLabel: '前進整備站',
+    p1SuccessAction: '奪冠',
+    p1SuccessNext: '準備進入整備站！',
+    p2PromptVerb: '準備決賽',
+    p2FractionThing: '兩圈總油量',
+    p2BudgetThing: '裝備採購併式與剩餘金額',
+    p2BannerAction: '晉級整備站！同時完成油料與裝備採購：',
+    p2FractionBadge: '整備 A・賽車兩圈油料總和',
+    p2FractionLead: '請算出總油量（桶），',
+    p2BudgetBadge: '整備 B・棒球聯名裝備採購',
+    p2EmptyHint: '請同時完成左側「總油量」與右側「選算式 ＋ 輸入剩餘元數」再送出整備喔！',
+    p2WrongExprHint: '左側總油量答對了！再看右側：買裝備是從預算「扣掉」總花費，記得先算「單價 × 數量」再減喔！',
+    p2NextBtnLabel: '前進隊徽鍛造台',
+    p3PromptVerb: '鍛造符合條件的',
+    p3ForgeBadge: '精靈隊徽鍛造台・最終決戰',
+    p3HeadingVerb: '鍛造',
+    p3ConditionTitle: '指定精靈隊徽條件：',
+    p3EmblemName: '精靈護盾隊徽',
+    p3SubmitBtnLabel: '送出隊徽檢驗',
+  },
+  {
+    id: 'mecha_space_expedition',
+    skinTitle: '星際機甲 × 火星太空站總決賽',
+    shortWorld: '火星機甲整備塢',
+    missionTitle: '拆掉標籤！星際機甲火星遠征決賽',
+    missionFlowSummary:
+      '先看測試圖選出推進最快的主力機與秒差 ➔ 算能量電池總耗量與整備塢零件經費 ➔ 最後打造對稱裝甲胸徽，奪下深度思考大滿貫金盃！',
+    phaseLabels: ['測試圖與秒差判讀', '電池與零件整備', '機甲胸徽打造'],
+    rosters: [
+      [
+        { id: 'p1', name: '天狼零號', teamColor: '#2563eb' },
+        { id: 'p2', name: '蒼穹一號', teamColor: '#0284c7' },
+        { id: 'p3', name: '星盾二號', teamColor: '#7c3aed' },
+        { id: 'p4', name: '烈陽三號', teamColor: '#d97706' },
+      ],
+      [
+        { id: 'p1', name: '極光甲型', teamColor: '#0f766e' },
+        { id: 'p2', name: '彗星乙型', teamColor: '#1d4ed8' },
+        { id: 'p3', name: '銀翼丙型', teamColor: '#be123c' },
+        { id: 'p4', name: '赤焰丁型', teamColor: '#c2410c' },
+      ],
+    ],
+    gearNames: ['推進噴嘴', '裝甲翼板', '雷射感應器', '合金關節組', '冷卻散熱片', '能源穩壓核'],
+    itemUnit: '組',
+    budgetLabel: '經費',
+    roleTitle: '主力機甲',
+    slowestRole: '最慢機甲',
+    p1Prompt: '先從機甲測試圖選出「推進最快（秒數最小）」的主力機，再算與最慢機甲相差幾秒！',
+    p1BoardBadge: '火星機甲測試板（推進器秒數）',
+    p1ChartTitle: '機甲推進測試圖（單位：秒・秒數越小越快！）',
+    p1Question1Label: '1. 哪一具是推進最快（秒數最小）的主力機甲？',
+    p1EmptyHint: '整備長提醒：先選出「推進最快的主力機」，再輸入「最慢 − 最快」相差幾秒喔！',
+    p1WrongChampHint: '火星測速站提醒：機甲推進「秒數越小（長條越矮）」代表加速越快喔！再找找最矮的那一根！',
+    p1WrongGapHint: '主力機甲找對了！再把「最慢機甲」減去「最快機甲」的秒數，注意對齊小數點與百分位借位喔！',
+    p1NextBtnLabel: '前進補給艙',
+    p1SuccessAction: '獲選主力機',
+    p1SuccessNext: '前往火星太空站補給艙！',
+    p2PromptVerb: '備戰火星',
+    p2FractionThing: '兩段能量電池總量',
+    p2BudgetThing: '零件採購併式與剩餘經費',
+    p2BannerAction: '抵達火星太空站！同時完成電池與零件採購：',
+    p2FractionBadge: '整備 A・航段能量電池總耗量',
+    p2FractionLead: '請算出兩段電池總量，',
+    p2BudgetBadge: '整備 B・整備塢零件採購經費',
+    p2EmptyHint: '太空站提醒：請同時填妥左側「電池總量」與右側「零件算式 ＋ 剩餘元數」再送出喔！',
+    p2WrongExprHint: '左側能量電池算對了！再看右側：採購零件是從經費「扣掉」總花費，記得先算「單價 × 數量」再減喔！',
+    p2NextBtnLabel: '前進裝甲打造台',
+    p3PromptVerb: '打造符合條件的',
+    p3ForgeBadge: '機甲胸徽打造台・最終決戰',
+    p3HeadingVerb: '打造',
+    p3ConditionTitle: '指定裝甲胸徽條件：',
+    p3EmblemName: '對稱裝甲胸徽',
+    p3SubmitBtnLabel: '送出胸徽檢驗',
+  },
+  {
+    id: 'brick_city_kart_gp',
+    skinTitle: '顆粒積木城 × 卡丁車大獎賽',
+    shortWorld: '積木城大獎賽',
+    missionTitle: '拆掉標籤！顆粒積木城卡丁車總決賽',
+    missionFlowSummary:
+      '先看衝刺圖選出最快的卡丁車手與秒差 ➔ 算加速果汁瓶總量與積木看台預算 ➔ 最後拼出冠軍旗幟三角徽章，搶下深度思考大滿貫金盃！',
+    phaseLabels: ['衝刺圖與秒差判讀', '果汁與看台預算', '冠軍旗徽拼裝'],
+    rosters: [
+      [
+        { id: 'p1', name: '金幣小凱', teamColor: '#d97706' },
+        { id: 'p2', name: '蘑菇小晴', teamColor: '#dc2626' },
+        { id: 'p3', name: '星星阿宇', teamColor: '#2563eb' },
+        { id: 'p4', name: '積木小恩', teamColor: '#059669' },
+      ],
+      [
+        { id: 'p1', name: '飛車小翔', teamColor: '#e11d48' },
+        { id: 'p2', name: '方塊小安', teamColor: '#0284c7' },
+        { id: 'p3', name: '彩虹阿傑', teamColor: '#9333ea' },
+        { id: 'p4', name: '閃耀語彤', teamColor: '#15803d' },
+      ],
+    ],
+    gearNames: ['顆粒看台組', '起跑拱門磚', '金幣計分板', '彩虹路緣磚', '維修棚積木', '冠軍頒獎台'],
+    itemUnit: '盒',
+    budgetLabel: '預算',
+    roleTitle: '王牌車手',
+    slowestRole: '最慢車手',
+    p1Prompt: '先從卡丁車衝刺圖選出「最快（秒數最小）」的王牌車手，再算與最慢車手相差幾秒！',
+    p1BoardBadge: '積木城大獎賽計時板（衝刺秒數）',
+    p1ChartTitle: '卡丁車衝刺計時圖（單位：秒・秒數越小越快！）',
+    p1Question1Label: '1. 誰是衝刺最快（秒數最小）的卡丁車手？',
+    p1EmptyHint: '賽道裁判提醒：先選出「衝刺最快的車手」，再輸入「最慢 − 最快」相差幾秒喔！',
+    p1WrongChampHint: '金幣賽道提醒：卡丁車衝刺「秒數越小（長條越矮）」代表跑得越快喔！再找找最矮的那一根！',
+    p1WrongGapHint: '王牌車手找對了！再把「最慢車手」減去「最快車手」的秒數，注意對齊小數點與百分位借位喔！',
+    p1NextBtnLabel: '前進賽事補給',
+    p1SuccessAction: '搶下桿位',
+    p1SuccessNext: '前進積木城賽事補給站！',
+    p2PromptVerb: '備戰大獎賽',
+    p2FractionThing: '兩圈加速果汁總量',
+    p2BudgetThing: '看台零件併式與剩餘預算',
+    p2BannerAction: '進站補給！同時完成加速果汁與積木看台採購：',
+    p2FractionBadge: '整備 A・多圈加速果汁總量',
+    p2FractionLead: '請算出加速果汁總量，',
+    p2BudgetBadge: '整備 B・積木看台與拱門預算',
+    p2EmptyHint: '積木城補給站提醒：請完成左側「果汁總量」與右側「積木算式 ＋ 剩餘元數」再送出喔！',
+    p2WrongExprHint: '左側加速果汁算對了！再看右側：買積木看台是從預算「扣掉」總花費，先算「單價 × 數量」再減喔！',
+    p2NextBtnLabel: '前進旗徽拼裝台',
+    p3PromptVerb: '拼出符合條件的',
+    p3ForgeBadge: '積木旗徽拼裝台・最終決戰',
+    p3HeadingVerb: '拼出',
+    p3ConditionTitle: '指定冠軍旗徽條件：',
+    p3EmblemName: '冠軍旗幟徽章',
+    p3SubmitBtnLabel: '送出旗徽檢驗',
+  },
+  {
+    id: 'volleyball_dino_museum',
+    skinTitle: '熱血排球社 × 恐龍化石展館',
+    shortWorld: '排球社恐龍特展',
+    missionTitle: '拆掉標籤！排球社與恐龍展館總決賽',
+    missionFlowSummary:
+      '先看折返跑圖選出最快的王牌主攻手與秒差 ➔ 算運動水壺總容量與恐龍展館預算 ➔ 最後設計恐龍三角隊旗，搶下深度思考大滿貫金盃！',
+    phaseLabels: ['折返跑與秒差判讀', '水壺與展館預算', '恐龍隊旗設計'],
+    rosters: [
+      [
+        { id: 'p1', name: '快攻小翔', teamColor: '#ea580c' },
+        { id: 'p2', name: '飛躍阿豪', teamColor: '#2563eb' },
+        { id: 'p3', name: '攔網小晴', teamColor: '#059669' },
+        { id: 'p4', name: '重扣小宇', teamColor: '#be123c' },
+      ],
+      [
+        { id: 'p1', name: '旋風承恩', teamColor: '#7c3aed' },
+        { id: 'p2', name: '靈巧語彤', teamColor: '#0284c7' },
+        { id: 'p3', name: '疾步冠宇', teamColor: '#b45309' },
+        { id: 'p4', name: '鐵壁品睿', teamColor: '#0f766e' },
+      ],
+    ],
+    gearNames: ['化石展門票', '暴龍模型組', '恐龍圖鑑本', '三葉蟲徽章', '琥珀紀念飾', '翼龍拼圖盒'],
+    itemUnit: '份',
+    budgetLabel: '預算',
+    roleTitle: '王牌主攻手',
+    slowestRole: '最慢隊員',
+    p1Prompt: '先從折返跑計時圖選出「最快（秒數最小）」的主攻手，再算與最慢隊員相差幾秒！',
+    p1BoardBadge: '排球社體能計時板（折返跑秒數）',
+    p1ChartTitle: '主攻手折返跑計時圖（單位：秒・秒數越小越快！）',
+    p1Question1Label: '1. 誰是折返跑最快（秒數最小）的王牌主攻手？',
+    p1EmptyHint: '排球教練提醒：先選出「折返跑最快的主攻手」，再輸入「最慢 − 最快」相差幾秒喔！',
+    p1WrongChampHint: '排球體能館提醒：折返跑「秒數越小（長條越矮）」代表速度越快喔！再找找最矮的那一根！',
+    p1WrongGapHint: '王牌主攻手找對了！再把「最慢隊員」減去「最快主攻手」的秒數，注意對齊小數點與百分位借位喔！',
+    p1NextBtnLabel: '前進展館補給',
+    p1SuccessAction: '奪下王牌',
+    p1SuccessNext: '前進恐龍展館補給站！',
+    p2PromptVerb: '準備賽後行程',
+    p2FractionThing: '運動水壺總容量',
+    p2BudgetThing: '恐龍展館併式與剩餘預算',
+    p2BannerAction: '賽後集合！同時完成運動水壺與恐龍展館採購：',
+    p2FractionBadge: '整備 A・賽後運動水壺總容量',
+    p2FractionLead: '請算出運動水壺總量，',
+    p2BudgetBadge: '整備 B・恐龍展館票券與紀念品',
+    p2EmptyHint: '排球經理提醒：請完成左側「水壺總量」與右側「展館算式 ＋ 剩餘元數」再送出喔！',
+    p2WrongExprHint: '左側水壺容量算對了！再看右側：買展館票券是從預算「扣掉」總花費，先算「單價 × 數量」再減喔！',
+    p2NextBtnLabel: '前進隊旗設計台',
+    p3PromptVerb: '設計符合條件的',
+    p3ForgeBadge: '恐龍隊旗設計台・最終決戰',
+    p3HeadingVerb: '設計',
+    p3ConditionTitle: '指定恐龍隊旗條件：',
+    p3EmblemName: '恐龍三角隊旗',
+    p3SubmitBtnLabel: '送出隊旗檢驗',
+  },
+];
 
 const FINALE_SHIELD_CONDITIONS: readonly FinaleShieldCondition[] = [
   {
@@ -1572,18 +1862,22 @@ const FINALE_SHIELD_CONDITIONS: readonly FinaleShieldCondition[] = [
   },
 ];
 
+function extractStage5SkinIdFromSignature(signature?: string): DeepStage5SkinId | undefined {
+  if (!signature) return undefined;
+  const prefix = signature.split('|')[0];
+  if ((DEEP_STAGE5_SKIN_IDS as readonly string[]).includes(prefix)) {
+    return prefix as DeepStage5SkinId;
+  }
+  return undefined;
+}
+
 export function generateDeepStage5Round(
   rng: RngFn = Math.random,
-  previousSignature?: string
+  previousSignature?: string,
+  previousSkinId?: DeepStage5SkinId
 ): DeepStage5Round {
-  const gearNames = [
-    '聯名安全帽',
-    '王者球棒',
-    '精靈護腕',
-    '賽車手套',
-    '星狐水壺',
-    '冠軍球帽',
-  ] as const;
+  const excludeSkinId = previousSkinId ?? extractStage5SkinIdFromSignature(previousSignature);
+  const skin = pickNextStorySkin(DEEP_STAGE5_SKINS, excludeSkinId, rng);
 
   const [picked] = generateFreshProcedural<DeepStage5Round>({
     deckKey: 'math-deep:s5',
@@ -1591,13 +1885,13 @@ export function generateDeepStage5Round(
     rng,
     generator: () => {
       const [roster] = drawFreshItems({
-        deckKey: 'math-deep:s5:rosters',
-        pool: FINALE_ROSTERS,
+        deckKey: `math-deep:s5:rosters:${skin.id}`,
+        pool: skin.rosters,
         count: 1,
         getId: (r) => r[0].name,
         rng,
       });
-      // 生成 4 個互不相同且清楚可辨的進站換胎秒數（2.10 ~ 2.95 秒）
+      // 生成 4 個互不相同且清楚可辨的秒數（2.08 ~ 3.04 秒，整數百分位零浮點誤差）
       const baseFast = randInt(208, 228, rng);
       const offsets = shuffle([0, randInt(15, 25, rng), randInt(34, 48, rng), randInt(58, 76, rng)], rng);
       const players: FinalePlayerTime[] = roster.map((r, i) => ({
@@ -1612,7 +1906,7 @@ export function generateDeepStage5Round(
       const slowest = sorted[sorted.length - 1];
       const expectedGapCentis = slowest.timeCentis - champion.timeCentis;
 
-      // 階段 2：同分母分數油量（強制滿桶進位）＋ 兩步驟預算併式
+      // 階段 2：同分母分數（強制滿桶進位）＋ 兩步驟預算併式
       const d = pickOne([4, 5, 6, 8] as const, rng);
       const n1 = randInt(Math.ceil(d * 0.5), d - 1, rng);
       const n2 = randInt(d - n1 + 1, d - 1, rng);
@@ -1621,15 +1915,15 @@ export function generateDeepStage5Round(
       const expectedFuelTotal = addSameDenominator(fuelLap1, fuelLap2);
       const verifyPacked = packToMixed(toTotalCells(fuelLap1) + toTotalCells(fuelLap2), d);
       if (verifyPacked.whole !== expectedFuelTotal.whole || verifyPacked.numerator !== expectedFuelTotal.numerator) {
-        throw new Error('決賽總油量打包不一致');
+        throw new Error('決賽總分數打包不一致');
       }
 
       const itemCount = randInt(3, 5, rng);
       const unitPrice = pickOne([120, 140, 150, 160, 180] as const, rng);
       const budget = itemCount * unitPrice + randInt(120, 360, rng);
       const [itemName] = drawFreshItems({
-        deckKey: 'math-deep:s5:gear',
-        pool: gearNames,
+        deckKey: `math-deep:s5:gear:${skin.id}`,
+        pool: skin.gearNames,
         count: 1,
         getId: (g) => g,
         rng,
@@ -1672,16 +1966,31 @@ export function generateDeepStage5Round(
         rng,
       });
 
-      const sig = `${champion.name}-${baseFast}|${d}-${n1}-${n2}|${budget}-${itemCount}|${condition.requiredSideType}-${condition.requiredAngleType}`;
+      const sig = `${skin.id}|${champion.name}-${baseFast}|${d}-${n1}-${n2}|${budget}-${itemCount}|${condition.requiredSideType}-${condition.requiredAngleType}`;
+      const champSec = formatCentis(champion.timeCentis, { fixedTwo: true });
+      const gapSec = formatCentis(expectedGapCentis, { fixedTwo: true });
 
       return {
         signature: sig,
+        skinId: skin.id,
+        skinTitle: skin.skinTitle,
+        missionTitle: skin.missionTitle,
+        missionFlowSummary: skin.missionFlowSummary,
+        phaseLabels: [skin.phaseLabels[0], skin.phaseLabels[1], skin.phaseLabels[2]],
         phase1: {
           players,
           championId: champion.id,
           slowestId: slowest.id,
           expectedGapCentis,
-          prompt: '先從進站表現圖選出「最快（秒數最小）」的王牌選手，再算出他和最慢選手相差幾秒！',
+          prompt: skin.p1Prompt,
+          boardBadge: skin.p1BoardBadge,
+          chartTitle: skin.p1ChartTitle,
+          question1Label: skin.p1Question1Label,
+          emptyHint: skin.p1EmptyHint,
+          wrongChampHint: skin.p1WrongChampHint,
+          wrongGapHint: skin.p1WrongGapHint,
+          successMessage: `判讀精準！${champion.name} 以 ${champSec} 秒${skin.p1SuccessAction}，比${skin.slowestRole}快了 ${gapSec} 秒！${skin.p1SuccessNext}`,
+          nextBtnLabel: skin.p1NextBtnLabel,
         },
         phase2: {
           fuelLap1,
@@ -1693,9 +2002,37 @@ export function generateDeepStage5Round(
           itemName,
           expectedRemaining,
           exprChoices,
+          prompt: `為 ${champion.name} ${skin.p2PromptVerb}：算出${skin.p2FractionThing}，並挑對${skin.p2BudgetThing}！`,
+          bannerText: `${skin.roleTitle}「${champion.name}」${skin.p2BannerAction}`,
+          fractionBadge: skin.p2FractionBadge,
+          fractionLeadText: skin.p2FractionLead,
+          fractionCarryText: `滿 ${d} 格記得打包進位成整桶`,
+          budgetBadge: skin.p2BudgetBadge,
+          budgetPrompt: `${skin.budgetLabel} ${budget} 元，買 ${itemCount} ${skin.itemUnit}「${itemName}」（每${skin.itemUnit} ${unitPrice} 元），剩幾元？`,
+          emptyHint: skin.p2EmptyHint,
+          unpackedFuelHint: `「${skin.shortWorld}」提醒：左側總散格算對囉！但分子超過 ${d} 格，記得把每滿 ${d} 格打包進位成「1 整桶」喔！`,
+          wrongFuelHint: `「${skin.shortWorld}」提醒：先檢查左側${skin.p2FractionThing}，把整桶和整桶相加、散格和散格相加，滿 ${d} 格記得進位成 1 整桶！`,
+          wrongExprHint: skin.p2WrongExprHint,
+          wrongRemainingHint: `「${skin.shortWorld}」提醒：分數與併式都選對了！再仔細算一次 ${unitPrice} × ${itemCount}，再用 ${budget} 減掉它吧！`,
+          successMessage: `整備完美過關！${skin.p2FractionThing}打包正確，採購後剩下 ${expectedRemaining} 元。最後一步：為 ${champion.name} ${skin.p3HeadingVerb}${skin.p3EmblemName}！`,
+          nextBtnLabel: skin.p2NextBtnLabel,
         },
         phase3: {
           condition,
+          prompt: `最後一步！在 7×7 釘板為 ${champion.name} ${skin.p3PromptVerb}${skin.p3EmblemName}！`,
+          forgeBadge: skin.p3ForgeBadge,
+          heading: `為「${champion.name}」${skin.p3HeadingVerb}${skin.p3EmblemName}！`,
+          conditionTitle: skin.p3ConditionTitle,
+          emblemName: skin.p3EmblemName,
+          submitBtnLabel: skin.p3SubmitBtnLabel,
+          hints: {
+            not_enough_points: `「${skin.shortWorld}」提醒：請在右側釘板上點滿 3 個頂點，圍成${skin.p3EmblemName}再送出喔！`,
+            duplicate_point: `「${skin.shortWorld}」提醒：有頂點重複了，請點選 3 個不同位置的格點！`,
+            collinear: `「${skin.shortWorld}」提醒：這 3 個點排成一條直線，圍不成${skin.p3EmblemName}喔！把其中一點拉開試試。`,
+            touched_bottom: `「${skin.shortWorld}」提醒：有頂點踩到最底排金色虛線區了，把頂點往上移一排吧！`,
+            wrong_shape: `「${skin.shortWorld}」提醒：還差一點點！請確認${skin.p3EmblemName}同時符合「${condition.label}」，數數格點長度與對照 90° 直角喔！`,
+          },
+          successMessage: `大滿貫達成！${champion.name} 的${skin.p3EmblemName}完成檢驗，你已準備好領取【深度思考大滿貫金盃】！`,
         },
       };
     },

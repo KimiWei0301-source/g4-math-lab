@@ -54,9 +54,14 @@ export const MiniGridTriangleSvg: React.FC<{ pts: GridTriangle; highlight?: bool
 export interface FinaleBarChartSvgProps {
   players: FinalePlayerTime[];
   selectedId: string | null;
+  chartTitle?: string;
 }
 
-export const FinaleBarChartSvg: React.FC<FinaleBarChartSvgProps> = ({ players, selectedId }) => {
+export const FinaleBarChartSvg: React.FC<FinaleBarChartSvgProps> = ({
+  players,
+  selectedId,
+  chartTitle = 'F1 進站換胎表現圖（單位：秒・秒數越小越快！）',
+}) => {
   // Y 軸區間 2.00s ~ 3.10s（顯示省略波浪符號符合四上第 10 單元精神）
   const maxC = 310;
   const minC = 190;
@@ -77,11 +82,11 @@ export const FinaleBarChartSvg: React.FC<FinaleBarChartSvgProps> = ({ players, s
       viewBox="0 0 416 212"
       className="w-[416px] max-w-full h-[212px] rounded-2xl bg-white border-2 border-amber-300 overflow-hidden shrink-0"
       role="img"
-      aria-label="跨界總決賽四位選手進站秒數長條圖"
+      aria-label={chartTitle}
     >
       <rect x="0" y="0" width="416" height="212" fill="#FFFBEB" />
       <text x="208" y="18" fill="#78350F" fontSize="12" fontWeight="900" textAnchor="middle">
-        F1 進站換胎表現圖（單位：秒・秒數越小越快！）
+        {chartTitle}
       </text>
 
       {/* 橫向輔助格線與刻度 */}
