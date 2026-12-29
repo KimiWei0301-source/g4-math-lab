@@ -1,7 +1,9 @@
 import React from 'react';
 import {
+  Anchor,
   ArrowLeft,
   BookOpenText,
+  Bug,
   CalendarDays,
   Compass,
   Crown,
@@ -70,6 +72,8 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
 }) => {
   const isScience = unit.subject === 'science';
   const isCircuits = unit.themeKey === 'circuits';
+  const isMechaForce = unit.themeKey === 'mechaforce';
+  const isInsectCamp = unit.themeKey === 'insectcamp';
   const isHeritage = unit.themeKey === 'heritage';
   const isCalendar = unit.themeKey === 'calendar';
   const isDeepThink = unit.themeKey === 'deepthink';
@@ -110,7 +114,11 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
               <span
                 className={`text-xs xl:text-sm font-black text-white px-2.5 py-1 rounded-lg shrink-0 ${
-                  isTungBlossom
+                  isInsectCamp
+                    ? 'bg-emerald-700'
+                    : isMechaForce
+                      ? 'bg-sky-700'
+                      : isTungBlossom
                     ? 'bg-violet-700'
                     : isChildrensDay
                       ? 'bg-rose-600'
@@ -209,7 +217,11 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             className={`w-full max-w-6xl xl:max-w-[1440px] rounded-2xl border-2 px-4 xl:px-5 py-2 flex items-center gap-3 transition-colors ${FEEDBACK_STYLES[feedbackTone]}`}
           >
             <span className="w-9 h-9 rounded-xl bg-white/90 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
-              {isTungBlossom ? (
+              {isInsectCamp ? (
+                <Bug className="w-5 h-5 text-emerald-700" />
+              ) : isMechaForce ? (
+                <Anchor className="w-5 h-5 text-sky-700" />
+              ) : isTungBlossom ? (
                 <Flower2 className="w-5 h-5 text-violet-700" />
               ) : isChildrensDay ? (
                 <Globe2 className="w-5 h-5 text-rose-600" />
