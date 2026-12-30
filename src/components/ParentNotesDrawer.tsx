@@ -1,5 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, BookOpen, CheckCircle2, Flame, RotateCcw, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  Flame,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import { PROGRESS_SYNC_UPDATED_EVENT } from '../core/progressSync';
 import {
   DEFAULT_SEMESTER_ID,
   getSemesterPack,
@@ -39,6 +47,7 @@ import {
   loadMockExamStore,
   type MockExamStore,
 } from './mock-exam/mockExamEngine';
+import { ParentSyncPanel } from './ParentSyncPanel';
 import { ThinkingRichText } from './thinking/ThinkingRichText';
 
 export interface ParentNotesProps {
@@ -281,12 +290,20 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
   availableUnits,
   semesterId,
 }) => {
-  const { semesterId: contextSemesterId, store, getStage, getHotspots, resetAll } = useProgress();
+  const {
+    semesterId: contextSemesterId,
+    store,
+    getStage,
+    getHotspots,
+    resetAll,
+    reloadProgress,
+  } = useProgress();
   const activeSemesterId: SemesterId =
     semesterId ?? contextSemesterId ?? (unit ? getManifestSemesterId(unit) : DEFAULT_SEMESTER_ID);
   const activeSemesterPack = getSemesterPack(activeSemesterId);
 
   const [isOpen, setIsOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'notes' | 'sync'>('notes');
   const [holdProgress, setHoldProgress] = useState(0);
   const [showTapHint, setShowTapHint] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -326,12 +343,27 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
     setSelectedUnitId(target?.id ?? '');
   }, [unit, unitList, activeSemesterId]);
 
+  const refreshDrawerReviewStores = useCallback(() => {
+    setFeynmanStore(loadFeynmanStore(undefined, activeSemesterId));
+    setMockExamStore(loadMockExamStore(undefined, activeSemesterId));
+  }, [activeSemesterId]);
+
+  const handleProgressSynced = useCallback(() => {
+    reloadProgress();
+    refreshDrawerReviewStores();
+  }, [reloadProgress, refreshDrawerReviewStores]);
+
   useEffect(() => {
-    if (isOpen) {
-      setFeynmanStore(loadFeynmanStore(undefined, activeSemesterId));
-      setMockExamStore(loadMockExamStore(undefined, activeSemesterId));
-    }
-  }, [isOpen, activeSemesterId]);
+    if (!isOpen) return;
+    refreshDrawerReviewStores();
+    const onSyncUpdated = () => {
+      refreshDrawerReviewStores();
+    };
+    window.addEventListener(PROGRESS_SYNC_UPDATED_EVENT, onSyncUpdated);
+    return () => {
+      window.removeEventListener(PROGRESS_SYNC_UPDATED_EVENT, onSyncUpdated);
+    };
+  }, [isOpen, refreshDrawerReviewStores]);
 
   const unitsInSelectedSubject = useMemo(
     () => unitList.filter((u) => u.subject === selectedSubject),
@@ -400,6 +432,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
           setSelectedUnitId(target.id);
         }
         setIsOpen(true);
+        setDrawerTab('notes');
         setConfirmReset(false);
       }
     }, 40);
@@ -544,6 +577,48 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
               </button>
             </div>
 
+            {/* 抽屜主功能分頁切換（學習觀察｜離線與跨裝置同步） */}
+            <div
+              data-testid="parent-drawer-mode-tabs"
+              className="px-4 py-2 bg-slate-950 border-b border-slate-800 grid grid-cols-2 gap-2 shrink-0"
+            >
+              <button
+                id="btn-parent-mode-notes"
+                data-testid="parent-drawer-mode-notes"
+                type="button"
+                aria-pressed={drawerTab === 'notes'}
+                onClick={() => setDrawerTab('notes')}
+                className={`touch-target px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  drawerTab === 'notes'
+                    ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-xs'
+                    : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+                }`}
+              >
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span>學習觀察紀錄</span>
+              </button>
+              <button
+                id="btn-parent-mode-sync"
+                data-testid="parent-drawer-mode-sync"
+                type="button"
+                aria-pressed={drawerTab === 'sync'}
+                onClick={() => setDrawerTab('sync')}
+                className={`touch-target px-3 py-2 rounded-xl border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  drawerTab === 'sync'
+                    ? 'bg-sky-400 text-slate-950 border-sky-300 shadow-xs'
+                    : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+                }`}
+              >
+                <span>🔄 離線與跨裝置同步</span>
+              </button>
+            </div>
+
+            {drawerTab === 'sync' ? (
+              <div className="flex-1 overflow-y-auto p-5">
+                <ParentSyncPanel onProgressSynced={handleProgressSynced} />
+              </div>
+            ) : (
+              <>
             {/* 第一層：五科科目切換列（數學｜自然｜社會｜英語｜國語，奇數末欄滿寬不留缺角） */}
             {availableSubjects.length > 1 ? (
               <div
@@ -1063,6 +1138,8 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                 </div>
               )}
             </div>
+              </>
+            )}
           </div>
         </div>
       )}

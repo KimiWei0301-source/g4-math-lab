@@ -45,6 +45,7 @@ import {
   type MockExamStore,
   type MockExamSubject,
 } from './components/mock-exam';
+import { PROGRESS_SYNC_UPDATED_EVENT } from './core/progressSync';
 import {
   DEFAULT_SEMESTER_ID,
   loadActiveSemesterId,
@@ -235,9 +236,14 @@ export const AppContent: React.FC<AppContentProps> = ({
   );
 
   useEffect(() => {
-    setAtlasStore(loadVisualAtlasStore(undefined, activeSemesterId));
-    setFeynmanStore(loadFeynmanStore(undefined, activeSemesterId));
-    setMockExamStore(loadMockExamStore(undefined, activeSemesterId));
+    const reloadStores = () => {
+      setAtlasStore(loadVisualAtlasStore(undefined, activeSemesterId));
+      setFeynmanStore(loadFeynmanStore(undefined, activeSemesterId));
+      setMockExamStore(loadMockExamStore(undefined, activeSemesterId));
+    };
+    reloadStores();
+    window.addEventListener(PROGRESS_SYNC_UPDATED_EVENT, reloadStores);
+    return () => window.removeEventListener(PROGRESS_SYNC_UPDATED_EVENT, reloadStores);
   }, [activeSemesterId]);
 
   useEffect(() => {
@@ -661,6 +667,15 @@ export const App: React.FC = () => {
   const handleSelectSemester = useCallback((nextSemester: SemesterId) => {
     setActiveSemesterId(nextSemester);
     saveActiveSemesterId(nextSemester);
+  }, []);
+
+  useEffect(() => {
+    const handleSyncUpdated = () => {
+      const nextSem = loadActiveSemesterId();
+      setActiveSemesterId((prev) => (prev === nextSem ? prev : nextSem));
+    };
+    window.addEventListener(PROGRESS_SYNC_UPDATED_EVENT, handleSyncUpdated);
+    return () => window.removeEventListener(PROGRESS_SYNC_UPDATED_EVENT, handleSyncUpdated);
   }, []);
 
   return (

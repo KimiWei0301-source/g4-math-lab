@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { PROGRESS_SYNC_UPDATED_EVENT } from '../core/progressSync';
 import { DEFAULT_SEMESTER_ID, type SemesterId } from '../core/semesterPacks';
 import type { LabProgressStore, StageProgressRecord } from '../types/progress';
 import {
@@ -21,6 +22,7 @@ interface ProgressContextValue {
   markMistake: (unitId: string, stageId: string, reasonKey?: string) => void;
   markComplete: (unitId: string, stageId: string) => void;
   resetAll: () => void;
+  reloadProgress: () => void;
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
@@ -33,9 +35,23 @@ export const ProgressProvider: React.FC<{
     loadProgressStore(window.localStorage, semesterId)
   );
 
-  useEffect(() => {
+  const reloadProgress = useCallback(() => {
     setStore(loadProgressStore(window.localStorage, semesterId));
   }, [semesterId]);
+
+  useEffect(() => {
+    reloadProgress();
+  }, [reloadProgress]);
+
+  useEffect(() => {
+    const handleSyncUpdated = () => {
+      reloadProgress();
+    };
+    window.addEventListener(PROGRESS_SYNC_UPDATED_EVENT, handleSyncUpdated);
+    return () => {
+      window.removeEventListener(PROGRESS_SYNC_UPDATED_EVENT, handleSyncUpdated);
+    };
+  }, [reloadProgress]);
 
   const updateStore = useCallback(
     (updater: (prev: LabProgressStore) => LabProgressStore) => {
@@ -96,6 +112,7 @@ export const ProgressProvider: React.FC<{
         markMistake,
         markComplete,
         resetAll,
+        reloadProgress,
       }}
     >
       {children}
