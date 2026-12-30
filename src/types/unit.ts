@@ -95,7 +95,9 @@ export interface UnitManifest {
     | 'leopardcat'
     | 'flyingfish'
     | 'childrensday'
-    | 'tungblossom';
+    | 'tungblossom'
+    | 'mechaforce'
+    | 'insectcamp';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }

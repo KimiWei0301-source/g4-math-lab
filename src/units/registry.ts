@@ -25,6 +25,16 @@ import { g4s2MathU4Manifest } from './g4s2/mathU4Patterns';
 import { MATH_U4_STAGE_COMPONENTS, MathU4Hub } from './g4s2/MathU4Game';
 import { g4s2MathU5Manifest } from './g4s2/mathU5DecimalMul';
 import { MATH_U5_STAGE_COMPONENTS, MathU5Hub } from './g4s2/MathU5Game';
+import {
+  g4s2ScienceU1Manifest,
+  SCIENCE_4B_U1_STAGE_COMPONENTS,
+  Science4bU1Hub,
+} from './g4s2-science-u1';
+import {
+  g4s2ScienceU2Manifest,
+  SCIENCE_4B_U2_STAGE_COMPONENTS,
+  Science4bU2Hub,
+} from './g4s2-science-u2';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { DeepThinkingHub } from './math-4a-deep-thinking/DeepThinkingHub';
 import { Stage1VariableRadar } from './math-4a-deep-thinking/stages/Stage1VariableRadar';
@@ -399,6 +409,16 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
     manifest: g4s2MathU5Manifest,
     HubComponent: MathU5Hub,
     stageComponents: MATH_U5_STAGE_COMPONENTS,
+  },
+  {
+    manifest: g4s2ScienceU1Manifest,
+    HubComponent: Science4bU1Hub,
+    stageComponents: SCIENCE_4B_U1_STAGE_COMPONENTS,
+  },
+  {
+    manifest: g4s2ScienceU2Manifest,
+    HubComponent: Science4bU2Hub,
+    stageComponents: SCIENCE_4B_U2_STAGE_COMPONENTS,
   },
   {
     manifest: mandarin4bL01Manifest,

@@ -246,10 +246,10 @@ describe('國語第 5 科 3×2 全滿編繪本大廳（L7–L12）繪本資產�
     }
   });
 
-  it('g4s2 國語分頁正式滿編為 3×2 全 6 課繪本大卡（L1–L6、0 ∕ 55）且 L1–L6 六大廳皆以 BaseStorybookFrame 嵌入繪本主視覺', () => {
+  it('g4s2 國語分頁正式滿編為 3×2 全 6 課繪本大卡（L1–L6、0 ∕ 65）且 L1–L6 六大廳皆以 BaseStorybookFrame 嵌入繪本主視覺', () => {
     const { container, unmount } = renderHome('mandarin', null, 'g4s2');
 
-    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 55');
+    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 65');
     expect(screen.getByTestId('lobby-unit-card-mandarin-4b-l01')).toHaveTextContent('稻間鴨');
     expect(screen.getByTestId('lobby-unit-card-mandarin-4b-l02')).toHaveTextContent('綠色魔法學校');
     expect(screen.getByTestId('lobby-unit-card-mandarin-4b-l03')).toHaveTextContent('石虎兄妹');
