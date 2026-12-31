@@ -35,6 +35,16 @@ import {
   SCIENCE_4B_U2_STAGE_COMPONENTS,
   Science4bU2Hub,
 } from './g4s2-science-u2';
+import {
+  g4s2SocialU1Manifest,
+  SOCIAL_4B_U1_STAGE_COMPONENTS,
+  Social4bU1Hub,
+} from './g4s2-social-u1';
+import {
+  g4s2SocialU2Manifest,
+  SOCIAL_4B_U2_STAGE_COMPONENTS,
+  Social4bU2Hub,
+} from './g4s2-social-u2';
 import { mathDeepThinkingManifest } from './math-4a-deep-thinking';
 import { DeepThinkingHub } from './math-4a-deep-thinking/DeepThinkingHub';
 import { Stage1VariableRadar } from './math-4a-deep-thinking/stages/Stage1VariableRadar';
@@ -419,6 +429,16 @@ export const UNIT_REGISTRY: RegisteredUnitEntry[] = [
     manifest: g4s2ScienceU2Manifest,
     HubComponent: Science4bU2Hub,
     stageComponents: SCIENCE_4B_U2_STAGE_COMPONENTS,
+  },
+  {
+    manifest: g4s2SocialU1Manifest,
+    HubComponent: Social4bU1Hub,
+    stageComponents: SOCIAL_4B_U1_STAGE_COMPONENTS,
+  },
+  {
+    manifest: g4s2SocialU2Manifest,
+    HubComponent: Social4bU2Hub,
+    stageComponents: SOCIAL_4B_U2_STAGE_COMPONENTS,
   },
   {
     manifest: mandarin4bL01Manifest,

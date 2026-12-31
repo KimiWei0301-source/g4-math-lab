@@ -23,6 +23,8 @@ import {
 } from '../units/manifests';
 import { G4S2_SCIENCE_U1_MISCONCEPTION_TAGS } from '../units/g4s2-science-u1';
 import { G4S2_SCIENCE_U2_MISCONCEPTION_TAGS } from '../units/g4s2-science-u2';
+import { G4S2_SOCIAL_U1_MISCONCEPTION_TAGS } from '../units/g4s2-social-u1';
+import { G4S2_SOCIAL_U2_MISCONCEPTION_TAGS } from '../units/g4s2-social-u2';
 import { MANDARIN_4B_L01_MISCONCEPTION_TAGS } from '../units/mandarin-4b-l01';
 import { MANDARIN_4B_L02_MISCONCEPTION_TAGS } from '../units/mandarin-4b-l02';
 import { MANDARIN_4B_L03_MISCONCEPTION_TAGS } from '../units/mandarin-4b-l03';
@@ -277,6 +279,9 @@ const G4S2_MISCONCEPTION_TAG_CATALOG: Readonly<Record<string, { label: string; t
   // 南一四下自然期中 U1–U2
   ...G4S2_SCIENCE_U1_MISCONCEPTION_TAGS,
   ...G4S2_SCIENCE_U2_MISCONCEPTION_TAGS,
+  // 康軒四下社會期中 U1–U2
+  ...G4S2_SOCIAL_U1_MISCONCEPTION_TAGS,
+  ...G4S2_SOCIAL_U2_MISCONCEPTION_TAGS,
 };
 
 /**
@@ -787,7 +792,7 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                     </div>
                   </section>
 
-                  {/* 1b. 四下期中（數學／自然／國語）最近 10 筆錯題迷思弱點統計與親子提醒 */}
+                  {/* 1b. 四下期中（數學／自然／社會／國語）最近 10 筆錯題迷思弱點統計與親子提醒 */}
                   {isG4s2Semester && (
                     <section
                       aria-label={`${activeUnit.gradeLabel}${activeUnit.subjectLabel}錯題迷思標籤統計`}
@@ -798,9 +803,11 @@ export const ParentNotesDrawer: React.FC<ParentNotesProps> = ({
                         <h3 className="text-base font-black text-slate-900">
                           {activeUnit.subject === 'mandarin'
                             ? '🎯 四下國語（翰林）・錯題迷思弱點追蹤'
-                            : activeUnit.subject === 'science'
-                              ? '🎯 四下自然（南一）・錯題迷思弱點追蹤'
-                              : '🎯 四下數學（康軒）・錯題迷思弱點追蹤'}
+                            : activeUnit.subject === 'social'
+                              ? '🎯 四下社會（康軒）・錯題迷思弱點追蹤'
+                              : activeUnit.subject === 'science'
+                                ? '🎯 四下自然（南一）・錯題迷思弱點追蹤'
+                                : '🎯 四下數學（康軒）・錯題迷思弱點追蹤'}
                         </h3>
                         <span className="text-xs font-extrabold text-amber-900 bg-amber-200/80 px-2.5 py-0.5 rounded-full tabular-nums-mono">
                           最近 {recentMisconceptionTags.length} ∕ 10 筆

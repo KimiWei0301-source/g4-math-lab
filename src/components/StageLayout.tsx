@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Compass,
   Crown,
+  Factory,
   FileText,
   Flower2,
   Globe2,
@@ -19,6 +20,7 @@ import {
   ShieldAlert,
   Sprout,
   Sun,
+  TrainFront,
   Umbrella,
   Waves,
   Wrench,
@@ -74,6 +76,8 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
   const isCircuits = unit.themeKey === 'circuits';
   const isMechaForce = unit.themeKey === 'mechaforce';
   const isInsectCamp = unit.themeKey === 'insectcamp';
+  const isBrickCity = unit.themeKey === 'brickcity';
+  const isRailDispatch = unit.themeKey === 'raildispatch';
   const isHeritage = unit.themeKey === 'heritage';
   const isCalendar = unit.themeKey === 'calendar';
   const isDeepThink = unit.themeKey === 'deepthink';
@@ -114,11 +118,15 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
               <span
                 className={`text-xs xl:text-sm font-black text-white px-2.5 py-1 rounded-lg shrink-0 ${
-                  isInsectCamp
-                    ? 'bg-emerald-700'
-                    : isMechaForce
-                      ? 'bg-sky-700'
-                      : isTungBlossom
+                  isRailDispatch
+                    ? 'bg-rose-700'
+                    : isBrickCity
+                      ? 'bg-orange-700'
+                      : isInsectCamp
+                        ? 'bg-emerald-700'
+                        : isMechaForce
+                          ? 'bg-sky-700'
+                          : isTungBlossom
                     ? 'bg-violet-700'
                     : isChildrensDay
                       ? 'bg-rose-600'
@@ -217,7 +225,11 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             className={`w-full max-w-6xl xl:max-w-[1440px] rounded-2xl border-2 px-4 xl:px-5 py-2 flex items-center gap-3 transition-colors ${FEEDBACK_STYLES[feedbackTone]}`}
           >
             <span className="w-9 h-9 rounded-xl bg-white/90 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
-              {isInsectCamp ? (
+              {isRailDispatch ? (
+                <TrainFront className="w-5 h-5 text-rose-700" />
+              ) : isBrickCity ? (
+                <Factory className="w-5 h-5 text-orange-700" />
+              ) : isInsectCamp ? (
                 <Bug className="w-5 h-5 text-emerald-700" />
               ) : isMechaForce ? (
                 <Anchor className="w-5 h-5 text-sky-700" />
