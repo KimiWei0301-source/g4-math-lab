@@ -97,7 +97,9 @@ export interface UnitManifest {
     | 'childrensday'
     | 'tungblossom'
     | 'mechaforce'
-    | 'insectcamp';
+    | 'insectcamp'
+    | 'brickcity'
+    | 'raildispatch';
   stages: StageMeta[];
   misconceptions: MisconceptionMeta[];
 }

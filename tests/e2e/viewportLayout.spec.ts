@@ -2428,7 +2428,7 @@ for (const vp of VIEWPORTS) {
     await page.getByTestId('semester-tab-g4s2').click();
     await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
     await expect(page.getByTestId('multi-unit-lobby')).toBeVisible();
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 65');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 75');
     await expect(page.getByTestId('lobby-unit-card-g4s2_math_u1')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-g4s2_math_u2')).toBeVisible();
     await expect(page.getByTestId('lobby-unit-card-g4s2_math_u3')).toBeVisible();
@@ -2646,7 +2646,7 @@ for (const vp of VIEWPORTS) {
       'data-active-subject',
       'mandarin'
     );
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 65');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 75');
 
     const g4s2MandarinLessons = [
       {
@@ -2828,7 +2828,7 @@ for (const vp of VIEWPORTS) {
 
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
-    // 1. 切換至 4下 ➔ 自然分頁：驗證 U1–U2 雙欄繪本大卡 naturalWidth > 0、0 ∕ 65 總徽章、單屏零捲動
+    // 1. 切換至 4下 ➔ 自然分頁：驗證 U1–U2 雙欄繪本大卡 naturalWidth > 0、0 ∕ 75 總徽章、單屏零捲動
     await page.goto('/?r=g4s2sci#/');
     await page.getByTestId('semester-tab-g4s2').click();
     await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
@@ -2837,7 +2837,7 @@ for (const vp of VIEWPORTS) {
       'data-active-subject',
       'science'
     );
-    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 65');
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 75');
 
     const g4s2ScienceUnits = [
       {
@@ -2938,6 +2938,159 @@ for (const vp of VIEWPORTS) {
 
     expect(consoleErrors, `${vp.name} g4s2 自然巡檢過程不可出現 console error`).toEqual([]);
     expect(pageErrors, `${vp.name} g4s2 自然巡檢過程不可出現未捕獲 pageerror`).toEqual([]);
+  });
+
+  test(`🏛️ 康軒四下社會期中範圍 g4s2（U1–U2 雙欄繪本大卡、2 大廳無副標省略號與全 10 關卡）雙視口單屏零捲動、零 Console Error、零 Tooltip 驗收：${vp.name} (${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(180000);
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(err.message);
+    });
+
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+
+    // 1. 切換至 4下 ➔ 社會分頁：驗證 U1–U2 雙欄繪本大卡 naturalWidth > 0、0 ∕ 75 總徽章、單屏零捲動
+    await page.goto('/?r=g4s2soc#/');
+    await page.getByTestId('semester-tab-g4s2').click();
+    await expect(page.getByTestId('home-page-root')).toHaveAttribute('data-active-semester', 'g4s2');
+    await page.getByTestId('subject-tab-social').click();
+    await expect(page.getByTestId('multi-unit-lobby')).toHaveAttribute(
+      'data-active-subject',
+      'social'
+    );
+    await expect(page.getByTestId('multi-unit-lobby')).toContainText('0 ∕ 75');
+
+    const g4s2SocialUnits = [
+      {
+        id: 'g4s2_social_u1',
+        hubTestId: 'g4s2-soc-u1-hub-root',
+        heroTestId: 'g4s2-soc-u1-hub-hero-art',
+        enterPrefix: 'g4s2-soc-u1-enter-stage-',
+        label: 'U1 家鄉的產業',
+      },
+      {
+        id: 'g4s2_social_u2',
+        hubTestId: 'g4s2-soc-u2-hub-root',
+        heroTestId: 'g4s2-soc-u2-hub-hero-art',
+        enterPrefix: 'g4s2-soc-u2-enter-stage-',
+        label: 'U2 家鄉的人口',
+      },
+    ] as const;
+
+    for (const u of g4s2SocialUnits) {
+      await expect(page.getByTestId(`lobby-unit-card-${u.id}`)).toBeVisible();
+    }
+    await page.waitForTimeout(120);
+
+    const lobbySocialImagesOk = await page.evaluate((ids) => {
+      return ids.map((id) => {
+        const host = document.querySelector<HTMLElement>(`[data-testid="lobby-cover-img-${id}"]`);
+        const img =
+          host instanceof HTMLImageElement ? host : host?.querySelector<HTMLImageElement>('img') ?? null;
+        return {
+          id,
+          exists: Boolean(img),
+          complete: Boolean(img?.complete),
+          naturalWidth: img?.naturalWidth ?? 0,
+        };
+      });
+    }, g4s2SocialUnits.map((u) => u.id));
+
+    for (const imgInfo of lobbySocialImagesOk) {
+      expect(
+        imgInfo.exists && imgInfo.complete && imgInfo.naturalWidth > 0,
+        `${vp.name} 4下社會雙欄大廳繪本封面載入異常: ${JSON.stringify(imgInfo)}`
+      ).toBe(true);
+    }
+
+    await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} g4s2 社會雙欄大廳`, true);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, `${vp.name}-g4s2-social-lobby.png`),
+    });
+
+    // 2. 逐一巡檢 U1–U2 兩座大廳（繪本 hero naturalWidth > 0、零大廳副標省略號）與全 10 關卡（2 單元 × 5 關）
+    for (const u of g4s2SocialUnits) {
+      await page.goto(`/#/unit/${u.id}`);
+      await expect(page.getByTestId(u.hubTestId)).toBeVisible();
+      await page.waitForTimeout(100);
+
+      const heroNaturalWidth = await page.evaluate((heroId) => {
+        const host = document.querySelector<HTMLElement>(`[data-testid="${heroId}"]`);
+        const img =
+          host instanceof HTMLImageElement ? host : host?.querySelector<HTMLImageElement>('img') ?? null;
+        return img && img.complete ? img.naturalWidth : 0;
+      }, u.heroTestId);
+      expect(
+        heroNaturalWidth,
+        `${vp.name} ${u.label} 大廳繪本主視覺 naturalWidth 須 > 0`
+      ).toBeGreaterThan(0);
+
+      // 檢核大廳 5 關副標皆完整顯示、無省略號裁切（scrollWidth <= clientWidth）
+      const truncatedSubtitles = await page.evaluate((prefix) => {
+        const bad: Array<{ testId: string; text: string; scrollW: number; clientW: number }> = [];
+        for (let s = 1; s <= 5; s++) {
+          const btn = document.querySelector<HTMLElement>(`[data-testid="${prefix}${s}"]`);
+          const p = btn?.querySelector<HTMLElement>('p');
+          if (p && p.scrollWidth > p.clientWidth + 1) {
+            bad.push({
+              testId: `${prefix}${s}`,
+              text: p.textContent?.trim() ?? '',
+              scrollW: p.scrollWidth,
+              clientW: p.clientWidth,
+            });
+          }
+        }
+        return bad;
+      }, u.enterPrefix);
+      expect(
+        truncatedSubtitles,
+        `${vp.name} ${u.label} 大廳關卡副標不得出現省略號截斷`
+      ).toEqual([]);
+
+      await assertNoVerticalScrollTouchAndZeroTooltips(page, `${vp.name} ${u.label} 大廳`, true);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.id}-hub.png`),
+      });
+
+      for (let s = 1; s <= 5; s++) {
+        await page.goto(`/?r=${u.id}s${s}#/unit/${u.id}/stage/stage-${s}`);
+        await expect(page.locator('#btn-mission-start')).toBeVisible();
+        await page.locator('#btn-mission-start').click();
+        await page.waitForTimeout(80);
+        await assertNoVerticalScrollTouchAndZeroTooltips(
+          page,
+          `${vp.name} ${u.label} 關卡 ${s}`,
+          true
+        );
+
+        const redCrossOrTts = await page.evaluate(() => {
+          const text = document.body.textContent ?? '';
+          const hasRedCross = /[❌✖✗]/.test(text);
+          const hasAudioBtn = document.querySelectorAll('[data-testid*="-audio-"]').length > 0;
+          return { hasRedCross, hasAudioBtn };
+        });
+        expect(redCrossOrTts.hasRedCross, `${vp.name} ${u.label} 關卡 ${s} 不可有紅叉`).toBe(false);
+        expect(
+          redCrossOrTts.hasAudioBtn,
+          `${vp.name} ${u.label} 關卡 ${s} 嚴格零中文 TTS 按鈕`
+        ).toBe(false);
+
+        await page.screenshot({
+          path: path.join(SCREENSHOT_DIR, `${vp.name}-${u.id}-stage-${s}.png`),
+        });
+      }
+    }
+
+    expect(consoleErrors, `${vp.name} g4s2 社會巡檢過程不可出現 console error`).toEqual([]);
+    expect(pageErrors, `${vp.name} g4s2 社會巡檢過程不可出現未捕獲 pageerror`).toEqual([]);
   });
 }
 

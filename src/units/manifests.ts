@@ -9,6 +9,8 @@ import { g4s2MathU4Manifest } from './g4s2/mathU4Patterns';
 import { g4s2MathU5Manifest } from './g4s2/mathU5DecimalMul';
 import { g4s2ScienceU1Manifest } from './g4s2-science-u1';
 import { g4s2ScienceU2Manifest } from './g4s2-science-u2';
+import { g4s2SocialU1Manifest } from './g4s2-social-u1';
+import { g4s2SocialU2Manifest } from './g4s2-social-u2';
 import { mandarinL07Manifest } from './mandarin-4a-l07';
 import { mandarinL08Manifest } from './mandarin-4a-l08';
 import { mandarinL09Manifest } from './mandarin-4a-l09';
@@ -86,7 +88,7 @@ export const SUBJECT_CATALOG: SubjectMeta[] = [
 /**
  * 全站已開放之跨科單元清單（純資料清單避免循環相依）：
  * - g4s1（四上期末，18 大館／90 枚徽章）：數 6 館、自 2 館、社 2 館、英 2 館、國 6 館
- * - g4s2（四下期中，13 大館／65 枚徽章）：康軒四下數學 U1–U5（25 枚徽章）＋ 南一四下自然 U1–U2（10 枚徽章）＋ 翰林四下國語 L1–L6（30 枚徽章）
+ * - g4s2（四下期中，15 大館／75 枚徽章）：康軒四下數學 U1–U5（25 枚徽章）＋ 南一四下自然 U1–U2（10 枚徽章）＋ 康軒四下社會 U1–U2（10 枚徽章）＋ 翰林四下國語 L1–L6（30 枚徽章）
  */
 export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   unit06Manifest,
@@ -114,6 +116,8 @@ export const ALL_UNIT_MANIFESTS: UnitManifest[] = [
   g4s2MathU5Manifest,
   g4s2ScienceU1Manifest,
   g4s2ScienceU2Manifest,
+  g4s2SocialU1Manifest,
+  g4s2SocialU2Manifest,
   mandarin4bL01Manifest,
   mandarin4bL02Manifest,
   mandarin4bL03Manifest,

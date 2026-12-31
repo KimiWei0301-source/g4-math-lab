@@ -35,6 +35,8 @@ import { MathU4EmblemSvg } from '../units/g4s2/MathU4Game';
 import { MathU5EmblemSvg } from '../units/g4s2/MathU5Game';
 import { Science4bU1EmblemSvg } from '../units/g4s2-science-u1';
 import { Science4bU2EmblemSvg } from '../units/g4s2-science-u2';
+import { Social4bU1EmblemSvg } from '../units/g4s2-social-u1';
+import { Social4bU2EmblemSvg } from '../units/g4s2-social-u2';
 import { BakeryEmblemGraphic } from '../units/mandarin-4a-l07/components/MandarinL07Badges';
 import { HeroUmbrellaEmblemGraphic } from '../units/mandarin-4a-l08/components/MandarinL08Badges';
 import { PalaceArrowsEmblemGraphic } from '../units/mandarin-4a-l09/components/MandarinL09Badges';
@@ -69,7 +71,10 @@ import { LightTempleEmblemGraphic } from '../units/science-4a-unit03/components/
 import { CircuitLabEmblemGraphic } from '../units/science-4a-unit04/components/CircuitBadges';
 import { HeritageEmblemGraphic } from '../units/social-4a-unit03/components/SocialBadges';
 import { CalendarCuratorEmblemGraphic } from '../units/social-4a-unit04/components/CalendarBadges';
-import { SOCIAL_STORYBOOK_ASSETS } from '../units/social-shared/socialStorybookAssets';
+import {
+  SOCIAL_G4S2_STORYBOOK_META,
+  SOCIAL_STORYBOOK_ASSETS,
+} from '../units/social-shared/socialStorybookAssets';
 import { SCIENCE_STORYBOOK_META } from '../utils/scienceStorybookAssets';
 
 export interface HomePageProps {
@@ -217,6 +222,19 @@ const DUAL_STORYBOOK_COVERS: Record<
     alt: SCIENCE_STORYBOOK_META.g4s2U2InsectsDinoCamp.alt,
     objectPositionClass: SCIENCE_STORYBOOK_META.g4s2U2InsectsDinoCamp.cardObjectPosition,
   },
+  g4s2_social_u1: {
+    assetKey: SOCIAL_G4S2_STORYBOOK_META.g4s2U1IndustriesBrickCity.key,
+    src: SOCIAL_G4S2_STORYBOOK_META.g4s2U1IndustriesBrickCity.src,
+    alt: SOCIAL_G4S2_STORYBOOK_META.g4s2U1IndustriesBrickCity.alt,
+    objectPositionClass: SOCIAL_G4S2_STORYBOOK_META.g4s2U1IndustriesBrickCity.cardObjectPosition,
+  },
+  g4s2_social_u2: {
+    assetKey: SOCIAL_G4S2_STORYBOOK_META.g4s2U2PopulationRailDispatch.key,
+    src: SOCIAL_G4S2_STORYBOOK_META.g4s2U2PopulationRailDispatch.src,
+    alt: SOCIAL_G4S2_STORYBOOK_META.g4s2U2PopulationRailDispatch.alt,
+    objectPositionClass:
+      SOCIAL_G4S2_STORYBOOK_META.g4s2U2PopulationRailDispatch.cardObjectPosition,
+  },
 };
 
 /** 首頁 3×2 寬幅卡片專屬精簡單行短標（確保 1024×768 與 1440×900 零省略號，完整說明仍保留於各單元大廳橫幅） */
@@ -272,6 +290,8 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   g4s2_math_u5: '5. 小數乘法',
   g4s2_science_u1: '1. 有趣的力',
   g4s2_science_u2: '2. 昆蟲家族',
+  g4s2_social_u1: '1. 家鄉的產業',
+  g4s2_social_u2: '2. 家鄉的人口',
   'mandarin-4b-l01': 'L1. 稻間鴨',
   'mandarin-4b-l02': 'L2. 綠色魔法',
   'mandarin-4b-l03': 'L3. 石虎兄妹',
@@ -283,7 +303,7 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
 const G4S2_UPCOMING_SLOTS = [
   { id: 'g4s2-math-final', subjectLabel: '數學', title: '期末 U6–U10' },
   { id: 'g4s2-science', subjectLabel: '自然', title: '期末 U3–U4' },
-  { id: 'g4s2-social', subjectLabel: '社會', title: '康軒四下單元' },
+  { id: 'g4s2-social', subjectLabel: '社會', title: '期末 U3–U4' },
   { id: 'g4s2-english', subjectLabel: '英語', title: '康軒四下單元' },
   { id: 'g4s2-mandarin-final', subjectLabel: '國語', title: '期末 L7–L12' },
 ] as const;
@@ -779,9 +799,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                         ? '康軒四下數學・期中範圍 U1–U5 五大互動基地'
                         : activeSubject === 'science'
                           ? '南一四下自然・期中範圍 U1–U2 雙單元互動基地'
-                          : activeSubject === 'mandarin'
-                            ? '翰林四下國語・「一課一館」L1–L6 全滿編'
-                            : `${activeSemesterPack.editions[activeSubject]}・四下新單元插槽已對齊`
+                          : activeSubject === 'social'
+                            ? '康軒四下社會・期中範圍 U1–U2 雙單元互動館'
+                            : activeSubject === 'mandarin'
+                              ? '翰林四下國語・「一課一館」L1–L6 全滿編'
+                              : `${activeSemesterPack.editions[activeSubject]}・四下新單元插槽已對齊`
                       : activeSubjectMeta.bannerTagline}
                   </span>
                 </div>
@@ -791,9 +813,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                       ? '四下數學期中特訓・今天想挑戰哪一座基地？'
                       : activeSubject === 'science'
                         ? '歡迎來到四下自然科學探索基地！'
-                        : activeSubject === 'mandarin'
-                          ? '歡迎來到四下國語互動閱讀館！'
-                          : `${activeSemesterPack.editions[activeSubject]}・籌備啟航中`
+                        : activeSubject === 'social'
+                          ? '歡迎來到四下社會家鄉探究館！'
+                          : activeSubject === 'mandarin'
+                            ? '歡迎來到四下國語互動閱讀館！'
+                            : `${activeSemesterPack.editions[activeSubject]}・籌備啟航中`
                     : activeSubject === 'mandarin'
                       ? '歡迎來到國語互動閱讀館！'
                       : activeSubject === 'english'
@@ -810,9 +834,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                       ? '涵蓋多位數乘除、四邊形、概數、數量規律與小數乘法，動手玩懂原理，25 枚徽章等你收集！'
                       : activeSubject === 'science'
                         ? '動手操作彈簧測力台、深海浮力艙、昆蟲解剖台與變態轉盤，U1–U2 共 10 枚徽章等你收集！'
-                        : activeSubject === 'mandarin'
-                          ? '重理解不死背、零罰寫零中文朗讀！L1《稻間鴨》至 L6《阿公的祕密》六課 30 枚徽章全數上線！'
-                          : '本學期已上線四下數學 U1–U5、自然 U1–U2 與國語 L1–L6（共 65 枚徽章），其餘科目卡匣插槽皆已備妥！'
+                        : activeSubject === 'social'
+                          ? '拼搭積木產業城與環島鐵道調度站，玩懂農漁牧工業服務業與人口分布變遷，U1–U2 共 10 枚徽章等你收集！'
+                          : activeSubject === 'mandarin'
+                            ? '重理解不死背、零罰寫零中文朗讀！L1《稻間鴨》至 L6《阿公的祕密》六課 30 枚徽章全數上線！'
+                            : '本學期已上線四下數學 U1–U5、自然 U1–U2、社會 U1–U2 與國語 L1–L6（共 75 枚徽章），其餘科目卡匣插槽皆已備妥！'
                     : activeSubjectMeta.bannerDescription}
                 </p>
               </div>
@@ -938,7 +964,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   🌱 {activeSemesterPack.editions[activeSubject]} 互動單元即將上線！
                 </h3>
                 <p className="text-sm xl:text-base font-bold text-slate-600 max-w-2xl leading-relaxed">
-                  目前四下已正式開放《康軒四下數學》期中 U1–U5（25 枚徽章）、《南一四下自然》期中 U1–U2（10 枚徽章）與《翰林四下國語》期中 L1–L6（30 枚徽章），共 65 枚徽章！
+                  目前四下已正式開放《康軒四下數學》期中 U1–U5（25 枚徽章）、《南一四下自然》期中 U1–U2（10 枚徽章）、《康軒四下社會》期中 U1–U2（10 枚徽章）與《翰林四下國語》期中 L1–L6（30 枚徽章），共 75 枚徽章！
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3">
                   <button
@@ -946,9 +972,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                     data-testid="btn-goto-g4s2-math"
                     type="button"
                     onClick={() => onSelectSubject('math')}
-                    className="pit-btn touch-target px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 border-2 border-amber-700 shadow-[0_4px_0_#92400e] font-black text-base flex items-center gap-2 cursor-pointer"
+                    className="pit-btn touch-target px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 border-2 border-amber-700 shadow-[0_4px_0_#92400e] font-black text-sm xl:text-base flex items-center gap-2 cursor-pointer"
                   >
-                    <span>前往四下數學 U1–U5 挑戰</span>
+                    <span>前往四下數學 U1–U5</span>
                     <ChevronRight className="w-5 h-5" />
                   </button>
                   <button
@@ -956,9 +982,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                     data-testid="btn-goto-g4s2-science"
                     type="button"
                     onClick={() => onSelectSubject('science')}
-                    className="pit-btn touch-target px-6 py-3 rounded-2xl bg-teal-400 hover:bg-teal-300 text-slate-950 border-2 border-teal-800 shadow-[0_4px_0_#115e59] font-black text-base flex items-center gap-2 cursor-pointer"
+                    className="pit-btn touch-target px-5 py-3 rounded-2xl bg-teal-400 hover:bg-teal-300 text-slate-950 border-2 border-teal-800 shadow-[0_4px_0_#115e59] font-black text-sm xl:text-base flex items-center gap-2 cursor-pointer"
                   >
-                    <span>前往四下自然 U1–U2 探索</span>
+                    <span>前往四下自然 U1–U2</span>
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                  <button
+                    id="btn-goto-g4s2-social"
+                    data-testid="btn-goto-g4s2-social"
+                    type="button"
+                    onClick={() => onSelectSubject('social')}
+                    className="pit-btn touch-target px-5 py-3 rounded-2xl bg-orange-400 hover:bg-orange-300 text-slate-950 border-2 border-orange-800 shadow-[0_4px_0_#9a3412] font-black text-sm xl:text-base flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>前往四下社會 U1–U2</span>
                     <ChevronRight className="w-5 h-5" />
                   </button>
                   <button
@@ -966,9 +1002,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                     data-testid="btn-goto-g4s2-mandarin"
                     type="button"
                     onClick={() => onSelectSubject('mandarin')}
-                    className="pit-btn touch-target px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-2 border-emerald-800 shadow-[0_4px_0_#065f46] font-black text-base flex items-center gap-2 cursor-pointer"
+                    className="pit-btn touch-target px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-2 border-emerald-800 shadow-[0_4px_0_#065f46] font-black text-sm xl:text-base flex items-center gap-2 cursor-pointer"
                   >
-                    <span>前往四下國語 L1–L6 閱讀館</span>
+                    <span>前往四下國語 L1–L6</span>
                     <ChevronRight className="w-5 h-5" />
                   </button>
                 </div>
@@ -1000,7 +1036,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                   manifest.id === 'science-4a-unit03' || manifest.id === 'science-4a-unit04';
 
                 const themeStyle =
-                  manifest.themeKey === 'mechaforce'
+                  manifest.themeKey === 'brickcity'
+                    ? {
+                        card: 'bg-gradient-to-br from-white via-orange-50/70 to-amber-100/60 border-orange-600 hover:border-orange-950 shadow-[0_5px_0_#c2410c]',
+                        coverBorder: 'border-orange-300/95',
+                        cta: 'bg-orange-700 group-hover:bg-orange-600',
+                      }
+                    : manifest.themeKey === 'raildispatch'
+                      ? {
+                          card: 'bg-gradient-to-br from-white via-rose-50/70 to-orange-50/60 border-rose-600 hover:border-rose-950 shadow-[0_5px_0_#be123c]',
+                          coverBorder: 'border-rose-300/95',
+                          cta: 'bg-rose-700 group-hover:bg-rose-600',
+                        }
+                    : manifest.themeKey === 'mechaforce'
                     ? {
                         card: 'bg-gradient-to-br from-white via-sky-50/70 to-cyan-100/60 border-sky-600 hover:border-sky-950 shadow-[0_5px_0_#0369a1]',
                         coverBorder: 'border-sky-300/95',
@@ -1206,6 +1254,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <div className="shrink-0">
                           {g4s2EmblemSvg ? (
                             g4s2EmblemSvg
+                          ) : manifest.themeKey === 'brickcity' ? (
+                            <Social4bU1EmblemSvg className="w-11 h-11 xl:w-14 xl:h-14" />
+                          ) : manifest.themeKey === 'raildispatch' ? (
+                            <Social4bU2EmblemSvg className="w-11 h-11 xl:w-14 xl:h-14" />
                           ) : manifest.themeKey === 'mechaforce' ? (
                             <Science4bU1EmblemSvg className="w-11 h-11 xl:w-14 xl:h-14" />
                           ) : manifest.themeKey === 'insectcamp' ? (
