@@ -9,13 +9,14 @@ import {
   Lightbulb,
   RefreshCw,
 } from 'lucide-react';
+import { DEFAULT_SEMESTER_ID } from '../../core/semesterPacks';
 import { ThinkingRichText } from '../thinking/ThinkingRichText';
 import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 import { StarFoxAvatar, type StarFoxMood } from './StarFoxAvatar';
 import {
   evaluateStep1Choice,
   evaluateStep2Choice,
-  FEYNMAN_LESSONS,
+  getFeynmanLessonsBySemester,
   shuffleFeynmanOptions,
   type FeynmanLessonId,
   type FeynmanLessonSpec,
@@ -28,6 +29,7 @@ export interface FeynmanAudioSlotOptions {
   variant?: 'icon' | 'pill';
   label?: string;
   tone?: 'indigo' | 'amber' | 'light' | 'emerald';
+  rate?: number;
 }
 
 export interface FeynmanStageProps {
@@ -330,7 +332,8 @@ export const FeynmanStage: React.FC<FeynmanStageProps> = ({
           <div className="flex lg:flex-col items-center gap-2.5 xl:gap-3 w-full">
             <div className="hidden lg:flex items-center justify-between w-full text-xs xl:text-sm font-black text-slate-600 tabular-nums-mono">
               <span>
-                第 {lesson.order} ∕ {FEYNMAN_LESSONS.length} 題
+                第 {lesson.order} ∕{' '}
+                {getFeynmanLessonsBySemester(lesson.semesterId ?? DEFAULT_SEMESTER_ID).length} 題
               </span>
               <span className="text-sky-800">星狐精靈</span>
             </div>
@@ -794,6 +797,7 @@ export const FeynmanStage: React.FC<FeynmanStageProps> = ({
                             variant: 'pill',
                             label: chip.label,
                             tone: 'indigo',
+                            rate: chip.rate,
                           })}
                         </React.Fragment>
                       ))}

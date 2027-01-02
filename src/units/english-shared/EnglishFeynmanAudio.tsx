@@ -32,6 +32,7 @@ export function renderEnglishFeynmanSpeakSlot(options: {
   variant?: 'icon' | 'pill';
   label?: string;
   tone?: 'indigo' | 'amber' | 'light' | 'emerald';
+  rate?: number;
 }): React.ReactNode {
   return (
     <SpeakButton
@@ -40,6 +41,7 @@ export function renderEnglishFeynmanSpeakSlot(options: {
       variant={options.variant ?? 'icon'}
       label={options.label ?? '聽發音'}
       tone={options.tone ?? 'indigo'}
+      rate={options.rate}
     />
   );
 }

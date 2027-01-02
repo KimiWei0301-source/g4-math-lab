@@ -310,13 +310,17 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     expect(getAtlasCatalogBySemester('g4s2')).toEqual([]);
     expect(getTotalAtlasSlotCount('g4s2')).toBe(0);
 
-    // 3. 星狐費曼特訓室
+    // 3. 星狐費曼特訓室（g4s1 22 題 ＋ g4s2 22 題）
     const g4s1Feynman = getFeynmanLessonsBySemester('g4s1');
     expect(g4s1Feynman).toHaveLength(22);
     for (const lesson of g4s1Feynman) {
       expect(getFeynmanLessonSemesterId(lesson.id)).toBe('g4s1');
     }
-    expect(getFeynmanLessonsBySemester('g4s2')).toEqual([]);
+    const g4s2Feynman = getFeynmanLessonsBySemester('g4s2');
+    expect(g4s2Feynman).toHaveLength(22);
+    for (const lesson of g4s2Feynman) {
+      expect(getFeynmanLessonSemesterId(lesson.id)).toBe('g4s2');
+    }
 
     // 4. 期末模擬考（五科合計 98 題：數 20、自 18、社 18、英 18、國 24）
     const g4s1AllMock = getMockExamPoolBySemester('g4s1');
@@ -477,7 +481,7 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     expect(screen.getByTestId('parent-g4s2-misconception-stats')).toHaveTextContent('四下數學（康軒）');
     expect(screen.getByTestId('parent-tab-g4s2_math_u1')).toBeInTheDocument();
     expect(screen.getByTestId('parent-tab-g4s2_math_u5')).toBeInTheDocument();
-    expect(screen.getByTestId('parent-feynman-taught')).toHaveTextContent('已教懂 0 ∕ 0');
+    expect(screen.getByTestId('parent-feynman-taught')).toHaveTextContent('已教懂 0 ∕ 22');
     expect(screen.getByTestId('parent-mock-exam-subjects')).toHaveTextContent('已練科目 0 ∕ 0');
     expect(screen.getByTestId('parent-mock-exam-attempts')).toHaveTextContent('累計完考 0 卷');
 
@@ -613,6 +617,17 @@ describe('SemesterPack 多學期可插拔核心架構（註冊表、儲存命名
     expect(screen.getByTestId('feynman-stage')).toBeInTheDocument();
     expect(loadActiveSemesterId()).toBe('g4s1');
     feynmanRender.unmount();
+
+    // 直連四下費曼特訓題自動對齊為 g4s2
+    saveActiveSemesterId('g4s1');
+    window.location.hash = '#/feynman/feyn_g4s2_english_phonics';
+    const g4s2FeynmanRender = render(<App />);
+    expect(screen.getByTestId('feynman-stage')).toHaveAttribute(
+      'data-lesson-id',
+      'feyn_g4s2_english_phonics'
+    );
+    expect(loadActiveSemesterId()).toBe('g4s2');
+    g4s2FeynmanRender.unmount();
   });
 
   it('g4s2 每單元紀錄最近 10 筆錯題迷思標籤，於 ParentNotesDrawer 顯示四下五科（數學、自然、社會、英語、國語）弱點統計與親子提醒', async () => {

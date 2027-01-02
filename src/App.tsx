@@ -383,24 +383,26 @@ export const AppContent: React.FC<AppContentProps> = ({
 
   const handleFeynmanTaught = useCallback(
     (lessonId: FeynmanLessonId) => {
+      const targetSem = getFeynmanLessonSemesterId(lessonId);
       setFeynmanStore((prev) => {
         const next = markFeynmanTaught(prev, lessonId);
-        saveFeynmanStore(next, undefined, activeSemesterId);
+        saveFeynmanStore(next, undefined, targetSem);
         return next;
       });
     },
-    [activeSemesterId]
+    []
   );
 
   const handleFeynmanParentStamped = useCallback(
     (lessonId: FeynmanLessonId) => {
+      const targetSem = getFeynmanLessonSemesterId(lessonId);
       setFeynmanStore((prev) => {
         const next = markFeynmanParentStamped(prev, lessonId);
-        saveFeynmanStore(next, undefined, activeSemesterId);
+        saveFeynmanStore(next, undefined, targetSem);
         return next;
       });
     },
-    [activeSemesterId]
+    []
   );
 
   const handleResetFeynmanProgress = useCallback(() => {
@@ -563,6 +565,8 @@ export const AppContent: React.FC<AppContentProps> = ({
 
     return (
       <FeynmanHub
+        key={activeSemesterId}
+        semesterId={activeSemesterId}
         store={feynmanStore}
         onBackToLobby={navigateLobby}
         onSelectLesson={navigateFeynmanStage}

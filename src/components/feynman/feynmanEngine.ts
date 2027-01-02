@@ -3,16 +3,20 @@ import {
   getSemesterStorageKey,
   type SemesterId,
 } from '../../core/semesterPacks';
+import {
+  G4S2_FEYNMAN_LESSONS,
+  type G4s2FeynmanLessonId,
+} from '../../data/feynman';
 import { drawFreshItems } from '../../utils/antiRepeatDeck';
 import type { ThinkingTextSegment } from '../thinking/thinkingGamesEngine';
 
 /**
  * 【星狐小老師：費曼特訓室】純邏輯引擎（零 React 依賴、零語音模組相依）
  *
- * - 收錄五科共 22 道四上 108 課綱經典迷思（數學 5、自然 4、社會 4、英語 3、國語 6，L7–L12 每課全覆蓋）
+ * - 學期感知雙題庫：g4s1 收錄四上 22 題（數 5、自 4、社 4、英 3、國 6）；g4s2 收錄四下期中 22 題（數 6、自 4、社 3、英 3、國 6）
  * - 每題兩階段選項皆透過 shuffleFeynmanOptions 強制防原序洗牌（含確定性左旋回退）
  * - 答錯判斷絕不洩露正確選項 ID，僅回傳該選項專屬之溫和引導提示
- * - 進度獨立讀寫 localStorage 鍵 g4_math_lab_feynman_v1，完全不觸碰 g4_math_lab_progress_v1
+ * - 進度透過 getSemesterStorageKey 獨立讀寫（g4s1 原鍵 g4_math_lab_feynman_v1、g4s2 隔離鍵 g4s2_g4_math_lab_feynman_v1）
  */
 
 export const FEYNMAN_STORAGE_KEY = 'g4_math_lab_feynman_v1' as const;
@@ -33,7 +37,7 @@ export type FeynmanTheme =
   | 'indigo'
   | 'cyan';
 
-export type FeynmanLessonId =
+export type G4s1FeynmanLessonId =
   | 'math-u6-congruent'
   | 'math-u7-decimal-length'
   | 'math-u8-order-ops'
@@ -56,6 +60,8 @@ export type FeynmanLessonId =
   | 'man-l10-condense-sentence'
   | 'man-l11-dash-vs-ellipsis'
   | 'man-l12-polysemy-jiaoyang';
+
+export type FeynmanLessonId = G4s1FeynmanLessonId | G4s2FeynmanLessonId;
 
 export type FeynmanRngFn = () => number;
 
@@ -89,6 +95,8 @@ export interface FeynmanEnglishChip {
   label: string;
   /** 純英文例字或短句，僅供英語 3 題手動點擊聽發音 */
   audioPhrase: string;
+  /** 選配指定語速（例如 Phonics 0.65 慢速示範）；未指定時沿用頂部標準 0.90 ∕ 慢速 0.65 切換鍵 */
+  rate?: number;
 }
 
 export interface FeynmanLessonSpec {
@@ -1512,6 +1520,29 @@ export const FEYNMAN_LESSONS: readonly FeynmanLessonSpec[] = [
   },
 ];
 
+/** 全站跨學期星狐費曼總題庫（g4s1 22 題 ＋ g4s2 22 題 ＝ 44 題；FEYNMAN_LESSONS 維持原 g4s1 22 題零改動） */
+export const ALL_FEYNMAN_LESSONS: readonly FeynmanLessonSpec[] = [
+  ...FEYNMAN_LESSONS,
+  ...G4S2_FEYNMAN_LESSONS,
+];
+
+export { G4S2_FEYNMAN_LESSONS };
+
+/** 依指定學期動態計算「全部＋五科」分頁與各科題數 */
+export function getFeynmanSubjectTabsBySemester(
+  semesterId: SemesterId = DEFAULT_SEMESTER_ID
+): FeynmanSubjectTab[] {
+  const scoped = getFeynmanLessonsBySemester(semesterId);
+  return [
+    { id: 'all', label: '全部', count: scoped.length },
+    { id: 'math', label: '數學', count: scoped.filter((l) => l.subject === 'math').length },
+    { id: 'science', label: '自然', count: scoped.filter((l) => l.subject === 'science').length },
+    { id: 'social', label: '社會', count: scoped.filter((l) => l.subject === 'social').length },
+    { id: 'english', label: '英語', count: scoped.filter((l) => l.subject === 'english').length },
+    { id: 'mandarin', label: '國語', count: scoped.filter((l) => l.subject === 'mandarin').length },
+  ];
+}
+
 export const FEYNMAN_SUBJECT_TABS: readonly FeynmanSubjectTab[] = [
   { id: 'all', label: '全部', count: FEYNMAN_LESSONS.length },
   {
@@ -1547,16 +1578,16 @@ export function getFeynmanLessonSemesterId(id: string | null | undefined): Semes
   return found?.semesterId ?? DEFAULT_SEMESTER_ID;
 }
 
-/** 依學期查詢所屬星狐費曼特訓題目清單 */
+/** 依學期查詢所屬星狐費曼特訓題目清單（g4s1 22 題、g4s2 22 題） */
 export function getFeynmanLessonsBySemester(semesterId: SemesterId): FeynmanLessonSpec[] {
-  return FEYNMAN_LESSONS.filter(
+  return ALL_FEYNMAN_LESSONS.filter(
     (lesson) => (lesson.semesterId ?? DEFAULT_SEMESTER_ID) === semesterId
   );
 }
 
 export function getFeynmanLessonById(id: string | null | undefined): FeynmanLessonSpec | undefined {
   if (!id) return undefined;
-  return FEYNMAN_LESSONS.find((lesson) => lesson.id === id);
+  return ALL_FEYNMAN_LESSONS.find((lesson) => lesson.id === id);
 }
 
 export function getNextFeynmanLessonId(
