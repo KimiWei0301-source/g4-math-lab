@@ -89,9 +89,9 @@ describe('南一四下自然（U1–U2）繪本主視覺資產與雙欄首頁封
     ]);
   });
 
-  it('首頁四下自然雙欄繪本大卡（0 ∕ 75）與 U1／U2 兩座大廳橫幅皆復用 BaseStorybookFrame 且零巢狀按鈕、零 tooltip', () => {
+  it('首頁四下自然雙欄繪本大卡（0 ∕ 85）與 U1／U2 兩座大廳橫幅皆復用 BaseStorybookFrame 且零巢狀按鈕、零 tooltip', () => {
     const homeView = renderHome('science', null, 'g4s2');
-    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 75');
+    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 85');
     for (const unitId of ['g4s2_science_u1', 'g4s2_science_u2'] as const) {
       const meta = getScienceStorybookAssetByUnitId(unitId);
       expect(meta).toBeDefined();

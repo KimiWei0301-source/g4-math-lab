@@ -27,7 +27,10 @@ import { useProgress } from '../storage/ProgressContext';
 import type { SubjectId } from '../types/unit';
 import { DetectiveClubEmblemGraphic } from '../units/english-4a-unit03/components/EnglishUnit03Badges';
 import { EarthquakeDrillEmblemGraphic } from '../units/english-4a-unit04/components/EnglishUnit04Badges';
-import { ENGLISH_STORYBOOK_ASSETS } from '../units/english-shared/englishStorybookAssets';
+import {
+  ENGLISH_G4S2_STORYBOOK_META,
+  ENGLISH_STORYBOOK_ASSETS,
+} from '../units/english-shared/englishStorybookAssets';
 import { MathU1EmblemSvg } from '../units/g4s2/MathU1Game';
 import { MathU2EmblemSvg } from '../units/g4s2/MathU2Game';
 import { MathU3EmblemSvg } from '../units/g4s2/MathU3Game';
@@ -37,6 +40,8 @@ import { Science4bU1EmblemSvg } from '../units/g4s2-science-u1';
 import { Science4bU2EmblemSvg } from '../units/g4s2-science-u2';
 import { Social4bU1EmblemSvg } from '../units/g4s2-social-u1';
 import { Social4bU2EmblemSvg } from '../units/g4s2-social-u2';
+import { English4bU1EmblemSvg } from '../units/g4s2-english-u1';
+import { English4bU2EmblemSvg } from '../units/g4s2-english-u2';
 import { BakeryEmblemGraphic } from '../units/mandarin-4a-l07/components/MandarinL07Badges';
 import { HeroUmbrellaEmblemGraphic } from '../units/mandarin-4a-l08/components/MandarinL08Badges';
 import { PalaceArrowsEmblemGraphic } from '../units/mandarin-4a-l09/components/MandarinL09Badges';
@@ -235,6 +240,18 @@ const DUAL_STORYBOOK_COVERS: Record<
     objectPositionClass:
       SOCIAL_G4S2_STORYBOOK_META.g4s2U2PopulationRailDispatch.cardObjectPosition,
   },
+  g4s2_english_u1: {
+    assetKey: ENGLISH_G4S2_STORYBOOK_META.g4s2U1RoomsDetectiveHouse.key,
+    src: ENGLISH_G4S2_STORYBOOK_META.g4s2U1RoomsDetectiveHouse.src,
+    alt: ENGLISH_G4S2_STORYBOOK_META.g4s2U1RoomsDetectiveHouse.alt,
+    objectPositionClass: ENGLISH_G4S2_STORYBOOK_META.g4s2U1RoomsDetectiveHouse.cardObjectPosition,
+  },
+  g4s2_english_u2: {
+    assetKey: ENGLISH_G4S2_STORYBOOK_META.g4s2U2ActionsSportsClub.key,
+    src: ENGLISH_G4S2_STORYBOOK_META.g4s2U2ActionsSportsClub.src,
+    alt: ENGLISH_G4S2_STORYBOOK_META.g4s2U2ActionsSportsClub.alt,
+    objectPositionClass: ENGLISH_G4S2_STORYBOOK_META.g4s2U2ActionsSportsClub.cardObjectPosition,
+  },
 };
 
 /** 首頁 3×2 寬幅卡片專屬精簡單行短標（確保 1024×768 與 1440×900 零省略號，完整說明仍保留於各單元大廳橫幅） */
@@ -292,6 +309,8 @@ const SHORT_UNIT_LABELS: Record<string, string> = {
   g4s2_science_u2: '2. 昆蟲家族',
   g4s2_social_u1: '1. 家鄉的產業',
   g4s2_social_u2: '2. 家鄉的人口',
+  g4s2_english_u1: 'U1. 居家空間',
+  g4s2_english_u2: 'U2. 正在做什麼',
   'mandarin-4b-l01': 'L1. 稻間鴨',
   'mandarin-4b-l02': 'L2. 綠色魔法',
   'mandarin-4b-l03': 'L3. 石虎兄妹',
@@ -304,7 +323,7 @@ const G4S2_UPCOMING_SLOTS = [
   { id: 'g4s2-math-final', subjectLabel: '數學', title: '期末 U6–U10' },
   { id: 'g4s2-science', subjectLabel: '自然', title: '期末 U3–U4' },
   { id: 'g4s2-social', subjectLabel: '社會', title: '期末 U3–U4' },
-  { id: 'g4s2-english', subjectLabel: '英語', title: '康軒四下單元' },
+  { id: 'g4s2-english', subjectLabel: '英語', title: '期末 U3–U4' },
   { id: 'g4s2-mandarin-final', subjectLabel: '國語', title: '期末 L7–L12' },
 ] as const;
 
@@ -801,9 +820,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                           ? '南一四下自然・期中範圍 U1–U2 雙單元互動基地'
                           : activeSubject === 'social'
                             ? '康軒四下社會・期中範圍 U1–U2 雙單元互動館'
-                            : activeSubject === 'mandarin'
-                              ? '翰林四下國語・「一課一館」L1–L6 全滿編'
-                              : `${activeSemesterPack.editions[activeSubject]}・四下新單元插槽已對齊`
+                            : activeSubject === 'english'
+                              ? '康軒四下英語・Wonder World 4 期中 U1–U2 雙單元互動基地'
+                              : activeSubject === 'mandarin'
+                                ? '翰林四下國語・「一課一館」L1–L6 全滿編'
+                                : `${activeSemesterPack.editions[activeSubject]}・四下新單元插槽已對齊`
                       : activeSubjectMeta.bannerTagline}
                   </span>
                 </div>
@@ -815,9 +836,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                         ? '歡迎來到四下自然科學探索基地！'
                         : activeSubject === 'social'
                           ? '歡迎來到四下社會家鄉探究館！'
-                          : activeSubject === 'mandarin'
-                            ? '歡迎來到四下國語互動閱讀館！'
-                            : `${activeSemesterPack.editions[activeSubject]}・籌備啟航中`
+                          : activeSubject === 'english'
+                            ? 'Welcome! 歡迎來到四下英語雙單元互動基地！'
+                            : activeSubject === 'mandarin'
+                              ? '歡迎來到四下國語互動閱讀館！'
+                              : `${activeSemesterPack.editions[activeSubject]}・籌備啟航中`
                     : activeSubject === 'mandarin'
                       ? '歡迎來到國語互動閱讀館！'
                       : activeSubject === 'english'
@@ -836,9 +859,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                         ? '動手操作彈簧測力台、深海浮力艙、昆蟲解剖台與變態轉盤，U1–U2 共 10 枚徽章等你收集！'
                         : activeSubject === 'social'
                           ? '拼搭積木產業城與環島鐵道調度站，玩懂農漁牧工業服務業與人口分布變遷，U1–U2 共 10 枚徽章等你收集！'
-                          : activeSubject === 'mandarin'
-                            ? '重理解不死背、零罰寫零中文朗讀！L1《稻間鴨》至 L6《阿公的祕密》六課 30 枚徽章全數上線！'
-                            : '本學期已上線四下數學 U1–U5、自然 U1–U2、社會 U1–U2 與國語 L1–L6（共 75 枚徽章），其餘科目卡匣插槽皆已備妥！'
+                          : activeSubject === 'english'
+                            ? '搭配手動英文小喇叭（不自動播放），暢玩偵探屋居家空間、th 聲紋、V-ing 變身與球社視訊特訓，U1–U2 共 10 枚徽章等你收集！'
+                            : activeSubject === 'mandarin'
+                              ? '重理解不死背、零罰寫零中文朗讀！L1《稻間鴨》至 L6《阿公的祕密》六課 30 枚徽章全數上線！'
+                              : '本學期五科主科期中已全數上線（共 85 枚徽章），各科卡匣插槽皆已就緒！'
                     : activeSubjectMeta.bannerDescription}
                 </p>
               </div>
@@ -1254,6 +1279,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <div className="shrink-0">
                           {g4s2EmblemSvg ? (
                             g4s2EmblemSvg
+                          ) : manifest.themeKey === 'detectivehouse' ? (
+                            <English4bU1EmblemSvg className="w-11 h-11 xl:w-14 xl:h-14" />
+                          ) : manifest.themeKey === 'sportsclub' ? (
+                            <English4bU2EmblemSvg className="w-11 h-11 xl:w-14 xl:h-14" />
                           ) : manifest.themeKey === 'brickcity' ? (
                             <Social4bU1EmblemSvg className="w-11 h-11 xl:w-14 xl:h-14" />
                           ) : manifest.themeKey === 'raildispatch' ? (
