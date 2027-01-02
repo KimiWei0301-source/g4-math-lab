@@ -1483,16 +1483,20 @@ export const HomePage: React.FC<HomePageProps> = ({
                       期末範圍 U6–U10 ＆ 考前複習
                     </h3>
                     <p className="text-[10.5px] xl:text-[12.5px] font-bold text-slate-600 leading-snug">
-                      已完成期中 U1–U5 共 25 枚徽章架構，預留串接圖像圖鑑、星狐費曼與期中模擬考！
+                      星狐費曼 22 堂已正式上線！後續預留串接圖像記憶圖鑑、期中模擬考與期末 U6–U10。
                     </p>
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
-                    {['🗺️ 圖像記憶圖鑑', '🦊 星狐費曼特訓', '🏆 期中實戰模擬考', '📐 期末 U6–U10'].map(
+                    {['🦊 費曼 22 堂已上線', '🗺️ 圖像記憶圖鑑', '🏆 期中實戰模擬考', '📐 期末 U6–U10'].map(
                       (pill) => (
                         <span
                           key={pill}
-                          className="text-[10px] xl:text-[11.5px] font-extrabold bg-white text-slate-700 border border-slate-200 px-2 py-0.5 rounded-full"
+                          className={`text-[10px] xl:text-[11.5px] font-extrabold border px-2 py-0.5 rounded-full ${
+                            pill.startsWith('🦊')
+                              ? 'bg-sky-50 text-sky-900 border-sky-300'
+                              : 'bg-white text-slate-700 border-slate-200'
+                          }`}
                         >
                           {pill}
                         </span>

@@ -11,11 +11,12 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
+import { DEFAULT_SEMESTER_ID, type SemesterId } from '../../core/semesterPacks';
 import { ThinkingRichText } from '../thinking/ThinkingRichText';
 import { StarFoxAvatar } from './StarFoxAvatar';
 import {
-  FEYNMAN_LESSONS,
-  FEYNMAN_SUBJECT_TABS,
+  getFeynmanLessonsBySemester,
+  getFeynmanSubjectTabsBySemester,
   getParentStampedFeynmanCount,
   getTaughtFeynmanCount,
   pickRecommendedFeynmanLesson,
@@ -25,6 +26,7 @@ import {
 } from './feynmanEngine';
 
 export interface FeynmanHubProps {
+  semesterId?: SemesterId;
   store: FeynmanStore;
   onBackToLobby: () => void;
   onSelectLesson: (lessonId: FeynmanLessonId) => void;
@@ -79,10 +81,12 @@ const ALL_VIEW_PAGE_SIZE = 12;
 
 /**
  * 【星狐小老師：費曼特訓室】大廳（#/feynman）：
- * - 1024×768 與 1440×900 皆單屏零捲動（全部 22 模式採寬敞 4×3 雙頁切換：第 1 頁 12 題｜第 2 頁 10 題＋總進度卡；國語 6 採 3×2 一屏全覆蓋）
- * - 顯示獨立進度「已教懂 X ∕ 22」與「親子口說蓋章 Y ∕ 22」，絕不更動全站 18 大館 90 枚徽章
+ * - 學期感知雙題庫：g4s1（四上 22 題）與 g4s2（四下期中 22 題）完全隔離
+ * - 1024×768 與 1440×900 皆單屏零捲動（全部 22 模式採寬敞 4×3 雙頁切換：第 1 頁 12 題｜第 2 頁 10 題＋總進度卡；6 題單科 3×2、4 題單科 2×2、3 題單科 3 欄）
+ * - 顯示獨立進度「已教懂 X ∕ 22」與「親子口說蓋章 Y ∕ 22」，絕不更動主線單元徽章紀錄
  */
 export const FeynmanHub: React.FC<FeynmanHubProps> = ({
+  semesterId = DEFAULT_SEMESTER_ID,
   store,
   onBackToLobby,
   onSelectLesson,
@@ -92,35 +96,50 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
   const [allPage, setAllPage] = useState<1 | 2>(1);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const totalCount = FEYNMAN_LESSONS.length;
-  const taughtCount = getTaughtFeynmanCount(store);
-  const stampedCount = getParentStampedFeynmanCount(store);
+  const semesterLessons = useMemo(
+    () => getFeynmanLessonsBySemester(semesterId),
+    [semesterId]
+  );
+  const subjectTabs = useMemo(
+    () => getFeynmanSubjectTabsBySemester(semesterId),
+    [semesterId]
+  );
 
-  const page1Lessons = FEYNMAN_LESSONS.slice(0, ALL_VIEW_PAGE_SIZE);
-  const page2Lessons = FEYNMAN_LESSONS.slice(ALL_VIEW_PAGE_SIZE);
+  const totalCount = semesterLessons.length;
+  const taughtCount = getTaughtFeynmanCount(store, semesterId);
+  const stampedCount = getParentStampedFeynmanCount(store, semesterId);
+
+  const page1Lessons = semesterLessons.slice(0, ALL_VIEW_PAGE_SIZE);
+  const page2Lessons = semesterLessons.slice(ALL_VIEW_PAGE_SIZE);
 
   const isAllView = filter === 'all';
   const visibleLessons = isAllView
     ? allPage === 1
       ? page1Lessons
       : page2Lessons
-    : FEYNMAN_LESSONS.filter((lesson) => lesson.subject === filter);
+    : semesterLessons.filter((lesson) => lesson.subject === filter);
 
-  const nextOverallLesson = useMemo(() => pickRecommendedFeynmanLesson(store), [store]);
+  const nextOverallLesson = useMemo(
+    () => pickRecommendedFeynmanLesson(store, { semesterId }),
+    [store, semesterId]
+  );
 
-  const mathLessons = FEYNMAN_LESSONS.filter((l) => l.subject === 'math');
+  const mathLessons = semesterLessons.filter((l) => l.subject === 'math');
   const mathTaughtCount = mathLessons.filter((l) => store.lessons[l.id]?.taught).length;
   const nextMathLesson = useMemo(
-    () => pickRecommendedFeynmanLesson(store, { subject: 'math' }),
-    [store]
+    () => pickRecommendedFeynmanLesson(store, { subject: 'math', semesterId }),
+    [store, semesterId]
   );
 
   const hasAnyProgress = taughtCount > 0 || stampedCount > 0;
   const isThreeByTwoSingleSubject = filter === 'math' || filter === 'mandarin';
+  const isThreeColumnSingleSubject = !isAllView && visibleLessons.length === 3;
+  const isG4s2 = semesterId === 'g4s2';
 
   return (
     <div
       data-testid="feynman-hub"
+      data-semester-id={semesterId}
       className="min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex flex-col bg-gradient-to-b from-sky-50 via-slate-100 to-indigo-50/70 select-none"
     >
       {/* 頂部導覽列 */}
@@ -146,9 +165,19 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
               />
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm xl:text-xl font-black leading-tight truncate">
-                星狐小老師：費曼特訓室
-              </h1>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h1 className="text-sm xl:text-xl font-black leading-tight truncate">
+                  星狐小老師：費曼特訓室
+                </h1>
+                {isG4s2 && (
+                  <span
+                    data-testid="feynman-hub-semester-badge"
+                    className="text-[10px] xl:text-xs font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 shrink-0 whitespace-nowrap"
+                  >
+                    4下期中
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] xl:text-xs text-sky-200/95 font-bold truncate">
                 30 秒抓出星狐迷思 ➔ 選為什麼 ➔ 開口講給爸媽聽（免打字）
               </p>
@@ -192,7 +221,7 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
             data-testid="feynman-subject-filter-nav"
             className="flex items-center gap-1.5 xl:gap-2 overflow-x-auto"
           >
-            {FEYNMAN_SUBJECT_TABS.map((tab) => {
+            {subjectTabs.map((tab) => {
               const active = filter === tab.id;
               return (
                 <button
@@ -229,7 +258,9 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
             {confirmReset ? (
               <>
                 <span className="text-[11px] xl:text-sm font-black text-amber-900 hidden xl:inline whitespace-nowrap">
-                  只重設特訓室（不動全站 90 枚徽章）
+                  {isG4s2
+                    ? '只重設四下特訓室（不動四下 85 枚徽章）'
+                    : '只重設特訓室（不動全站 90 枚徽章）'}
                 </span>
                 <button
                   id="btn-feynman-reset-cancel"
@@ -269,7 +300,7 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
           </div>
         </section>
 
-        {/* 五科 22 題經典迷思卡片網格（全部 22：寬敞 4×3 雙頁；國語 6／數學 5：3×2；自然／社會：2×2；英語：3 欄） */}
+        {/* 五科 22 題經典迷思卡片網格（全部 22：寬敞 4×3 雙頁；6 題／數學 5 題：3×2；4 題：2×2；3 題：3 欄） */}
         <section
           aria-label="星狐費曼特訓題庫清單"
           data-testid="feynman-lesson-grid"
@@ -280,7 +311,7 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
               ? 'grid-cols-2 lg:grid-cols-4 lg:grid-rows-3 gap-2.5 xl:gap-3.5'
               : isThreeByTwoSingleSubject
                 ? 'grid-cols-1 md:grid-cols-3 md:grid-rows-2 gap-3 xl:gap-4'
-                : filter === 'english'
+                : isThreeColumnSingleSubject
                   ? 'grid-cols-1 md:grid-cols-3 gap-4 xl:gap-5 items-stretch'
                   : 'grid-cols-1 md:grid-cols-2 md:grid-rows-2 gap-3.5 xl:gap-5'
           }`}
@@ -423,7 +454,9 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
                 </div>
                 <div className="min-w-0 space-y-0.5 xl:space-y-1">
                   <div className="text-xs xl:text-sm font-black text-emerald-800">
-                    五科全覆蓋・國語 L7–L12 齊全
+                    {isG4s2
+                      ? '四下期中五科全覆蓋・國語 L1–L6 齊全'
+                      : '五科全覆蓋・國語 L7–L12 齊全'}
                   </div>
                   <div className="text-sm xl:text-lg font-black text-slate-900 tabular-nums-mono">
                     總進度：已教懂 {taughtCount} ∕ {totalCount}・口說蓋章 {stampedCount} ∕ {totalCount}
@@ -448,8 +481,8 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
             </button>
           )}
 
-          {/* 數學篩選（5 題）補齊第 6 格星狐進度捷徑卡，維持平衡 3×2 */}
-          {filter === 'math' && nextMathLesson && (
+          {/* 數學篩選（僅 5 題時補齊第 6 格星狐進度捷徑卡，維持平衡 3×2；6 題時滿編 3×2） */}
+          {filter === 'math' && visibleLessons.length === 5 && nextMathLesson && (
             <button
               id="btn-feynman-math-next"
               data-testid="btn-feynman-math-next"
@@ -485,7 +518,9 @@ export const FeynmanHub: React.FC<FeynmanHubProps> = ({
             <div className="text-xs xl:text-sm font-black text-slate-700 tabular-nums-mono whitespace-nowrap">
               {allPage === 1
                 ? '全部 22 題・寬敞 4×3 檢視｜目前顯示第 #01–#12 題（數學・自然・社會）'
-                : '全部 22 題・寬敞 4×3 檢視｜目前顯示第 #13–#22 題（社會・英語・國語 L7–L12）'}
+                : isG4s2
+                  ? '全部 22 題・寬敞 4×3 檢視｜目前顯示第 #13–#22 題（社會・英語・國語 L1–L6）'
+                  : '全部 22 題・寬敞 4×3 檢視｜目前顯示第 #13–#22 題（社會・英語・國語 L7–L12）'}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button

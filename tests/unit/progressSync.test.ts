@@ -581,4 +581,79 @@ describe('progressSync 免帳號跨裝置進度同步引擎測試', () => {
     });
     expect(secondUndo.ok).toBe(false);
   });
+
+  it('g4s2 星狐費曼 22 堂進度可獨立匯出、預覽、智慧合併與單次還原，且絕不污染 g4s1 費曼紀錄', () => {
+    const deviceA = createMemoryStorage();
+    const sessionA = createMemoryStorage();
+
+    // 裝置 A：g4s1 有舊紀錄（math-u6-congruent 已蓋章），g4s2 有數學 U1 已教懂＋自然 U1 已蓋章
+    let g4s1FeynmanA = createEmptyFeynmanStore();
+    g4s1FeynmanA = markFeynmanParentStamped(g4s1FeynmanA, 'math-u6-congruent', '2026-03-01T10:00:00.000Z');
+    saveFeynmanStore(g4s1FeynmanA, deviceA, 'g4s1');
+
+    let g4s2FeynmanA = createEmptyFeynmanStore();
+    g4s2FeynmanA = markFeynmanTaught(g4s2FeynmanA, 'feyn_g4s2_math_u1_mul', '2026-04-01T10:00:00.000Z');
+    g4s2FeynmanA = markFeynmanParentStamped(g4s2FeynmanA, 'feyn_g4s2_science_u1_force', '2026-04-01T10:30:00.000Z');
+    saveFeynmanStore(g4s2FeynmanA, deviceA, 'g4s2');
+
+    const g4s1BeforeRaw = deviceA.getItem(FEYNMAN_STORAGE_KEY);
+    const g4s2Key = getSemesterStorageKey('g4s2', FEYNMAN_STORAGE_KEY);
+    expect(g4s2Key).toBe('g4s2_g4_math_lab_feynman_v1');
+    expect(deviceA.getItem(g4s2Key)).toContain('feyn_g4s2_math_u1_mul');
+
+    // 匯出同步碼並預覽確認 g4s2 費曼計數正確
+    const codeA = exportSyncCode(deviceA, '2026-04-01T11:00:00.000Z');
+    const inspectA = inspectSyncCode(codeA);
+    expect(inspectA.ok).toBe(true);
+    if (!inspectA.ok) return;
+    const semG4s1A = inspectA.preview.semesters.find((s) => s.semesterId === 'g4s1');
+    const semG4s2A = inspectA.preview.semesters.find((s) => s.semesterId === 'g4s2');
+    expect(semG4s1A?.feynmanTaughtCount).toBe(1);
+    expect(semG4s1A?.feynmanStampedCount).toBe(1);
+    expect(semG4s2A?.feynmanTaughtCount).toBe(2);
+    expect(semG4s2A?.feynmanStampedCount).toBe(1);
+    expect(inspectA.preview.totalFeynmanTaught).toBe(3);
+    expect(inspectA.preview.totalFeynmanStamped).toBe(2);
+
+    // 裝置 B：g4s2 數學 U1 已升級為口說蓋章 ＋ 新增英語 Phonics 與國語 L1 紀錄（未碰 g4s1）
+    const deviceB = createMemoryStorage();
+    let g4s2FeynmanB = createEmptyFeynmanStore();
+    g4s2FeynmanB = markFeynmanParentStamped(g4s2FeynmanB, 'feyn_g4s2_math_u1_mul', '2026-04-02T09:00:00.000Z');
+    g4s2FeynmanB = markFeynmanTaught(g4s2FeynmanB, 'feyn_g4s2_english_phonics', '2026-04-02T09:10:00.000Z');
+    g4s2FeynmanB = markFeynmanParentStamped(g4s2FeynmanB, 'feyn_g4s2_mandarin_l1', '2026-04-02T09:20:00.000Z');
+    saveFeynmanStore(g4s2FeynmanB, deviceB, 'g4s2');
+
+    const snapshotBeforeMerge = deviceA.dump();
+    const codeB = exportSyncCode(deviceB, '2026-04-02T10:00:00.000Z');
+
+    // 智慧合併 B 進 A：g4s2 取聯集並升級蓋章，g4s1 原封不動
+    const merged = importSyncCode(codeB, {
+      mode: 'merge',
+      storage: deviceA,
+      sessionStorage: sessionA,
+      notify: false,
+    });
+    expect(merged.ok).toBe(true);
+
+    const mergedG4s2 = loadFeynmanStore(deviceA, 'g4s2');
+    expect(mergedG4s2.lessons['feyn_g4s2_math_u1_mul']?.parentStamped).toBe(true);
+    expect(mergedG4s2.lessons['feyn_g4s2_science_u1_force']?.parentStamped).toBe(true);
+    expect(mergedG4s2.lessons['feyn_g4s2_english_phonics']?.taught).toBe(true);
+    expect(mergedG4s2.lessons['feyn_g4s2_english_phonics']?.parentStamped).toBe(false);
+    expect(mergedG4s2.lessons['feyn_g4s2_mandarin_l1']?.parentStamped).toBe(true);
+
+    // 嚴格驗證 g4s1 費曼鍵零污染
+    expect(deviceA.getItem(FEYNMAN_STORAGE_KEY)).toBe(g4s1BeforeRaw);
+    const loadedG4s1 = loadFeynmanStore(deviceA, 'g4s1');
+    expect(Object.keys(loadedG4s1.lessons)).toEqual(['math-u6-congruent']);
+
+    // 單次還原保險可精準回復合併前狀態
+    const undone = undoLastSyncImport({
+      storage: deviceA,
+      sessionStorage: sessionA,
+      notify: false,
+    });
+    expect(undone.ok).toBe(true);
+    expect(deviceA.dump()).toEqual(snapshotBeforeMerge);
+  });
 });
