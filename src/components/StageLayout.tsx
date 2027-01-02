@@ -11,6 +11,7 @@ import {
   FileText,
   Flower2,
   Globe2,
+  Home,
   Landmark,
   Leaf,
   Lightbulb,
@@ -22,6 +23,7 @@ import {
   Sun,
   TrainFront,
   Umbrella,
+  Video,
   Waves,
   Wrench,
   Zap,
@@ -78,6 +80,8 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
   const isInsectCamp = unit.themeKey === 'insectcamp';
   const isBrickCity = unit.themeKey === 'brickcity';
   const isRailDispatch = unit.themeKey === 'raildispatch';
+  const isDetectiveHouse = unit.themeKey === 'detectivehouse';
+  const isSportsClub = unit.themeKey === 'sportsclub';
   const isHeritage = unit.themeKey === 'heritage';
   const isCalendar = unit.themeKey === 'calendar';
   const isDeepThink = unit.themeKey === 'deepthink';
@@ -118,15 +122,19 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
               <span
                 className={`text-xs xl:text-sm font-black text-white px-2.5 py-1 rounded-lg shrink-0 ${
-                  isRailDispatch
-                    ? 'bg-rose-700'
-                    : isBrickCity
-                      ? 'bg-orange-700'
-                      : isInsectCamp
-                        ? 'bg-emerald-700'
-                        : isMechaForce
-                          ? 'bg-sky-700'
-                          : isTungBlossom
+                  isSportsClub
+                    ? 'bg-sky-700'
+                    : isDetectiveHouse
+                      ? 'bg-indigo-700'
+                      : isRailDispatch
+                        ? 'bg-rose-700'
+                        : isBrickCity
+                          ? 'bg-orange-700'
+                          : isInsectCamp
+                            ? 'bg-emerald-700'
+                            : isMechaForce
+                              ? 'bg-sky-700'
+                              : isTungBlossom
                     ? 'bg-violet-700'
                     : isChildrensDay
                       ? 'bg-rose-600'
@@ -225,7 +233,11 @@ export const StageLayout: React.FC<StageLayoutProps> = ({
             className={`w-full max-w-6xl xl:max-w-[1440px] rounded-2xl border-2 px-4 xl:px-5 py-2 flex items-center gap-3 transition-colors ${FEEDBACK_STYLES[feedbackTone]}`}
           >
             <span className="w-9 h-9 rounded-xl bg-white/90 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
-              {isRailDispatch ? (
+              {isSportsClub ? (
+                <Video className="w-5 h-5 text-sky-700" />
+              ) : isDetectiveHouse ? (
+                <Home className="w-5 h-5 text-indigo-700" />
+              ) : isRailDispatch ? (
                 <TrainFront className="w-5 h-5 text-rose-700" />
               ) : isBrickCity ? (
                 <Factory className="w-5 h-5 text-orange-700" />

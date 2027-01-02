@@ -117,9 +117,9 @@ describe('社會 U3／U4（四上）與 U1／U2（四下）繪本場景資產與
     ]);
   });
 
-  it('首頁四下社會雙欄繪本大卡（0 ∕ 75）與 U1／U2 兩座大廳橫幅皆復用 BaseStorybookFrame 且零巢狀按鈕、零 tooltip', () => {
+  it('首頁四下社會雙欄繪本大卡（0 ∕ 85）與 U1／U2 兩座大廳橫幅皆復用 BaseStorybookFrame 且零巢狀按鈕、零 tooltip', () => {
     const homeView = renderHome('social', null, 'g4s2');
-    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 75');
+    expect(screen.getByTestId('multi-unit-lobby')).toHaveTextContent('0 ∕ 85');
     for (const unitId of ['g4s2_social_u1', 'g4s2_social_u2'] as const) {
       const meta = getSocialStorybookAssetByUnitId(unitId);
       expect(meta).toBeDefined();
